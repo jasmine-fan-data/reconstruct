@@ -1,6 +1,5 @@
 from __future__ import annotations
-
-from typing import Dict, Any, List, TypedDict, Optional
+from typing import Dict, Any, TypedDict, Optional
 import time
 import uuid
 
@@ -13,11 +12,10 @@ from .operator_loader import load_operator
 
 
 class GraphState(TypedDict):
-    """LangGraph 运行时状态。
-
-    当前仅记录节点执行日志。
     """
-    logs: List[Dict[str, Any]]
+    不在 state 中存日志，避免 LangGraph channel 冲突。
+    """
+    pass
 
 
 def generate_run_id() -> str:
@@ -29,84 +27,71 @@ def ensure_trace_id(trace_id: Optional[str]) -> str:
 
 
 class LangGraphExecutor:
-    """基于 LangGraph 的通用执行调度器。
-
-    - 输入：flow_json + 初始上下文 inputs
-    - 节点：统一调用算子函数（operator_loader.load_operator）
-    - 模板：节点 inputs 中支持 {{ }} 语法，基于 ContextManager 渲染
-    - 输出：最终上下文 + 节点执行日志
+    """
+    LangGraph 执行器
     """
 
-    def __init__(self, flow: FlowJson, inputs: Dict[str, Any], trace_id: Optional[str] = None) -> None:
+    def __init__(self, flow: FlowJson, inputs: Dict[str, Any], trace_id: Optional[str] = None):
         self.flow = flow
-        self.ctx = ContextManager(initial=inputs)
+        self.ctx = ContextManager(inputs)
         self.trace_id = ensure_trace_id(trace_id)
         self.run_id = generate_run_id()
+
+        # 日志存储在本地，不放在 state 里
+        self.node_logs = []
 
     def _build_app(self):
         builder = StateGraph(GraphState)
 
-        # 为每个节点构建 LangGraph 节点
         for node in self.flow.nodes:
             operator_func = load_operator(node.operator_id)
 
-            async def make_node(node=node, operator_func=operator_func):
-                async def _node(state: GraphState) -> GraphState:
+            def make_node(node=node, operator_func=operator_func):
+
+                async def run_node(state: GraphState) -> GraphState:
                     start_ms = int(time.time() * 1000)
                     status = "success"
-                    error: str | None = None
-
-                    logger.info(
-                        "start node, run_id=%s, trace_id=%s, node_id=%s, operator_id=%s",
-                        self.run_id,
-                        self.trace_id,
-                        node.id,
-                        node.operator_id,
-                    )
+                    error = None
 
                     try:
+                        # 渲染 inputs 的变量（例如 ${rewritten_query}）
                         resolved_inputs = self.ctx.render_value(node.inputs)
+
+                        # 运行算子
                         result = operator_func(resolved_inputs)
+
+                        # 支持 async 算子
                         if hasattr(result, "__await__"):
-                            # 兼容未来可能的 async 算子
-                            result = await result  # type: ignore[assignment]
+                            result = await result
+
                         if not isinstance(result, dict):
-                            raise ValueError("operator must return Dict[str, Any]")
-                        self.ctx.update(result)
+                            raise RuntimeError(f"operator {node.operator_id} must return dict")
+
+                        # 保存该节点输出，不再写入一个全局的大 ctx.data
+                        self.ctx.set_node_output(node.id, result)
+
                     except Exception as e:
                         status = "fail"
                         error = str(e)
-                        logger.error(
-                            "node execute failed, run_id=%s, node_id=%s, err=%r",
-                            self.run_id,
-                            node.id,
-                            e,
-                        )
-                        # 抛出异常让 LangGraph 中断整个流程
+                        logger.error(f"[node:{node.id}] failed: {e}")
                         raise
 
-                    latency_ms = int(time.time() * 1000) - start_ms
-                    state.setdefault("logs", [])
-                    state["logs"].append(
-                        {
-                            "node": node.name,
-                            "node_id": node.id,
-                            "operator_id": node.operator_id,
-                            "status": status,
-                            "latency_ms": latency_ms,
-                            "error": error,
-                        }
-                    )
-                    logger.info(
-                        "finish node, run_id=%s, node_id=%s, status=%s, latency_ms=%s",
-                        self.run_id,
-                        node.id,
-                        status,
-                        latency_ms,
-                    )
+                    finally:
+                        latency = int(time.time() * 1000) - start_ms
+                        self.node_logs.append(
+                            {
+                                "node": node.name,
+                                "node_id": node.id,
+                                "operator_id": node.operator_id,
+                                "status": status,
+                                "latency_ms": latency,
+                                "error": error,
+                            }
+                        )
+
                     return state
 
-                return _node
+                return run_node
 
             builder.add_node(node.id, make_node())
 
@@ -114,40 +99,33 @@ class LangGraphExecutor:
         for edge in self.flow.edges:
             builder.add_edge(edge.source, edge.target)
 
-        # 入口 / 结束节点
         builder.set_entry_point(self.flow.entry_node)
         builder.set_finish_point(self.flow.output_node)
 
-        app = builder.compile()
-        return app
+        return builder.compile()
 
-    async def execute(self) -> Dict[str, Any]:
+    async def execute(self):
+        """
+        执行整个 Flow
+
+        返回结构专门给 runtime.py 用：
+        {
+          "run_id": ...,
+          "trace_id": ...,
+          "output": <最终输出节点的结果>,
+          "logs": [ ... 节点日志 ... ]
+        }
+        """
         app = self._build_app()
-        initial_state: GraphState = {"logs": []}
+        # 这里 state 不需要携带业务数据，传空 dict 即可
+        await app.ainvoke({})
 
-        logger.info(
-            "start langgraph execution, run_id=%s, trace_id=%s, entry=%s, output=%s",
-            self.run_id,
-            self.trace_id,
-            self.flow.entry_node,
-            self.flow.output_node,
-        )
-
-        final_state = await app.ainvoke(initial_state)
-
-        logs = final_state.get("logs", [])
-        output_context = self.ctx.data
-
-        logger.info(
-            "finish langgraph execution, run_id=%s, trace_id=%s, status=%s",
-            self.run_id,
-            self.trace_id,
-            "success",
-        )
+        # 最终输出 = output_node 对应算子的输出
+        final_output = self.ctx.get_node_output(self.flow.output_node)
 
         return {
             "run_id": self.run_id,
             "trace_id": self.trace_id,
-            "output": output_context,
-            "logs": logs,
+            "output": final_output,
+            "logs": self.node_logs,
         }

@@ -1,36 +1,63 @@
 from __future__ import annotations
-from typing import Callable, Dict, Any
+
 import importlib
+import sys
+from pathlib import Path
+from typing import Dict, Any, Callable
+
 from loguru import logger
 
-# 简单的算子注册表（Mock 场景）
-# key: operator_id（与 flow_json 中保持一致）
-# value: "package.module:function"
-OPERATOR_REGISTRY: Dict[int, str] = {
-    1: "operators.operator1_query_rewriter.main:run",
-    2: "operators.operator2_faq_retriever.main:run",
+
+# 项目根目录 znwd-engine/
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+# 本地 operators 目录：znwd-engine/operators/
+OPERATORS_ROOT = PROJECT_ROOT / "operators"
+
+
+OPERATOR_REGISTRY: Dict[int, Dict[str, str]] = {
+    1: {"name": "query_rewriter", "entry": "main:run"},
+    2: {"name": "intent_classifier", "entry": "main:run"},
+    3: {"name": "faq_retriever", "entry": "main:run"},
+    4: {"name": "hybrid_retriever", "entry": "main:run"},
+    5: {"name": "doc_reranker", "entry": "main:run"},
+    6: {"name": "doc_filter", "entry": "main:run"},
+    7: {"name": "answer_aggregator", "entry": "main:run"},
 }
 
 
+def _prepare_sys_path(operator_dir: Path):
+    operator_dir = operator_dir.resolve()
+    path_str = str(operator_dir)
+
+    if path_str not in sys.path:
+        sys.path.insert(0, path_str)
+        importlib.invalidate_caches()
+        logger.info(f"[loader] sys.path += {path_str}")
+
+
 def load_operator(operator_id: int) -> Callable[[Dict[str, Any]], Dict[str, Any]]:
-    """根据 operator_id 加载算子函数。
-
-    实际环境中可以替换为：
-    - 从数据库查询算子描述（entry = package.module:function）；
-    - 从对象存储拉取算子包并动态安装；
-    - 结合版本号、租户信息等做隔离。
-
-    当前实现仅用于 Mock 演示。
-    """
     if operator_id not in OPERATOR_REGISTRY:
-        raise ValueError(f"operator_id {operator_id} not found in registry")
+        raise ValueError(f"operator_id {operator_id} not exists in registry")
 
-    entry = OPERATOR_REGISTRY[operator_id]
-    module_path, func_name = entry.split(":")
+    meta = OPERATOR_REGISTRY[operator_id]
+    operator_name = meta["name"]
+    entry = meta["entry"]
 
-    logger.info("load operator: id=%s, entry=%s", operator_id, entry)
-    module = importlib.import_module(module_path)
+    operator_dir = OPERATORS_ROOT / operator_name
+    if not operator_dir.exists():
+        raise FileNotFoundError(f"operator dir not found: {operator_dir}")
+
+    module_name, func_name = entry.split(":")
+
+    _prepare_sys_path(operator_dir)
+
+    logger.info(f"[loader] loading operator: id={operator_id}, name={operator_name}, dir={operator_dir}")
+
+    module = importlib.import_module(module_name)
     func = getattr(module, func_name, None)
+
     if func is None:
-        raise ValueError(f"operator entry not found: {entry}")
+        raise RuntimeError(f"cannot find entry function: {entry}")
+
     return func

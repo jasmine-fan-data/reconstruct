@@ -1,0 +1,142 @@
+{
+    "template_id": 1,
+    "template_version_id": 1,
+    "inputs": {
+        "messages": [
+            {
+                "role": "user",
+                "content": "信用卡被冻结了怎么办？"
+            }
+        ],
+        "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model": "Qwen/Qwen2.5-7B-Instruct"
+        },
+        "embedding_service": {
+            "base_url": "https://api.siliconflow.cn/v1",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model": "BAAI/bge-m3"
+        },
+        "rerank_service": {
+            "base_url": "https://api.siliconflow.cn/v1",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model": "BAAI/bge-reranker-v2-m3"
+        }
+    },
+    "flow_json": {
+        "entry_node": "n1",
+        "output_node": "n8",
+        "nodes": [
+            {
+                "id": "n1",
+                "name": "Rewriter",
+                "operator_id": 1,
+                "inputs": {
+                    "messages": "${messages}",
+                    "llm_service": "${llm_service}",
+                    "rewrite_rounds": 1,
+                    "expand_size": 3
+                }
+            },
+            {
+                "id": "n2",
+                "name": "Intent Classifier",
+                "operator_id": 2,
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${rewritten_query}",
+                    "llm_service": "${llm_service}"
+                }
+            },
+            {
+                "id": "n3",
+                "name": "FAQ Retriever",
+                "operator_id": 3,
+                "inputs": {
+                    "query": "${rewritten_query}",
+                    "embedding_service": "${embedding_service}",
+                    "rerank_service": "${rerank_service}"
+                }
+            },
+            {
+                "id": "n4",
+                "name": "Answer Agg (faq)",
+                "operator_id": 7,
+                "inputs": {
+                    "candidate_answers": "${faq_candidate_answers}",
+                    "aggregation_policy": "score_based"
+                }
+            },
+            {
+                "id": "n5",
+                "name": "Hybrid Retriever",
+                "operator_id": 4,
+                "inputs": {
+                    "query": "${rewritten_query}",
+                    "embedding_service": "${embedding_service}",
+                    "rerank_service": "${rerank_service}"
+                }
+            },
+            {
+                "id": "n6",
+                "name": "Doc Reranker",
+                "operator_id": 5,
+                "inputs": {
+                    "query": "${rewritten_query}",
+                    "docs": "${retrieved_docs}",
+                    "rerank_service": "${rerank_service}"
+                }
+            },
+            {
+                "id": "n7",
+                "name": "Data Filter",
+                "operator_id": 6,
+                "inputs": {
+                    "docs": "${reranked_docs}",
+                    "top_k": 3
+                }
+            },
+            {
+                "id": "n8",
+                "name": "Answer Agg (search)",
+                "operator_id": 7,
+                "inputs": {
+                    "candidate_answers": "${filtered_docs}",
+                    "aggregation_policy": "llm_vote",
+                    "llm_service": "${llm_service}"
+                }
+            }
+        ],
+        "edges": [
+            {
+                "source": "n1",
+                "target": "n2"
+            },
+            {
+                "source": "n2",
+                "target": "n3"
+            },
+            {
+                "source": "n3",
+                "target": "n4"
+            },
+            {
+                "source": "n4",
+                "target": "n5"
+            },
+            {
+                "source": "n5",
+                "target": "n6"
+            },
+            {
+                "source": "n6",
+                "target": "n7"
+            },
+            {
+                "source": "n7",
+                "target": "n8"
+            }
+        ]
+    }
+}
