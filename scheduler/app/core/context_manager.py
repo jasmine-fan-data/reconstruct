@@ -4,11 +4,12 @@ import re
 
 
 class ContextManager:
-    """Simple runtime context and template rendering.
+    """简单的运行时上下文与模板渲染。
 
-    Support syntax:
+    支持语法示例：
       {{user_query}}
-      {{n1.retrieved_docs}}
+      {{rewritten_query}}
+      {{n1.some_field}}
     """
 
     def __init__(self, initial: Dict[str, Any] | None = None) -> None:
@@ -18,6 +19,8 @@ class ContextManager:
         return self.data.get(key, default)
 
     def update(self, new_data: Dict[str, Any]):
+        if not new_data:
+            return
         self.data.update(new_data)
 
     def render_value(self, value: Any) -> Any:
@@ -32,7 +35,7 @@ class ContextManager:
     def _render_template(self, s: str) -> str:
         pattern = r"\{\{([^}]+)\}\}"
 
-        def replace(match: re.Match):
+        def replace(match):
             expr = match.group(1).strip()
             parts = expr.split(".")
             cur: Any = self.data

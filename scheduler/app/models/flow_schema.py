@@ -37,6 +37,7 @@ class NodeLog(BaseModel):
     operator_id: int
     status: str
     latency_ms: int
+    error: Optional[str] = None
 
 
 class ExecuteResponseData(BaseModel):

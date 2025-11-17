@@ -1,0 +1,125 @@
+{
+  "template_id": 1,
+  "template_version_id": 1,
+  "inputs": {
+    "messages": [
+      {"role": "user", "content": "信用卡被冻结了怎么办？"}
+    ],
+    "llm_service": {
+      "base_url": "https://api.siliconflow.cn/v1",
+      "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+      "model": "Qwen/Qwen2.5-7B-Instruct"
+    },
+    "embedding_service": {
+      "base_url": "https://api.siliconflow.cn/v1",
+      "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+      "model": "BAAI/bge-m3"
+    },
+    "rerank_service": {
+      "base_url": "https://api.siliconflow.cn/v1",
+      "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+      "model": "BAAI/bge-reranker-v2-m3"
+    }
+  },
+  "flow_json": {
+    "entry_node": "n1",
+    "output_node": "n12",
+
+    "nodes": [
+      {
+        "id": "n1",
+        "name": "query_rewriter",
+        "operator_id": 1,
+        "inputs": {
+          "messages": "{{messages}}",
+          "llm_service": "{{llm_service}}",
+          "rewrite_rounds": 1,
+          "expand_size": 3
+        },
+        "outputs": ["rewritten_query", "expanded_queries"]
+      },
+
+      {
+        "id": "n2",
+        "name": "intent_classifier",
+        "operator_id": 2,
+        "inputs": {
+          "query": "{{rewritten_query}}",
+          "expanded_queries": "{{expanded_queries}}",
+          "llm_service": "{{llm_service}}"
+        },
+        "outputs": ["intent_label", "confidence"]
+      },
+
+      {
+        "id": "n3",
+        "name": "faq_retriever",
+        "operator_id": 3,
+        "inputs": {
+          "query": "{{rewritten_query}}",
+          "expanded_queries": "{{expanded_queries}}",
+          "embedding_service": "{{embedding_service}}",
+          "confidence_threshold": 0.9,
+          "top_k": 5
+        },
+        "outputs": ["hit", "faq_id", "faq_answer", "candidates"]
+      },
+
+      {
+        "id": "n4",
+        "name": "hybrid_retriever",
+        "operator_id": 4,
+        "inputs": {
+          "query": "{{rewritten_query}}",
+          "expanded_queries": "{{expanded_queries}}",
+          "embedding_service": "{{embedding_service}}",
+          "top_k": 10
+        },
+        "outputs": ["candidate_docs"]
+      },
+
+      {
+        "id": "n5",
+        "name": "doc_reranker",
+        "operator_id": 5,
+        "inputs": {
+          "query": "{{rewritten_query}}",
+          "candidate_docs": "{{candidate_docs}}",
+          "rerank_service": "{{rerank_service}}"
+        },
+        "outputs": ["reranked_docs"]
+      },
+
+      {
+        "id": "n6",
+        "name": "data_filter",
+        "operator_id": 6,
+        "inputs": {
+          "candidate_docs": "{{reranked_docs}}",
+          "filter_types": ["relevance", "compliance"]
+        },
+        "outputs": ["candidate_docs"]
+      },
+
+      {
+        "id": "n12",
+        "name": "answer_aggregator",
+        "operator_id": 7,
+        "inputs": {
+          "candidate_docs": "{{candidate_docs}}",
+          "llm_service": "{{llm_service}}"
+        },
+        "outputs": ["final_answer", "reference"]
+      }
+    ],
+
+    "edges": [
+      {"source": "n1", "target": "n2"},
+      {"source": "n2", "target": "n3"},
+      {"source": "n3", "target": "n4"},
+      {"source": "n4", "target": "n5"},
+      {"source": "n5", "target": "n6"},
+      {"source": "n6", "target": "n12"}
+    ]
+  }
+}
