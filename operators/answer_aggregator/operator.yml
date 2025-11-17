@@ -33,16 +33,55 @@ inputs:
       system_prompt: "string"
 
 outputs:
-  answer:
+  id:
     type: "string"
-    description: "生成的回答"
+    description: "响应ID"
 
-  reference:
+  object:
+    type: "string"
+    description: "对象类型"
+
+  model:
+    type: "string"
+    description: "模型名称"
+
+  choices:
     type: "array"
-    description: "引用来源文件列表"
-    items: "string"
+    description: "选择列表"
+    items:
+      type: "object"
+      properties:
+        index: "integer"
+        message:
+          type: "object"
+          properties:
+            role: "string"
+            content: "string"
+            reference: "array"
+        finish_reason: "string"
+
+  usage:
+    type: "object"
+    description: "token使用情况"
+    properties:
+      prompt_tokens: "integer"
+      completion_tokens: "integer"
+      total_tokens: "integer"
 
 stream_output:
   type: "generator"
-  description: "流式输出时返回SSE格式数据流"
-  format: "data: {json}\n"
+  content_type: "text/event-stream"
+  format:
+    - "data: {json}\n"
+    - "data: [DONE]\n"
+  schema:
+    id: "string"
+    object: "string"
+    model: "string"
+    choices:
+      - index: "integer"
+        delta:
+          role: "string"
+          content: "string"
+          reference: "array"
+        finish_reason: "string"
