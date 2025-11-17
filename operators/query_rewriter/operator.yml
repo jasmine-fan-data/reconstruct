@@ -1,0 +1,45 @@
+name: "query_rewriter"
+version: "1.0.0"
+description: "查询重写算子，对多轮对话进行查询改写和扩展，提升检索效果"
+
+inputs:
+  messages:
+    type: "array"
+    required: true
+    description: "多轮对话消息列表"
+    items:
+      type: "object"
+      properties:
+        role: "string"
+        content: "string"
+
+  llm_service:
+    type: "object"
+    required: true
+    description: "LLM服务配置"
+    properties:
+      base_url: "string"
+      api_key: "string"
+      model_name: "string"
+
+  rewrite_rounds:
+    type: "integer"
+    required: false
+    default: 1
+    description: "用于改写的历史消息轮数"
+
+  expand_size:
+    type: "integer"
+    required: false
+    default: 3
+    description: "扩展查询数量"
+
+outputs:
+  rewritten_query:
+    type: "string"
+    description: "改写后的主查询"
+
+  expanded_queries:
+    type: "array"
+    description: "扩展查询列表"
+    items: "string"

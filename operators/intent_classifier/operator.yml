@@ -1,0 +1,42 @@
+name: "intent_classifier"
+version: "1.0.0"
+description: "意图分类算子，使用LLM对用户查询进行意图识别和分类"
+
+inputs:
+  query:
+    type: "string"
+    required: true
+    description: "用户查询问题"
+
+  expanded_queries:
+    type: "array"
+    required: false
+    description: "扩展查询列表，用于增强意图识别"
+    items: "string"
+
+  llm_service:
+    type: "object"
+    required: true
+    description: "LLM服务配置"
+    properties:
+      base_url: "string"
+      api_key: "string"
+      model_name: "string"
+
+  schema:
+    type: "object"
+    required: false
+    description: "意图分类体系定义"
+    properties:
+      intents:
+        type: "array"
+        items: "string"
+
+outputs:
+  intent_label:
+    type: "string"
+    description: "识别的意图标签（knowledge_base、open_domain)"
+
+  confidence:
+    type: "number"
+    description: "分类置信度（0-1）"

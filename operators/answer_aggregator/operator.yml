@@ -1,0 +1,48 @@
+name: "answer_aggregator"
+version: "1.0.0"
+description: "基于检索到的文档内容，调用LLM生成回答"
+
+inputs:
+  query:
+    type: "string"
+    required: true
+    description: "用户问题"
+
+  candidate_docs:
+    type: "array"
+    required: true
+    description: "检索到的候选文档列表"
+    items:
+      type: "object"
+      properties:
+        doc_id: "string"
+        content: "string"
+        source_file: "string"
+
+  llm_service:
+    type: "object"
+    required: true
+    description: "LLM服务配置"
+    properties:
+      base_url: "string"
+      api_key: "string"
+      model_name: "string"
+      stream: "boolean"
+      temperature: "number"
+      is_think: "boolean"
+      system_prompt: "string"
+
+outputs:
+  answer:
+    type: "string"
+    description: "生成的回答"
+
+  reference:
+    type: "array"
+    description: "引用来源文件列表"
+    items: "string"
+
+stream_output:
+  type: "generator"
+  description: "流式输出时返回SSE格式数据流"
+  format: "data: {json}\n"

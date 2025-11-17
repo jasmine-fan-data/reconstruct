@@ -1,0 +1,47 @@
+name: "hybrid_retriever"
+version: "1.0.0"
+description: "混合检索算子，结合向量检索和全文检索，从文档库中检索相关文档"
+
+inputs:
+  query:
+    type: "string"
+    required: true
+    description: "用户查询问题"
+
+  expanded_queries:
+    type: "array"
+    required: false
+    description: "扩展查询列表，用于增强检索效果"
+    items: "string"
+
+  llm_service:
+    type: "object"
+    required: true
+    description: "嵌入模型服务配置"
+    properties:
+      base_url: "string"
+      api_key: "string"
+      embed_model: "string"
+
+  top_k:
+    type: "integer"
+    required: false
+    default: 10
+    description: "返回最相关的文档数量"
+
+outputs:
+  candidate_docs:
+    type: "array"
+    description: "检索到的候选文档列表（按综合分数降序）"
+    items:
+      type: "object"
+      properties:
+        doc_id: "string"
+        source_file: "string"
+        content: "string"
+        score:
+          type: "object"
+          properties:
+            combined_score: "number"
+            vector_score: "number"
+            bm25_score: "number"

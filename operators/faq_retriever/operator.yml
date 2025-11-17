@@ -1,0 +1,59 @@
+name: "faq_retriever"
+version: "1.0.0"
+description: "FAQ检索算子，使用嵌入模型进行语义匹配，从预定义FAQ库中检索相关问题答案"
+
+inputs:
+  query:
+    type: "string"
+    required: true
+    description: "用户查询问题"
+
+  expanded_queries:
+    type: "array"
+    required: false
+    description: "扩展查询列表，用于增强检索效果"
+    items: "string"
+
+  llm_service:
+    type: "object"
+    required: true
+    description: "嵌入模型服务配置"
+    properties:
+      base_url: "string"
+      api_key: "string"
+      embed_model: "string"
+
+  top_k:
+    type: "integer"
+    required: false
+    default: 5
+    description: "返回最相似的FAQ数量"
+
+  confidence_threshold:
+    type: "number"
+    required: false
+    default: 0.9
+    description: "置信度阈值，高于此值认为命中FAQ"
+
+outputs:
+  hit:
+    type: "boolean"
+    description: "是否命中FAQ"
+
+  faq_id:
+    type: "string"
+    description: "最佳匹配的FAQ ID"
+
+  faq_answer:
+    type: "string"
+    description: "最佳匹配的FAQ答案"
+
+  candidates:
+    type: "array"
+    description: "所有候选FAQ列表（按相似度降序）"
+    items:
+      type: "object"
+      properties:
+        faq_id: "string"
+        answer: "string"
+        score: "number"
