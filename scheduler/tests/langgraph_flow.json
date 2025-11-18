@@ -8,37 +8,93 @@
                 "content": "银行卡密码忘了怎么办？"
             }
         ],
-        "llm_service": {
-            "base_url": "https://api.siliconflow.cn/v1",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "Qwen/Qwen3-14B"
-        },
-        "embedding_service": {
-            "base_url": "https://api.siliconflow.cn/v1",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "BAAI/bge-m3"
-        },
-        "rerank_service": {
-            "base_url": "https://api.siliconflow.cn/v1",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "BAAI/bge-reranker-v2-m3"
-        },
-        "vector_store": {
-            "host": "127.0.0.1",
-            "port": 19530,
-            "username": "root",
-            "password": "xxxx"
-        },
-        "index_config": [
-            {
-                "index_name": "faq_index_v1",
-                "top_k": 5
+        "query_rewriter": {
+            "llm_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "Qwen/Qwen3-14B"
             },
-            {
-                "index_name": "document_index_v1",
-                "top_k": 10
+            "rewrite_rounds": 2,
+            "expand_size": 3
+        },
+        "intent_classifier": {
+            "llm_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "Qwen/Qwen3-14B"
+            },
+            "schema": {
+                "intents": [
+                    "open_domain",
+                    "knowledge_base"
+                ]
             }
-        ]
+        },
+        "faq_retriever": {
+            "vector_store": {
+                "host": "127.0.0.1",
+                "port": 19530,
+                "username": "root",
+                "password": "xxxx",
+                "token": "xxxx"
+            },
+            "embedding_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "BAAI/bge-m3"
+            },
+            "index_config": [
+                {
+                    "index_name": "faq_index_v1",
+                    "top_k": 5
+                },
+                {
+                    "index_name": "document_index_v1",
+                    "top_k": 10
+                }
+            ],
+            "confidence_threshold": 0.8
+        },
+        "hybrid_retriever": {
+            "vector_store": {
+                "host": "127.0.0.1",
+                "port": 19530,
+                "username": "root",
+                "password": "xxxx",
+                "token": "xxxx"
+            },
+            "embedding_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "BAAI/bge-m3"
+            },
+            "index_config": "${index_config}"
+        },
+        "doc_reranker": {
+            "rerank_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "BAAI/bge-reranker-v2-m3"
+            },
+            "top_k": 5
+        },
+        "data_filter": {
+            "filter_types": [
+                "relevance",
+                "compliance"
+            ]
+        },
+        "answer_aggregator": {
+            "llm_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "Qwen/Qwen3-14B",
+                "temperature": 0.3,
+                "stream": false,
+                "is_think": true,
+                "system_prompt": "你是一名银行客服，请根据用户问题与召回内容生成准确、合规、简洁的回答。"
+            }
+        }
     },
     "flow_json": {
         "nodes": [
@@ -48,9 +104,9 @@
                 "name": "Query Rewriter",
                 "inputs": {
                     "messages": "${messages}",
-                    "llm_service": "${llm_service}",
-                    "rewrite_rounds": 2,
-                    "expand_size": 3
+                    "llm_service": "${query_rewriter.llm_service}",
+                    "rewrite_rounds": "${query_rewriter.rewrite_rounds}",
+                    "expand_size": "${query_rewriter.expand_size}"
                 }
             },
             {
@@ -61,13 +117,8 @@
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-                    "llm_service": "${llm_service}",
-                    "schema": {
-                        "intents": [
-                            "open_domain",
-                            "knowledge_base"
-                        ]
-                    }
+                    "llm_service": "${intent_classifier.llm_service}",
+                    "schema": "${intent_classifier.schema}"
                 }
             },
             {
@@ -77,7 +128,7 @@
                 "inputs": {
                     "query": "${n1_query_rewriter.data.rewritten_query}",
                     "candidate_docs": [],
-                    "llm_service": "${llm_service}"
+                    "llm_service": "${answer_aggregator.llm_service}"
                 }
             },
             {
@@ -88,10 +139,10 @@
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-                    "vector_store": "${vector_store}",
-                    "embedding_service": "${embedding_service}",
-                    "index_config": "${index_config}",
-                    "confidence_threshold": 0.8
+                    "vector_store": "${faq_retriever.vector_store}",
+                    "embedding_service": "${faq_retriever.embedding_service}",
+                    "index_config": "${faq_retriever.index_config}",
+                    "confidence_threshold": "${faq_retriever.confidence_threshold}"
                 }
             },
             {
@@ -101,7 +152,7 @@
                 "inputs": {
                     "query": "${n1_query_rewriter.data.rewritten_query}",
                     "candidate_docs": "${n4_faq_retriever.data.candidates}",
-                    "llm_service": "${llm_service}"
+                    "llm_service": "${answer_aggregator.llm_service}"
                 }
             },
             {
@@ -112,9 +163,9 @@
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-                    "vector_store": "${vector_store}",
-                    "embedding_service": "${embedding_service}",
-                    "index_config": "${index_config}"
+                    "vector_store": "${hybrid_retriever.vector_store}",
+                    "embedding_service": "${hybrid_retriever.embedding_service}",
+                    "index_config": "${hybrid_retriever.index_config}"
                 }
             },
             {
@@ -125,8 +176,8 @@
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "candidate_docs": "${n6_hybrid_retriever.data.candidate_docs}",
-                    "rerank_service": "${rerank_service}",
-                    "top_k": 5
+                    "rerank_service": "${doc_reranker.rerank_service}",
+                    "top_k": "${doc_reranker.top_k}"
                 }
             },
             {
@@ -136,10 +187,7 @@
                 "inputs": {
                     "candidate_docs": "${n7_reranker.data.reranked_docs}",
                     "query": "${n1_query_rewriter.data.rewritten_query}",
-                    "filter_types": [
-                        "relevance",
-                        "compliance"
-                    ]
+                    "filter_types": "${data_filter.filter_types}"
                 }
             },
             {
@@ -149,7 +197,7 @@
                 "inputs": {
                     "query": "${n1_query_rewriter.data.rewritten_query}",
                     "candidate_docs": "${n8_data_filter.data.candidate_docs}",
-                    "llm_service": "${llm_service}"
+                    "llm_service": "${answer_aggregator.llm_service}"
                 }
             }
         ],
