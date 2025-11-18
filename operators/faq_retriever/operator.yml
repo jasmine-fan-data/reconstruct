@@ -1,59 +1,83 @@
 name: "faq_retriever"
 version: "1.0.0"
-description: "FAQ检索算子，使用嵌入模型进行语义匹配，从预定义FAQ库中检索相关问题答案"
+description: "FAQ 检索算子：从向量库中匹配用户问题，若得分足够高则返回标准答案"
 
 inputs:
-  query:
+  rewritten_query:
     type: "string"
-    required: true
-    description: "用户查询问题"
+    required: false
+    description: "问题重写后的输入，优先作为检索文本"
 
   expanded_queries:
     type: "array"
     required: false
-    description: "扩展查询列表，用于增强检索效果"
     items: "string"
+    description: "问题扩展后的输入，用于增强语义匹配"
 
-  llm_service:
+  messages:
+    type: "array"
+    required: true
+    description: "用户原始输入消息列表（含 role 和 content）"
+    items:
+      type: "object"
+      properties:
+        role: "string"
+        content: "string"
+
+  vector_store:
     type: "object"
     required: true
-    description: "嵌入模型服务配置"
+    description: "向量检索库连接信息（如 Milvus/Weaviate）"
+    properties:
+      host: "string"
+      port: "integer"
+      username: "string"
+      password: "string"
+      token: "string"
+
+  embedding_service:
+    type: "object"
+    required: true
+    description: "Embedding 服务连接信息"
     properties:
       base_url: "string"
       api_key: "string"
-      embed_model: "string"
+      model_name: "string"
 
-  top_k:
-    type: "integer"
-    required: false
-    default: 5
-    description: "返回最相似的FAQ数量"
+  index_config:
+    type: "array"
+    required: true
+    description: "检索索引列表（支持多个索引+不同 top_k）"
+    items:
+      type: "object"
+      properties:
+        index_name: "string"
+        top_k: "integer"
 
   confidence_threshold:
     type: "number"
     required: false
     default: 0.9
-    description: "置信度阈值，高于此值认为命中FAQ"
+    description: "置信度阈值，高于此值视为命中 FAQ"
 
 outputs:
   hit:
     type: "boolean"
-    description: "是否命中FAQ"
-
+    description: "是否命中 FAQ（最高得分 ≥ 阈值）"
   faq_id:
     type: "string"
-    description: "最佳匹配的FAQ ID"
-
+    description: "命中的 FAQ 唯一 ID"
   faq_answer:
     type: "string"
-    description: "最佳匹配的FAQ答案"
-
+    description: "命中的 FAQ 标准答案"
   candidates:
     type: "array"
-    description: "所有候选FAQ列表（按相似度降序）"
+    description: "召回的所有候选 FAQ 列表"
     items:
       type: "object"
       properties:
-        faq_id: "string"
-        answer: "string"
+        doc_id: "string"
+        content: "string"
         score: "number"
+        source_file: "string"
+        corpus: "string"

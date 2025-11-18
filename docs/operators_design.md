@@ -1,4 +1,4 @@
-## 0. 阶段目标
+##  0. 阶段目标
 
 按照几个基本步骤拆即可，粒度粗一些，到策略层即可（比如检索拆到”混合检索“即可，不需要拆到”向量检索“、”全文检索“、”重排序“的粒度），目前做不了的或外部平台跑不了的（比如深度搜索、工具调用先不要）。参数先只暴露最常用的即可，高级参数后面再说。
 
@@ -8,15 +8,15 @@
 
 ### 1.1 算子清单
 
-| 序号 | 步骤            | 算子名称     | 英文名              | 算子组成             |
-| ---- | --------------- | ------------ | ------------------- | -------------------- |
-| 1    | Step1：问题理解 | 重写扩展算子 | `query_rewriter`    | 上下文重写、问题扩展 |
-| 2    |                 | 意图识别算子 | `intent_classifier` | 意图识别             |
-| 3    | Step2：数据检索 | FAQ 检索算子 | `faq_retriever`     | FAQ匹配、FAQ召回     |
-| 4    |                 | 混合检索算子 | `hybrid_retriever`  | 全文检索、向量检索   |
-| 5    |                 | 重排序算子   | `doc_reranker`      | 重排序               |
-| 6    | Step3：回答生成 | 筛选过滤算子 | `data_filter`       | 相关性判断、合规筛查 |
-| 7    |                 | 答案聚合算子 | `answer_aggregator` | 答案聚合             |
+| 序号  | 步骤         | 算子名称     | 英文名                 | 算子组成        |
+| --- | ---------- | -------- | ------------------- | ----------- |
+| 1   | Step1：问题理解 | 重写扩展算子   | `query_rewriter`    | 上下文重写、问题扩展  |
+| 2   |            | 意图识别算子   | `intent_classifier` | 意图识别        |
+| 3   | Step2：数据检索 | FAQ 检索算子 | `faq_retriever`     | FAQ匹配、FAQ召回 |
+| 4   |            | 混合检索算子   | `hybrid_retriever`  | 全文检索、向量检索   |
+| 5   |            | 重排序算子    | `doc_reranker`      | 重排序         |
+| 6   | Step3：回答生成 | 筛选过滤算子   | `data_filter`       | 相关性判断、合规筛查  |
+| 7   |            | 答案聚合算子   | `answer_aggregator` | 答案聚合        |
 
 注：为了降低第一阶段的工作量，长期记忆、意图澄清、深度搜索、规划分解、多模态检索、工具调用...这些算子先不做，后面再说。
 
@@ -34,12 +34,15 @@
    ├──（意图 = 开放域）
    │         │
    │         ▼
+   │     [Answer Aggregator 答案聚合算子（无检索文档）]                          
+   │         │
+   │         ▼
    │      输出答案
    │
    └──（意图 = 需要知识库）
           │
-          ├──（FAQ 置信度高 → 走FAQ）
-          │         │
+          ├──（FAQ 置信度高）
+          │         │  走FAQ
           │         ▼
           │   [FAQ Retriever FAQ 检索算子] ────────────────────────────────
           │         │                                                    │  
@@ -49,8 +52,8 @@
           │         ▼                                                    │
           │       输出答案                                                │
           │                                                              │
-          └──（FAQ 置信度不高 → 走检索）                                    │
-                    │                                                    │
+          └──（FAQ 置信度不高）                                            │
+                    │  走检索                                             │
                     ▼                                                    │
         [Hybrid Retriever 混合检索算子]                                    │
                     │                                                    │
@@ -71,7 +74,7 @@
 
 ## 2. 统一说明
 
-如未特殊说明，下文的 llm_service、embedding_service、rerank_service、vector_store 遵循以下定义，只需要基础信息。有特殊说明的，以说明的为准，例如 llm_service 有时需要 stream、temperature、is_think、system_prompt。
+如未特殊说明，下文的 llm_service、embedding_service、rerank_service、vector_store 遵循以下定义，只需要基础信息。有特殊说明的，以说明的为准。
 
 ### 2.1 模型服务
 
@@ -145,7 +148,8 @@
     "host": "127.0.0.1",
     "port": 19530,
     "username": "root",
-    "password": "xxxx"
+    "password": "xxxx",
+    "token": "xxxx"
 }
 ```
 
@@ -161,12 +165,12 @@
 
 **输入参数：**
 
-| 参数名           | 类型 | 是否必填 | 默认值 | 取值范围 | 说明                   |
-| ---------------- | ---- | -------- | ------ | -------- | ---------------------- |
-| `messages`       | json | 是       | 无     | -        | 多轮对话消息           |
-| `llm_service`    | json | 是       | 无     | -        | 使用的大模型连接信息   |
-| `rewrite_rounds` | int  | 否       | 1      | ≥1       | 问题重写使用的消息轮数 |
-| `expand_size`    | int  | 否       | 3      | ≥1       | 生成的扩展查询数量     |
+| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明          |
+| ---------------- | ---- | ---- | --- | ---- | ----------- |
+| `messages`       | json | 是    | 无   | -    | 多轮对话消息      |
+| `llm_service`    | json | 是    | 无   | -    | 使用的大模型连接信息  |
+| `rewrite_rounds` | int  | 否    | 1   | ≥1   | 问题重写使用的消息轮数 |
+| `expand_size`    | int  | 否    | 3   | ≥1   | 生成的扩展查询数量   |
 
 **输入示例：**
 
@@ -198,9 +202,9 @@
 
 **输出参数：**
 
-| 参数名             | 类型   | 说明                   |
-| ------------------ | ------ | ---------------------- |
-| `rewritten_query`  | string | 改写后的主查询         |
+| 参数名                | 类型     | 说明            |
+| ------------------ | ------ | ------------- |
+| `rewritten_query`  | string | 改写后的主查询       |
 | `expanded_queries` | array  | LLM 生成的扩展查询列表 |
 
 **输出示例：**
@@ -218,18 +222,19 @@
 
 #### 3.1.2 意图识别算子
 
-**算子名称：**intent_classifier
+**算子名称：** intent_classifier
 
 **功能说明**：识别用户问题意图，决定是走知识库检索还是开放域回答，后续可扩展更多更精细的意图。
 
 **输入参数：**
 
-| 参数名             | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                         |
-| ------------------ | ------ | -------- | ------ | -------- | ---------------------------- |
-| `query`            | string | 是       | 无     | -        | 用户原始输入/重写后的输入    |
-| `expanded_queries` | string | 否       | 无     | -        | 经过重写后的标准查询         |
-| `llm_service`      | json   | 是       | 无     | -        | LLM 服务连接信息             |
-| `schema`           | json   | 否       | 固定值 | -        | 意图类别集合（暂时固定两类） |
+| 参数名                | 类型     | 是否必填 | 默认值 | 取值范围 | 说明             |
+| ------------------ | ------ | ---- | --- | ---- | -------------- |
+| `rewritten_query`  | string | 否    | 无   | -    | 问题重写后的输入       |
+| `expanded_queries` | array  | 否    | 无   | -    | 问题扩展后的输入       |
+| `messages`         | array  | 是    | 无 | - |    用户的原始输入        |
+| `llm_service`      | json   | 是    | 无   | -    | LLM 服务连接信息     |
+| `schema`           | json   | 否    | 固定值 | -    | 意图类别集合（暂时固定两类） |
 
 intents默认值：
 
@@ -243,7 +248,21 @@ intents默认值：
 
 ```json
 {
-    "query": "银行卡密码忘了怎么办？",
+    "messages": [
+        {
+            "role": "user",
+            "content": "我银行卡密码忘了怎么办？"
+        },
+        {
+            "role": "assistant",
+            "content": "请问您银行卡属于哪个银行？"
+        },
+        {
+            "role": "user",
+            "content": "是建设银行的"
+        }
+    ],
+    "rewritten_query": "银行卡密码忘了怎么办？",
     "expanded_queries": [
         "如何重置银行卡密码？",
         "想不起来银行卡密码了",
@@ -254,20 +273,18 @@ intents默认值：
         "api_key": "sk-xxxx",
         "model_name": "qwen2.5-7b"
     },
-    "schema": {
-        "intents": [
-            "open_domain",
-            "knowledge_base"
-        ]
-    }
+    "intents": [
+        "open_domain",
+        "knowledge_base"
+    ]
 }
 ```
 
 **输出参数：**
 
-| 参数名         | 类型   | 说明                     |
-| -------------- | ------ | ------------------------ |
-| `intent_label` | string | 识别出的意图类型         |
+| 参数名            | 类型     | 说明           |
+| -------------- | ------ | ------------ |
+| `intent_label` | string | 识别出的意图类型     |
 | `confidence`   | float  | 置信度，用于决定流程分支 |
 
 **输出示例：**
@@ -289,34 +306,80 @@ intents默认值：
 
 **输入参数：**
 
-| 参数名                 | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                              |
-| ---------------------- | ------ | -------- | ------ | -------- | ------------------------------------------------- |
-| `query`                | string | 是       | 无     | -        | 用户原始输入/重写后的输入                         |
-| `expanded_queries`     | string | 否       | 无     | -        | 经过重写后的标准查询                              |
-| `vector_store`         | json   | 是       | 无     | -        | 向量检索库连接信息                                |
-| `faq_index`            | string | 是       | 无     | -        | FAQ 索引名称或集合名称，用于区分不同 FAQ 向量空间 |
-| `confidence_threshold` | float  | 否       | 0.9    | 0–1      | 置信度阈值，最高得分低于此值则视为未命中          |
-| `top_k`                | int    | 否       | 5      | ≥1       | 从向量库中召回的 FAQ 候选数量                     |
+| 参数名                 | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                     |
+| ---------------------- | ------ | -------- | ------ | -------- | ---------------------------------------- |
+| `rewritten_query`      | string | 否       | 无     | -        | 问题重写后的输入                         |
+| `expanded_queries`     | array  | 否       | 无     | -        | 问题扩展后的输入                         |
+| `messages`             | array  | 是       | 无     | -        | 用户的原始输入                           |
+| `vector_store`         | json   | 是       | 无     | -        | 向量检索库连接信息                       |
+| `index_config`         | json   | 是       | 无     | -        | FAQ向量库索引（含名称和配置）            |
+| `confidence_threshold` | float  | 否       | 0.9    | 0–1      | 置信度阈值，最高得分低于此值则视为未命中 |
+| `embedding_service`    | json   | 是       | 无     | -        | Embedding服务连接信息                    |
+
+**index_config示例：**
+
+```json
+{
+  "index_config": [
+    {
+      "index_name": "faq_index1",
+      "top_k": 5
+    },
+    {
+      "index_name": "faq_index2",
+      "top_k": 10
+    }
+  ]
+}
+```
 
 **输入示例：**
 
 ```json
 {
-  "query": "银行卡密码忘了怎么办？",
-  "expanded_queries": [
-    "如何重置银行卡密码？",
-    "银行卡密码忘了怎么找回？",
-    "银行卡密码可以在哪里重置？"
-  ],
-  "vector_store": {
-    "host": "127.0.0.1",
-    "port": 19530,
-    "username": "root",
-    "password": "xxxx"
-  },
-  "faq_index": "bank_faq",
-  "confidence_threshold": 0.9,
-  "top_k": 5
+    "messages": [
+        {
+            "role": "user",
+            "content": "我银行卡密码忘了怎么办？"
+        },
+        {
+            "role": "assistant",
+            "content": "请问您银行卡属于哪个银行？"
+        },
+        {
+            "role": "user",
+            "content": "是建设银行的"
+        }
+    ],
+    "rewritten_query": "银行卡密码忘了怎么办？",
+    "expanded_queries": [
+        "如何重置银行卡密码？",
+        "想不起来银行卡密码了",
+        "银行卡密码怎么重新设置"
+    ],
+    "vector_store": {
+        "host": "127.0.0.1",
+        "port": 19530,
+        "username": "root",
+        "password": "xxxx",
+        "token": "xxxx"
+    },
+    "embedding_service": {
+        "base_url": "https://api.xxx.com/v1",
+        "api_key": "sk-xxxx",
+        "model_name": "bge-m3"
+    },
+    "index_config": [
+        {
+            "index_name": "faq_index1",
+            "top_k": 5
+        },
+        {
+            "index_name": "faq_index2",
+            "top_k": 10
+        }
+    ],
+    "confidence_threshold": 0.9
 }
 ```
 
@@ -327,30 +390,36 @@ intents默认值：
 | `hit`        | bool   | 是否命中 FAQ（最高相似度 ≥ 置信度阈值）               |
 | `faq_id`     | string | 若命中，返回命中的 FAQ ID；未命中时为空字符串         |
 | `faq_answer` | string | 若命中，输出最高分 FAQ 的标准答案；未命中时为空字符串 |
-| `candidates` | array  | 召回的所有 FAQ 候选（长度为 top_k）                   |
+| `candidates` | array  | 召回的所有 FAQ 候选                                   |
 
 **输出示例：**
 
 ```json
 {
   "hit": true,
-  "faq_id": "FAQ_00012",
+  "faq_id": "doc_3421",
   "faq_answer": "请携带身份证前往任意营业网点办理密码重置。",
   "candidates": [
     {
-      "faq_id": "FAQ_00012",
-      "answer": "请携带身份证前往任意营业网点办理密码重置。",
-      "score": 0.93
+      "doc_id": "doc_3421",
+      "source_file": "",
+      "content": "问题：银行卡密码忘了怎么办？答案：请携带身份证前往任意营业网点办理密码重置。",
+      "corpus": "",
+      "score": 0.92
     },
     {
-      "faq_id": "FAQ_00457",
-      "answer": "银行卡密码可通过手机银行安全中心进行重置。",
-      "score": 0.82
+      "doc_id": "doc_1187",
+      "source_file": "",
+      "content": "问题：银行卡密码记不清了怎么办？答案：银行卡密码可通过手机银行安全中心进行重置。",
+      "corpus": "",
+      "score": 0.88
     },
     {
-      "faq_id": "FAQ_00103",
-      "answer": "忘记银行卡密码时，可前往柜台办理重置手续。",
-      "score": 0.80
+      "doc_id": "doc_2095",
+      "source_file": "",
+      "content": "问题：银行卡密码忘了咋办？答案：忘记银行卡密码时，可前往柜台办理重置手续。",
+      "corpus": "",
+      "score": 0.84
     }
   ]
 }
@@ -364,79 +433,133 @@ intents默认值：
 
 **输入参数：**
 
-| 参数名             | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                 |
-| ------------------ | ------ | -------- | ------ | -------- | ---------------------------------------------------- |
-| `query`            | string | 是       | 无     | -        | 用户原始输入/重写后的输入                            |
-| `expanded_queries` | array  | 否       | 无     | -        | 重写扩展后的多路查询（可选，用于增强召回）           |
-| `vector_store`     | json   | 是       | 无     | -        | 向量检索库连接信息                                   |
-| `doc_index`        | string | 是       | 无     | -        | 文档索引名称，用于区分不同业务/库（向量 + 全文共享） |
-| `top_k`            | int    | 否       | 10     | ≥1       | 最终融合后返回的候选文档数量                         |
+| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                           |
+| ------------------- | ------ | -------- | ------ | -------- | ------------------------------ |
+| `rewritten_query`   | string | 否       | 无     | -        | 问题重写后的输入               |
+| `expanded_queries`  | array  | 否       | 无     | -        | 问题扩展后的输入               |
+| `messages`          | array  | 是       | 无     | -        | 用户的原始输入                 |
+| `vector_store`      | json   | 是       | 无     | -        | 向量检索库连接信息             |
+| `embedding_service` | json   | 是       | 无     | -        | Embedding服务连接信息          |
+| `index_config`      | json   | 是       | 无     | -        | 文档向量库索引（含名称和配置） |
+
+index_config示例：
+
+```json
+{
+  "index_config": [
+    {
+      "index_name": "document_index1",
+      "top_k": 5
+    },
+    {
+      "index_name": "document_index2",
+      "top_k": 10
+    }
+  ]
+}
+```
 
 **输入示例：**
 
 ```json
 {
-  "query": "信用卡被冻结了怎么办？",
-  "expanded_queries": [
-    "信用卡被限制使用怎么处理？",
-    "信用卡冻结原因有哪些？",
-    "怎么解除信用卡冻结"
-  ],
-  "vector_store": {
-    "host": "127.0.0.1",
-    "port": 19530,
-    "username": "root",
-    "password": "xxxx"
-  },
-  "doc_index": "kb_credit_card",
-  "top_k": 10
+    "messages": [
+        {
+            "role": "user",
+            "content": "我银行卡密码忘了怎么办？"
+        },
+        {
+            "role": "assistant",
+            "content": "请问您银行卡属于哪个银行？"
+        },
+        {
+            "role": "user",
+            "content": "是建设银行的"
+        }
+    ],
+    "rewritten_query": "银行卡密码忘了怎么办？",
+    "expanded_queries": [
+        "如何重置银行卡密码？",
+        "想不起来银行卡密码了",
+        "银行卡密码怎么重新设置"
+    ],
+    "vector_store": {
+        "host": "127.0.0.1",
+        "port": 19530,
+        "username": "root",
+        "password": "xxxx",
+        "token": "xxxx"
+    },
+    "embedding_service": {
+        "base_url": "https://api.xxx.com/v1",
+        "api_key": "sk-xxxx",
+        "model_name": "bge-m3"
+    },
+    "index_config": [
+        {
+            "index_name": "document_index1",
+            "top_k": 5
+        },
+        {
+            "index_name": "document_index2",
+            "top_k": 10
+        }
+    ]
 }
 ```
 
 **输出参数：**
 
-| 参数名           | 类型        | 说明                             |
-| ---------------- | ----------- | -------------------------------- |
+| 参数名              | 类型          | 说明               |
+| ---------------- | ----------- | ---------------- |
 | `candidate_docs` | array[JSON] | 候选文档列表（包含的字段见示例） |
 
 **输出示例：**
 
 ```json
 {
-  "candidate_docs": [
-    {
-      "doc_id": "doc_3421",
-      "source_file": "信用卡风险管理办法.pdf",
-      "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-      "score": {
-        "combined_score": 0.92,
-        "vector_score": 0.94,
-        "bm25_score": 0.81
-      }
-    },
-    {
-      "doc_id": "doc_1187",
-      "source_file": "手机银行使用指引.docx",
-      "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
-      "score": {
-        "combined_score": 0.88,
-        "vector_score": 0.89,
-        "bm25_score": 0.76
-      }
-    },
-    {
-      "doc_id": "doc_2095",
-      "source_file": "银行卡密码安全规范.pdf",
-      "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
-      "score": {
-        "combined_score": 0.84,
-        "vector_score": 0.86,
-        "bm25_score": 0.70
-      }
-    }
-  ]
+    "candidate_docs": [
+        {
+            "doc_id": "doc_3421",
+            "chunk_id": "chunk_3421",
+            "source_file": "信用卡风险管理办法.pdf",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+            "score": {
+                "combined_score": 0.92,
+                "vector_score": 0.94,
+                "bm25_score": 0.81
+            }
+        },
+        {
+            "doc_id": "doc_1187",
+            "chunk_id": "chunk_1187",
+            "source_file": "手机银行使用指引.docx",
+            "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+            "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+            "score": {
+                "combined_score": 0.88,
+                "vector_score": 0.89,
+                "bm25_score": 0.76
+            }
+        },
+        {
+            "doc_id": "doc_2095",
+            "chunk_id": "chunk_2095",
+            "source_file": "银行卡密码安全规范.pdf",
+            "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
+            "corpus": "若连续输错密码，系统将自动冻结信用卡，为保障安全性，请携带有效身份证件前往银行网点办理密码重置或解锁。",
+            "score": {
+                "combined_score": 0.84,
+                "vector_score": 0.86,
+                "bm25_score": 0.70
+            }
+        }
+    ]
 }
 ```
+
+注：corpus是带上下文的切片，是实际给大模型用于总结的字段。
 
 #### 3.2.3 重排序算子
 
@@ -446,63 +569,89 @@ intents默认值：
 
 **输入参数：**
 
-| 参数名           | 类型        | 是否必填 | 默认值 | 取值范围 | 说明                           |
-| ---------------- | ----------- | -------- | ------ | -------- | ------------------------------ |
-| `query`          | string      | 是       | 无     | -        | 用户查询文本                   |
-| `candidate_docs` | array[json] | 是       | 无     | -        | 来自混合检索算子的候选文档列表 |
-| `rerank_service` | json        | 是       | 无     | -        | Rerank 服务连接信息            |
-| `top_k`          | int         | 否       | 5      | ≥1       | 重排序后返回的最终文档数量     |
+| 参数名             | 类型        | 是否必填 | 默认值 | 取值范围 | 说明                       |
+| ------------------ | ----------- | -------- | ------ | -------- | -------------------------- |
+| `rewritten_query`  | string      | 否       | 无     | -        | 问题重写后的输入           |
+| `expanded_queries` | array       | 否       | 无     | -        | 问题扩展后的输入           |
+| `messages`         | array       | 是       | 无     | -        | 用户的原始输入             |
+| `candidate_docs`   | array[json] | 是       | 无     | -        | 候选文档列表               |
+| `rerank_service`   | json        | 是       | 无     | -        | Rerank 服务连接信息        |
+| `top_k`            | int         | 否       | 5      | ≥1       | 重排序后返回的最终文档数量 |
 
 **输入示例：**
 
 ```json
 {
-  "query": "信用卡被冻结后怎么解除？",
-  "candidate_docs": [
-    {
-      "doc_id": "doc_3421",
-      "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点核验身份后解除。",
-      "source_file": "信用卡风险管理办法.pdf"
+    "rewritten_query": "信用卡被冻结后怎么解除？",
+    "expanded_queries": [
+        "信用卡为什么会被冻结？如何解冻？",
+        "信用卡被暂停使用怎么办？"
+    ],
+    "messages": [
+        {
+            "role": "user",
+            "content": "信用卡被冻结后怎么解除？"
+        }
+    ],
+    "candidate_docs": [
+        {
+            "doc_id": "doc_3421",
+            "chunk_id": "chunk_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点核验身份后解除。",
+            "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证前往银行营业网点进行身份核验，以解除冻结状态。",
+            "source_file": "信用卡风险管理办法.pdf",
+            "type": "faq"
+        },
+        {
+            "doc_id": "doc_1187",
+            "chunk_id": "chunk_1187",
+            "content": "当信用卡出现异常交易或长时间未激活时，会被冻结。可通过手机银行进行在线申请解冻。",
+            "corpus": "当信用卡出现异常交易或未激活时，系统可能出于风控原因将其冻结，客户可通过手机银行尝试解冻。",
+            "source_file": "手机银行使用指引.docx",
+            "type": "doc"
+        }
+    ],
+    "rerank_service": {
+        "base_url": "https://api.xxx.com/v1",
+        "api_key": "sk-xxxx",
+        "model_name": "bge-reranker-v2-m3"
     },
-    {
-      "doc_id": "doc_1187",
-      "content": "当信用卡出现异常交易或长时间未激活时，会被冻结。可通过手机银行进行在线申请解冻。",
-      "source_file": "手机银行使用指引.docx"
-    }
-  ],
-  "rerank_service": {
-    "base_url": "https://api.xxx.com/v1",
-    "api_key": "sk-xxxx",
-    "model_name": "bge-reranker-v2-m3"
-  },
-  "top_k": 5
+    "top_k": 5
 }
 ```
 
+注：candidate_docs 里的 type 取值为 faq 或 doc。
+
 **输出参数：**
 
-| 参数名          | 类型        | 说明                                 |
-| --------------- | ----------- | ------------------------------------ |
+| 参数名             | 类型          | 说明                 |
+| --------------- | ----------- | ------------------ |
 | `reranked_docs` | array[json] | 精排后的文档列表（包含的字段见示例） |
 
 **输出示例：**
 
 ```json
 {
-  "reranked_docs": [
-    {
-      "doc_id": "doc_3421",
-      "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点核验身份后解除。",
-      "source_file": "信用卡风险管理办法.pdf",
-      "rerank_score": 0.97
-    },
-    {
-      "doc_id": "doc_1187",
-      "content": "当信用卡出现异常交易或长时间未激活时，会被冻结。可通过手机银行进行在线申请解冻。",
-      "source_file": "手机银行使用指引.docx",
-      "rerank_score": 0.91
-    }
-  ]
+    "reranked_docs": [
+        {
+            "doc_id": "doc_3421",
+            "chunk_id": "chunk_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点核验身份后解除。",
+            "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证前往银行营业网点进行身份核验，以解除冻结状态。",
+            "source_file": "信用卡风险管理办法.pdf",
+            "type": "faq",
+            "rerank_score": 0.97
+        },
+        {
+            "doc_id": "doc_1187",
+            "chunk_id": "chunk_1187",
+            "content": "当信用卡出现异常交易或长时间未激活时，会被冻结。可通过手机银行进行在线申请解冻。",
+            "corpus": "当信用卡出现异常交易或未激活时，系统可能出于风控原因将其冻结，客户可通过手机银行尝试解冻。",
+            "source_file": "手机银行使用指引.docx",
+            "type": "doc",
+            "rerank_score": 0.91
+        }
+    ]
 }
 ```
 
@@ -510,16 +659,16 @@ intents默认值：
 
 #### 3.3.1 筛选过滤算子
 
-**算子名称：**doc_filter
+**算子名称：**data_filter
 
 **功能说明**：对候选文档执行过滤处理，包括相关性判断、合规筛选（如敏感信息、违规内容、涉政涉黄等）等。用于去除不相关、不可用或不合规的文档，确保最终进入答案生成的内容安全、干净且与问题高度一致。
 
 **输入参数：**
 
-| 参数名           | 类型        | 是否必填 | 默认值 | 说明                                            |
-| ---------------- | ----------- | -------- | ------ | ----------------------------------------------- |
-| `candidate_docs` | array[json] | 是       | 无     | 上游传入的候选文档列表                          |
-| `filter_types`   | array       | 是       | 无     | 过滤类型（可多选，例如：relevance、compliance） |
+| 参数名              | 类型          | 是否必填 | 默认值 | 说明                                |
+| ---------------- | ----------- | ---- | --- | --------------------------------- |
+| `candidate_docs` | array[json] | 是    | 无   | 上游传入的候选文档列表                       |
+| `filter_types`   | array       | 是    | 无   | 过滤类型（可多选，例如：relevance、compliance） |
 
 过滤类型可选值（复选）：
 
@@ -530,52 +679,55 @@ intents默认值：
 
 ```json
 {
-  "candidate_docs": [
-    {
-      "doc_id": "doc_3421",
-      "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服电话或前往营业网点核验身份后解除。",
-      "source_file": "信用卡风险管理办法.pdf"
-    },
-    {
-      "doc_id": "doc_9911",
-      "content": "点击这里获取银行卡密码万能解锁教程。",
-      "source_file": "未知来源.txt"
-    },
-    {
-      "doc_id": "doc_1187",
-      "content": "当信用卡出现异常交易或长时间未激活时，会被冻结，可通过手机银行进行在线申请解冻。",
-      "source_file": "手机银行使用指引.docx"
-    }
-  ],
-  "filter_types": [
-    "relevance",
-    "compliance"
-  ]
+    "candidate_docs": [
+        {
+            "doc_id": "doc_3421",
+            "chunk_id": "chunk_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点核验身份后解除。",
+            "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证前往银行营业网点进行身份核验，以解除冻结状态。",
+            "source_file": "信用卡风险管理办法.pdf"
+        },
+        {
+            "doc_id": "doc_1187",
+            "chunk_id": "chunk_1187",
+            "content": "当信用卡出现异常交易或长时间未激活时，会被冻结。可通过手机银行进行在线申请解冻。",
+            "corpus": "当信用卡出现异常交易或未激活时，系统可能出于风控原因将其冻结，客户可通过手机银行尝试解冻。",
+            "source_file": "手机银行使用指引.docx"
+        }
+    ],
+    "filter_types": [
+        "relevance",
+        "compliance"
+    ]
 }
 ```
 
 **输出参数：**
 
-| 参数名           | 类型        | 说明                 |
-| ---------------- | ----------- | -------------------- |
+| 参数名              | 类型          | 说明         |
+| ---------------- | ----------- | ---------- |
 | `candidate_docs` | array[json] | 过滤后的候选文档列表 |
 
 **输出示例：**
 
 ```json
 {
-  "candidate_docs": [
-    {
-      "doc_id": "doc_3421",
-      "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服电话或前往营业网点核验身份后解除。",
-      "source_file": "信用卡风险管理办法.pdf"
-    },
-    {
-      "doc_id": "doc_1187",
-      "content": "当信用卡出现异常交易或长时间未激活时，会被冻结，可通过手机银行进行在线申请解冻。",
-      "source_file": "手机银行使用指引.docx"
-    }
-  ]
+    "candidate_docs": [
+        {
+            "doc_id": "doc_3421",
+            "chunk_id": "chunk_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点核验身份后解除。",
+            "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证前往银行营业网点进行身份核验，以解除冻结状态。",
+            "source_file": "信用卡风险管理办法.pdf"
+        },
+        {
+            "doc_id": "doc_1187",
+            "chunk_id": "chunk_1187",
+            "content": "当信用卡出现异常交易或长时间未激活时，会被冻结。可通过手机银行进行在线申请解冻。",
+            "corpus": "当信用卡出现异常交易或未激活时，系统可能出于风控原因将其冻结，客户可通过手机银行尝试解冻。",
+            "source_file": "手机银行使用指引.docx"
+        }
+    ]
 }
 ```
 
@@ -587,10 +739,10 @@ intents默认值：
 
 **输入参数：**
 
-| 参数名           | 类型        | 是否必填 | 默认值 | 说明                               |
-| ---------------- | ----------- | -------- | ------ | ---------------------------------- |
-| `candidate_docs` | array[json] | 是       | 无     | 筛选后的候选文档，用于最终答案生成 |
-| `llm_service`    | json        | 是       | 无     | LLM 调用配置，用于生成最终答案     |
+| 参数名              | 类型          | 是否必填 | 默认值 | 说明                |
+| ---------------- | ----------- | ---- | --- | ----------------- |
+| `candidate_docs` | array[json] | 是    | 无   | 筛选后的候选文档，用于最终答案生成 |
+| `llm_service`    | json        | 是    | 无   | LLM 调用配置，用于生成最终答案 |
 
 注：llm_service 的结构如下，会包含 stream、temperature、is_think、system_prompt 等参数。
 
@@ -606,31 +758,35 @@ intents默认值：
 }
 ```
 
-| 字段名          | 类型   | 必填 | 默认值 | 说明                               |
-| --------------- | ------ | ---- | ------ | ---------------------------------- |
-| `base_url`      | string | 是   | 无     | LLM 服务地址                       |
-| `api_key`       | string | 是   | 无     | LLM 调用密钥                       |
-| `model_name`    | string | 是   | 无     | 模型名称                           |
-| `stream`        | bool   | 否   | true   | 是否开启 streaming 输出            |
-| `temperature`   | float  | 否   | 0.3    | 温度，控制回答随机性（0–1）        |
-| `is_think`      | bool   | 否   | true   | 是否启用思维链（如支持）           |
-| `system_prompt` | string | 否   | 固定值 | 系统提示词，用于控制生成风格与行为 |
+| 字段名             | 类型     | 必填  | 默认值  | 说明                |
+| --------------- | ------ | --- | ---- | ----------------- |
+| `base_url`      | string | 是   | 无    | LLM 服务地址          |
+| `api_key`       | string | 是   | 无    | LLM 调用密钥          |
+| `model_name`    | string | 是   | 无    | 模型名称              |
+| `stream`        | bool   | 否   | true | 是否开启 streaming 输出 |
+| `temperature`   | float  | 否   | 0.3  | 温度，控制回答随机性（0–1）   |
+| `is_think`      | bool   | 否   | true | 是否启用思维链（如支持）      |
+| `system_prompt` | string | 否   | 固定值  | 系统提示词，用于控制生成风格与行为 |
 
 **输入示例：**
 
 ```json
 {
   "candidate_docs": [
-    {
-      "doc_id": "doc_3421",
-      "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服电话或前往网点核验身份后解除。",
-      "source_file": "信用卡风险管理办法.pdf"
-    },
-    {
-      "doc_id": "doc_1187",
-      "content": "若因长时间未激活导致冻结，可登录手机银行进行在线申请解冻。",
-      "source_file": "手机银行使用指引.docx"
-    }
+        {
+            "doc_id": "doc_3421",
+            "chunk_id": "chunk_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点核验身份后解除。",
+            "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证前往银行营业网点进行身份核验，以解除冻结状态。",
+            "source_file": "信用卡风险管理办法.pdf"
+        },
+        {
+            "doc_id": "doc_1187",
+            "chunk_id": "chunk_1187",
+            "content": "当信用卡出现异常交易或长时间未激活时，会被冻结。可通过手机银行进行在线申请解冻。",
+            "corpus": "当信用卡出现异常交易或未激活时，系统可能出于风控原因将其冻结，客户可通过手机银行尝试解冻。",
+            "source_file": "手机银行使用指引.docx"
+        }
   ],
   "llm_service": {
     "base_url": "https://api.xxx.com/v1",
@@ -647,23 +803,25 @@ intents默认值：
 **流式输出示例：** 整体遵循OpenAI输出格式，数据流里附加上reference即可。
 
 ```shell
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"<think>","message":"正在总结...","reference":["信用卡风险管理办法.pdf","手机银行使用指引.docx"]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"","message":"","reference":[{"doc_id":"doc_3421","chunk_id":"chunk_3421","index_name":"faq_index_v1","source_file":"信用卡风险管理办法.pdf"},{"doc_id":"doc_1187","chunk_id":"chunk_1187","index_name":"faq_index_v1","source_file":"手机银行使用指引.docx"}]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"思考过程（省略）","message":"正在总结...","reference":["信用卡风险管理办法.pdf","手机银行使用指引.docx"]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"<think>","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"</think>","message":"正在总结...","reference":["信用卡风险管理办法.pdf","手机银行使用指引.docx"]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"思考过程（省略）","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"\n\n","message":"正在总结...","reference":["信用卡风险管理办法.pdf","手机银行使用指引.docx"]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"</think>","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"您的信用卡被冻结通常是由于风险监控触发，或长时间未激活造成。","message":"正在总结...","reference":["信用卡风险管理办法.pdf","手机银行使用指引.docx"]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"\n\n","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"您可以尝试：","message":"正在总结...","reference":["信用卡风险管理办法.pdf","手机银行使用指引.docx"]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"您的信用卡被冻结通常是由于风险监控触发，或长时间未激活造成。","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"1. 拨打客服热线或前往营业网点进行身份核验以解除冻结；","message":"正在总结...","reference":["信用卡风险管理办法.pdf","手机银行使用指引.docx"]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"您可以尝试：","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"2. 若因未激活导致冻结，可通过手机银行进行在线解冻。","message":"正在总结...","reference":["信用卡风险管理办法.pdf","手机银行使用指引.docx"]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"1. 拨打客服热线或前往营业网点进行身份核验以解除冻结；","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":null,"message":"回答完成","reference":["信用卡风险管理办法.pdf","手机银行使用指引.docx"]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"2. 若因未激活导致冻结，可通过手机银行进行在线解冻。","message":"正在总结...","reference":[]},"finish_reason":null}]}
+
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":null,"message":"回答完成","reference":[]},"finish_reason":"stop"}]}
 
 data: [DONE]
 ```
@@ -682,8 +840,18 @@ data: [DONE]
         "role": "assistant",
         "content": "您的信用卡被冻结可能由于风险监控触发或长期未激活。您可以采取以下方式解除冻结：\n\n1. 拨打客服热线或携带身份证前往银行营业网点进行身份核验；\n2. 若因未激活导致冻结，可登录手机银行进行在线申请解冻。",
         "reference": [
-          "信用卡风险管理办法.pdf",
-          "手机银行使用指引.docx"
+          {
+            "doc_id": "doc_3421",
+            "chunk_id": "chunk_3421",
+            "index_name": "faq_index_v1",
+            "source_file": "信用卡风险管理办法.pdf"
+          },
+          {
+            "doc_id": "doc_1187",
+            "chunk_id": "chunk_1187",
+            "index_name": "faq_index_v1",
+            "source_file": "手机银行使用指引.docx"
+          }
         ]
       },
       "finish_reason": "stop"

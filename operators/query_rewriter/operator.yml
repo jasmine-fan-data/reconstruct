@@ -7,32 +7,23 @@ inputs:
     type: "array"
     required: true
     description: "多轮对话消息列表"
-    items:
-      type: "object"
-      properties:
-        role: "string"
-        content: "string"
 
   llm_service:
     type: "object"
     required: true
     description: "LLM服务配置"
-    properties:
-      base_url: "string"
-      api_key: "string"
-      model_name: "string"
 
   rewrite_rounds:
     type: "integer"
     required: false
     default: 1
-    description: "用于改写的历史消息轮数"
+    description: "改写时参与的历史消息轮数"
 
   expand_size:
     type: "integer"
     required: false
     default: 3
-    description: "扩展查询数量"
+    description: "生成的扩展查询数量"
 
 outputs:
   rewritten_query:

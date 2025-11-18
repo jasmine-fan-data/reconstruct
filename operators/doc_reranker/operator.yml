@@ -1,47 +1,91 @@
 name: "doc_reranker"
 version: "1.0.0"
-description: "文档重排算子，使用硅基流动API对候选文档进行相关性重排序"
+description: "重排序算子：使用内置 Rerank 模型服务，对候选文档进行相关性排序"
 
 inputs:
-  query:
+  rewritten_query:
     type: "string"
+    required: false
+    description: "问题重写后版本，优先用于文档评分"
+
+  expanded_queries:
+    type: "array"
+    required: false
+    description: "问题扩展版本，可作为备选查询源"
+
+  messages:
+    type: "array"
     required: true
-    description: "用户查询问题"
+    description: "用户原始输入消息列表（需包含 role 和 content）"
+    items:
+      type: "object"
+      properties:
+        role:
+          type: "string"
+          description: "输入消息角色（如 user 或 system）"
+        content:
+          type: "string"
+          description: "输入内容"
 
   candidate_docs:
     type: "array"
     required: true
-    description: "候选文档列表"
+    description: "候选文档列表，用于逐对重排"
     items:
       type: "object"
       properties:
-        doc_id: "string"
-        content: "string"
-        source_file: "string"
+        doc_id:
+          type: "string"
+        chunk_id:
+          type: "string"
+        content:
+          type: "string"
+        corpus:
+          type: "string"
+        source_file:
+          type: "string"
+        type:
+          type: "string"
+          enum: ["faq", "doc"]
+          description: "文档类别（faq 或 doc）"
 
   rerank_service:
     type: "object"
     required: true
-    description: "重排服务配置"
+    description: "Rerank服务连接配置"
     properties:
-      base_url: "string"
-      api_key: "string"
-      model_name: "string"
+      base_url:
+        type: "string"
+      api_key:
+        type: "string"
+      model_name:
+        type: "string"
 
   top_k:
     type: "integer"
     required: false
     default: 5
-    description: "返回最相关的文档数量"
+    description: "重排后返回的文档数量（默认为5）"
 
 outputs:
   reranked_docs:
     type: "array"
-    description: "重排后的文档列表（按相关性分数降序）"
+    description: "按相关性得分降序排列后的文档列表，包含top_k条"
     items:
       type: "object"
       properties:
-        doc_id: "string"
-        content: "string"
-        source_file: "string"
-        rerank_score: "number"
+        doc_id:
+          type: "string"
+        chunk_id:
+          type: "string"
+        content:
+          type: "string"
+        corpus:
+          type: "string"
+        source_file:
+          type: "string"
+        type:
+          type: "string"
+        rerank_score:
+          type: "number"
+          description: "该文档在当前查询下的重排得分（数值越大越相关）"

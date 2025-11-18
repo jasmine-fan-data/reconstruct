@@ -3,57 +3,48 @@ from log import logger
 
 
 def request_llm(llm, messages, stream=False, temperature=None, extra=None):
-    try:
-        base = llm.get("base_url")
-        if not base:
-            logger.error("llm_service.base_url missing")
-            raise Exception("llm_service.base_url missing")
+    base = llm.get("base_url")
+    api_key = llm.get("api_key")
+    model = llm.get("model_name") or llm.get("model")
+    if not base or not api_key or not model:
+        raise ValueError("缺少 llm_service 配置项（base_url、api_key、model_name）")
 
-        url = base.rstrip("/") + "/chat/completions"
+    url = base.rstrip("/") + "/chat/completions"
 
-        payload = {
-            "model": llm.get("model_name") or llm.get("model"),
-            "messages": messages,
-            "stream": stream
-        }
+    payload = {
+        "model": model,
+        "messages": messages,
+        "stream": stream
+    }
+    if temperature is not None:
+        payload["temperature"] = temperature
+    if extra:
+        payload.update(extra)
 
-        if temperature is not None:
-            payload["temperature"] = temperature
+    logger.info(f"LLM request ===> url: {url}, payload: {payload}")
 
-        if extra:
-            payload.update(extra)
-
-        logger.info(f"LLM request url={url}, payload={payload}")
-
-        r = requests.post(
-            url,
-            headers={
-                "Authorization": "Bearer " + llm["api_key"],
-                "Content-Type": "application/json"
-            },
-            json=payload,
-            timeout=60
-        )
-
-        if r.status_code != 200:
-            logger.error(f"LLM request failed: status={r.status_code}, body={r.text}")
-            raise Exception(r.text)
-
-        logger.info("LLM request success")
-        return r.json()
-
-    except Exception as e:
-        logger.exception("Error occurred in answer_aggregator")
-        raise e
+    r = requests.post(
+        url,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        },
+        json=payload,
+        timeout=60
+    )
+    if r.status_code != 200:
+        logger.error(f"LLM request failed: {r.text}")
+        raise RuntimeError(r.text)
+    return r.json()
 
 
 def _call_llm(llm_service, system_prompt, user_content):
-    msgs = [
+    messages = [
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_content}
     ]
     try:
-        r = request_llm(llm_service, msgs)
+        r = request_llm(llm_service, messages)
         return r["choices"][0]["message"]["content"]
     except Exception as e:
         logger.exception("_call_llm failed")

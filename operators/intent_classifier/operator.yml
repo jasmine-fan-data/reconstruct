@@ -1,23 +1,34 @@
 name: "intent_classifier"
 version: "1.0.0"
-description: "意图分类算子，使用LLM对用户查询进行意图识别和分类"
+description: "识别用户意图，决定是否进入知识库检索流程"
 
 inputs:
-  query:
+  rewritten_query:
     type: "string"
-    required: true
-    description: "用户查询问题"
+    required: false
+    description: "问题重写后的输入，用于增强准确性"
 
   expanded_queries:
     type: "array"
     required: false
-    description: "扩展查询列表，用于增强意图识别"
-    items: "string"
+    description: "问题扩展后的输入，用于多轮推理"
+    items:
+      type: "string"
+
+  messages:
+    type: "array"
+    required: true
+    description: "用户输入消息历史，含上下文对话"
+    items:
+      type: "object"
+      properties:
+        role: "string"
+        content: "string"
 
   llm_service:
     type: "object"
     required: true
-    description: "LLM服务配置"
+    description: "LLM 服务连接信息"
     properties:
       base_url: "string"
       api_key: "string"
@@ -26,17 +37,14 @@ inputs:
   schema:
     type: "object"
     required: false
-    description: "意图分类体系定义"
-    properties:
-      intents:
-        type: "array"
-        items: "string"
+    description: |
+      意图集合结构，取值为 {"intents": ["open_domain", "knowledge_base"]}
 
 outputs:
   intent_label:
     type: "string"
-    description: "识别的意图标签（knowledge_base、open_domain)"
+    description: "识别出的意图标签（如 knowledge_base、open_domain）"
 
   confidence:
     type: "number"
-    description: "分类置信度（0-1）"
+    description: "意图识别置信度（0~1）"

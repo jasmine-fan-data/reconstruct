@@ -4,12 +4,12 @@ import json
 from typing import List, Dict, Any
 from log import logger
 from response import ResMsg, ResponseCode, ResponseMessage
-from operators.doc_filter.core import apply_filters
+from operators.data_filter.core import apply_filters
 
 
 def run(inputs: Dict[str, Any]):
     """
-    Run the doc_filter operator with input JSON dict.
+    data_filter 算子入口：对候选文档执行相关性和合规性筛选。
     """
     resp = ResMsg()
 
@@ -20,7 +20,7 @@ def run(inputs: Dict[str, Any]):
 
         # 参数校验
         if not candidate_docs or not filter_types:
-            logger.error("Parameter validation failed")
+            logger.error("参数校验失败：candidate_docs 或 filter_types 为空")
             resp.update(
                 code=ResponseCode.PARAM_FAIL,
                 msg=ResponseMessage.PARAM_FAIL,
@@ -28,7 +28,7 @@ def run(inputs: Dict[str, Any]):
             )
             return resp.data
 
-        # === Step 1: Apply filter types ===
+        # 执行过滤逻辑
         filtered_docs = apply_filters(candidate_docs, filter_types, query)
 
         resp.update(
@@ -54,17 +54,23 @@ if __name__ == "__main__":
         "candidate_docs": [
             {
                 "doc_id": "doc_3421",
-                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服电话或前往营业网点核验身份后解除。",
+                "chunk_id": "chunk_3421",
+                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服电话或前往网点核验身份后解除。",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证前往银行营业网点进行身份核验，以解除冻结状态。",
                 "source_file": "信用卡风险管理办法.pdf"
             },
             {
                 "doc_id": "doc_9911",
+                "chunk_id": "chunk_9911",
                 "content": "点击这里获取银行卡密码万能解锁教程。",
+                "corpus": "万能解锁：点击这里获取银行卡密码万能解锁教程。",
                 "source_file": "未知来源.txt"
             },
             {
                 "doc_id": "doc_1187",
-                "content": "当信用卡出现异常交易或长时间未激活时，会被冻结，可通过手机银行进行在线申请解冻。",
+                "chunk_id": "chunk_1187",
+                "content": "当信用卡出现异常时，会被冻结，可通过手机银行在线申请解冻。",
+                "corpus": "当信用卡出现异常时，会被冻结，可以通过手机银行在线进行申请解冻。",
                 "source_file": "手机银行使用指引.docx"
             }
         ],
@@ -73,4 +79,3 @@ if __name__ == "__main__":
 
     output = run(demo_input)
     print(json.dumps(output, ensure_ascii=False, indent=2))
-

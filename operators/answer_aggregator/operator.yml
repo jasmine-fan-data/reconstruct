@@ -1,72 +1,111 @@
 name: "answer_aggregator"
 version: "1.0.0"
-description: "基于检索到的文档内容，调用LLM生成回答"
+description: "答案聚合算子：根据候选文档内容调用 LLM 合成最终答案，包含流式与非流式两种输出模式"
 
 inputs:
   query:
     type: "string"
     required: true
-    description: "用户问题"
+    description: "用户原始提问，用于引导 LLM 针对候选内容生成答案"
 
   candidate_docs:
     type: "array"
     required: true
-    description: "检索到的候选文档列表"
+    description: "上游筛选后的候选文档列表"
     items:
       type: "object"
       properties:
-        doc_id: "string"
-        content: "string"
-        source_file: "string"
+        doc_id:
+          type: "string"
+          description: "文档唯一标识"
+        chunk_id:
+          type: "string"
+          description: "文档片段唯一 ID"
+        content:
+          type: "string"
+          description: "用于生成最终答案的文档摘要内容"
+        corpus:
+          type: "string"
+          description: "原始文档完整内容（可选）"
+        source_file:
+          type: "string"
+          description: "文档来源文件名或路径"
 
   llm_service:
     type: "object"
     required: true
-    description: "LLM服务配置"
+    description: "LLM 模型调用配置"
     properties:
-      base_url: "string"
-      api_key: "string"
-      model_name: "string"
-      stream: "boolean"
-      temperature: "number"
-      is_think: "boolean"
-      system_prompt: "string"
+      base_url:
+        type: "string"
+        description: "LLM 服务基础地址（包含协议和 host）"
+      api_key:
+        type: "string"
+        description: "用于访问 LLM 服务的密钥"
+      model_name:
+        type: "string"
+        description: "LLM 模型名称"
+      stream:
+        type: "boolean"
+        description: "是否开启流式回答"
+      temperature:
+        type: "number"
+        description: "生成答案温度系数，控制回答随机性"
+      is_think:
+        type: "boolean"
+        description: "是否启用模型思维链输出"
+      system_prompt:
+        type: "string"
+        description: "系统提示词，可用于控制模型输出风格或行为"
 
 outputs:
   id:
     type: "string"
-    description: "响应ID"
-
+    description: "响应唯一 ID"
   object:
     type: "string"
-    description: "对象类型"
-
+    description: "响应对象类型，通常为 chat.completion"
   model:
     type: "string"
-    description: "模型名称"
-
+    description: "本次调用使用的模型名称"
   choices:
     type: "array"
-    description: "选择列表"
+    description: "模型生成的回答内容列表"
     items:
       type: "object"
       properties:
-        index: "integer"
+        index:
+          type: "integer"
+          description: "当前回答项的下标"
         message:
           type: "object"
+          description: "回答主体内容"
           properties:
-            role: "string"
-            content: "string"
-            reference: "array"
-        finish_reason: "string"
-
+            role:
+              type: "string"
+              description: "该段内容角色，通常为 assistant"
+            content:
+              type: "string"
+              description: "生成的自然语言文本答案"
+            reference:
+              type: "array"
+              description: "参考来源文档列表（带 doc_id，source_file 等）"
+        finish_reason:
+          type: "string"
+          description: "回答结果结束原因（如 stop = 正常结束）"
   usage:
     type: "object"
-    description: "token使用情况"
+    description: "Token 计费相关信息"
     properties:
-      prompt_tokens: "integer"
-      completion_tokens: "integer"
-      total_tokens: "integer"
+      prompt_tokens:
+        type: "integer"
+        description: "本次请求消耗的提示 Token 数"
+      completion_tokens:
+        type: "integer"
+        description: "模型生成的 Token 数"
+      total_tokens:
+        type: "integer"
+        description: "提示和生成 Token 总数"
 
 stream_output:
   type: "generator"
@@ -75,13 +114,24 @@ stream_output:
     - "data: {json}\n"
     - "data: [DONE]\n"
   schema:
-    id: "string"
-    object: "string"
-    model: "string"
+    id:
+      type: "string"
+    object:
+      type: "string"
+    model:
+      type: "string"
     choices:
-      - index: "integer"
+      - index:
+          type: "integer"
         delta:
-          role: "string"
-          content: "string"
-          reference: "array"
-        finish_reason: "string"
+          type: "object"
+          properties:
+            role:
+              type: "string"
+            content:
+              type: "string"
+            reference:
+              type: "array"
+              description: "在每个 SSE chunk 中附带的参考文档数组"
+        finish_reason:
+          type: "string"
