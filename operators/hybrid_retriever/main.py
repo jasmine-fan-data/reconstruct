@@ -55,6 +55,13 @@ if __name__ == '__main__':
         ],
         "rewritten_query": "银行卡密码重置",
         "expanded_queries": ["银行卡密码如何重置"],
+        "vector_store": {
+            "host": "127.0.0.1",
+            "port": 19530,
+            "username": "root",
+            "password": "xxxx",
+            "token": "xxxx"
+        },
         "embedding_service": {
             "base_url": "https://api.siliconflow.cn/v1",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
