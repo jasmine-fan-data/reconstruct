@@ -35,7 +35,7 @@ class ContextManager:
 
     def render_value(self, params: dict):
         """
-        把形如 "${xxx}" 的字符串转换为真实值，其他内容保持不变。
+        把形如 "${xxx}" 的字符串转换为真实值。
         """
         out = {}
         for k, v in params.items():
