@@ -63,7 +63,10 @@
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "llm_service": "${llm_service}",
                     "schema": {
-                        "intents": ["open_domain", "knowledge_base"]
+                        "intents": [
+                            "open_domain",
+                            "knowledge_base"
+                        ]
                     }
                 }
             },
@@ -133,17 +136,19 @@
                 "inputs": {
                     "candidate_docs": "${n7_reranker.data.reranked_docs}",
                     "query": "${n1_query_rewriter.data.rewritten_query}",
-                    "filter_types": ["relevance", "compliance"]
+                    "filter_types": [
+                        "relevance",
+                        "compliance"
+                    ]
                 }
             },
             {
-                "id": "n9_final_answer",
+                "id": "n9_hybrid_answer",
                 "operator_id": 7,
-                "name": "Final Answer",
+                "name": "Hybrid Answer",
                 "inputs": {
                     "query": "${n1_query_rewriter.data.rewritten_query}",
-                    "candidate_docs_faq": "${n4_faq_retriever.data.candidates}",
-                    "candidate_docs_hybrid": "${n8_data_filter.data.candidate_docs}",
+                    "candidate_docs": "${n8_data_filter.data.candidate_docs}",
                     "llm_service": "${llm_service}"
                 }
             }
@@ -153,7 +158,6 @@
                 "source": "n1_query_rewriter",
                 "target": "n2_intent_classifier"
             },
-
             {
                 "source": "n2_intent_classifier",
                 "target": "n3_open_domain_answer",
@@ -169,16 +173,10 @@
                 "target": "n6_hybrid_retriever",
                 "condition": "data.intent_label == 'knowledge_base' and data.confidence < 0.8"
             },
-
             {
                 "source": "n4_faq_retriever",
                 "target": "n5_faq_answer"
             },
-            {
-                "source": "n5_faq_answer",
-                "target": "n9_final_answer"
-            },
-
             {
                 "source": "n6_hybrid_retriever",
                 "target": "n7_reranker"
@@ -189,10 +187,10 @@
             },
             {
                 "source": "n8_data_filter",
-                "target": "n9_final_answer"
+                "target": "n9_hybrid_answer"
             }
         ],
         "entry_node": "n1_query_rewriter",
-        "output_node": "n9_final_answer"
+        "output_node": "n3_open_domain_answer"
     }
 }
