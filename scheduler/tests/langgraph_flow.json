@@ -5,138 +5,194 @@
         "messages": [
             {
                 "role": "user",
-                "content": "信用卡被冻结了怎么办？"
+                "content": "银行卡密码忘了怎么办？"
             }
         ],
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model": "Qwen/Qwen2.5-7B-Instruct"
+            "model_name": "Qwen/Qwen3-14B"
         },
         "embedding_service": {
             "base_url": "https://api.siliconflow.cn/v1",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model": "BAAI/bge-m3"
+            "model_name": "BAAI/bge-m3"
         },
         "rerank_service": {
             "base_url": "https://api.siliconflow.cn/v1",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model": "BAAI/bge-reranker-v2-m3"
-        }
+            "model_name": "BAAI/bge-reranker-v2-m3"
+        },
+        "vector_store": {
+            "host": "127.0.0.1",
+            "port": 19530,
+            "username": "root",
+            "password": "xxxx"
+        },
+        "index_config": [
+            {
+                "index_name": "faq_index_v1",
+                "top_k": 5
+            },
+            {
+                "index_name": "document_index_v1",
+                "top_k": 10
+            }
+        ]
     },
     "flow_json": {
-        "entry_node": "n1",
-        "output_node": "n8",
         "nodes": [
             {
-                "id": "n1",
-                "name": "Rewriter",
+                "id": "n1_query_rewriter",
                 "operator_id": 1,
+                "name": "Query Rewriter",
                 "inputs": {
                     "messages": "${messages}",
                     "llm_service": "${llm_service}",
-                    "rewrite_rounds": 1,
+                    "rewrite_rounds": 2,
                     "expand_size": 3
                 }
             },
             {
-                "id": "n2",
-                "name": "Intent Classifier",
+                "id": "n2_intent_classifier",
                 "operator_id": 2,
+                "name": "Intent Classifier",
                 "inputs": {
                     "messages": "${messages}",
-                    "rewritten_query": "${rewritten_query}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "llm_service": "${llm_service}",
+                    "schema": {
+                        "intents": ["open_domain", "knowledge_base"]
+                    }
+                }
+            },
+            {
+                "id": "n3_open_domain_answer",
+                "operator_id": 7,
+                "name": "Open Domain Answer",
+                "inputs": {
+                    "query": "${n1_query_rewriter.data.rewritten_query}",
+                    "candidate_docs": [],
                     "llm_service": "${llm_service}"
                 }
             },
             {
-                "id": "n3",
-                "name": "FAQ Retriever",
+                "id": "n4_faq_retriever",
                 "operator_id": 3,
+                "name": "FAQ Retriever",
                 "inputs": {
-                    "query": "${rewritten_query}",
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "vector_store": "${vector_store}",
                     "embedding_service": "${embedding_service}",
-                    "rerank_service": "${rerank_service}"
+                    "index_config": "${index_config}",
+                    "confidence_threshold": 0.8
                 }
             },
             {
-                "id": "n4",
-                "name": "Answer Agg (faq)",
+                "id": "n5_faq_answer",
                 "operator_id": 7,
+                "name": "FAQ Answer",
                 "inputs": {
-                    "candidate_answers": "${faq_candidate_answers}",
-                    "aggregation_policy": "score_based"
+                    "query": "${n1_query_rewriter.data.rewritten_query}",
+                    "candidate_docs": "${n4_faq_retriever.data.candidates}",
+                    "llm_service": "${llm_service}"
                 }
             },
             {
-                "id": "n5",
-                "name": "Hybrid Retriever",
+                "id": "n6_hybrid_retriever",
                 "operator_id": 4,
+                "name": "Hybrid Retriever",
                 "inputs": {
-                    "query": "${rewritten_query}",
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "vector_store": "${vector_store}",
                     "embedding_service": "${embedding_service}",
-                    "rerank_service": "${rerank_service}"
+                    "index_config": "${index_config}"
                 }
             },
             {
-                "id": "n6",
-                "name": "Doc Reranker",
+                "id": "n7_reranker",
                 "operator_id": 5,
+                "name": "Doc Reranker",
                 "inputs": {
-                    "query": "${rewritten_query}",
-                    "docs": "${retrieved_docs}",
-                    "rerank_service": "${rerank_service}"
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "candidate_docs": "${n6_hybrid_retriever.data.candidate_docs}",
+                    "rerank_service": "${rerank_service}",
+                    "top_k": 5
                 }
             },
             {
-                "id": "n7",
-                "name": "Data Filter",
+                "id": "n8_data_filter",
                 "operator_id": 6,
+                "name": "Data Filter",
                 "inputs": {
-                    "docs": "${reranked_docs}",
-                    "top_k": 3
+                    "candidate_docs": "${n7_reranker.data.reranked_docs}",
+                    "query": "${n1_query_rewriter.data.rewritten_query}",
+                    "filter_types": ["relevance", "compliance"]
                 }
             },
             {
-                "id": "n8",
-                "name": "Answer Agg (search)",
+                "id": "n9_final_answer",
                 "operator_id": 7,
+                "name": "Final Answer",
                 "inputs": {
-                    "candidate_answers": "${filtered_docs}",
-                    "aggregation_policy": "llm_vote",
+                    "query": "${n1_query_rewriter.data.rewritten_query}",
+                    "candidate_docs_faq": "${n4_faq_retriever.data.candidates}",
+                    "candidate_docs_hybrid": "${n8_data_filter.data.candidate_docs}",
                     "llm_service": "${llm_service}"
                 }
             }
         ],
         "edges": [
             {
-                "source": "n1",
-                "target": "n2"
+                "source": "n1_query_rewriter",
+                "target": "n2_intent_classifier"
+            },
+
+            {
+                "source": "n2_intent_classifier",
+                "target": "n3_open_domain_answer",
+                "condition": "data.intent_label == 'open_domain'"
             },
             {
-                "source": "n2",
-                "target": "n3"
+                "source": "n2_intent_classifier",
+                "target": "n4_faq_retriever",
+                "condition": "data.intent_label == 'knowledge_base' and data.confidence >= 0.8"
             },
             {
-                "source": "n3",
-                "target": "n4"
+                "source": "n2_intent_classifier",
+                "target": "n6_hybrid_retriever",
+                "condition": "data.intent_label == 'knowledge_base' and data.confidence < 0.8"
+            },
+
+            {
+                "source": "n4_faq_retriever",
+                "target": "n5_faq_answer"
             },
             {
-                "source": "n4",
-                "target": "n5"
+                "source": "n5_faq_answer",
+                "target": "n9_final_answer"
+            },
+
+            {
+                "source": "n6_hybrid_retriever",
+                "target": "n7_reranker"
             },
             {
-                "source": "n5",
-                "target": "n6"
+                "source": "n7_reranker",
+                "target": "n8_data_filter"
             },
             {
-                "source": "n6",
-                "target": "n7"
-            },
-            {
-                "source": "n7",
-                "target": "n8"
+                "source": "n8_data_filter",
+                "target": "n9_final_answer"
             }
-        ]
+        ],
+        "entry_node": "n1_query_rewriter",
+        "output_node": "n9_final_answer"
     }
 }

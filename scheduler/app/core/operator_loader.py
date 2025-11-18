@@ -7,13 +7,11 @@ from typing import Dict, Any, Callable
 
 from loguru import logger
 
-
 # 项目根目录 znwd-engine/
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 # 本地 operators 目录：znwd-engine/operators/
 OPERATORS_ROOT = PROJECT_ROOT / "operators"
-
 
 OPERATOR_REGISTRY: Dict[int, Dict[str, str]] = {
     1: {"name": "query_rewriter", "entry": "main:run"},
@@ -21,19 +19,45 @@ OPERATOR_REGISTRY: Dict[int, Dict[str, str]] = {
     3: {"name": "faq_retriever", "entry": "main:run"},
     4: {"name": "hybrid_retriever", "entry": "main:run"},
     5: {"name": "doc_reranker", "entry": "main:run"},
-    6: {"name": "doc_filter", "entry": "main:run"},
+    6: {"name": "data_filter", "entry": "main:run"},
     7: {"name": "answer_aggregator", "entry": "main:run"},
 }
 
 
-def _prepare_sys_path(operator_dir: Path):
-    operator_dir = operator_dir.resolve()
-    path_str = str(operator_dir)
+def _remove_old_operator_paths():
+    """
+    强制移除 sys.path 中的旧 operators 路径，防止加载旧算子版本。
+    """
+    removed = []
+    for p in list(sys.path):
+        if "operators" in p and ("query_rewriter" in p or
+                                 "intent_classifier" in p or
+                                 "faq_retriever" in p or
+                                 "hybrid_retriever" in p or
+                                 "doc_reranker" in p or
+                                 "data_filter" in p or
+                                 "answer_aggregator" in p):
+            sys.path.remove(p)
+            removed.append(p)
 
-    if path_str not in sys.path:
-        sys.path.insert(0, path_str)
+    if removed:
+        logger.warning(f"[loader] removed old operator paths: {removed}")
+
+
+def _prepare_sys_path(operator_dir: Path):
+    """
+    把当前 operator 目录加入 sys.path
+    """
+    operator_path = str(operator_dir.resolve())
+
+    # 删除旧路径
+    _remove_old_operator_paths()
+
+    # 添加新路径
+    if operator_path not in sys.path:
+        sys.path.insert(0, operator_path)
         importlib.invalidate_caches()
-        logger.info(f"[loader] sys.path += {path_str}")
+        logger.info(f"[loader] sys.path += {operator_path}")
 
 
 def load_operator(operator_id: int) -> Callable[[Dict[str, Any]], Dict[str, Any]]:
@@ -50,13 +74,26 @@ def load_operator(operator_id: int) -> Callable[[Dict[str, Any]], Dict[str, Any]
 
     module_name, func_name = entry.split(":")
 
+    # 加载算子目录
     _prepare_sys_path(operator_dir)
 
-    logger.info(f"[loader] loading operator: id={operator_id}, name={operator_name}, dir={operator_dir}")
+    logger.info(
+        f"[loader] loading operator: id={operator_id}, name={operator_name}, dir={operator_dir}"
+    )
 
-    module = importlib.import_module(module_name)
+    try:
+        # 强制重新加载模块，避免缓存加载旧版本
+        if module_name in sys.modules:
+            module = importlib.reload(sys.modules[module_name])
+        else:
+            module = importlib.import_module(module_name)
+
+    except Exception as e:
+        logger.error(f"导入模块失败 {module_name}: {e}")
+        importlib.invalidate_caches()
+        module = importlib.import_module(module_name)
+
     func = getattr(module, func_name, None)
-
     if func is None:
         raise RuntimeError(f"cannot find entry function: {entry}")
 
