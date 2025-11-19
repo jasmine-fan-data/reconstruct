@@ -45,11 +45,11 @@
             },
             "index_config": [
                 {
-                    "index_name": "faq_index_v1",
+                    "index_name": "faq_index_1",
                     "top_k": 5
                 },
                 {
-                    "index_name": "document_index_v1",
+                    "index_name": "faq_index_2",
                     "top_k": 10
                 }
             ],
@@ -68,7 +68,16 @@
                 "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
                 "model_name": "BAAI/bge-m3"
             },
-            "index_config": "${index_config}"
+            "index_config": [
+                {
+                    "index_name": "doc_index_1",
+                    "top_k": 5
+                },
+                {
+                    "index_name": "doc_index_2",
+                    "top_k": 10
+                }
+            ]
         },
         "doc_reranker": {
             "rerank_service": {
@@ -214,12 +223,12 @@
             {
                 "source": "n2_intent_classifier",
                 "target": "n4_faq_retriever",
-                "condition": "data.intent_label == 'knowledge_base' and data.confidence >= 0.8"
+                "condition": "data.intent_label == 'knowledge_base'"
             },
             {
                 "source": "n2_intent_classifier",
                 "target": "n6_hybrid_retriever",
-                "condition": "data.intent_label == 'knowledge_base' and data.confidence < 0.8"
+                "condition": "data.intent_label == 'knowledge_base'"
             },
             {
                 "source": "n4_faq_retriever",
