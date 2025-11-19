@@ -185,6 +185,7 @@ def run(inputs: Dict[str, Any]):
 
 if __name__ == "__main__":
     demo_input = {
+        "query": "我的信用卡被冻结了怎么办？",
         "candidate_docs": [
             {
                 "doc_id": "doc_3421",

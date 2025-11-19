@@ -29,8 +29,16 @@ def _build_sse_chunk(base_obj: dict, reference: list) -> str:
     if not choices:
         return ""
 
+    # 确保 delta 字段存在
     delta = choices[0].get("delta") or {}
+
+    # 移除 Qwen 特有的 reasoning_content 字段，保持输出格式纯净
+    if "reasoning_content" in delta:
+        del delta["reasoning_content"]
+
+    # 只在首条chunk注入reference，后续chunk保持空数组
     delta["reference"] = reference
+
     choices[0]["delta"] = delta
     base_obj["choices"] = choices
 
@@ -58,7 +66,7 @@ def _stream_sse_response(response: requests.Response, reference: list):
         if not line.startswith("data:"):
             continue
 
-        json_text = line[5:].strip()
+        json_text = line[5:].strip()  # 移除 "data: " 前缀
 
         # 结束标记
         if json_text == "[DONE]":
@@ -84,10 +92,10 @@ def _stream_sse_response(response: requests.Response, reference: list):
 
 
 def call_llm_for_answer(
-    llm_cfg: Dict[str, Any],
-    query: str,
-    candidate_docs: List[Dict[str, Any]],
-    stream: bool = False
+        llm_cfg: Dict[str, Any],
+        query: str,
+        candidate_docs: List[Dict[str, Any]],
+        stream: bool = False
 ):
     """
     统一 LLM 调用入口。
@@ -156,6 +164,9 @@ def call_llm_for_answer(
         for ch in choices:
             message = ch.get("message")
             if isinstance(message, dict):
+                # 移除非标准字段
+                if "reasoning_content" in message:
+                    del message["reasoning_content"]
                 message["reference"] = reference_list
                 ch["message"] = message
 
