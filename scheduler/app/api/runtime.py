@@ -58,7 +58,7 @@ async def execute_flow(req: ExecuteRequest):
 
     - 流式：流程拆两步：
         1）用 FlowExecutor.prepare_for_streaming_answer() 跑完前置节点，
-           但跳过 operator_id=7 的答案聚合算子，只做占位、路由与入参渲染；
+           但跳过答案聚合算子，只做占位、路由与入参渲染；
         2）根据命中的那个答案聚合节点，调用 operator 的同一个入口函数 run/main，
            让算子内部根据 llm_service.stream 决定返回生成器，
            调度层只负责把这个生成器透传为 SSE。
@@ -113,35 +113,75 @@ async def execute_flow(req: ExecuteRequest):
     if hasattr(op_result, "__await__"):
         op_result = await op_result
 
-    async def event_generator() -> AsyncIterator[Any]:
+    async def sse_event_generator() -> AsyncIterator[str]:
         """
-        把算子返回的结果统一转成异步生成器：
+        直接透传算子返回的SSE数据。
 
         - 如果是异步生成器：直接 async for 透传；
         - 如果是同步生成器：for 循环包一层 async，逐条透传；
-        - 如果是普通 dict/字符串：兜底包一条 SSE 发出去。
+        - 如果是普通字符串：直接作为SSE事件发送。
         """
-        # 异步生成器（有 __aiter__）
-        if hasattr(op_result, "__aiter__"):
-            async for chunk in op_result:  # type: ignore[attr-defined]
-                yield chunk
-            return
-
-        # 同步生成器
-        if isinstance(op_result, GenType):
-            for chunk in op_result:
-                yield chunk
-            return
-
-        # 兜底：算子没返回生成器，直接把结果打一条 SSE 出去，方便排查
-        import json
-
         try:
-            line = "data: " + json.dumps(op_result, ensure_ascii=False) + "\n\n"
-        except TypeError:
-            # 实在无法 JSON 化，就强转成字符串
-            line = f"data: {str(op_result)}\n\n"
-        yield line
+            # 异步生成器（有 __aiter__）
+            if hasattr(op_result, "__aiter__"):
+                async for chunk in op_result:
+                    # 如果chunk已经是SSE格式的字符串，直接透传
+                    if isinstance(chunk, str):
+                        if chunk.startswith("data: "):
+                            # 已经是SSE格式，确保有正确的换行
+                            if not chunk.endswith("\n\n"):
+                                chunk = chunk.rstrip() + "\n\n"
+                            yield chunk
+                        else:
+                            # 不是SSE格式，包装成SSE格式
+                            yield f"data: {chunk}\n\n"
+                    else:
+                        # 如果不是字符串，转换为JSON
+                        import json
+                        yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
+                return
 
-    # 注：当返回 StreamingResponse 时，FastAPI 不会再套用 APIResponse 的模型校验，
-    return StreamingResponse(event_generator(), media_type="text/event-stream")
+            # 同步生成器
+            if isinstance(op_result, GenType):
+                for chunk in op_result:
+                    # 如果chunk已经是SSE格式的字符串，直接透传
+                    if isinstance(chunk, str):
+                        if chunk.startswith("data: "):
+                            # 已经是SSE格式，确保有正确的换行
+                            if not chunk.endswith("\n\n"):
+                                chunk = chunk.rstrip() + "\n\n"
+                            yield chunk
+                        else:
+                            # 不是SSE格式，包装成SSE格式
+                            yield f"data: {chunk}\n\n"
+                    else:
+                        # 如果不是字符串，转换为JSON
+                        import json
+                        yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
+                return
+
+            # 兜底：算子没返回生成器，直接把结果打一条 SSE 出去
+            import json
+            if isinstance(op_result, (dict, list)):
+                yield f"data: {json.dumps(op_result, ensure_ascii=False)}\n\n"
+            else:
+                yield f"data: {str(op_result)}\n\n"
+
+        except Exception as e:
+            logger.error(f"流式生成器出错: {e}")
+            import json
+            error_data = {"error": str(e), "type": "stream_error"}
+            yield f"data: {json.dumps(error_data, ensure_ascii=False)}\n\n"
+        finally:
+            logger.info("流式响应结束")
+
+    # 返回流式响应，直接透传算子返回的SSE数据
+    return StreamingResponse(
+        sse_event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        }
+    )

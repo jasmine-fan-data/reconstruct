@@ -35,7 +35,7 @@ class FlowExecutor:
         logger.info(f"Run ID: {self.run_id}")
         logger.info(f"Trace ID: {self.trace_id}")
         logger.info(f"入口节点: {self.flow.entry_node}")
-        logger.info(f"输出节点（配置）: {self.flow.output_node}")
+        logger.info(f"输出节点: {self.flow.output_node}")
         logger.info(f"输入参数: {self.ctx.initial_inputs}")
 
         app = AppBuilder(self.flow, self.ctx, self.logs).build()

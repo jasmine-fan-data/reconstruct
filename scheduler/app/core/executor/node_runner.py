@@ -20,8 +20,9 @@ class NodeRunner:
         logger.info(f"算子 ID: {node.operator_id}")
         logger.info(f"原始输入配置: {json.dumps(node.inputs, ensure_ascii=False, indent=2)}")
 
-        # 记录原始输入模板，方便排查配置问题
-        log["input_template"] = node.inputs
+        # ===== 执行起止时间 =====
+        log["start_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        log["end_time"] = None
 
         log["status"] = "executing"
         start = time.time()
@@ -47,6 +48,9 @@ class NodeRunner:
                 log["error"] = None
                 log["output"] = skipped_output
 
+                # ===== 设置结束时间 =====
+                log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+
                 return {"current_node": node.id}
 
             operator = load_operator(node.operator_id)
@@ -58,7 +62,7 @@ class NodeRunner:
 
             logger.info(f"算子执行完成，输出：{json.dumps(r, ensure_ascii=False, indent=2)}")
 
-            # 输出结构检测（可选）
+            # 输出结构检测
             if isinstance(r, dict) and "data" in r:
                 try:
                     keys = list(r["data"].keys())
@@ -91,6 +95,10 @@ class NodeRunner:
         finally:
             duration = int((time.time() - start) * 1000)
             log["latency_ms"] = duration
+
+            # ===== 设置 end_time =====
+            log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+
             logger.info(f"节点执行耗时：{duration} ms")
             logger.info(f"===== 节点结束：{node.name} ({node.id}) =====")
 
