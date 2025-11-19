@@ -48,6 +48,7 @@ project/
 │   │   ├── models/           # 流程定义数据模型
 │   │   │   └── flow_schema.py # Pydantic模型定义
 │   │   └── server.py         # FastAPI服务入口
+│   └── main.py              # 算子编排的单次执行
 ├── tests/                   # 测试目录
 │   ├── test.sh              # 测试脚本
 │   └── langgraph_flow.json  # 测试流程配置
@@ -78,16 +79,18 @@ $ python main.py
 
 ```shell
 $ cd scheduler
-$ uvicorn app.server:app --host 0.0.0.0 --port 8000 --reload
+$ uvicorn app.server:app --host 0.0.0.0 --port 8000 --reload  // 开发调试
+$ uvicorn app.server:app --host 0.0.0.0 --port 8000           // 生产环境
 ```
 
 ## 4. 项目部署
 
-本项目使用 `FastAPI + Uvicorn` 构建服务。
+本项目使用 `FastAPI + Uvicorn` 构建服务，使用 `Docker` 部署服务。
 
 ```shell
 $ docker build -t znwd-engine-image:latest .
 $ docker run --name znwd-engine -itd -p 8000:8000 znwd-engine-image:latest
+$ docker update znwd-engine --restart=always
 ```
 
 ## 5. 版本控制

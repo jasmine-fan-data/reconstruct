@@ -803,25 +803,25 @@ index_config示例：
 **流式输出示例：** 整体遵循OpenAI输出格式，数据流里附加上reference即可。
 
 ```shell
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"","message":"","reference":[{"doc_id":"doc_3421","chunk_id":"chunk_3421","index_name":"faq_index_v1","source_file":"信用卡风险管理办法.pdf"},{"doc_id":"doc_1187","chunk_id":"chunk_1187","index_name":"faq_index_v1","source_file":"手机银行使用指引.docx"}]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"","message":"","reference":[{"doc_id":"doc_3421","chunk_id":"chunk_3421","index_name":"faq_index_v1","source_file":"信用卡风险管理办法.pdf"},{"doc_id":"doc_1187","chunk_id":"chunk_1187","index_name":"faq_index_v1","source_file":"手机银行使用指引.docx"}]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"<think>","message":"正在总结...","reference":[]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"<think>","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"思考过程（省略）","message":"正在总结...","reference":[]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"思考过程（省略）","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"</think>","message":"正在总结...","reference":[]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"</think>","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"\n\n","message":"正在总结...","reference":[]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"\n\n","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"您的信用卡被冻结通常是由于风险监控触发，或长时间未激活造成。","message":"正在总结...","reference":[]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"您的信用卡被冻结通常是由于风险监控触发，或长时间未激活造成。","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"您可以尝试：","message":"正在总结...","reference":[]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"您可以尝试：","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"1. 拨打客服热线或前往营业网点进行身份核验以解除冻结；","message":"正在总结...","reference":[]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"1. 拨打客服热线或前往营业网点进行身份核验以解除冻结；","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":"2. 若因未激活导致冻结，可通过手机银行进行在线解冻。","message":"正在总结...","reference":[]},"finish_reason":null}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"2. 若因未激活导致冻结，可通过手机银行进行在线解冻。","message":"正在总结...","reference":[]},"finish_reason":null}]}
 
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role":null,"content":null,"message":"回答完成","reference":[]},"finish_reason":"stop"}]}
+data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":null,"message":"回答完成","reference":[]},"finish_reason":"stop"}]}
 
 data: [DONE]
 ```
