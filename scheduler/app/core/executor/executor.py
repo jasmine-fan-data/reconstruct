@@ -26,7 +26,13 @@ class FlowExecutor:
             for n in flow.nodes
         ]
 
-    async def execute(self):
+    async def _run_graph(self):
+        """
+        内部通用的流程执行入口。
+
+        注意：是否跳过部分算子由 ContextManager 上的
+        ctx.skip_operator_ids 控制，具体逻辑在 NodeRunner 中实现。
+        """
         logger.info("===== 流程开始 =====")
         logger.info(f"Run ID: {self.run_id}")
         logger.info(f"Trace ID: {self.trace_id}")
@@ -34,7 +40,6 @@ class FlowExecutor:
         logger.info(f"输出节点（配置）: {self.flow.output_node}")
         logger.info(f"输入参数: {self.ctx.initial_inputs}")
 
-        # 构建并运行 LangGraph 应用
         app = AppBuilder(self.flow, self.ctx, self.logs).build()
 
         # 这里我们不依赖 state，只是把流程完整跑完
@@ -44,6 +49,16 @@ class FlowExecutor:
                 "should_stop": False,
             }
         )
+
+    async def execute(self):
+        """
+        默认非流式执行：完整跑完所有节点，并收集最终输出。
+        """
+        # 确保普通执行模式下不跳过任何算子
+        if hasattr(self.ctx, "skip_operator_ids"):
+            delattr(self.ctx, "skip_operator_ids")
+
+        await self._run_graph()
 
         # === 关键逻辑：根据 logs 推断最后一个真正执行成功的节点 ===
         last_success_node_id = None
@@ -73,3 +88,41 @@ class FlowExecutor:
             logger.info(f"[节点] {log}")
 
         return result
+
+    async def prepare_for_streaming_answer(self):
+        """
+        为答案聚合流式输出准备上下文：
+
+        - 跑完前置节点，但跳过答案聚合算子（operator_id=7）的实际执行；
+        - 根据路由日志推断本次命中的答案聚合节点（open_domain / faq_answer / hybrid_answer 中的一个）；
+        - 返回该节点对象和渲染后的真实入参 dict。
+        """
+        # 标记需要跳过的算子 ID，让 NodeRunner 只占位不真正执行
+        self.ctx.skip_operator_ids = {7}
+
+        logger.info("===== 流式预执行：跳过答案聚合算子，先跑完前置节点 =====")
+        await self._run_graph()
+
+        # 推断本次真正命中的答案聚合节点
+        agg_node_id = None
+        for log in self.logs:
+            if log.get("operator_id") == 7 and log.get("status") == "success":
+                agg_node_id = log.get("node_id")
+
+        if not agg_node_id:
+            logger.warning("本次流程未命中任何答案聚合节点，可能提前结束或配置异常。")
+            return None, None
+
+        # 拿到节点定义
+        agg_node = next((n for n in self.flow.nodes if n.id == agg_node_id), None)
+        if not agg_node:
+            logger.warning(f"未在 flow.nodes 中找到答案聚合节点定义: {agg_node_id}")
+            return None, None
+
+        # 渲染出真实入参
+        resolved_inputs = self.ctx.render_value(agg_node.inputs)
+
+        logger.info(f"流式模式命中的答案聚合节点: {agg_node.name} ({agg_node.id})")
+        logger.info(f"流式模式下聚合节点实际入参: {resolved_inputs}")
+
+        return agg_node, resolved_inputs

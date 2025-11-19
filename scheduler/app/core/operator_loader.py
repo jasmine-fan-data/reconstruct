@@ -40,8 +40,8 @@ def _remove_old_operator_paths():
             sys.path.remove(p)
             removed.append(p)
 
-    if removed:
-        logger.warning(f"[loader] removed old operator paths: {removed}")
+    # if removed:
+    #     logger.warning(f"[loader] removed old operator paths: {removed}")
 
 
 def _prepare_sys_path(operator_dir: Path):

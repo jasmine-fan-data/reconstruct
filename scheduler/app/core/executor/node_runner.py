@@ -8,6 +8,9 @@ class NodeRunner:
     def __init__(self, ctx, node_logs):
         self.ctx = ctx
         self.node_logs = node_logs
+        # 可选：从 ctx 中读取需要跳过执行的算子 ID（用于流式等特殊模式）
+        skip_ids = getattr(ctx, "skip_operator_ids", None)
+        self.skip_operator_ids = set(skip_ids) if skip_ids else set()
 
     async def run(self, node):
         log = next(l for l in self.node_logs if l["node_id"] == node.id)
@@ -23,6 +26,18 @@ class NodeRunner:
             # 变量渲染
             resolved = self.ctx.render_value(node.inputs)
             logger.info(f"解析后实际入参: {json.dumps(resolved, ensure_ascii=False, indent=2)}")
+
+            # 在某些模式下（例如答案聚合流式输出），可以选择跳过部分算子，
+            # 由外层统一处理，避免重复调用大模型。
+            if self.skip_operator_ids and node.operator_id in self.skip_operator_ids:
+                logger.info(
+                    f"当前算子 {node.operator_id} 已配置为跳过执行，由外层流程单独处理。"
+                )
+                # 仍然占位一份输出，避免后续通过 ctx.get_node_output 访问时报错
+                self.ctx.set_node_output(node.id, {"skipped": True})
+                log["status"] = "success"
+                log["error"] = None
+                return {"current_node": node.id}
 
             operator = load_operator(node.operator_id)
             logger.info("调用算子执行...")
