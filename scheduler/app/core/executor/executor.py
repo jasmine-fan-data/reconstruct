@@ -13,7 +13,8 @@ class FlowExecutor:
         self.run_id = gen_run_id()
         self.trace_id = gen_trace_id(trace_id)
 
-        # 初始化每个节点的日志
+        # 初始化每个节点的日志，预留输入 / 输出字段
+        # 后续在 NodeRunner 里把真正的 inputs / output 填进去
         self.logs = [
             {
                 "node": n.name,
@@ -22,17 +23,14 @@ class FlowExecutor:
                 "status": "skipped",
                 "latency_ms": 0,
                 "error": None,
+                "inputs": None,          # 解析后传给算子的完整入参
+                "output": None,          # 算子执行的完整输出
             }
             for n in flow.nodes
         ]
 
     async def _run_graph(self):
-        """
-        内部通用的流程执行入口。
-
-        注意：是否跳过部分算子由 ContextManager 上的
-        ctx.skip_operator_ids 控制，具体逻辑在 NodeRunner 中实现。
-        """
+        """内部通用的流程执行入口。"""
         logger.info("===== 流程开始 =====")
         logger.info(f"Run ID: {self.run_id}")
         logger.info(f"Trace ID: {self.trace_id}")
@@ -42,7 +40,6 @@ class FlowExecutor:
 
         app = AppBuilder(self.flow, self.ctx, self.logs).build()
 
-        # 这里我们不依赖 state，只是把流程完整跑完
         await app.ainvoke(
             {
                 "current_node": self.flow.entry_node,
@@ -51,16 +48,14 @@ class FlowExecutor:
         )
 
     async def execute(self):
-        """
-        默认非流式执行：完整跑完所有节点，并收集最终输出。
-        """
-        # 确保普通执行模式下不跳过任何算子
+        """默认非流式执行：完整跑完所有节点，并收集最终输出。"""
+
         if hasattr(self.ctx, "skip_operator_ids"):
             delattr(self.ctx, "skip_operator_ids")
 
         await self._run_graph()
 
-        # === 关键逻辑：根据 logs 推断最后一个真正执行成功的节点 ===
+        # === 根据 logs 推断最后一个真正执行成功的节点 ===
         last_success_node_id = None
         for log in self.logs:
             if log.get("status") == "success" and log.get("latency_ms", 0) > 0:
@@ -85,18 +80,12 @@ class FlowExecutor:
         logger.info(f"执行成功: {result['success']}")
 
         for log in self.logs:
-            logger.info(f"[节点] {log}")
+            logger.info(f"[节点日志] {log}")
 
         return result
 
     async def prepare_for_streaming_answer(self):
-        """
-        为答案聚合流式输出准备上下文：
-
-        - 跑完前置节点，但跳过答案聚合算子（operator_id=7）的实际执行；
-        - 根据路由日志推断本次命中的答案聚合节点（open_domain / faq_answer / hybrid_answer 中的一个）；
-        - 返回该节点对象和渲染后的真实入参 dict。
-        """
+        """为答案聚合流式输出准备上下文。"""
         # 标记需要跳过的算子 ID，让 NodeRunner 只占位不真正执行
         self.ctx.skip_operator_ids = {7}
 

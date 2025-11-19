@@ -94,7 +94,7 @@ async def execute_flow(req: ExecuteRequest):
             data=ExecuteResponseData(**result),
         )
 
-    # 确保下游算子拿到的是 stream=True，让它自己按流式逻辑处理
+    # 确保下游算子拿到的是 stream=True，按流式逻辑处理
     llm_cfg = agg_inputs.get("llm_service")
     if isinstance(llm_cfg, dict):
         llm_cfg["stream"] = True
@@ -143,6 +143,5 @@ async def execute_flow(req: ExecuteRequest):
             line = f"data: {str(op_result)}\n\n"
         yield line
 
-    # 注意：当返回 StreamingResponse 时，FastAPI 不会再套用 APIResponse 的模型校验，
-    # 所以一个接口里同时支持 JSON 和 SSE 是没问题的。
+    # 注：当返回 StreamingResponse 时，FastAPI 不会再套用 APIResponse 的模型校验，
     return StreamingResponse(event_generator(), media_type="text/event-stream")

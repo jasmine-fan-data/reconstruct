@@ -28,7 +28,6 @@ class ContextManager:
             if isinstance(value, dict):
                 value = value.get(p)
             else:
-                # 不支持的类型则返回 None
                 return None
 
         return value
