@@ -60,6 +60,20 @@ def _prepare_sys_path(operator_dir: Path):
         logger.info(f"[loader] sys.path += {operator_path}")
 
 
+def _configure_operator_logging():
+    """
+    配置算子日志，避免重复输出。
+    算子应该使用自己的日志配置，不应该干扰主程序的日志。
+    """
+    import logging
+
+    # 禁用算子模块的根日志处理器，避免重复输出
+    logging.getLogger().handlers = []
+
+    # 设置算子日志级别为 WARNING，减少冗余输出
+    logging.getLogger().setLevel(logging.WARNING)
+
+
 def load_operator(operator_id: int) -> Callable[[Dict[str, Any]], Dict[str, Any]]:
     if operator_id not in OPERATOR_REGISTRY:
         raise ValueError(f"operator_id {operator_id} not exists in registry")
@@ -82,6 +96,9 @@ def load_operator(operator_id: int) -> Callable[[Dict[str, Any]], Dict[str, Any]
     )
 
     try:
+        # 配置算子日志，避免重复输出
+        _configure_operator_logging()
+
         # 强制重新加载模块，避免缓存加载旧版本
         if module_name in sys.modules:
             module = importlib.reload(sys.modules[module_name])

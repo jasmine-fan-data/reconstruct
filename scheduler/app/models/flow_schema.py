@@ -39,6 +39,13 @@ class APIResponse(BaseModel):
 class ExecuteResponseData(BaseModel):
     run_id: str
     trace_id: str
+    status: str
+    start_time: str
+    end_time: str
+    latency_ms: int
+    input: Dict[str, Any]
     output: Dict[str, Any]
     logs: List[Any]
-    success: bool
+    template_id: Optional[int] = None
+    template_version_id: Optional[int] = None
+    flow_json: Optional[Dict[str, Any]] = None

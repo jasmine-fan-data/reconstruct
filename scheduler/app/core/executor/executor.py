@@ -1,4 +1,6 @@
 from loguru import logger
+from datetime import datetime
+import time
 
 from .state import gen_run_id, gen_trace_id
 from .app_builder import AppBuilder
@@ -7,14 +9,20 @@ from ...core.context_manager import ContextManager
 
 
 class FlowExecutor:
-    def __init__(self, flow, inputs, trace_id=None):
+    def __init__(self, flow, inputs, trace_id=None, template_id=None, template_version_id=None):
         self.flow = flow
         self.ctx = ContextManager(inputs)
         self.run_id = gen_run_id()
         self.trace_id = gen_trace_id(trace_id)
+        self.template_id = template_id
+        self.template_version_id = template_version_id
+        self.start_time = None
+        self.end_time = None
+        self.start_timestamp = None
+        self.end_timestamp = None
+        self.original_input = inputs
 
         # 初始化每个节点的日志，预留输入 / 输出字段
-        # 后续在 NodeRunner 里把真正的 inputs / output 填进去
         self.logs = [
             {
                 "node": n.name,
@@ -23,17 +31,44 @@ class FlowExecutor:
                 "status": "skipped",
                 "latency_ms": 0,
                 "error": None,
-                "inputs": None,          # 解析后传给算子的完整入参
-                "output": None,          # 算子执行的完整输出
+                "inputs": None,
+                "output": None,
+                "start_time": None,
+                "end_time": None
             }
             for n in flow.nodes
         ]
 
+    def _get_formatted_time(self):
+        """获取格式化的时间字符串，格式：YYYY-MM-DD HH:MM:SS"""
+        return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    def _calculate_total_duration_ms(self):
+        """计算总耗时（毫秒）"""
+        if self.start_timestamp and self.end_timestamp:
+            return int((self.end_timestamp - self.start_timestamp) * 1000)
+        return 0
+
+    def _get_template_info(self):
+        """获取模板信息"""
+        return {
+            "template_id": self.template_id,
+            "template_version_id": self.template_version_id,
+            "flow_json": self.flow.dict() if hasattr(self.flow, 'dict') else {
+                "nodes": [node.dict() for node in self.flow.nodes] if hasattr(self.flow.nodes[0], 'dict') else self.flow.nodes,
+                "edges": [edge.dict() for edge in self.flow.edges] if hasattr(self.flow.edges[0], 'dict') else self.flow.edges,
+                "entry_node": self.flow.entry_node,
+                "output_node": self.flow.output_node
+            }
+        }
+
     async def _run_graph(self):
         """内部通用的流程执行入口。"""
+
         logger.info("===== 流程开始 =====")
         logger.info(f"Run ID: {self.run_id}")
         logger.info(f"Trace ID: {self.trace_id}")
+        logger.info(f"模板ID: {self.template_id}, 版本号: {self.template_version_id}")
         logger.info(f"入口节点: {self.flow.entry_node}")
         logger.info(f"输出节点: {self.flow.output_node}")
         logger.info(f"输入参数: {self.ctx.initial_inputs}")
@@ -50,68 +85,165 @@ class FlowExecutor:
     async def execute(self):
         """默认非流式执行：完整跑完所有节点，并收集最终输出。"""
 
-        if hasattr(self.ctx, "skip_operator_ids"):
-            delattr(self.ctx, "skip_operator_ids")
+        self.start_time = self._get_formatted_time()
+        self.start_timestamp = time.time()
 
-        await self._run_graph()
+        try:
+            if hasattr(self.ctx, "skip_operator_ids"):
+                delattr(self.ctx, "skip_operator_ids")
 
-        # === 根据 logs 推断最后一个真正执行成功的节点 ===
-        last_success_node_id = None
-        for log in self.logs:
-            if log.get("status") == "success" and log.get("latency_ms", 0) > 0:
-                last_success_node_id = log.get("node_id")
+            await self._run_graph()
 
-        # 如果没有任何成功节点，就回退到 flow.output_node
-        output_node_id = last_success_node_id or self.flow.output_node
+            # === 根据 logs 推断最后一个真正执行成功的节点 ===
+            last_success_node_id = None
+            for log in self.logs:
+                if log.get("status") == "success" and log.get("latency_ms", 0) > 0:
+                    last_success_node_id = log.get("node_id")
 
-        logger.info(f"最终输出节点（实际）: {output_node_id}")
+            # 如果没有任何成功节点，就回退到 flow.output_node
+            output_node_id = last_success_node_id or self.flow.output_node
 
-        # 使用推断出来的节点 ID 收集最终输出
-        result = ResultCollector.collect(
-            self.run_id,
-            self.trace_id,
-            output_node_id,
-            self.ctx,
-            self.logs,
-        )
+            logger.info(f"最终输出节点（实际）: {output_node_id}")
 
-        logger.info("===== 流程结束 =====")
-        logger.info(f"最终输出: {result['output']}")
-        logger.info(f"执行成功: {result['success']}")
+            # 记录结束时间
+            self.end_time = self._get_formatted_time()
+            self.end_timestamp = time.time()
 
-        for log in self.logs:
-            logger.info(f"[节点日志] {log}")
+            # 计算总耗时（毫秒）
+            total_duration_ms = self._calculate_total_duration_ms()
 
-        return result
+            # 判断整体执行状态
+            execution_status = "success" if all(l["status"] != "fail" for l in self.logs) else "fail"
+
+            # 获取模板信息
+            template_info = self._get_template_info()
+
+            # 使用推断出来的节点 ID 收集最终输出
+            result = ResultCollector.collect(
+                self.run_id,
+                self.trace_id,
+                output_node_id,
+                self.ctx,
+                self.logs,
+                self.start_time,
+                self.end_time,
+                self.original_input,
+                execution_status,
+                total_duration_ms,
+                template_info
+            )
+
+            logger.info("===== 流程结束 =====")
+            logger.info(f"模板ID: {self.template_id}, 版本号: {self.template_version_id}")
+            logger.info(f"最终输出: {result['output']}")
+            logger.info(f"执行状态: {execution_status}")
+            logger.info(f"开始时间: {self.start_time}")
+            logger.info(f"结束时间: {self.end_time}")
+            logger.info(f"总耗时: {total_duration_ms}ms")
+
+            for log in self.logs:
+                logger.info(f"[节点日志] {log}")
+
+            return result
+
+        except Exception as e:
+            # 记录错误结束时间
+            self.end_time = self._get_formatted_time()
+            self.end_timestamp = time.time()
+            total_duration_ms = self._calculate_total_duration_ms()
+
+            logger.error(f"流程执行失败: {e}")
+
+            # 构建错误结果
+            execution_status = "error"
+
+            # 尝试获取最后一个有输出的节点作为输出节点
+            output_node_id = self.flow.output_node
+            for log in reversed(self.logs):
+                if log.get("output") is not None:
+                    output_node_id = log.get("node_id")
+                    break
+
+            # 获取模板信息
+            template_info = self._get_template_info()
+
+            result = ResultCollector.collect(
+                self.run_id,
+                self.trace_id,
+                output_node_id,
+                self.ctx,
+                self.logs,
+                self.start_time,
+                self.end_time,
+                self.original_input,
+                execution_status,
+                total_duration_ms,
+                template_info
+            )
+
+            logger.error("===== 流程执行失败 =====")
+            logger.error(f"模板ID: {self.template_id}, 版本号: {self.template_version_id}")
+            logger.error(f"错误信息: {e}")
+            logger.error(f"开始时间: {self.start_time}")
+            logger.error(f"结束时间: {self.end_time}")
+            logger.error(f"总耗时: {total_duration_ms}ms")
+
+            return result
 
     async def prepare_for_streaming_answer(self):
         """为答案聚合流式输出准备上下文。"""
-        # 标记需要跳过的算子 ID，让 NodeRunner 只占位不真正执行
-        self.ctx.skip_operator_ids = {7}
 
-        logger.info("===== 流式预执行：跳过答案聚合算子，先跑完前置节点 =====")
-        await self._run_graph()
+        self.start_time = self._get_formatted_time()
+        self.start_timestamp = time.time()
 
-        # 推断本次真正命中的答案聚合节点
-        agg_node_id = None
-        for log in self.logs:
-            if log.get("operator_id") == 7 and log.get("status") == "success":
-                agg_node_id = log.get("node_id")
+        try:
+            # 标记需要跳过的算子 ID，让 NodeRunner 只占位不真正执行
+            self.ctx.skip_operator_ids = {7}
 
-        if not agg_node_id:
-            logger.warning("本次流程未命中任何答案聚合节点，可能提前结束或配置异常。")
+            logger.info("===== 流式预执行：跳过答案聚合算子，先跑完前置节点 =====")
+            logger.info(f"模板ID: {self.template_id}, 版本号: {self.template_version_id}")
+            await self._run_graph()
+
+            # 记录结束时间
+            self.end_time = self._get_formatted_time()
+            self.end_timestamp = time.time()
+
+            # 计算总耗时（毫秒）
+            total_duration_ms = self._calculate_total_duration_ms()
+            logger.info(f"流式预执行总耗时: {total_duration_ms}ms")
+
+            # 推断本次真正命中的答案聚合节点
+            agg_node_id = None
+            for log in self.logs:
+                if log.get("operator_id") == 7 and log.get("status") == "success":
+                    agg_node_id = log.get("node_id")
+
+            if not agg_node_id:
+                logger.warning("本次流程未命中任何答案聚合节点，可能提前结束或配置异常。")
+                return None, None
+
+            # 拿到节点定义
+            agg_node = next((n for n in self.flow.nodes if n.id == agg_node_id), None)
+            if not agg_node:
+                logger.warning(f"未在 flow.nodes 中找到答案聚合节点定义: {agg_node_id}")
+                return None, None
+
+            # 渲染出真实入参
+            resolved_inputs = self.ctx.render_value(agg_node.inputs)
+
+            logger.info(f"流式模式命中的答案聚合节点: {agg_node.name} ({agg_node.id})")
+            logger.info(f"流式模式下聚合节点实际入参: {resolved_inputs}")
+
+            return agg_node, resolved_inputs
+
+        except Exception as e:
+            # 记录错误结束时间
+            self.end_time = self._get_formatted_time()
+            self.end_timestamp = time.time()
+            total_duration_ms = self._calculate_total_duration_ms()
+
+            logger.error(f"流式预执行失败: {e}")
+            logger.error(f"模板ID: {self.template_id}, 版本号: {self.template_version_id}")
+            logger.error(f"流式预执行总耗时: {total_duration_ms}ms")
+
             return None, None
-
-        # 拿到节点定义
-        agg_node = next((n for n in self.flow.nodes if n.id == agg_node_id), None)
-        if not agg_node:
-            logger.warning(f"未在 flow.nodes 中找到答案聚合节点定义: {agg_node_id}")
-            return None, None
-
-        # 渲染出真实入参
-        resolved_inputs = self.ctx.render_value(agg_node.inputs)
-
-        logger.info(f"流式模式命中的答案聚合节点: {agg_node.name} ({agg_node.id})")
-        logger.info(f"流式模式下聚合节点实际入参: {resolved_inputs}")
-
-        return agg_node, resolved_inputs

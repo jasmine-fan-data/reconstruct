@@ -1,5 +1,7 @@
 import time
 import json
+import sys
+import io
 from loguru import logger
 from ...core.operator_loader import load_operator
 
@@ -32,7 +34,7 @@ class NodeRunner:
             resolved = self.ctx.render_value(node.inputs)
             logger.info(f"解析后实际入参: {json.dumps(resolved, ensure_ascii=False, indent=2)}")
 
-            # 日志里的 inputs 字段，记录的就是“算子真正收到的完整入参”
+            # 日志里的 inputs 字段，记录的就是"算子真正收到的完整入参"
             log["inputs"] = resolved
 
             # 在某些模式下（例如答案聚合流式输出），可以选择跳过部分算子，
@@ -56,9 +58,28 @@ class NodeRunner:
             operator = load_operator(node.operator_id)
             logger.info("调用算子执行...")
 
-            r = operator(resolved)
-            if hasattr(r, "__await__"):
-                r = await r
+            # 临时重定向标准输出，避免算子内部日志重复打印
+            original_stdout = sys.stdout
+            original_stderr = sys.stderr
+            suppressed_output = io.StringIO()
+
+            try:
+                sys.stdout = suppressed_output
+                sys.stderr = suppressed_output
+
+                r = operator(resolved)
+                if hasattr(r, "__await__"):
+                    r = await r
+
+            finally:
+                # 恢复标准输出
+                sys.stdout = original_stdout
+                sys.stderr = original_stderr
+
+                # 如果有需要，可以记录被抑制的输出（用于调试）
+                suppressed_text = suppressed_output.getvalue()
+                if suppressed_text.strip():
+                    logger.debug(f"算子内部输出已被抑制: {suppressed_text[:200]}...")
 
             logger.info(f"算子执行完成，输出：{json.dumps(r, ensure_ascii=False, indent=2)}")
 
