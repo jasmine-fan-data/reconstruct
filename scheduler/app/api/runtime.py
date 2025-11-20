@@ -115,67 +115,140 @@ async def execute_flow(req: ExecuteRequest):
 
     async def sse_event_generator() -> AsyncIterator[str]:
         """
-        直接透传算子返回的SSE数据。
-
-        - 如果是异步生成器：直接 async for 透传；
-        - 如果是同步生成器：for 循环包一层 async，逐条透传；
-        - 如果是普通字符串：直接作为SSE事件发送。
+        流式响应生成器，包含：
+        1. 先发送执行日志
+        2. 然后透传算子的流式输出
+        3. 最后发送结束标记
         """
         try:
+            # 第一步：发送执行日志
+            import json
+
+            # 构建包含日志的初始响应
+            initial_data = {
+                "type": "logs",
+                "logs": executor.logs,
+                "run_id": executor.run_id,
+                "trace_id": executor.trace_id
+            }
+            yield f"data: {json.dumps(initial_data, ensure_ascii=False)}\n\n"
+
+            # 第二步：透传算子的流式输出
+            stream_content_received = False
+
             # 异步生成器（有 __aiter__）
             if hasattr(op_result, "__aiter__"):
                 async for chunk in op_result:
-                    # 如果chunk已经是SSE格式的字符串，直接透传
-                    if isinstance(chunk, str):
-                        if chunk.startswith("data: "):
-                            # 已经是SSE格式，确保有正确的换行
-                            if not chunk.endswith("\n\n"):
-                                chunk = chunk.rstrip() + "\n\n"
-                            yield chunk
-                        else:
-                            # 不是SSE格式，包装成SSE格式
-                            yield f"data: {chunk}\n\n"
+                    stream_content_received = True
+
+                    # 检查是否是 [DONE] 标记
+                    if chunk == "[DONE]":
+                        yield "data: [DONE]\n\n"
+                        continue
+
+                    # 检查是否是包含 [DONE] 的SSE格式
+                    if isinstance(chunk, str) and "data: [DONE]" in chunk:
+                        yield "data: [DONE]\n\n"
+                        continue
+
+                    # 处理其他类型的chunk - 所有chunk都包装为output类型
+                    if isinstance(chunk, str) and chunk.startswith("data: "):
+                        # 如果已经是SSE格式，提取数据重新包装
+                        json_str = chunk[6:].strip()  # 去掉"data: "前缀
+                        if json_str and json_str != "[DONE]":
+                            try:
+                                # 解析JSON数据
+                                parsed_data = json.loads(json_str)
+                                # 包装为output类型
+                                wrapped_data = {
+                                    "type": "output",
+                                    "data": parsed_data
+                                }
+                                yield f"data: {json.dumps(wrapped_data, ensure_ascii=False)}\n\n"
+                            except json.JSONDecodeError:
+                                # 解析失败，直接包装原始字符串
+                                wrapped_data = {
+                                    "type": "output",
+                                    "data": json_str
+                                }
+                                yield f"data: {json.dumps(wrapped_data, ensure_ascii=False)}\n\n"
+                        elif json_str == "[DONE]":
+                            yield "data: [DONE]\n\n"
                     else:
-                        # 如果不是字符串，转换为JSON
-                        import json
-                        yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
-                return
+                        # 直接包装为output类型
+                        wrapped_data = {
+                            "type": "output",
+                            "data": chunk
+                        }
+                        yield f"data: {json.dumps(wrapped_data, ensure_ascii=False)}\n\n"
 
             # 同步生成器
-            if isinstance(op_result, GenType):
+            elif isinstance(op_result, GenType):
                 for chunk in op_result:
-                    # 如果chunk已经是SSE格式的字符串，直接透传
-                    if isinstance(chunk, str):
-                        if chunk.startswith("data: "):
-                            # 已经是SSE格式，确保有正确的换行
-                            if not chunk.endswith("\n\n"):
-                                chunk = chunk.rstrip() + "\n\n"
-                            yield chunk
-                        else:
-                            # 不是SSE格式，包装成SSE格式
-                            yield f"data: {chunk}\n\n"
-                    else:
-                        # 如果不是字符串，转换为JSON
-                        import json
-                        yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
-                return
+                    stream_content_received = True
 
-            # 兜底：算子没返回生成器，直接把结果打一条 SSE 出去
-            import json
-            if isinstance(op_result, (dict, list)):
-                yield f"data: {json.dumps(op_result, ensure_ascii=False)}\n\n"
-            else:
-                yield f"data: {str(op_result)}\n\n"
+                    # 检查是否是 [DONE] 标记
+                    if chunk == "[DONE]":
+                        yield "data: [DONE]\n\n"
+                        continue
+
+                    # 检查是否是包含 [DONE] 的SSE格式
+                    if isinstance(chunk, str) and "data: [DONE]" in chunk:
+                        yield "data: [DONE]\n\n"
+                        continue
+
+                    # 处理其他类型的chunk - 所有chunk都包装为output类型
+                    if isinstance(chunk, str) and chunk.startswith("data: "):
+                        # 如果已经是SSE格式，提取数据重新包装
+                        json_str = chunk[6:].strip()
+                        if json_str and json_str != "[DONE]":
+                            try:
+                                # 解析JSON数据
+                                parsed_data = json.loads(json_str)
+                                # 包装为output类型
+                                wrapped_data = {
+                                    "type": "output",
+                                    "data": parsed_data
+                                }
+                                yield f"data: {json.dumps(wrapped_data, ensure_ascii=False)}\n\n"
+                            except json.JSONDecodeError:
+                                # 解析失败，直接包装原始字符串
+                                wrapped_data = {
+                                    "type": "output",
+                                    "data": json_str
+                                }
+                                yield f"data: {json.dumps(wrapped_data, ensure_ascii=False)}\n\n"
+                        elif json_str == "[DONE]":
+                            yield "data: [DONE]\n\n"
+                    else:
+                        # 直接包装为output类型
+                        wrapped_data = {
+                            "type": "output",
+                            "data": chunk
+                        }
+                        yield f"data: {json.dumps(wrapped_data, ensure_ascii=False)}\n\n"
+
+            # 第三步：如果没有流式内容，发送最终结果；
+            if not stream_content_received:
+                # 算子没返回生成器，直接把结果作为最终输出
+                final_data = {
+                    "type": "final",
+                    "data": op_result
+                }
+                yield f"data: {json.dumps(final_data, ensure_ascii=False)}\n\n"
 
         except Exception as e:
             logger.error(f"流式生成器出错: {e}")
-            import json
-            error_data = {"error": str(e), "type": "stream_error"}
+            error_data = {
+                "type": "error",
+                "error": str(e),
+                "message": "stream_error"
+            }
             yield f"data: {json.dumps(error_data, ensure_ascii=False)}\n\n"
         finally:
             logger.info("流式响应结束")
 
-    # 返回流式响应，直接透传算子返回的SSE数据
+    # 返回流式响应
     return StreamingResponse(
         sse_event_generator(),
         media_type="text/event-stream",
