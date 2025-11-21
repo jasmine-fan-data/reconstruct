@@ -21,6 +21,8 @@ COPY --from=builder /usr/local/bin/ /usr/local/bin/
 COPY . .
 
 ENV PYTHONPATH=/app:/app/scheduler
+
 EXPOSE 8000
 
-CMD ["uvicorn", "scheduler.app.server:app", "--host", "0.0.0.0", "--port", "8000"]
+# 使用多worker进程
+CMD ["uvicorn", "scheduler.app.server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "8"]
