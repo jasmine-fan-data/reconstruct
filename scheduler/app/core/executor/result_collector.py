@@ -28,6 +28,8 @@ class ResultCollector:
 
         # 添加模板信息
         if template_info:
-            result.update(template_info)
-
+            if "template" in template_info:
+                result["template"] = template_info["template"]
+            if "flow_json" in template_info:
+                result["flow_json"] = template_info["flow_json"]
         return result

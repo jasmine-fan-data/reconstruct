@@ -2,15 +2,24 @@ import asyncio
 import json
 import sys
 import logging
+import uuid
+import time
 from pathlib import Path
 
 # 设置路径
 project_root = Path(__file__).parent
 sys.path.insert(0, str(project_root))
 
-from app.models.flow_schema import ExecuteRequest, FlowJson
+from app.models.flow_schema import ExecuteRequest, FlowJson, TemplateInfo
 from app.core.executor.executor import FlowExecutor
 from app.core.operator_loader import load_operator
+
+
+def generate_direct_trace_id():
+    """为直接执行生成唯一的trace_id"""
+    timestamp = int(time.time() * 1000)
+    short_uuid = uuid.uuid4().hex[:8]
+    return f"direct-{timestamp}-{short_uuid}"
 
 
 def setup_logging():
@@ -247,7 +256,9 @@ async def execute_streaming(executor: FlowExecutor, inputs: dict):
     )
 
     logging.info("===== 流式流程结束 =====")
-    logging.info(f"模板ID: {executor.template_id}, 版本号: {executor.template_version_id}")
+    if executor.template:
+        template_name = executor.template.get('name') if isinstance(executor.template, dict) else getattr(executor.template, 'name', 'Unknown')
+        logging.info(f"模板: {template_name}")
     logging.info(f"最终输出: {result['output']}")
     logging.info(f"执行状态: {execution_status}")
     logging.info(f"开始时间: {executor.start_time}")
@@ -271,6 +282,10 @@ async def run():
     logger.info("开始执行流程...")
 
     try:
+        # 生成唯一的trace_id
+        trace_id = generate_direct_trace_id()
+        logger.info(f"本次执行Trace ID: {trace_id}")
+
         # 1. 加载配置
         config_file = project_root / "tests" / "langgraph_flow.json"
         logger.info(f"加载配置文件: {config_file}")
@@ -278,13 +293,16 @@ async def run():
         with open(config_file, 'r', encoding='utf-8') as f:
             config_data = json.load(f)
 
-        # 2. 构建请求
+        # 2. 构建请求 - 使用新的模板结构
+        template_data = config_data.get("template", {})
+        flow_json_data = config_data.get("flow_json", {})
+        inputs_data = config_data.get("inputs", {})
+
         request = ExecuteRequest(
-            template_id=config_data["template_id"],
-            template_version_id=config_data["template_version_id"],
-            inputs=config_data["inputs"],
-            flow_json=FlowJson(**config_data["flow_json"]),
-            trace_id="direct-execution"
+            inputs=inputs_data,
+            flow_json=FlowJson(**flow_json_data),
+            trace_id=trace_id,
+            template=TemplateInfo(**template_data)
         )
 
         logger.info("请求构建完成，开始执行流程...")
@@ -298,8 +316,7 @@ async def run():
             request.flow_json,
             request.inputs,
             request.trace_id,
-            template_id=request.template_id,
-            template_version_id=request.template_version_id
+            template=request.template
         )
 
         # 5. 根据流式标志选择执行方式
@@ -316,7 +333,8 @@ async def run():
         # 7. 记录执行摘要
         data = result["data"]
         logger.info("=== 执行摘要 ===")
-        logger.info(f"模板ID: {data['template_id']}, 版本号: {data['template_version_id']}")
+        if data.get("template"):
+            logger.info(f"模板: {data['template'].get('name', 'Unknown')}")
         logger.info(f"Run ID: {data['run_id']}")
         logger.info(f"Trace ID: {data['trace_id']}")
         logger.info(f"执行状态: {data['status']}")
@@ -338,13 +356,14 @@ async def run():
         # 构建错误响应
         from app.core.executor.state import gen_run_id
         error_run_id = gen_run_id()
+        error_trace_id = generate_direct_trace_id()
 
         error_result = {
             "code": 500,
             "message": str(e),
             "data": {
                 "run_id": error_run_id,
-                "trace_id": "direct-execution",
+                "trace_id": error_trace_id,
                 "status": "error",
                 "start_time": None,
                 "end_time": None,
@@ -352,8 +371,7 @@ async def run():
                 "input": {},
                 "output": {},
                 "logs": [],
-                "template_id": None,
-                "template_version_id": None,
+                "template": None,
                 "flow_json": None
             }
         }

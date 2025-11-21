@@ -64,8 +64,7 @@ async def execute_flow(req: ExecuteRequest):
         req.flow_json,
         req.inputs,
         req.trace_id,
-        template_id=req.template_id,
-        template_version_id=req.template_version_id
+        template=req.template  # 直接传入模板对象
     )
 
     # 1. 非流式：保持原有行为不动
@@ -126,16 +125,7 @@ async def execute_flow(req: ExecuteRequest):
             execution_status = "success" if all(log.get("status") != "fail" for log in executor.logs) else "fail"
 
             # 构建模板信息
-            template_info = {
-                "template_id": executor.template_id,
-                "template_version_id": executor.template_version_id,
-                "flow_json": executor.flow.dict() if hasattr(executor.flow, 'dict') else {
-                    "nodes": [node.dict() for node in executor.flow.nodes] if hasattr(executor.flow.nodes[0], 'dict') else executor.flow.nodes,
-                    "edges": [edge.dict() for edge in executor.flow.edges] if hasattr(executor.flow.edges[0], 'dict') else executor.flow.edges,
-                    "entry_node": executor.flow.entry_node,
-                    "output_node": executor.flow.output_node
-                }
-            }
+            template_info = executor._get_template_info()
 
             # 第一步：发送执行日志（包含模板信息）
             initial_data = {
@@ -148,9 +138,8 @@ async def execute_flow(req: ExecuteRequest):
                 "latency_ms": total_duration_ms,
                 "input": executor.original_input,
                 "logs": executor.logs,
-                "template_id": executor.template_id,
-                "template_version_id": executor.template_version_id,
-                "flow_json": template_info["flow_json"]
+                "template": template_info.get("template"),
+                "flow_json": template_info.get("flow_json")
             }
             yield f"data: {json.dumps(initial_data, ensure_ascii=False)}\n\n"
 

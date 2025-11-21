@@ -22,11 +22,17 @@ class FlowJson(BaseModel):
     output_node: str
 
 
+class TemplateInfo(BaseModel):
+    id: int
+    name: str
+    description: str
+    version: str
+
+
 class ExecuteRequest(BaseModel):
-    template_id: int
-    template_version_id: int
     inputs: Dict[str, Any]
     flow_json: FlowJson
+    template: TemplateInfo
     trace_id: Optional[str] = None
 
 
@@ -46,6 +52,5 @@ class ExecuteResponseData(BaseModel):
     input: Dict[str, Any]
     output: Dict[str, Any]
     logs: List[Any]
-    template_id: Optional[int] = None
-    template_version_id: Optional[int] = None
     flow_json: Optional[Dict[str, Any]] = None
+    template: TemplateInfo

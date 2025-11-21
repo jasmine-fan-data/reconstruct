@@ -9,13 +9,12 @@ from ...core.context_manager import ContextManager
 
 
 class FlowExecutor:
-    def __init__(self, flow, inputs, trace_id=None, template_id=None, template_version_id=None):
+    def __init__(self, flow, inputs, trace_id=None, template=None):
         self.flow = flow
         self.ctx = ContextManager(inputs)
         self.run_id = gen_run_id()
         self.trace_id = gen_trace_id(trace_id)
-        self.template_id = template_id
-        self.template_version_id = template_version_id
+        self.template = template
         self.start_time = None
         self.end_time = None
         self.start_timestamp = None
@@ -51,16 +50,25 @@ class FlowExecutor:
 
     def _get_template_info(self):
         """获取模板信息"""
-        return {
-            "template_id": self.template_id,
-            "template_version_id": self.template_version_id,
+        template_info = {
             "flow_json": self.flow.dict() if hasattr(self.flow, 'dict') else {
-                "nodes": [node.dict() for node in self.flow.nodes] if hasattr(self.flow.nodes[0], 'dict') else self.flow.nodes,
-                "edges": [edge.dict() for edge in self.flow.edges] if hasattr(self.flow.edges[0], 'dict') else self.flow.edges,
+                "nodes": [node.dict() for node in self.flow.nodes] if hasattr(self.flow.nodes[0],
+                                                                              'dict') else self.flow.nodes,
+                "edges": [edge.dict() for edge in self.flow.edges] if hasattr(self.flow.edges[0],
+                                                                              'dict') else self.flow.edges,
                 "entry_node": self.flow.entry_node,
                 "output_node": self.flow.output_node
             }
         }
+
+        # 添加完整的模板信息
+        if self.template:
+            if hasattr(self.template, 'dict'):
+                template_info["template"] = self.template.dict()
+            else:
+                template_info["template"] = self.template
+
+        return template_info
 
     async def _run_graph(self):
         """内部通用的流程执行入口。"""
@@ -68,7 +76,9 @@ class FlowExecutor:
         logger.info("===== 流程开始 =====")
         logger.info(f"Run ID: {self.run_id}")
         logger.info(f"Trace ID: {self.trace_id}")
-        logger.info(f"模板ID: {self.template_id}, 版本号: {self.template_version_id}")
+        if self.template:
+            logger.info(
+                f"模板: {self.template.get('name') if isinstance(self.template, dict) else getattr(self.template, 'name', 'Unknown')}")
         logger.info(f"入口节点: {self.flow.entry_node}")
         logger.info(f"输出节点: {self.flow.output_node}")
         logger.info(f"输入参数: {self.ctx.initial_inputs}")
@@ -134,7 +144,11 @@ class FlowExecutor:
             )
 
             logger.info("===== 流程结束 =====")
-            logger.info(f"模板ID: {self.template_id}, 版本号: {self.template_version_id}")
+            if self.template:
+                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                          'name',
+                                                                                                          'Unknown')
+                logger.info(f"模板: {template_name}")
             logger.info(f"最终输出: {result['output']}")
             logger.info(f"执行状态: {execution_status}")
             logger.info(f"开始时间: {self.start_time}")
@@ -182,7 +196,11 @@ class FlowExecutor:
             )
 
             logger.error("===== 流程执行失败 =====")
-            logger.error(f"模板ID: {self.template_id}, 版本号: {self.template_version_id}")
+            if self.template:
+                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                          'name',
+                                                                                                          'Unknown')
+                logger.error(f"模板: {template_name}")
             logger.error(f"错误信息: {e}")
             logger.error(f"开始时间: {self.start_time}")
             logger.error(f"结束时间: {self.end_time}")
@@ -201,7 +219,11 @@ class FlowExecutor:
             self.ctx.skip_operator_ids = {7}
 
             logger.info("===== 流式预执行：跳过答案聚合算子，先跑完前置节点 =====")
-            logger.info(f"模板ID: {self.template_id}, 版本号: {self.template_version_id}")
+            if self.template:
+                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                          'name',
+                                                                                                          'Unknown')
+                logger.info(f"模板: {template_name}")
             await self._run_graph()
 
             # 记录结束时间
@@ -243,7 +265,11 @@ class FlowExecutor:
             total_duration_ms = self._calculate_total_duration_ms()
 
             logger.error(f"流式预执行失败: {e}")
-            logger.error(f"模板ID: {self.template_id}, 版本号: {self.template_version_id}")
+            if self.template:
+                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                          'name',
+                                                                                                          'Unknown')
+                logger.error(f"模板: {template_name}")
             logger.error(f"流式预执行总耗时: {total_duration_ms}ms")
 
             return None, None

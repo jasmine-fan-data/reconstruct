@@ -1,6 +1,10 @@
 {
-    "template_id": 1,
-    "template_version_id": 1,
+    "template": {
+        "id": 1,
+        "name": "银行客服问答系统模板",
+        "description": "处理银行相关问题的智能客服流程，包括查询重写、意图分类、FAQ检索、混合检索和答案生成",
+        "version": "v1.0.0"
+    },
     "inputs": {
         "messages": [
             {
