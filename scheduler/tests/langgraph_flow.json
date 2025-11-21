@@ -230,13 +230,14 @@
                 "condition": "data.intent_label == 'knowledge_base'"
             },
             {
-                "source": "n2_intent_classifier",
-                "target": "n6_hybrid_retriever",
-                "condition": "data.intent_label == 'knowledge_base'"
+                "source": "n4_faq_retriever",
+                "target": "n5_faq_answer",
+                "condition": "data.hit == True"
             },
             {
                 "source": "n4_faq_retriever",
-                "target": "n5_faq_answer"
+                "target": "n6_hybrid_retriever",
+                "condition": "data.hit == False"
             },
             {
                 "source": "n6_hybrid_retriever",
@@ -252,6 +253,6 @@
             }
         ],
         "entry_node": "n1_query_rewriter",
-        "output_node": "n3_open_domain_answer"
+        "output_node": "n9_hybrid_answer"
     }
 }

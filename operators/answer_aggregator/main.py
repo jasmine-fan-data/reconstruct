@@ -101,7 +101,7 @@ def run(inputs: Dict[str, Any]):
         query = inputs.get("query", "")
 
         # 基本参数校验
-        if not candidate_docs or not llm_service:
+        if not llm_service:
             resp.update(
                 code=ResponseCode.PARAM_FAIL,
                 msg=ResponseMessage.PARAM_FAIL,
