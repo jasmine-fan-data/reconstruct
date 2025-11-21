@@ -2,7 +2,7 @@
 name = "znwd-engine"
 version = "1.0.0"
 description = "LangGraph-based executor with mock operators (FastAPI + Python 3.10 + uv)"
-requires-python = "==3.10.*"
+requires-python = "==3.10.16"
 dependencies = [
     "fastapi>=0.104.0,<0.106.0",
     "uvicorn[standard]>=0.24.0,<0.25.0",
