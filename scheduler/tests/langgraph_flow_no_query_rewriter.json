@@ -1,0 +1,227 @@
+{
+    "template": {
+        "id": 2,
+        "name": "银行客服问答系统简化版",
+        "description": "简化版银行客服流程，跳过查询重写扩展，直接进行意图分类和检索",
+        "version": "v1.0.0"
+    },
+    "inputs": {
+        "messages": [
+            {
+                "role": "user",
+                "content": "银行卡密码忘了怎么办？"
+            }
+        ],
+        "intent_classifier": {
+            "llm_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "Qwen/Qwen3-14B"
+            },
+            "schema": {
+                "intents": [
+                    "open_domain",
+                    "knowledge_base"
+                ]
+            }
+        },
+        "faq_retriever": {
+            "vector_store": {
+                "host": "127.0.0.1",
+                "port": 19530,
+                "username": "root",
+                "password": "xxxx",
+                "token": "xxxx"
+            },
+            "embedding_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "BAAI/bge-m3"
+            },
+            "index_config": [
+                {
+                    "index_name": "faq_index_1",
+                    "top_k": 5
+                },
+                {
+                    "index_name": "faq_index_2",
+                    "top_k": 10
+                }
+            ],
+            "confidence_threshold": 0.8
+        },
+        "hybrid_retriever": {
+            "vector_store": {
+                "host": "127.0.0.1",
+                "port": 19530,
+                "username": "root",
+                "password": "xxxx",
+                "token": "xxxx"
+            },
+            "embedding_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "BAAI/bge-m3"
+            },
+            "index_config": [
+                {
+                    "index_name": "doc_index_1",
+                    "top_k": 5
+                },
+                {
+                    "index_name": "doc_index_2",
+                    "top_k": 10
+                }
+            ]
+        },
+        "doc_reranker": {
+            "rerank_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "BAAI/bge-reranker-v2-m3"
+            },
+            "top_k": 5
+        },
+        "data_filter": {
+            "filter_types": [
+                "relevance",
+                "compliance"
+            ]
+        },
+        "answer_aggregator": {
+            "llm_service": {
+                "base_url": "https://api.siliconflow.cn/v1",
+                "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                "model_name": "Qwen/Qwen3-14B",
+                "temperature": 0.3,
+                "stream": false,
+                "is_think": true,
+                "system_prompt": "你是一名银行客服，请根据用户问题与召回内容生成准确、合规、简洁的回答。"
+            }
+        }
+    },
+    "flow_json": {
+        "nodes": [
+            {
+                "id": "n1_intent_classifier",
+                "operator_id": 2,
+                "name": "Intent Classifier",
+                "inputs": {
+                    "messages": "${messages}",
+                    "llm_service": "${intent_classifier.llm_service}",
+                    "schema": "${intent_classifier.schema}"
+                }
+            },
+            {
+                "id": "n2_open_domain_answer",
+                "operator_id": 7,
+                "name": "Open Domain Answer",
+                "inputs": {
+                    "query": "${messages[0].content}",
+                    "candidate_docs": [],
+                    "llm_service": "${answer_aggregator.llm_service}"
+                }
+            },
+            {
+                "id": "n3_faq_retriever",
+                "operator_id": 3,
+                "name": "FAQ Retriever",
+                "inputs": {
+                    "messages": "${messages}",
+                    "vector_store": "${faq_retriever.vector_store}",
+                    "embedding_service": "${faq_retriever.embedding_service}",
+                    "index_config": "${faq_retriever.index_config}",
+                    "confidence_threshold": "${faq_retriever.confidence_threshold}"
+                }
+            },
+            {
+                "id": "n4_faq_answer",
+                "operator_id": 7,
+                "name": "FAQ Answer",
+                "inputs": {
+                    "query": "${messages[0].content}",
+                    "candidate_docs": "${n3_faq_retriever.data.candidates}",
+                    "llm_service": "${answer_aggregator.llm_service}"
+                }
+            },
+            {
+                "id": "n5_hybrid_retriever",
+                "operator_id": 4,
+                "name": "Hybrid Retriever",
+                "inputs": {
+                    "messages": "${messages}",
+                    "vector_store": "${hybrid_retriever.vector_store}",
+                    "embedding_service": "${hybrid_retriever.embedding_service}",
+                    "index_config": "${hybrid_retriever.index_config}"
+                }
+            },
+            {
+                "id": "n6_reranker",
+                "operator_id": 5,
+                "name": "Doc Reranker",
+                "inputs": {
+                    "messages": "${messages}",
+                    "candidate_docs": "${n5_hybrid_retriever.data.candidate_docs}",
+                    "rerank_service": "${doc_reranker.rerank_service}",
+                    "top_k": "${doc_reranker.top_k}"
+                }
+            },
+            {
+                "id": "n7_data_filter",
+                "operator_id": 6,
+                "name": "Data Filter",
+                "inputs": {
+                    "candidate_docs": "${n6_reranker.data.reranked_docs}",
+                    "query": "${messages[0].content}",
+                    "filter_types": "${data_filter.filter_types}"
+                }
+            },
+            {
+                "id": "n8_hybrid_answer",
+                "operator_id": 7,
+                "name": "Hybrid Answer",
+                "inputs": {
+                    "query": "${messages[0].content}",
+                    "candidate_docs": "${n7_data_filter.data.candidate_docs}",
+                    "llm_service": "${answer_aggregator.llm_service}"
+                }
+            }
+        ],
+        "edges": [
+            {
+                "source": "n1_intent_classifier",
+                "target": "n2_open_domain_answer",
+                "condition": "data.intent_label == 'open_domain'"
+            },
+            {
+                "source": "n1_intent_classifier",
+                "target": "n3_faq_retriever",
+                "condition": "data.intent_label == 'knowledge_base'"
+            },
+            {
+                "source": "n3_faq_retriever",
+                "target": "n4_faq_answer",
+                "condition": "data.hit == True"
+            },
+            {
+                "source": "n3_faq_retriever",
+                "target": "n5_hybrid_retriever",
+                "condition": "data.hit == False"
+            },
+            {
+                "source": "n5_hybrid_retriever",
+                "target": "n6_reranker"
+            },
+            {
+                "source": "n6_reranker",
+                "target": "n7_data_filter"
+            },
+            {
+                "source": "n7_data_filter",
+                "target": "n8_hybrid_answer"
+            }
+        ],
+        "entry_node": "n1_intent_classifier",
+        "output_node": "n8_hybrid_answer"
+    }
+}

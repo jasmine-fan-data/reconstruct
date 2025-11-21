@@ -288,6 +288,7 @@ async def run():
 
         # 1. 加载配置
         config_file = project_root / "tests" / "langgraph_flow.json"
+        # config_file = project_root / "tests" / "langgraph_flow_no_query_rewriter.json"
         logger.info(f"加载配置文件: {config_file}")
 
         with open(config_file, 'r', encoding='utf-8') as f:
