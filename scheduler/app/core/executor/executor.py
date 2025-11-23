@@ -38,6 +38,8 @@ class FlowExecutor:
             for n in flow.nodes
         ]
 
+        logger.info(f"FlowExecutor初始化 - 传入trace_id: {trace_id}, 最终使用trace_id: {self.trace_id}")
+
     def _get_formatted_time(self):
         """获取格式化的时间字符串，格式：YYYY-MM-DD HH:MM:SS"""
         return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -154,6 +156,7 @@ class FlowExecutor:
             logger.info(f"开始时间: {self.start_time}")
             logger.info(f"结束时间: {self.end_time}")
             logger.info(f"总耗时: {total_duration_ms}ms")
+            logger.info(f"使用的Trace ID: {self.trace_id}")
 
             for log in self.logs:
                 logger.info(f"[节点日志] {log}")
@@ -205,6 +208,7 @@ class FlowExecutor:
             logger.error(f"开始时间: {self.start_time}")
             logger.error(f"结束时间: {self.end_time}")
             logger.error(f"总耗时: {total_duration_ms}ms")
+            logger.error(f"使用的Trace ID: {self.trace_id}")
 
             return result
 
@@ -233,6 +237,7 @@ class FlowExecutor:
             # 计算总耗时（毫秒）
             total_duration_ms = self._calculate_total_duration_ms()
             logger.info(f"流式预执行总耗时: {total_duration_ms}ms")
+            logger.info(f"使用的Trace ID: {self.trace_id}")
 
             # 推断本次真正命中的答案聚合节点
             agg_node_id = None
@@ -271,5 +276,6 @@ class FlowExecutor:
                                                                                                           'Unknown')
                 logger.error(f"模板: {template_name}")
             logger.error(f"流式预执行总耗时: {total_duration_ms}ms")
+            logger.error(f"使用的Trace ID: {self.trace_id}")
 
             return None, None

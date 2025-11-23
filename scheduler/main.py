@@ -282,7 +282,6 @@ async def run():
     logger.info("开始执行流程...")
 
     try:
-        # 生成唯一的trace_id
         trace_id = generate_direct_trace_id()
         logger.info(f"本次执行Trace ID: {trace_id}")
 
@@ -306,7 +305,7 @@ async def run():
             template=TemplateInfo(**template_data)
         )
 
-        logger.info("请求构建完成，开始执行流程...")
+        logger.info(f"请求构建完成，Trace ID: {trace_id}，开始执行流程...")
 
         # 3. 检测流式标志
         is_stream = _detect_stream_flag(request.inputs)
@@ -319,6 +318,8 @@ async def run():
             request.trace_id,
             template=request.template
         )
+
+        logger.info(f"执行器实际使用的Trace ID: {executor.trace_id}")
 
         # 5. 根据流式标志选择执行方式
         if not is_stream:

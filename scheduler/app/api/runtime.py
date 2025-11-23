@@ -58,14 +58,18 @@ async def execute_flow(req: ExecuteRequest):
     """
     is_stream = _detect_stream_flag(req)
     logger.info(f"本次执行模式: {'stream' if is_stream else 'non-stream'}")
+    logger.info(f"前端传入的Trace ID: {req.trace_id}")
 
-    # 创建执行器时传入模板信息
+    # 创建执行器时传入模板信息和trace_id
     executor = FlowExecutor(
         req.flow_json,
         req.inputs,
         req.trace_id,
-        template=req.template  # 直接传入模板对象
+        template=req.template
     )
+
+    # 记录最终使用的trace_id
+    logger.info(f"执行器实际使用的Trace ID: {executor.trace_id}")
 
     # 1. 非流式：保持原有行为不动
     if not is_stream:
