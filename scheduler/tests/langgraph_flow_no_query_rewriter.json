@@ -1,7 +1,7 @@
 {
     "trace_id": "trace_1763913018290_4451dda2",
     "template": {
-        "id": 2,
+        "id": "1d55e0f6068da2267fd2cd03ee2ba9d9",
         "name": "银行客服问答系统简化版",
         "description": "简化版银行客服流程，跳过查询重写扩展，直接进行意图分类和检索",
         "version": "v1.0.0"

@@ -1,7 +1,7 @@
 {
     "trace_id": "trace_1763913018290_4451dda1",
     "template": {
-        "id": 1,
+        "id": "1d55e0f6068da2267fd2cd03ee2ba9d9",
         "name": "银行客服问答系统模板",
         "description": "处理银行相关问题的智能客服流程，包括查询重写、意图分类、FAQ检索、混合检索和答案生成",
         "version": "v1.0.0"
@@ -104,7 +104,7 @@
                 "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
                 "model_name": "Qwen/Qwen3-14B",
                 "temperature": 0.3,
-                "stream": false,
+                "stream": true,
                 "is_think": true,
                 "system_prompt": "你是一名银行客服，请根据用户问题与召回内容生成准确、合规、简洁的回答。"
             }

@@ -23,7 +23,7 @@ class FlowJson(BaseModel):
 
 
 class TemplateInfo(BaseModel):
-    id: int
+    id: str
     name: str
     description: str
     version: str
