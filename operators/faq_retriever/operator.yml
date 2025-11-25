@@ -16,7 +16,7 @@ inputs:
   vector_store:
     type: "object"
     required: true
-    description: "向量检索库连接信息（如 Milvus/Weaviate）"
+    description: "向量检索库连接信息"
     configurable: true
     properties:
       host:
@@ -123,6 +123,6 @@ outputs:
         source_file:
           type: "string"
           description: "文档来源文件"
-        score: "number"
+        score:
           type: "float"
           description: "相关性得分"
