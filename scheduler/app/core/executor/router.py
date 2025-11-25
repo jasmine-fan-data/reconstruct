@@ -12,18 +12,49 @@ def _dict_to_ns(d):
     return SimpleNamespace(**{k: _dict_to_ns(v) for k, v in d.items()})
 
 
+def _safe_getattr(obj, attr_path, default=None):
+    """
+    安全地获取嵌套属性，支持点号路径
+    """
+    if not attr_path:
+        return default
+
+    parts = attr_path.split('.')
+    current = obj
+
+    for part in parts:
+        if hasattr(current, part):
+            current = getattr(current, part)
+        elif isinstance(current, dict) and part in current:
+            current = current[part]
+        else:
+            return default
+
+    return current
+
+
 def eval_condition(cond, ctx, node_id):
     output = ctx.get_node_output(node_id)
     raw_data = output.get("data", {})
 
+    # 确保 data 是字典类型
+    if not isinstance(raw_data, dict):
+        logger.warning(f"节点 {node_id} 的输出 data 不是字典类型: {type(raw_data)}")
+        return False
+
     data = _dict_to_ns(raw_data)
 
     try:
+        # 使用安全的属性访问
         result = eval(cond, {}, {"data": data})
         logger.info(f"[路由判断] condition={cond} → {result}")
         return result
+    except AttributeError as e:
+        # 处理属性不存在的情况
+        logger.warning(f"路由条件属性不存在: {cond}, 错误: {e}")
+        return False
     except Exception as e:
-        logger.warning(f"路由条件解析失败: {cond}, {e}")
+        logger.warning(f"路由条件解析失败: {cond}, 错误: {e}")
         return False
 
 
@@ -40,11 +71,15 @@ class Router:
             logger.info("[路由] 无出边 → flow_end")
             return "flow_end"
 
+        # 首先检查无条件边
         for e in edges:
             if not e.condition:
                 logger.info(f"[路由] 无条件 → 选择 {e.target}")
                 return e.target
-            if eval_condition(e.condition, self.ctx, current):
+
+        # 然后检查有条件边
+        for e in edges:
+            if e.condition and eval_condition(e.condition, self.ctx, current):
                 logger.info(f"[路由] 条件满足 → 选择 {e.target}")
                 return e.target
 

@@ -10,7 +10,7 @@
         "messages": [
             {
                 "role": "user",
-                "content": "银行卡密码忘了怎么办？"
+                "content": "如何办理信用卡？"
             }
         ],
         "query_rewriter": {

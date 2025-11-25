@@ -287,13 +287,13 @@ async def run():
 
         # 1. 加载配置
         config_file = project_root / "tests" / "langgraph_flow.json"
-        # config_file = project_root / "tests" / "langgraph_flow_no_query_rewriter.json"
+        # config_file = project_root / "tests" / "langgraph_flow_no_rewriter.json"
         logger.info(f"加载配置文件: {config_file}")
 
         with open(config_file, 'r', encoding='utf-8') as f:
             config_data = json.load(f)
 
-        # 2. 构建请求 - 使用新的模板结构
+        # 2. 构建请求
         template_data = config_data.get("template", {})
         flow_json_data = config_data.get("flow_json", {})
         inputs_data = config_data.get("inputs", {})

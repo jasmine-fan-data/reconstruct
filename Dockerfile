@@ -16,9 +16,15 @@ FROM python:3.10-slim
 
 WORKDIR /app
 
+# 创建必要的目录
+RUN mkdir -p /app/operators /app/config /app/logs
+
 COPY --from=builder /usr/local/lib/python3.10/site-packages/ /usr/local/lib/python3.10/site-packages/
 COPY --from=builder /usr/local/bin/ /usr/local/bin/
 COPY . .
+
+# 设置适当的权限
+RUN chmod -R 755 /app/operators /app/logs
 
 ENV PYTHONPATH=/app:/app/scheduler
 

@@ -1,0 +1,14 @@
+minio:
+  endpoint: "172.18.132.71:9000"
+  access_key: "minioadmin"
+  secret_key: "transwarp123"
+  bucket_name: "znwd"
+  operators_path: "operators"
+  secure: false
+
+cache:
+  operators_dir: "./operators"
+  max_retries: 3
+  retry_interval: 1.0
+  cleanup_interval_hours: 24
+  max_cache_size_gb: 10
