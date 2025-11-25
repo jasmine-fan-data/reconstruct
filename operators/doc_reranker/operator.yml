@@ -3,47 +3,28 @@ version: "1.0.0"
 description: "重排序算子：使用内置 Rerank 模型服务，对候选文档进行相关性排序"
 
 inputs:
-  rewritten_query:
-    type: "string"
-    required: false
-    description: "问题重写后版本，优先用于文档评分"
-
-  expanded_queries:
-    type: "array"
-    required: false
-    description: "问题扩展版本，可作为备选查询源"
-
-  messages:
-    type: "array"
-    required: true
-    description: "用户原始输入消息列表（需包含 role 和 content）"
-    items:
-      type: "object"
-      properties:
-        role:
-          type: "string"
-          description: "输入消息角色（如 user 或 system）"
-        content:
-          type: "string"
-          description: "输入内容"
-
   candidate_docs:
     type: "array"
     required: true
-    description: "候选文档列表，用于逐对重排"
+    description: "上游筛选后的候选文档列表"
     items:
       type: "object"
       properties:
         doc_id:
           type: "string"
+          description: "文档唯一标识"
         chunk_id:
           type: "string"
+          description: "文档片段唯一ID"
         content:
           type: "string"
+          description: "文档片段内容"
         corpus:
           type: "string"
+          description: "文档片段带上下文的内容"
         source_file:
           type: "string"
+          description: "文档来源文件"
         type:
           type: "string"
           enum: ["faq", "doc"]
@@ -53,19 +34,31 @@ inputs:
     type: "object"
     required: true
     description: "Rerank服务连接配置"
+    configurable: true
     properties:
       base_url:
         type: "string"
+        default: "https://api.siliconflow.cn/v1"
+        description: "Rerank服务地址"
+        configurable: true
       api_key:
         type: "string"
+        default: "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm"
+        description: "API密钥"
+        configurable: true
       model_name:
         type: "string"
+        default: "BAAI/bge-reranker-v2-m3"
+        description: "Rerank模型名称"
+        configurable: true
 
   top_k:
     type: "integer"
     required: false
     default: 5
-    description: "重排后返回的文档数量（默认为5）"
+    range: "1-50"
+    description: "重排后返回的文档数量"
+    configurable: true
 
 outputs:
   reranked_docs:
@@ -76,16 +69,23 @@ outputs:
       properties:
         doc_id:
           type: "string"
+          description: "文档唯一标识"
         chunk_id:
           type: "string"
+          description: "文档片段唯一ID"
         content:
           type: "string"
+          description: "文档片段内容"
         corpus:
           type: "string"
+          description: "文档片段带上下文的内容"
         source_file:
           type: "string"
+          description: "文档来源文件"
         type:
           type: "string"
+          enum: ["faq", "doc"]
+          description: "文档类别（faq 或 doc）"
         rerank_score:
           type: "number"
           description: "该文档在当前查询下的重排得分（数值越大越相关）"

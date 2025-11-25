@@ -3,17 +3,6 @@ version: "1.0.0"
 description: "混合检索算子，模拟向量和全文检索效果，融合得分后输出候选文档"
 
 inputs:
-  rewritten_query:
-    type: "string"
-    required: false
-    description: "问题重写后的输入"
-
-  expanded_queries:
-    type: "array"
-    required: false
-    description: "一组扩展查询，用于增强召回效果"
-    items: "string"
-
   messages:
     type: "array"
     required: true
@@ -24,24 +13,79 @@ inputs:
         role: "string"
         content: "string"
 
+  vector_store:
+    type: "object"
+    required: true
+    description: "向量检索库连接信息"
+    configurable: true
+    properties:
+      host:
+        type: "string"
+        default: "127.0.0.1"
+        description: "向量数据库地址"
+        configurable: true
+      port:
+        type: "integer"
+        default: 19530
+        range: "1-65535"
+        description: "向量数据库端口"
+        configurable: true
+      username:
+        type: "string"
+        default: "root"
+        description: "用户名"
+        configurable: true
+      password:
+        type: "string"
+        default: "xxxx"
+        description: "密码"
+        configurable: true
+      token:
+        type: "string"
+        default: "xxxx"
+        description: "访问令牌"
+        configurable: true
+
   embedding_service:
     type: "object"
     required: true
     description: "Embedding服务配置，用于模拟向量召回效果"
+    configurable: true
     properties:
-      base_url: "string"
-      api_key: "string"
-      model_name: "string"
+      base_url:
+        type: "string"
+        default: "https://api.siliconflow.cn/v1"
+        description: "Embedding服务地址"
+        configurable: true
+      api_key:
+        type: "string"
+        default: "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm"
+        description: "API密钥"
+        configurable: true
+      model_name:
+        type: "string"
+        default: "BAAI/bge-m3"
+        description: "Embedding模型名称"
+        configurable: true
 
   index_config:
     type: "array"
     required: true
     description: "向量库索引配置列表"
+    configurable: true
     items:
       type: "object"
       properties:
-        index_name: "string"
-        top_k: "integer"
+        index_name:
+          type: "string"
+          description: "索引名称"
+          configurable: true
+        top_k:
+          type: "integer"
+          default: 5
+          range: "1-100"
+          description: "返回结果数量"
+          configurable: true
 
 outputs:
   candidate_docs:
@@ -50,14 +94,31 @@ outputs:
     items:
       type: "object"
       properties:
-        doc_id: "string"
-        chunk_id: "string"
-        source_file: "string"
-        content: "string"
-        corpus: "string"
+        doc_id:
+          type: "string"
+          description: "文档唯一标识"
+        chunk_id:
+          type: "string"
+          description: "文档片段唯一ID"
+        content:
+          type: "string"
+          description: "文档片段内容"
+        corpus:
+          type: "string"
+          description: "文档片段带上下文的内容"
+        source_file:
+          type: "string"
+          description: "文档来源文件"
         score:
           type: "object"
+          description: "各项得分信息"
           properties:
-            combined_score: "number"
-            vector_score: "number"
-            bm25_score: "number"
+            combined_score:
+              type: "number"
+              description: "融合得分"
+            vector_score:
+              type: "number"
+              description: "向量检索得分"
+            bm25_score:
+              type: "number"
+              description: "全文检索得分"

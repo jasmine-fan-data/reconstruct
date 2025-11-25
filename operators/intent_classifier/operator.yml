@@ -3,18 +3,6 @@ version: "1.0.0"
 description: "识别用户意图，决定是否进入知识库检索流程"
 
 inputs:
-  rewritten_query:
-    type: "string"
-    required: false
-    description: "问题重写后的输入，用于增强准确性"
-
-  expanded_queries:
-    type: "array"
-    required: false
-    description: "问题扩展后的输入，用于多轮推理"
-    items:
-      type: "string"
-
   messages:
     type: "array"
     required: true
@@ -28,17 +16,38 @@ inputs:
   llm_service:
     type: "object"
     required: true
-    description: "LLM 服务连接信息"
+    description: "LLM服务配置"
+    configurable: true
     properties:
-      base_url: "string"
-      api_key: "string"
-      model_name: "string"
+      base_url:
+        type: "string"
+        default: "https://api.siliconflow.cn/v1"
+        description: "LLM服务地址"
+        configurable: true
+      api_key:
+        type: "string"
+        default: "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm"
+        description: "API密钥"
+        configurable: true
+      model_name:
+        type: "string"
+        default: "Qwen/Qwen3-14B"
+        description: "模型名称"
+        configurable: true
 
   schema:
     type: "object"
     required: false
-    description: |
-      意图集合结构，取值为 {"intents": ["open_domain", "knowledge_base"]}
+    description: "意图集合结构"
+    configurable: true
+    properties:
+      intents:
+        description: "意图列表"
+        type: "array"
+        default: ["open_domain", "knowledge_base"]
+        items:
+          type: "string"
+        configurable: true
 
 outputs:
   intent_label:

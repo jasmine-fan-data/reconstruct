@@ -6,24 +6,50 @@ inputs:
   messages:
     type: "array"
     required: true
-    description: "多轮对话消息列表"
+    description: "用户输入消息历史，含上下文对话"
+    items:
+      type: "object"
+      properties:
+        role: "string"
+        content: "string"
 
   llm_service:
     type: "object"
     required: true
     description: "LLM服务配置"
+    configurable: true
+    properties:
+      base_url:
+        type: "string"
+        default: "https://api.siliconflow.cn/v1"
+        description: "LLM服务地址"
+        configurable: true
+      api_key:
+        type: "string"
+        default: "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm"
+        description: "API密钥"
+        configurable: true
+      model_name:
+        type: "string"
+        default: "Qwen/Qwen3-14B"
+        description: "模型名称"
+        configurable: true
 
   rewrite_rounds:
     type: "integer"
     required: false
-    default: 1
-    description: "改写时参与的历史消息轮数"
+    default: 3
+    range: "1-10"
+    description: "重写轮次"
+    configurable: true
 
   expand_size:
     type: "integer"
     required: false
-    default: 3
-    description: "生成的扩展查询数量"
+    default: 5
+    range: "1-20"
+    description: "扩展查询数量"
+    configurable: true
 
 outputs:
   rewritten_query:

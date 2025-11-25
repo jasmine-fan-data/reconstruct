@@ -15,32 +15,26 @@ inputs:
           description: "文档唯一标识"
         chunk_id:
           type: "string"
-          description: "文档片段 ID"
+          description: "文档片段唯一ID"
         content:
           type: "string"
-          description: "文档中的核心文本片段，用于直接生成回答"
+          description: "文档片段内容"
         corpus:
           type: "string"
-          description: "文档更完整的内容段落，用于语义建模或生成"
+          description: "文档片段带上下文的内容"
         source_file:
           type: "string"
-          description: "文档来源文件名或路径，用于追溯来源"
+          description: "文档来源文件"
 
   filter_types:
     type: "array"
     required: true
-    description: >
-      过滤类型（复选），用于控制过滤模式；
-      - relevance: 保留与 query 语义相关的文档
-      - compliance: 去除违规、敏感、非法内容
+    description: "过滤类型（复选），用于控制过滤模式"
+    configurable: true
     items:
       type: "string"
       enum: ["relevance", "compliance"]
-
-  query:
-    type: "string"
-    required: false
-    description: "用户原始问题，用于执行相关性过滤时对比文本"
+    default: ["relevance", "compliance"]
 
 outputs:
   candidate_docs:
@@ -54,13 +48,13 @@ outputs:
           description: "文档唯一标识"
         chunk_id:
           type: "string"
-          description: "文档片段 ID"
+          description: "文档片段唯一ID"
         content:
           type: "string"
-          description: "保留下来的文档内容，用于后续答案生成"
+          description: "文档片段内容"
         corpus:
           type: "string"
-          description: "文档完整语料，可能用于多粘连分析"
+          description: "文档片段带上下文的内容"
         source_file:
           type: "string"
-          description: "内容来源文件名或路径，用于可追溯性"
+          description: "文档来源文件"

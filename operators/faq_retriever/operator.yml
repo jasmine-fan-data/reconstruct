@@ -3,17 +3,6 @@ version: "1.0.0"
 description: "FAQ 检索算子：从向量库中匹配用户问题，若得分足够高则返回标准答案"
 
 inputs:
-  rewritten_query:
-    type: "string"
-    required: false
-    description: "问题重写后的输入，优先作为检索文本"
-
-  expanded_queries:
-    type: "array"
-    required: false
-    items: "string"
-    description: "问题扩展后的输入，用于增强语义匹配"
-
   messages:
     type: "array"
     required: true
@@ -28,37 +17,83 @@ inputs:
     type: "object"
     required: true
     description: "向量检索库连接信息（如 Milvus/Weaviate）"
+    configurable: true
     properties:
-      host: "string"
-      port: "integer"
-      username: "string"
-      password: "string"
-      token: "string"
+      host:
+        type: "string"
+        default: "127.0.0.1"
+        description: "向量数据库地址"
+        configurable: true
+      port:
+        type: "integer"
+        default: 19530
+        range: "1-65535"
+        description: "向量数据库端口"
+        configurable: true
+      username:
+        type: "string"
+        default: "root"
+        description: "用户名"
+        configurable: true
+      password:
+        type: "string"
+        default: "xxxx"
+        description: "密码"
+        configurable: true
+      token:
+        type: "string"
+        default: "xxxx"
+        description: "访问令牌"
+        configurable: true
 
   embedding_service:
     type: "object"
     required: true
     description: "Embedding 服务连接信息"
+    configurable: true
     properties:
-      base_url: "string"
-      api_key: "string"
-      model_name: "string"
+      base_url:
+        type: "string"
+        default: "https://api.siliconflow.cn/v1"
+        description: "Embedding服务地址"
+        configurable: true
+      api_key:
+        type: "string"
+        default: "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm"
+        description: "API密钥"
+        configurable: true
+      model_name:
+        type: "string"
+        default: "BAAI/bge-m3"
+        description: "Embedding模型名称"
+        configurable: true
 
   index_config:
     type: "array"
     required: true
     description: "检索索引列表（支持多个索引+不同 top_k）"
+    configurable: true
     items:
       type: "object"
       properties:
-        index_name: "string"
-        top_k: "integer"
+        index_name:
+          type: "string"
+          description: "索引名称"
+          configurable: true
+        top_k:
+          type: "integer"
+          default: 5
+          range: "1-100"
+          description: "返回结果数量"
+          configurable: true
 
   confidence_threshold:
     type: "number"
     required: false
-    default: 0.9
+    default: 0.8
+    range: "0.0-1.0"
     description: "置信度阈值，高于此值视为命中 FAQ"
+    configurable: true
 
 outputs:
   hit:
@@ -76,8 +111,18 @@ outputs:
     items:
       type: "object"
       properties:
-        doc_id: "string"
-        content: "string"
+        doc_id:
+          type: "string"
+          description: "文档唯一标识"
+        content:
+          type: "string"
+          description: "文档片段内容"
+        corpus:
+          type: "string"
+          description: "文档片段带上下文的内容"
+        source_file:
+          type: "string"
+          description: "文档来源文件"
         score: "number"
-        source_file: "string"
-        corpus: "string"
+          type: "float"
+          description: "相关性得分"

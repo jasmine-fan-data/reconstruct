@@ -3,11 +3,6 @@ version: "1.0.0"
 description: "答案聚合算子：根据候选文档内容调用 LLM 合成最终答案，包含流式与非流式两种输出模式"
 
 inputs:
-  query:
-    type: "string"
-    required: true
-    description: "用户原始提问，用于引导 LLM 针对候选内容生成答案"
-
   candidate_docs:
     type: "array"
     required: true
@@ -20,43 +15,59 @@ inputs:
           description: "文档唯一标识"
         chunk_id:
           type: "string"
-          description: "文档片段唯一 ID"
+          description: "文档片段唯一ID"
         content:
           type: "string"
-          description: "用于生成最终答案的文档摘要内容"
+          description: "文档片段内容"
         corpus:
           type: "string"
-          description: "原始文档完整内容（可选）"
+          description: "文档片段带上下文的内容"
         source_file:
           type: "string"
-          description: "文档来源文件名或路径"
+          description: "文档来源文件"
 
   llm_service:
     type: "object"
     required: true
     description: "LLM 模型调用配置"
+    configurable: true
     properties:
       base_url:
         type: "string"
-        description: "LLM 服务基础地址（包含协议和 host）"
+        default: "https://api.siliconflow.cn/v1"
+        description: "LLM服务地址"
+        configurable: true
       api_key:
         type: "string"
-        description: "用于访问 LLM 服务的密钥"
+        default: "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm"
+        description: "API密钥"
+        configurable: true
       model_name:
         type: "string"
-        description: "LLM 模型名称"
+        default: "Qwen/Qwen3-14B"
+        description: "LLM模型名称"
+        configurable: true
       stream:
         type: "boolean"
+        default: false
         description: "是否开启流式回答"
+        configurable: true
       temperature:
         type: "number"
+        default: 0.3
+        range: "0.0-2.0"
         description: "生成答案温度系数，控制回答随机性"
+        configurable: true
       is_think:
         type: "boolean"
+        default: true
         description: "是否启用模型思维链输出"
+        configurable: true
       system_prompt:
         type: "string"
+        default: "你是一名银行客服，请根据用户问题与召回内容生成准确、合规、简洁的回答。"
         description: "系统提示词，可用于控制模型输出风格或行为"
+        configurable: true
 
 outputs:
   id:
