@@ -104,7 +104,7 @@
                 "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
                 "model_name": "Qwen/Qwen3-14B",
                 "temperature": 0.3,
-                "stream": true,
+                "stream": false,
                 "is_think": true,
                 "system_prompt": "你是一名银行客服，请根据用户问题与召回内容生成准确、合规、简洁的回答。"
             }
