@@ -20,7 +20,6 @@
 ## 2. 目录结构
 
 ```
-# 更新后的项目目录结构说明
 project/
 ├── docs/                     # 文档资源目录
 ├── operators/                # 算子实现目录
@@ -31,36 +30,40 @@ project/
 │   ├── hybrid_retriever/     # 混合检索算子
 │   ├── intent_classifier/    # 意图识别算子
 │   └── query_rewriter/       # 查询重写算子
-├── scheduler/                 # 编排执行器服务
+├── scheduler/                # 编排执行器服务
 │   ├── app/
-│   │   ├── api/              # REST API接口层
+│   │   ├── api/              # REST-API接口层
 │   │   │   └── runtime.py    # 流程执行API端点
 │   │   ├── core/             # 编排执行核心逻辑
 │   │   │   ├── executor/     # 流程执行器模块
-│   │   │   │   ├── app_builder.py    # LangGraph应用构建
-│   │   │   │   ├── executor.py       # 流程执行主引擎
-│   │   │   │   ├── node_runner.py    # 节点执行器
-│   │   │   │   ├── router.py         # 节点路由控制
+│   │   │   │   ├── app_builder.py      # LangGraph应用构建
+│   │   │   │   ├── executor.py         # 流程执行主引擎
+│   │   │   │   ├── node_runner.py      # 节点执行器
+│   │   │   │   ├── router.py           # 节点路由控制
 │   │   │   │   ├── result_collector.py # 结果收集
-│   │   │   │   └── state.py          # 状态管理
-│   │   │   ├── context_manager.py    # 执行上下文管理
-│   │   │   └── operator_loader.py    # 算子动态加载
-│   │   ├── models/           # 流程定义数据模型
+│   │   │   │   └── state.py            # 状态管理
+│   │   │   ├── context_manager.py      # 执行上下文管理
+│   │   │   └── operator_loader.py      # 算子动态加载
+│   │   ├── models/            # 流程定义数据模型
 │   │   │   └── flow_schema.py # Pydantic模型定义
-│   │   └── server.py         # FastAPI服务入口
-│   └── main.py              # 算子编排的单次执行
-├── tests/                   # 测试目录
-│   ├── test.sh              # 测试脚本
-│   └── langgraph_flow.json  # 测试流程配置
-├── pyproject.toml           # 项目配置和依赖管理
-└── README.md                # 项目说明文档
+│   │   └── server.py          # FastAPI服务启动器
+│   ├── config/                # 配置文件目录
+│   │   └── config.yaml        # 应用配置文件
+│   ├── logs/                  # 函数调用-日志埋点
+│   └── main.py                # 函数调用-单次执行
+├── tests/                     # 测试目录
+│   ├── scheduler_test.sh      # 调度器测试脚本
+│   ├── test_case.txt          # 测试问题用例
+│   └── langgraph_flow.json    # 测试流程配置
+├── pyproject.toml             # 项目配置和依赖管理
+└── README.md                  # 项目说明文档
 ```
 
 ## 3. 本地运行
 
 ### 3.1 环境准备
 
-本项目使用 Python 3.10 及 `uv` 进行依赖管理，请确保本地已安装：
+本项目使用 Python 3.10.16 及 `uv` 进行依赖管理，请确保本地已安装：
 
 ```shell
 $ uv sync
