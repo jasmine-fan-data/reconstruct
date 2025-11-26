@@ -55,5 +55,5 @@ outputs:
     description: "识别出的意图标签（如 knowledge_base、open_domain）"
 
   confidence:
-    type: "number"
+    type: "float"
     description: "意图识别置信度（0~1）"

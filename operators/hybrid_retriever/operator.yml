@@ -114,11 +114,11 @@ outputs:
           description: "各项得分信息"
           properties:
             combined_score:
-              type: "number"
+              type: "float"
               description: "融合得分"
             vector_score:
-              type: "number"
+              type: "float"
               description: "向量检索得分"
             bm25_score:
-              type: "number"
+              type: "float"
               description: "全文检索得分"
