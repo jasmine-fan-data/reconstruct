@@ -26,15 +26,18 @@ class MinioClient:
             )
         return self._client
 
-    def download_operator(self, zip_name: str, extract_dir: Path, temp_dir: Path) -> bool:
+    def download_operator(self, zip_name: str, extract_dir: Path, temp_dir: Path, published_path: str = None) -> bool:
         """下载并解压算子"""
         try:
             # 创建临时目录
             temp_dir.mkdir(parents=True, exist_ok=True)
             local_zip_path = temp_dir / zip_name
 
-            # 下载ZIP文件
-            object_path = f"{self.minio_config['operators_path']}/{zip_name}"
+            # 优先使用传入的 published_path
+            object_path = published_path
+            if not object_path:
+                object_path = f"{self.minio_config['operators_path']}/{zip_name}"
+
             logger.info(f"下载算子: {object_path} -> {local_zip_path}")
 
             self.client.fget_object(
@@ -53,7 +56,7 @@ class MinioClient:
             return True
 
         except S3Error as e:
-            logger.error(f"MinIO下载失败: {zip_name}, S3Error: {e}")
+            logger.error(f"MinIO下载失败: {object_path}, S3Error: {e}")
             return False
         except Exception as e:
             logger.error(f"下载解压过程失败: {zip_name}, error: {e}")

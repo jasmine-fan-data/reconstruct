@@ -105,7 +105,7 @@
         "nodes": [
             {
                 "id": "n1_intent_classifier",
-                "operator_id": 2,
+                "operator_id": "2",
                 "name": "Intent Classifier",
                 "inputs": {
                     "messages": "${messages}",
@@ -115,7 +115,7 @@
             },
             {
                 "id": "n2_open_domain_answer",
-                "operator_id": 7,
+                "operator_id": "7",
                 "name": "Open Domain Answer",
                 "inputs": {
                     "query": "${messages[0].content}",
@@ -125,7 +125,7 @@
             },
             {
                 "id": "n3_faq_retriever",
-                "operator_id": 3,
+                "operator_id": "3",
                 "name": "FAQ Retriever",
                 "inputs": {
                     "messages": "${messages}",
@@ -137,7 +137,7 @@
             },
             {
                 "id": "n4_faq_answer",
-                "operator_id": 7,
+                "operator_id": "7",
                 "name": "FAQ Answer",
                 "inputs": {
                     "query": "${messages[0].content}",
@@ -147,7 +147,7 @@
             },
             {
                 "id": "n5_hybrid_retriever",
-                "operator_id": 4,
+                "operator_id": "4",
                 "name": "Hybrid Retriever",
                 "inputs": {
                     "messages": "${messages}",
@@ -158,7 +158,7 @@
             },
             {
                 "id": "n6_reranker",
-                "operator_id": 5,
+                "operator_id": "5",
                 "name": "Doc Reranker",
                 "inputs": {
                     "messages": "${messages}",
@@ -169,7 +169,7 @@
             },
             {
                 "id": "n7_data_filter",
-                "operator_id": 6,
+                "operator_id": "6",
                 "name": "Data Filter",
                 "inputs": {
                     "candidate_docs": "${n6_reranker.data.reranked_docs}",
@@ -179,7 +179,7 @@
             },
             {
                 "id": "n8_hybrid_answer",
-                "operator_id": 7,
+                "operator_id": "7",
                 "name": "Hybrid Answer",
                 "inputs": {
                     "query": "${messages[0].content}",
@@ -224,5 +224,37 @@
         ],
         "entry_node": "n1_intent_classifier",
         "output_node": "n8_hybrid_answer"
-    }
+    },
+    "operators": [
+        {
+            "operators_type": "intent_classifier",
+            "operators_id": "5524e524ed9b8762411d6af13a5900cb",
+            "published_path": "operators/5524e524ed9b8762411d6af13a5900cb.zip"
+        },
+        {
+            "operators_type": "faq_retriever",
+            "operators_id": "45c7b45fefa8a5ab4db9856628ba55ee",
+            "published_path": "operators/45c7b45fefa8a5ab4db9856628ba55ee.zip"
+        },
+        {
+            "operators_type": "hybrid_retriever",
+            "operators_id": "9d645f5f46801fb77af56f55b4b4c37a",
+            "published_path": "operators/9d645f5f46801fb77af56f55b4b4c37a.zip"
+        },
+        {
+            "operators_type": "doc_reranker",
+            "operators_id": "f90d366c228d269c99e1a20ea27f42e4",
+            "published_path": "operators/f90d366c228d269c99e1a20ea27f42e4.zip"
+        },
+        {
+            "operators_type": "data_filter",
+            "operators_id": "cc6e56d4df7c6727f3b8dfca21811f64",
+            "published_path": "operators/cc6e56d4df7c6727f3b8dfca21811f64.zip"
+        },
+        {
+            "operators_type": "answer_aggregator",
+            "operators_id": "c719e4e3a5e9e310e8433608da4aeef6",
+            "published_path": "operators/c719e4e3a5e9e310e8433608da4aeef6.zip"
+        }
+    ]
 }

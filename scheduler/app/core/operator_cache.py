@@ -117,12 +117,81 @@ class OperatorCacheManager:
                 with self._downloading_lock:
                     self._downloading_operators.discard(operator_name)
 
+    def get_operator_path_by_name(self, operator_name: str, zip_name: str, published_path: str = None) -> Optional[
+        Path]:
+        """
+        根据算子名称和ZIP文件名获取算子路径
+
+        Args:
+            operator_name: 算子名称，如 "9ad84edda20f7205fe0f44cabced68f9"
+            zip_name: ZIP文件名，如 "9ad84edda20f7205fe0f44cabced68f9.zip"
+            published_path: 完整的发布路径，如 "operators/9ad84edda20f7205fe0f44cabced68f9.zip"
+
+        Returns:
+            算子目录路径，如果获取失败返回None
+        """
+        # 直接使用传入的 published_path，不进行额外拼接
+        if published_path:
+            logger.info(f"使用完整发布路径: {published_path}")
+
+        local_operator_dir = self.cache_dir / operator_name
+
+        # 检查本地是否已存在
+        if local_operator_dir.exists() and self._is_valid_operator_dir(local_operator_dir):
+            logger.info(f"使用本地缓存算子: {operator_name}")
+            return local_operator_dir
+
+        # 获取或创建该算子的下载锁
+        with self._lock:
+            if operator_name not in self._download_locks:
+                self._download_locks[operator_name] = threading.Lock()
+
+        download_lock = self._download_locks[operator_name]
+
+        with download_lock:
+            # 双重检查，防止并发时重复下载
+            if local_operator_dir.exists() and self._is_valid_operator_dir(local_operator_dir):
+                logger.info(f"并发下载后使用本地缓存算子: {operator_name}")
+                return local_operator_dir
+
+            # 标记为正在下载
+            with self._downloading_lock:
+                if operator_name in self._downloading_operators:
+                    logger.warning(f"算子 {operator_name} 正在被其他线程下载，等待...")
+                    # 等待其他线程下载完成
+                    while operator_name in self._downloading_operators:
+                        time.sleep(0.1)
+                    # 再次检查是否下载完成
+                    if local_operator_dir.exists() and self._is_valid_operator_dir(local_operator_dir):
+                        return local_operator_dir
+
+                self._downloading_operators.add(operator_name)
+
+            try:
+                logger.info(f"开始下载算子: {operator_name}")
+                success = self._download_and_extract_operator(zip_name, operator_name, published_path)
+
+                if success:
+                    logger.info(f"算子下载成功: {operator_name}")
+                    return local_operator_dir
+                else:
+                    logger.error(f"算子下载失败: {operator_name}")
+                    return None
+
+            except Exception as e:
+                logger.error(f"算子下载过程中发生异常: {operator_name}, error: {e}")
+                return None
+            finally:
+                # 移除下载标记
+                with self._downloading_lock:
+                    self._downloading_operators.discard(operator_name)
+
     def _is_valid_operator_dir(self, operator_dir: Path) -> bool:
         """检查算子目录是否有效"""
         required_files = ['main.py', 'operator.yml']
         return all((operator_dir / file).exists() for file in required_files)
 
-    def _download_and_extract_operator(self, zip_name: str, operator_name: str) -> bool:
+    def _download_and_extract_operator(self, zip_name: str, operator_name: str, published_path: str = None) -> bool:
         """下载并解压算子"""
         max_retries = self.config.cache_config.get('max_retries', 3)
         retry_interval = self.config.cache_config.get('retry_interval', 1.0)
@@ -142,10 +211,14 @@ class OperatorCacheManager:
                 success = self.minio_client.download_operator(
                     zip_name=zip_name,
                     extract_dir=extract_dir,
-                    temp_dir=temp_dir
+                    temp_dir=temp_dir,
+                    published_path=published_path
                 )
 
                 if success:
+                    # 确保算子目录是一个有效的Python包
+                    self._ensure_operator_package(extract_dir)
+
                     # 验证解压结果
                     if self._is_valid_operator_dir(extract_dir):
                         logger.info(f"[{operator_name}] 下载并验证成功")
@@ -166,6 +239,14 @@ class OperatorCacheManager:
 
         logger.error(f"[{operator_name}] 达到最大重试次数，下载失败")
         return False
+
+    def _ensure_operator_package(self, operator_dir: Path):
+        """确保算子目录是一个有效的Python包"""
+        init_file = operator_dir / "__init__.py"
+        if not init_file.exists():
+            # 创建空的 __init__.py 文件
+            init_file.write_text("# Auto-generated init file\n", encoding='utf-8')
+            logger.debug(f"创建 __init__.py 文件: {init_file}")
 
     def _safe_delete(self, path: Path):
         """安全删除文件或目录"""

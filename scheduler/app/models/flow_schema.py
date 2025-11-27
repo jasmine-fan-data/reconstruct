@@ -2,10 +2,16 @@ from pydantic import BaseModel
 from typing import Any, Dict, List, Optional
 
 
+class OperatorInfo(BaseModel):
+    operators_type: str
+    operators_id: str
+    published_path: str
+
+
 class FlowNode(BaseModel):
     id: str
     name: str
-    operator_id: int
+    operator_id: str
     inputs: Dict[str, Any] = {}
 
 
@@ -34,6 +40,7 @@ class ExecuteRequest(BaseModel):
     flow_json: FlowJson
     template: TemplateInfo
     trace_id: Optional[str] = None
+    operators: List[OperatorInfo] = []
 
 
 class APIResponse(BaseModel):

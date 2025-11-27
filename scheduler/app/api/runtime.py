@@ -8,7 +8,8 @@ from loguru import logger
 
 from app.models.flow_schema import ExecuteRequest, APIResponse, ExecuteResponseData
 from app.core.executor.executor import FlowExecutor
-from app.core.operator_loader import load_operator
+from app.core.operator_loader import load_operator, set_current_registry
+from app.core.operator_registry import DynamicOperatorRegistry
 
 router = APIRouter(prefix="/runtime/graph", tags=["runtime"])
 
@@ -56,16 +57,25 @@ async def execute_flow(req: ExecuteRequest):
     - 非流式：直接用 FlowExecutor.execute() 跑完整个 LangGraph 流程
     - 流式：流程拆两步，先跑前置节点，然后单独处理答案聚合算子
     """
+    # 首先设置动态算子注册表
+    if req.operators:
+        registry = DynamicOperatorRegistry(req.operators)
+        set_current_registry(registry)
+        logger.info(f"使用动态算子注册表，包含 {len(req.operators)} 个算子")
+    else:
+        logger.warning("请求中未包含算子信息，使用默认配置")
+
     is_stream = _detect_stream_flag(req)
     logger.info(f"本次执行模式: {'stream' if is_stream else 'non-stream'}")
     logger.info(f"前端传入的Trace ID: {req.trace_id}")
 
-    # 创建执行器时传入模板信息和trace_id
+    # 创建执行器时传入模板信息、trace_id和算子信息
     executor = FlowExecutor(
         req.flow_json,
         req.inputs,
         req.trace_id,
-        template=req.template
+        template=req.template,
+        operators=req.operators
     )
 
     # 记录最终使用的trace_id

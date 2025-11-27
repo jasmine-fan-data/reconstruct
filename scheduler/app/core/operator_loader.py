@@ -1,67 +1,168 @@
-# scheduler/app/core/operator_loader.py
 from __future__ import annotations
 
 import importlib
 import sys
+import os
 from pathlib import Path
-from typing import Dict, Any, Callable
+from typing import Dict, Any, Callable, Optional
 from loguru import logger
 
 from .operator_cache import OperatorCacheManager
-
-# 算子注册表
-OPERATOR_REGISTRY: Dict[int, Dict[str, str]] = {
-    1: {"name": "query_rewriter", "entry": "main:run"},
-    2: {"name": "intent_classifier", "entry": "main:run"},
-    3: {"name": "faq_retriever", "entry": "main:run"},
-    4: {"name": "hybrid_retriever", "entry": "main:run"},
-    5: {"name": "doc_reranker", "entry": "main:run"},
-    6: {"name": "data_filter", "entry": "main:run"},
-    7: {"name": "answer_aggregator", "entry": "main:run"},
-}
+from .operator_registry import DynamicOperatorRegistry
 
 # 全局变量跟踪已加载的算子路径
 _loaded_operator_paths = set()
 
+# 当前请求的动态注册表实例
+_current_registry: Optional[DynamicOperatorRegistry] = None
 
-def load_operator(operator_id: int) -> Callable[[Dict[str, Any]], Dict[str, Any]]:
+
+def set_current_registry(registry: DynamicOperatorRegistry):
+    """设置当前请求的动态注册表"""
+    global _current_registry
+    _current_registry = registry
+    logger.info(f"设置动态算子注册表，包含 {len(registry.get_all_operators())} 个算子")
+
+
+def create_operator_symlink(operator_dir: Path, operator_type: str, operator_id: str):
+    """
+    创建符号链接，使得 operators/{operator_type} 指向实际的算子目录
+    """
+    try:
+        # 获取算子缓存目录的父目录
+        cache_manager = OperatorCacheManager()
+        cache_parent = cache_manager.cache_dir.parent
+
+        # 创建 operators 符号链接目录
+        operators_link_dir = cache_parent / "operators"
+        operators_link_dir.mkdir(exist_ok=True)
+
+        # 创建算子类型符号链接
+        operator_type_link = operators_link_dir / operator_type
+        operator_type_link_str = str(operator_type_link)
+
+        # 删除已存在的符号链接或文件
+        if operator_type_link.exists():
+            if operator_type_link.is_symlink():
+                operator_type_link.unlink()
+            else:
+                # 如果是目录，递归删除
+                import shutil
+                shutil.rmtree(operator_type_link)
+
+        # 创建符号链接
+        if os.name == 'nt':  # Windows
+            # Windows 需要管理员权限创建符号链接，使用目录连接作为备选
+            try:
+                import _winapi
+                _winapi.CreateJunction(str(operator_dir), operator_type_link_str)
+                logger.debug(f"创建目录连接: {operator_type} -> {operator_dir}")
+            except (ImportError, OSError):
+                # 备选方案：复制目录
+                import shutil
+                shutil.copytree(operator_dir, operator_type_link)
+                logger.debug(f"复制目录: {operator_type} -> {operator_dir}")
+        else:  # Unix-like systems
+            operator_type_link.symlink_to(operator_dir)
+            logger.debug(f"创建符号链接: {operator_type} -> {operator_dir}")
+
+        # 将符号链接目录添加到 Python 路径
+        if str(operators_link_dir) not in sys.path:
+            sys.path.insert(0, str(operators_link_dir))
+            logger.debug(f"添加符号链接路径: {operators_link_dir}")
+
+        return operators_link_dir
+
+    except Exception as e:
+        logger.error(f"创建符号链接失败: {e}")
+        return None
+
+
+def cleanup_operator_symlink(operator_type: str):
+    """清理符号链接"""
+    try:
+        cache_manager = OperatorCacheManager()
+        cache_parent = cache_manager.cache_dir.parent
+        operators_link_dir = cache_parent / "operators"
+        operator_type_link = operators_link_dir / operator_type
+
+        if operator_type_link.exists():
+            if operator_type_link.is_symlink():
+                operator_type_link.unlink()
+            else:
+                import shutil
+                shutil.rmtree(operator_type_link)
+            logger.debug(f"清理符号链接: {operator_type}")
+
+        # 如果 operators 目录为空，删除它
+        if operators_link_dir.exists() and not any(operators_link_dir.iterdir()):
+            operators_link_dir.rmdir()
+            if str(operators_link_dir) in sys.path:
+                sys.path.remove(str(operators_link_dir))
+            logger.debug(f"清理空目录: {operators_link_dir}")
+
+    except Exception as e:
+        logger.warning(f"清理符号链接失败: {e}")
+
+
+def load_operator(operator_id: str) -> Callable[[Dict[str, Any]], Dict[str, Any]]:
     """加载算子函数（带缓存机制）"""
-    if operator_id not in OPERATOR_REGISTRY:
-        raise ValueError(f"operator_id {operator_id} 不在注册表中")
+    if _current_registry is None:
+        raise RuntimeError("动态算子注册表未初始化")
 
-    meta = OPERATOR_REGISTRY[operator_id]
-    operator_name = meta["name"]
-    entry = meta["entry"]
+    # 根据算子ID获取算子类型
+    operator_type = _current_registry.get_operator_type_by_id(operator_id)
+    if not operator_type:
+        raise ValueError(f"operator_id {operator_id} 不在动态注册表中")
+
+    # 获取算子入口信息
+    entry = _current_registry.get_operator_entry_by_type(operator_type)
+    if not entry:
+        raise ValueError(f"算子类型 {operator_type} 没有配置入口函数")
+
+    # 获取算子发布路径
+    published_path = _current_registry.get_published_path_by_type(operator_type)
+    if not published_path:
+        raise ValueError(f"算子类型 {operator_type} 没有配置发布路径")
+
+    # 从 published_path 中提取算子名称（去掉.zip后缀）
+    operator_name = published_path.split("/")[-1].replace(".zip", "")
+    zip_name = published_path.split("/")[-1]
+
+    logger.info(f"加载算子: id={operator_id}, type={operator_type}, published_path={published_path}")
 
     # 获取算子路径（带缓存机制）
     cache_manager = OperatorCacheManager()
-    operator_dir = cache_manager.get_operator_path(operator_name)
+    operator_dir = cache_manager.get_operator_path_by_name(operator_name, zip_name, published_path)
 
     if operator_dir is None:
-        raise RuntimeError(f"无法获取算子目录: {operator_name}")
+        raise RuntimeError(f"无法获取算子目录: {operator_type}")
 
     module_name, func_name = entry.split(":")
+
+    # 创建符号链接
+    operators_link_dir = create_operator_symlink(operator_dir, operator_type, operator_id)
 
     # 准备系统路径
     operator_path = _prepare_sys_path(operator_dir, operator_name)
 
-    logger.info(f"加载算子: id={operator_id}, name={operator_name}, dir={operator_dir}")
+    logger.info(f"加载算子: id={operator_id}, type={operator_type}, dir={operator_dir}")
 
     try:
         # 配置算子日志
         _configure_operator_logging()
 
-        # 动态加载模块
-        module_key = f"{operator_name}.{module_name}"
-        if module_key in sys.modules:
-            # 如果模块已加载，先移除再重新加载
-            del sys.modules[module_key]
-            importlib.invalidate_caches()
+        # 动态加载模块 - 使用绝对路径导入
+        sys.path.insert(0, str(operator_dir))
 
-        # 导入模块
+        # 清除与当前算子相关的模块缓存
+        _clear_operator_module_cache(operator_type)
+
+        # 重新导入模块以确保最新代码
+        if module_name in sys.modules:
+            del sys.modules[module_name]
+
         module = importlib.import_module(module_name)
-
-        # 重新加载以确保最新代码
         module = importlib.reload(module)
 
     except Exception as e:
@@ -71,12 +172,33 @@ def load_operator(operator_id: int) -> Callable[[Dict[str, Any]], Dict[str, Any]
         if module_name in sys.modules:
             del sys.modules[module_name]
         module = importlib.import_module(module_name)
+    finally:
+        # 清理
+        if str(operator_dir) in sys.path:
+            sys.path.remove(str(operator_dir))
+        cleanup_operator_symlink(operator_type)
 
     func = getattr(module, func_name, None)
     if func is None:
         raise RuntimeError(f"找不到入口函数: {entry}")
 
     return func
+
+
+def _clear_operator_module_cache(operator_type: str):
+    """清除与当前算子相关的模块缓存"""
+    modules_to_remove = []
+    operator_prefix = f"operators.{operator_type}"
+
+    for module_name in list(sys.modules.keys()):
+        if module_name.startswith(operator_prefix):
+            modules_to_remove.append(module_name)
+
+    for module_name in modules_to_remove:
+        del sys.modules[module_name]
+
+    if modules_to_remove:
+        logger.debug(f"清除模块缓存: {len(modules_to_remove)} 个模块")
 
 
 def _prepare_sys_path(operator_dir: Path, operator_name: str) -> str:
@@ -116,3 +238,34 @@ def _configure_operator_logging():
     for handler in logging.root.handlers[:]:
         logging.root.removeHandler(handler)
     logging.basicConfig(level=logging.WARNING)
+
+
+def get_operator_id_by_type(operator_type: str) -> str:
+    """根据算子类型获取算子ID"""
+    if _current_registry is None:
+        raise RuntimeError("动态算子注册表未初始化")
+
+    operator_id = _current_registry.get_operator_id_by_type(operator_type)
+    if not operator_id:
+        raise ValueError(f"算子类型 {operator_type} 不在动态注册表中")
+    return operator_id
+
+
+def get_skip_operator_ids_by_types(operator_types: set) -> set:
+    """根据算子类型集合获取对应的算子ID集合"""
+    if _current_registry is None:
+        raise RuntimeError("动态算子注册表未初始化")
+
+    skip_operator_ids = set()
+
+    for operator_type in operator_types:
+        operator_id = _current_registry.get_operator_id_by_type(operator_type)
+        if operator_id:
+            skip_operator_ids.add(operator_id)
+
+    return skip_operator_ids
+
+
+def get_current_registry() -> Optional[DynamicOperatorRegistry]:
+    """获取当前动态注册表"""
+    return _current_registry

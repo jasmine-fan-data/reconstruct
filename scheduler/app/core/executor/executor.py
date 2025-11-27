@@ -6,15 +6,17 @@ from .state import gen_run_id, gen_trace_id
 from .app_builder import AppBuilder
 from .result_collector import ResultCollector
 from ...core.context_manager import ContextManager
+from ...core.operator_loader import get_skip_operator_ids_by_types, get_current_registry
 
 
 class FlowExecutor:
-    def __init__(self, flow, inputs, trace_id=None, template=None):
+    def __init__(self, flow, inputs, trace_id=None, template=None, operators=None):
         self.flow = flow
         self.ctx = ContextManager(inputs)
         self.run_id = gen_run_id()
         self.trace_id = gen_trace_id(trace_id)
         self.template = template
+        self.operators = operators or []
         self.start_time = None
         self.end_time = None
         self.start_timestamp = None
@@ -27,6 +29,7 @@ class FlowExecutor:
                 "node": n.name,
                 "node_id": n.id,
                 "operator_id": n.operator_id,
+                "operator_type": self._get_operator_type(n.operator_id),
                 "status": "skipped",
                 "latency_ms": 0,
                 "error": None,
@@ -39,6 +42,15 @@ class FlowExecutor:
         ]
 
         logger.info(f"FlowExecutor初始化 - 传入trace_id: {trace_id}, 最终使用trace_id: {self.trace_id}")
+        logger.info(f"包含 {len(self.operators)} 个算子配置")
+
+    def _get_operator_type(self, operator_id: str) -> str:
+        """根据算子ID获取算子类型"""
+        registry = get_current_registry()
+        if registry:
+            operator_type = registry.get_operator_type_by_id(operator_id)
+            return operator_type or "unknown"
+        return "unknown"
 
     def _get_formatted_time(self):
         """获取格式化的时间字符串，格式：YYYY-MM-DD HH:MM:SS"""
@@ -219,10 +231,13 @@ class FlowExecutor:
         self.start_timestamp = time.time()
 
         try:
-            # 标记需要跳过的算子 ID，让 NodeRunner 只占位不真正执行
-            self.ctx.skip_operator_ids = {7}
+            # 使用算子类型来标记需要跳过的算子
+            skip_operator_types = {"answer_aggregator"}
+            skip_operator_ids = get_skip_operator_ids_by_types(skip_operator_types)
 
-            logger.info("===== 流式预执行：跳过答案聚合算子，先跑完前置节点 =====")
+            self.ctx.skip_operator_ids = skip_operator_ids
+
+            logger.info(f"流式预执行：跳过的算子类型: {skip_operator_types}, 对应的算子ID: {skip_operator_ids}")
             if self.template:
                 template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
                                                                                                           'name',
@@ -239,10 +254,11 @@ class FlowExecutor:
             logger.info(f"流式预执行总耗时: {total_duration_ms}ms")
             logger.info(f"使用的Trace ID: {self.trace_id}")
 
-            # 推断本次真正命中的答案聚合节点
+            # 推断本次真正命中的答案聚合节点（通过算子类型）
             agg_node_id = None
             for log in self.logs:
-                if log.get("operator_id") == 7 and log.get("status") == "success":
+                operator_type = self._get_operator_type(log.get("operator_id", ""))
+                if operator_type == "answer_aggregator" and log.get("status") == "success":
                     agg_node_id = log.get("node_id")
 
             if not agg_node_id:

@@ -43,6 +43,7 @@ project/
 │   │   │   │   ├── result_collector.py # 结果收集
 │   │   │   │   └── state.py            # 状态管理
 │   │   │   ├── context_manager.py      # 执行上下文管理
+│   │   │   ├── operator_registry.py    # 动态算子注册
 │   │   │   └── operator_loader.py      # 算子动态加载
 │   │   ├── models/            # 流程定义数据模型
 │   │   │   └── flow_schema.py # Pydantic模型定义
