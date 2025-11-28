@@ -114,7 +114,7 @@
         "nodes": [
             {
                 "id": "n1_query_rewriter",
-                "operator_id": "1",
+                "operator_id": "9ad84edda20f7205fe0f44cabced68f9",
                 "name": "Query Rewriter",
                 "inputs": {
                     "messages": "${messages}",
@@ -125,7 +125,7 @@
             },
             {
                 "id": "n2_intent_classifier",
-                "operator_id": "2",
+                "operator_id": "5524e524ed9b8762411d6af13a5900cb",
                 "name": "Intent Classifier",
                 "inputs": {
                     "messages": "${messages}",
@@ -137,7 +137,7 @@
             },
             {
                 "id": "n3_open_domain_answer",
-                "operator_id": "7",
+                "operator_id": "c719e4e3a5e9e310e8433608da4aeef6",
                 "name": "Open Domain Answer",
                 "inputs": {
                     "query": "${n1_query_rewriter.data.rewritten_query}",
@@ -147,7 +147,7 @@
             },
             {
                 "id": "n4_faq_retriever",
-                "operator_id": "3",
+                "operator_id": "45c7b45fefa8a5ab4db9856628ba55ee",
                 "name": "FAQ Retriever",
                 "inputs": {
                     "messages": "${messages}",
@@ -161,7 +161,7 @@
             },
             {
                 "id": "n5_faq_answer",
-                "operator_id": "7",
+                "operator_id": "c719e4e3a5e9e310e8433608da4aeef6",
                 "name": "FAQ Answer",
                 "inputs": {
                     "query": "${n1_query_rewriter.data.rewritten_query}",
@@ -171,7 +171,7 @@
             },
             {
                 "id": "n6_hybrid_retriever",
-                "operator_id": "4",
+                "operator_id": "9d645f5f46801fb77af56f55b4b4c37a",
                 "name": "Hybrid Retriever",
                 "inputs": {
                     "messages": "${messages}",
@@ -184,7 +184,7 @@
             },
             {
                 "id": "n7_reranker",
-                "operator_id": "5",
+                "operator_id": "f90d366c228d269c99e1a20ea27f42e4",
                 "name": "Doc Reranker",
                 "inputs": {
                     "messages": "${messages}",
@@ -196,7 +196,7 @@
             },
             {
                 "id": "n8_data_filter",
-                "operator_id": "6",
+                "operator_id": "cc6e56d4df7c6727f3b8dfca21811f64",
                 "name": "Data Filter",
                 "inputs": {
                     "candidate_docs": "${n7_reranker.data.reranked_docs}",
@@ -206,7 +206,7 @@
             },
             {
                 "id": "n9_hybrid_answer",
-                "operator_id": "7",
+                "operator_id": "c719e4e3a5e9e310e8433608da4aeef6",
                 "name": "Hybrid Answer",
                 "inputs": {
                     "query": "${n1_query_rewriter.data.rewritten_query}",
