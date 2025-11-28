@@ -1,6 +1,10 @@
+##  0. 阶段目标
+
+按照几个基本步骤拆即可，粒度粗一些，到策略层即可（比如检索拆到”混合检索“即可，不需要拆到”向量检索“、”全文检索“、”重排序“的粒度），目前做不了的或外部平台跑不了的（比如深度搜索、工具调用先不要）。参数先只暴露最常用的即可，高级参数后面再说。
+
 ## 1. 整体概述
 
-整体分为“问题理解 → 数据检索 → 回答生成”三个阶段，将系统的问答流程拆解为 7 个可复用的标准化算子，每个算子均具备独立的输入/输出约束。
+采用“问题理解 → 数据检索 → 回答生成”三阶段架构，将系统的问答流程拆解为 7 个可复用的标准化算子。每个算子均具备独立的输入/输出约束，后续可通过 LangGraph 等编排引擎组合，实现灵活的问答流程。第一阶段聚焦基础能力建设，暂不纳入深度搜索、多模态检索等高级能力。
 
 ### 1.1 算子清单
 
@@ -13,6 +17,8 @@
 | 5   |            | 重排序算子    | `doc_reranker`      | 重排序         |
 | 6   | Step3：回答生成 | 筛选过滤算子   | `data_filter`       | 相关性判断、合规筛查  |
 | 7   |            | 答案聚合算子   | `answer_aggregator` | 答案聚合        |
+
+注：为了降低第一阶段的工作量，长期记忆、意图澄清、深度搜索、规划分解、多模态检索、工具调用...这些算子先不做，后面再说。
 
 ### 1.2 算子关系
 
@@ -64,85 +70,7 @@
                  输出答案
 ```
 
-### 1.3 算子规范
-
-以 query_rewriter 算子包的开发为例，阐述基本开发要求：Python版本要求为3.10.16，依赖只能使用镜像预装提供的。
-
-算子目录结构：
-
-```ini
-query_rewriter
-├── core.py        // 核心实现逻辑【可以是多个文件，名称随意】
-├── main.py        // 主程序，里面提供 run() 函数作为入口【文件名固定为 main.py，入口函数统一为run()】
-└── operator.yml   // 算子描述文件，里面是算子基本信息以及输入输出的描述【需要与run()的实际输入输出一致】
-```
-
-算子描述文件：
-
-```yml
-name: "query_rewriter"
-version: "1.0.0"
-description: "查询重写算子，对多轮对话进行查询改写和扩展，提升检索效果"
-
-inputs:
-  messages:
-    type: "array"
-    required: true
-    description: "用户输入消息历史，含上下文对话"
-    items:
-      type: "object"
-      properties:
-        role: "string"
-        content: "string"
-
-  llm_service:
-    type: "object"
-    required: true
-    description: "LLM服务配置"
-    configurable: true
-    properties:
-      base_url:
-        type: "string"
-        default: "https://api.siliconflow.cn/v1"
-        description: "LLM服务地址"
-        configurable: true
-      api_key:
-        type: "string"
-        default: "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm"
-        description: "API密钥"
-        configurable: true
-      model_name:
-        type: "string"
-        default: "Qwen/Qwen3-14B"
-        description: "模型名称"
-        configurable: true
-
-  rewrite_rounds:
-    type: "integer"
-    required: false
-    default: 3
-    range: "1-10"
-    description: "重写轮次"
-    configurable: true
-
-  expand_size:
-    type: "integer"
-    required: false
-    default: 5
-    range: "1-20"
-    description: "扩展查询数量"
-    configurable: true
-
-outputs:
-  rewritten_query:
-    type: "string"
-    description: "改写后的主查询"
-
-  expanded_queries:
-    type: "array"
-    description: "扩展查询列表"
-    items: "string"
-```
+注：为了降低第一阶段的工作量，意图先只分成“开放域/检索知识库”的，后续可以再扩展更多、更细致的意图。
 
 ## 2. 统一说明
 
@@ -811,10 +739,13 @@ index_config示例：
 
 **输入参数：**
 
-| 参数名              | 类型          | 是否必填 | 默认值 | 说明                |
-| ---------------- | ----------- | ---- | --- | ----------------- |
-| `candidate_docs` | array[json] | 是    | 无   | 筛选后的候选文档，用于最终答案生成 |
-| `llm_service`    | json        | 是    | 无   | LLM 调用配置，用于生成最终答案 |
+| 参数名             | 类型        | 是否必填 | 默认值 | 说明                               |
+| ------------------ | ----------- | -------- | ------ | ---------------------------------- |
+| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                       |
+| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                       |
+| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）           |
+| `candidate_docs`   | array[json] | 是       | 无     | 筛选后的候选文档，用于最终答案生成 |
+| `llm_service`      | json        | 是       | 无     | LLM 调用配置，用于生成最终答案     |
 
 注：llm_service 的结构如下，会包含 stream、temperature、is_think、system_prompt 等参数。
 
@@ -844,7 +775,19 @@ index_config示例：
 
 ```json
 {
-  "candidate_docs": [
+    "messages": [
+        {
+            "role": "user",
+            "content": "我信用卡被冻结了咋办啊？"
+        }
+    ],
+    "rewritten_query": "我信用卡被冻结了怎么办？",
+    "expanded_queries": [
+        "我信用卡被冻结了如何去办？",
+        "信用卡被冻结了如何解冻",
+        "信用卡被冻结了如何处理"
+    ],
+    "candidate_docs": [
         {
             "doc_id": "doc_3421",
             "chunk_id": "chunk_3421",
@@ -859,16 +802,16 @@ index_config示例：
             "corpus": "当信用卡出现异常交易或未激活时，系统可能出于风控原因将其冻结，客户可通过手机银行尝试解冻。",
             "source_file": "手机银行使用指引.docx"
         }
-  ],
-  "llm_service": {
-    "base_url": "https://api.xxx.com/v1",
-    "api_key": "sk-xxxx",
-    "model_name": "qwen2.5-7b",
-    "stream": false,
-    "temperature": 0.3,
-    "is_think": false,
-    "system_prompt": "你是一名银行客服，请基于候选内容整合后给用户一个清晰、准确的回答。"
-  }
+    ],
+    "llm_service": {
+        "base_url": "https://api.xxx.com/v1",
+        "api_key": "sk-xxxx",
+        "model_name": "qwen2.5-7b",
+        "stream": false,
+        "temperature": 0.3,
+        "is_think": false,
+        "system_prompt": "你是一名银行客服，请基于候选内容整合后给用户一个清晰、准确的回答。"
+    }
 }
 ```
 
