@@ -6,12 +6,24 @@ inputs:
   messages:
     type: "array"
     required: true
-    description: "用户原始输入消息列表（含 role 和 content）"
+    description: "用户输入消息历史，含上下文对话"
     items:
       type: "object"
       properties:
         role: "string"
         content: "string"
+
+  rewritten_query:
+    type: "string"
+    required: false
+    description: "重写后的问题"
+
+  expanded_queries:
+    type: "array"
+    required: false
+    description: "扩展后的问题"
+    items:
+      type: "string"
 
   vector_store:
     type: "object"

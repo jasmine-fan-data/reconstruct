@@ -13,6 +13,18 @@ inputs:
         role: "string"
         content: "string"
 
+  rewritten_query:
+    type: "string"
+    required: false
+    description: "重写后的问题"
+
+  expanded_queries:
+    type: "array"
+    required: false
+    description: "扩展后的问题"
+    items:
+      type: "string"
+
   llm_service:
     type: "object"
     required: true

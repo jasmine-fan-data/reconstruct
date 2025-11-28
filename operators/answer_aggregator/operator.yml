@@ -3,6 +3,28 @@ version: "1.0.0"
 description: "答案聚合算子：根据候选文档内容调用 LLM 合成最终答案，包含流式与非流式两种输出模式"
 
 inputs:
+  messages:
+    type: "array"
+    required: true
+    description: "用户输入消息历史，含上下文对话"
+    items:
+      type: "object"
+      properties:
+        role: "string"
+        content: "string"
+
+  rewritten_query:
+    type: "string"
+    required: false
+    description: "重写后的问题"
+
+  expanded_queries:
+    type: "array"
+    required: false
+    description: "扩展后的问题"
+    items:
+      type: "string"
+
   candidate_docs:
     type: "array"
     required: true

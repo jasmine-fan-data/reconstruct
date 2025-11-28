@@ -3,6 +3,28 @@ version: "1.0.0"
 description: "重排序算子：使用内置 Rerank 模型服务，对候选文档进行相关性排序"
 
 inputs:
+  messages:
+    type: "array"
+    required: true
+    description: "用户输入消息历史，含上下文对话"
+    items:
+      type: "object"
+      properties:
+        role: "string"
+        content: "string"
+
+  rewritten_query:
+    type: "string"
+    required: false
+    description: "重写后的问题"
+
+  expanded_queries:
+    type: "array"
+    required: false
+    description: "扩展后的问题"
+    items:
+      type: "string"
+
   candidate_docs:
     type: "array"
     required: true
