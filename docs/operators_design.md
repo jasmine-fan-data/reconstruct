@@ -665,10 +665,13 @@ index_config示例：
 
 **输入参数：**
 
-| 参数名              | 类型          | 是否必填 | 默认值 | 说明                                |
-| ---------------- | ----------- | ---- | --- | --------------------------------- |
-| `candidate_docs` | array[json] | 是    | 无   | 上游传入的候选文档列表                       |
-| `filter_types`   | array       | 是    | 无   | 过滤类型（可多选，例如：relevance、compliance） |
+| 参数名             | 类型        | 是否必填 | 默认值 | 说明                                            |
+| ------------------ | ----------- | -------- | ------ | ----------------------------------------------- |
+| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                                    |
+| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                                    |
+| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）                        |
+| `candidate_docs`   | array[json] | 是       | 无     | 上游传入的候选文档列表                          |
+| `filter_types`     | array       | 是       | 无     | 过滤类型（可多选，例如：relevance、compliance） |
 
 过滤类型可选值（复选）：
 
@@ -679,6 +682,18 @@ index_config示例：
 
 ```json
 {
+    "messages": [
+        {
+            "role": "user",
+            "content": "我信用卡被冻结了咋办啊？"
+        }
+    ],
+    "rewritten_query": "我信用卡被冻结了怎么办？",
+    "expanded_queries": [
+        "我信用卡被冻结了如何去办？",
+        "信用卡被冻结了如何解冻",
+        "信用卡被冻结了如何处理"
+    ],
     "candidate_docs": [
         {
             "doc_id": "doc_3421",

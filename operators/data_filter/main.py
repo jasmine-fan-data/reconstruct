@@ -50,7 +50,18 @@ def run(inputs: Dict[str, Any]):
 
 if __name__ == "__main__":
     demo_input = {
-        "query": "信用卡冻结怎么解除？",
+        "messages": [
+            {
+                "role": "user",
+                "content": "我信用卡被冻结了咋办啊？"
+            }
+        ],
+        "rewritten_query": "我信用卡被冻结了怎么办？",
+        "expanded_queries": [
+            "我信用卡被冻结了如何去办？",
+            "信用卡被冻结了如何解冻",
+            "信用卡被冻结了如何处理"
+        ],
         "candidate_docs": [
             {
                 "doc_id": "doc_3421",
