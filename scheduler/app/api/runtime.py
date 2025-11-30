@@ -107,6 +107,18 @@ async def execute_flow(req: ExecuteRequest):
     if isinstance(llm_cfg, dict):
         llm_cfg["stream"] = True
 
+    # 确保包含必要的字段
+    if "messages" not in agg_inputs:
+        agg_inputs["messages"] = req.inputs.get("messages", [])
+
+    # 如果没有 rewritten_query，使用空字符串
+    if "rewritten_query" not in agg_inputs:
+        agg_inputs["rewritten_query"] = ""
+
+    # 确保 expanded_queries 存在
+    if "expanded_queries" not in agg_inputs:
+        agg_inputs["expanded_queries"] = []
+
     # 通过和 NodeRunner 一样的方式加载算子入口
     operator = load_operator(agg_node.operator_id)
     logger.info(

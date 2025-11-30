@@ -224,6 +224,7 @@ class FlowExecutor:
 
             return result
 
+
     async def prepare_for_streaming_answer(self):
         """为答案聚合流式输出准备上下文。"""
 
@@ -240,8 +241,7 @@ class FlowExecutor:
             logger.info(f"流式预执行：跳过的算子类型: {skip_operator_types}, 对应的算子ID: {skip_operator_ids}")
             if self.template:
                 template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
-                                                                                                          'name',
-                                                                                                          'Unknown')
+                                                                                                          'name', 'Unknown')
                 logger.info(f"模板: {template_name}")
             await self._run_graph()
 
@@ -274,6 +274,33 @@ class FlowExecutor:
             # 渲染出真实入参
             resolved_inputs = self.ctx.render_value(agg_node.inputs)
 
+            # 确保所有必要字段都存在
+            if "messages" not in resolved_inputs:
+                resolved_inputs["messages"] = self.ctx.initial_inputs.get("messages", [])
+
+            # 尝试从查询重写节点获取 rewritten_query 和 expanded_queries
+            rewritten_query = ""
+            expanded_queries = []
+
+            # 查找查询重写节点的输出
+            for node in self.flow.nodes:
+                if hasattr(node, 'operator_id'):
+                    operator_type = self._get_operator_type(node.operator_id)
+                    if operator_type == "query_rewriter":
+                        node_output = self.ctx.get_node_output(node.id)
+                        if node_output and isinstance(node_output, dict) and "data" in node_output:
+                            rewritten_data = node_output["data"]
+                            if isinstance(rewritten_data, dict):
+                                rewritten_query = rewritten_data.get("rewritten_query", "")
+                                expanded_queries = rewritten_data.get("expanded_queries", [])
+                                break
+
+            # 设置到输入参数中
+            if "rewritten_query" not in resolved_inputs:
+                resolved_inputs["rewritten_query"] = rewritten_query
+            if "expanded_queries" not in resolved_inputs:
+                resolved_inputs["expanded_queries"] = expanded_queries
+
             logger.info(f"流式模式命中的答案聚合节点: {agg_node.name} ({agg_node.id})")
             logger.info(f"流式模式下聚合节点实际入参: {resolved_inputs}")
 
@@ -288,8 +315,7 @@ class FlowExecutor:
             logger.error(f"流式预执行失败: {e}")
             if self.template:
                 template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
-                                                                                                          'name',
-                                                                                                          'Unknown')
+                                                                                                          'name', 'Unknown')
                 logger.error(f"模板: {template_name}")
             logger.error(f"流式预执行总耗时: {total_duration_ms}ms")
             logger.error(f"使用的Trace ID: {self.trace_id}")

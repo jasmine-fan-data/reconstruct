@@ -140,7 +140,9 @@
                 "operator_id": "c719e4e3a5e9e310e8433608da4aeef6",
                 "name": "Open Domain Answer",
                 "inputs": {
-                    "query": "${n1_query_rewriter.data.rewritten_query}",
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "candidate_docs": [],
                     "llm_service": "${answer_aggregator.llm_service}"
                 }
@@ -164,7 +166,9 @@
                 "operator_id": "c719e4e3a5e9e310e8433608da4aeef6",
                 "name": "FAQ Answer",
                 "inputs": {
-                    "query": "${n1_query_rewriter.data.rewritten_query}",
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "candidate_docs": "${n4_faq_retriever.data.candidates}",
                     "llm_service": "${answer_aggregator.llm_service}"
                 }
@@ -189,6 +193,7 @@
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "candidate_docs": "${n6_hybrid_retriever.data.candidate_docs}",
                     "rerank_service": "${doc_reranker.rerank_service}",
                     "top_k": "${doc_reranker.top_k}"
@@ -199,8 +204,10 @@
                 "operator_id": "cc6e56d4df7c6727f3b8dfca21811f64",
                 "name": "Data Filter",
                 "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "candidate_docs": "${n7_reranker.data.reranked_docs}",
-                    "query": "${n1_query_rewriter.data.rewritten_query}",
                     "filter_types": "${data_filter.filter_types}"
                 }
             },
@@ -209,7 +216,9 @@
                 "operator_id": "c719e4e3a5e9e310e8433608da4aeef6",
                 "name": "Hybrid Answer",
                 "inputs": {
-                    "query": "${n1_query_rewriter.data.rewritten_query}",
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "candidate_docs": "${n8_data_filter.data.candidate_docs}",
                     "llm_service": "${answer_aggregator.llm_service}"
                 }

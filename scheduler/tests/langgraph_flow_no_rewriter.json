@@ -109,6 +109,8 @@
                 "name": "Intent Classifier",
                 "inputs": {
                     "messages": "${messages}",
+                    "rewritten_query": "",
+                    "expanded_queries": [],
                     "llm_service": "${intent_classifier.llm_service}",
                     "schema": "${intent_classifier.schema}"
                 }
@@ -118,7 +120,9 @@
                 "operator_id": "c719e4e3a5e9e310e8433608da4aeef6",
                 "name": "Open Domain Answer",
                 "inputs": {
-                    "query": "${messages[0].content}",
+                    "messages": "${messages}",
+                    "rewritten_query": "",
+                    "expanded_queries": [],
                     "candidate_docs": [],
                     "llm_service": "${answer_aggregator.llm_service}"
                 }
@@ -129,6 +133,8 @@
                 "name": "FAQ Retriever",
                 "inputs": {
                     "messages": "${messages}",
+                    "rewritten_query": "",
+                    "expanded_queries": [],
                     "vector_store": "${faq_retriever.vector_store}",
                     "embedding_service": "${faq_retriever.embedding_service}",
                     "index_config": "${faq_retriever.index_config}",
@@ -140,7 +146,9 @@
                 "operator_id": "c719e4e3a5e9e310e8433608da4aeef6",
                 "name": "FAQ Answer",
                 "inputs": {
-                    "query": "${messages[0].content}",
+                    "messages": "${messages}",
+                    "rewritten_query": "",
+                    "expanded_queries": [],
                     "candidate_docs": "${n3_faq_retriever.data.candidates}",
                     "llm_service": "${answer_aggregator.llm_service}"
                 }
@@ -151,6 +159,8 @@
                 "name": "Hybrid Retriever",
                 "inputs": {
                     "messages": "${messages}",
+                    "rewritten_query": "",
+                    "expanded_queries": [],
                     "vector_store": "${hybrid_retriever.vector_store}",
                     "embedding_service": "${hybrid_retriever.embedding_service}",
                     "index_config": "${hybrid_retriever.index_config}"
@@ -162,6 +172,8 @@
                 "name": "Doc Reranker",
                 "inputs": {
                     "messages": "${messages}",
+                    "rewritten_query": "",
+                    "expanded_queries": [],
                     "candidate_docs": "${n5_hybrid_retriever.data.candidate_docs}",
                     "rerank_service": "${doc_reranker.rerank_service}",
                     "top_k": "${doc_reranker.top_k}"
@@ -172,8 +184,10 @@
                 "operator_id": "cc6e56d4df7c6727f3b8dfca21811f64",
                 "name": "Data Filter",
                 "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "",
+                    "expanded_queries": [],
                     "candidate_docs": "${n6_reranker.data.reranked_docs}",
-                    "query": "${messages[0].content}",
                     "filter_types": "${data_filter.filter_types}"
                 }
             },
@@ -182,7 +196,9 @@
                 "operator_id": "c719e4e3a5e9e310e8433608da4aeef6",
                 "name": "Hybrid Answer",
                 "inputs": {
-                    "query": "${messages[0].content}",
+                    "messages": "${messages}",
+                    "rewritten_query": "",
+                    "expanded_queries": [],
                     "candidate_docs": "${n7_data_filter.data.candidate_docs}",
                     "llm_service": "${answer_aggregator.llm_service}"
                 }
