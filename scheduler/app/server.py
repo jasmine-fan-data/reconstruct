@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import runtime
+from app.api import health
 
 
 def create_app():
@@ -13,6 +14,7 @@ def create_app():
         allow_methods=["*"]
     )
     app.include_router(runtime.router)
+    app.include_router(health.router)
     return app
 
 
