@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib
 import sys
 import os
+import shutil
 from pathlib import Path
 from typing import Dict, Any, Callable, Optional
 from loguru import logger
@@ -24,6 +25,53 @@ def set_current_registry(registry: DynamicOperatorRegistry):
     logger.info(f"设置动态算子注册表，包含 {len(registry.get_all_operators())} 个算子")
 
 
+def safe_rmtree(path: Path):
+    """
+    安全删除目录或符号链接，跨平台兼容
+    """
+    if not path.exists():
+        return
+
+    try:
+        # 检查是否是符号链接或目录连接
+        if path.is_symlink():
+            path.unlink()  # 删除符号链接
+            return
+
+        if os.name == 'nt':  # Windows
+            # 检查是否是目录连接（junction）
+            import subprocess
+            try:
+                result = subprocess.run(
+                    ['cmd', '/c', 'fsutil', 'reparsepoint', 'query', str(path)],
+                    capture_output=True, text=True, creationflags=subprocess.CREATE_NO_WINDOW
+                )
+                if result.returncode == 0:
+                    # 是重解析点（junction），使用 rmdir
+                    subprocess.run(['cmd', '/c', 'rmdir', str(path)],
+                                   shell=True, creationflags=subprocess.CREATE_NO_WINDOW)
+                    return
+            except:
+                pass
+
+        # 普通目录，使用 rmtree
+        shutil.rmtree(path)
+
+    except Exception as e:
+        logger.warning(f"删除目录失败 {path}: {e}")
+        # 重试：强制删除
+        try:
+            if os.name == 'nt':
+                # Windows: 使用 rd /s /q 命令
+                subprocess.run(['cmd', '/c', 'rd', '/s', '/q', str(path)],
+                               shell=True, creationflags=subprocess.CREATE_NO_WINDOW)
+            else:
+                # Unix: 使用 rm -rf 命令
+                subprocess.run(['rm', '-rf', str(path)])
+        except Exception as e2:
+            logger.error(f"强制删除失败 {path}: {e2}")
+
+
 def create_operator_symlink(operator_dir: Path, operator_type: str, operator_id: str):
     """
     创建符号链接，使得 operators/{operator_type} 指向实际的算子目录
@@ -35,41 +83,41 @@ def create_operator_symlink(operator_dir: Path, operator_type: str, operator_id:
 
         # 创建 operators 符号链接目录
         operators_link_dir = cache_parent / "operators"
-        operators_link_dir.mkdir(exist_ok=True)
+        operators_link_dir.mkdir(parents=True, exist_ok=True)
 
         # 创建算子类型符号链接
         operator_type_link = operators_link_dir / operator_type
-        operator_type_link_str = str(operator_type_link)
 
-        # 删除已存在的符号链接或文件
+        # 安全删除已存在的符号链接或文件
         if operator_type_link.exists():
-            if operator_type_link.is_symlink():
-                operator_type_link.unlink()
-            else:
-                # 如果是目录，递归删除
-                import shutil
-                shutil.rmtree(operator_type_link)
+            safe_rmtree(operator_type_link)
 
-        # 创建符号链接
+        # 创建符号链接或目录引用
         if os.name == 'nt':  # Windows
-            # Windows 需要管理员权限创建符号链接，使用目录连接作为备选
             try:
-                import _winapi
-                _winapi.CreateJunction(str(operator_dir), operator_type_link_str)
-                logger.debug(f"创建目录连接: {operator_type} -> {operator_dir}")
-            except (ImportError, OSError):
-                # 备选方案：复制目录
-                import shutil
+                # 尝试创建符号链接（需要开发者模式或管理员权限）
+                if hasattr(os, "symlink"):
+                    os.symlink(str(operator_dir), str(operator_type_link), target_is_directory=True)
+                    logger.debug(f"Windows: 创建符号链接 {operator_type} -> {operator_dir}")
+                else:
+                    # 旧版本Windows没有os.symlink，使用目录连接
+                    import _winapi
+                    _winapi.CreateJunction(str(operator_dir), str(operator_type_link))
+                    logger.debug(f"Windows: 创建目录连接 {operator_type} -> {operator_dir}")
+            except (OSError, AttributeError, ImportError) as e:
+                logger.warning(f"创建符号链接失败，使用目录复制: {e}")
+                # 回退：复制整个目录
                 shutil.copytree(operator_dir, operator_type_link)
-                logger.debug(f"复制目录: {operator_type} -> {operator_dir}")
+                logger.debug(f"Windows: 复制目录 {operator_type} -> {operator_dir}")
         else:  # Unix-like systems
-            operator_type_link.symlink_to(operator_dir)
-            logger.debug(f"创建符号链接: {operator_type} -> {operator_dir}")
+            # Unix系统创建符号链接
+            operator_type_link.symlink_to(operator_dir, target_is_directory=True)
+            logger.debug(f"Unix: 创建符号链接 {operator_type} -> {operator_dir}")
 
         # 将符号链接目录添加到 Python 路径
         if str(operators_link_dir) not in sys.path:
             sys.path.insert(0, str(operators_link_dir))
-            logger.debug(f"添加符号链接路径: {operators_link_dir}")
+            logger.debug(f"添加符号链接路径到sys.path: {operators_link_dir}")
 
         return operators_link_dir
 
@@ -87,19 +135,21 @@ def cleanup_operator_symlink(operator_type: str):
         operator_type_link = operators_link_dir / operator_type
 
         if operator_type_link.exists():
-            if operator_type_link.is_symlink():
-                operator_type_link.unlink()
-            else:
-                import shutil
-                shutil.rmtree(operator_type_link)
+            safe_rmtree(operator_type_link)
             logger.debug(f"清理符号链接: {operator_type}")
 
         # 如果 operators 目录为空，删除它
-        if operators_link_dir.exists() and not any(operators_link_dir.iterdir()):
-            operators_link_dir.rmdir()
-            if str(operators_link_dir) in sys.path:
-                sys.path.remove(str(operators_link_dir))
-            logger.debug(f"清理空目录: {operators_link_dir}")
+        if operators_link_dir.exists():
+            try:
+                # 检查目录是否为空
+                if not any(operators_link_dir.iterdir()):
+                    operators_link_dir.rmdir()
+                    if str(operators_link_dir) in sys.path:
+                        sys.path.remove(str(operators_link_dir))
+                    logger.debug(f"清理空目录: {operators_link_dir}")
+            except OSError as e:
+                # 目录可能不为空或有权限问题
+                logger.debug(f"无法删除目录 {operators_link_dir}: {e}")
 
     except Exception as e:
         logger.warning(f"清理符号链接失败: {e}")
