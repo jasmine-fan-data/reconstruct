@@ -186,12 +186,28 @@ class FlowExecutor:
             # 构建错误结果
             execution_status = "error"
 
-            # 尝试获取最后一个有输出的节点作为输出节点
+            # 优先查找聚合算子类型的节点作为输出节点
             output_node_id = self.flow.output_node
+
+            # 优先查找已经执行成功的聚合算子节点
             for log in reversed(self.logs):
-                if log.get("output") is not None:
-                    output_node_id = log.get("node_id")
-                    break
+                if log.get("status") == "success" and log.get("latency_ms", 0) > 0:
+                    operator_id = log.get("operator_id", "")
+                    operator_type = self._get_operator_type(operator_id)
+                    if operator_type == "answer_aggregator":
+                        output_node_id = log.get("node_id")
+                        logger.info(f"使用已执行成功的聚合算子节点作为输出节点: {output_node_id}")
+                        break
+            else:
+                # 如果没有找到成功的聚合算子，则查找任意成功节点
+                for log in reversed(self.logs):
+                    if log.get("status") == "success" and log.get("latency_ms", 0) > 0:
+                        output_node_id = log.get("node_id")
+                        logger.info(f"使用最近的成功节点作为输出节点: {output_node_id}")
+                        break
+                else:
+                    # 如果完全没有成功节点，则使用原始输出节点
+                    logger.warning(f"没有成功执行的节点，使用预设的输出节点: {output_node_id}")
 
             # 获取模板信息
             template_info = self._get_template_info()
@@ -210,6 +226,27 @@ class FlowExecutor:
                 template_info
             )
 
+            # 重要：如果输出为空，提供一个默认的错误输出结构
+            if not result["output"] or result["output"] == {}:
+                # 创建一个标准的聚合算子输出格式
+                default_output = {
+                    "data": {
+                        "content": f"流程执行失败: {str(e)}",
+                        "status": "error",
+                        "details": {
+                            "error_message": str(e),
+                            "trace_id": self.trace_id,
+                            "run_id": self.run_id
+                        }
+                    }
+                }
+
+                # 更新结果中的输出
+                result["output"] = default_output
+
+                # 同时也更新上下文的输出，确保一致性
+                self.ctx.set_node_output(output_node_id, default_output)
+
             logger.error("===== 流程执行失败 =====")
             if self.template:
                 template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
@@ -221,9 +258,9 @@ class FlowExecutor:
             logger.error(f"结束时间: {self.end_time}")
             logger.error(f"总耗时: {total_duration_ms}ms")
             logger.error(f"使用的Trace ID: {self.trace_id}")
+            logger.error(f"最终使用的输出节点: {output_node_id}")
 
             return result
-
 
     async def prepare_for_streaming_answer(self):
         """为答案聚合流式输出准备上下文。"""
