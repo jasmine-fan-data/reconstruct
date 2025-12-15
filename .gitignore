@@ -1,7 +1,10 @@
 __pycache__
-*.log
 .venv
 .idea
 .vscode
-operators
 logs
+*.log
+operators
+.build_tmp
+dist_wheels
+repomix-output.xml

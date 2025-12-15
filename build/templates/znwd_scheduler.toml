@@ -1,0 +1,20 @@
+[project]
+name = "znwd_scheduler"
+version = "__VERSION__"
+description = "Scheduler wheel（导出 scheduler 与顶层 app 包）"
+requires-python = ">=3.10"
+dependencies = [
+  "znwd_dependencies==__VERSION__",
+  "znwd_operators==__VERSION__"
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["scheduler", "app"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"scheduler" = "scheduler"
+"app" = "app"
