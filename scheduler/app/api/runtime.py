@@ -6,10 +6,10 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from loguru import logger
 
-from app.models.flow_schema import ExecuteRequest, APIResponse, ExecuteResponseData
-from app.core.executor.executor import FlowExecutor
-from app.core.operator_loader import load_operator, set_current_registry
-from app.core.operator_registry import DynamicOperatorRegistry
+from ..models.flow_schema import ExecuteRequest, APIResponse, ExecuteResponseData
+from ..core.executor.executor import FlowExecutor
+from ..core.operator_loader import load_operator, set_current_registry
+from ..core.operator_registry import DynamicOperatorRegistry
 
 router = APIRouter(prefix="/runtime/graph", tags=["runtime"])
 

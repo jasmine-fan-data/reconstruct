@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -54,10 +55,10 @@ def default_config(script_file: str, version: str = "1.0.0") -> BuildConfig:
         version=version,
         script_dir=script_dir,
         template_dir=template_dir,
-        site_customize_tpl=template_dir / "vendor_sitecustomize.py",
-        vendor_init_tpl=template_dir / "vendor_init.py",
-        operators_init_tpl=template_dir / "znwd_operators_init.py",
-        znwd_dependencies_toml=template_dir / "znwd_dependencies.toml",
-        znwd_operators_toml=template_dir / "znwd_operators.toml",
-        znwd_scheduler_toml=template_dir / "znwd_scheduler.toml",
+        site_customize_tpl=template_dir / "znwd_operators/vendor_sitecustomize.py",
+        vendor_init_tpl=template_dir / "znwd_operators/vendor_init.py",
+        operators_init_tpl=template_dir / "znwd_operators/znwd_operators_init.py",
+        znwd_operators_toml=template_dir / "znwd_operators/znwd_operators.toml",
+        znwd_dependencies_toml=template_dir / "znwd_dependencies/znwd_dependencies.toml",
+        znwd_scheduler_toml=template_dir / "znwd_scheduler/znwd_scheduler.toml",
     )

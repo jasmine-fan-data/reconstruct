@@ -14,11 +14,11 @@ def build_scheduler_wheel(cfg, tmp: Path, template: WheelTemplate) -> None:
     require_file(cfg.scheduler_dir, "scheduler 目录")
 
     proj = tmp / "znwd_scheduler"
+    pkg = proj / "znwd_scheduler"
 
-    # 只复制 scheduler 包
-    dst_scheduler = proj / "scheduler"
-    copytree_filtered(cfg.scheduler_dir, dst_scheduler)
-    ensure_init_pkg(dst_scheduler)
+    # 复制 scheduler 目录内容到 znwd_scheduler 包中
+    copytree_filtered(cfg.scheduler_dir, pkg)
+    ensure_init_pkg(pkg)
 
     # 生成 pyproject.toml
     write_pyproject(cfg, proj, template)

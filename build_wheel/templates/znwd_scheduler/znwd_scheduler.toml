@@ -13,7 +13,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["scheduler"]
+packages = ["znwd_scheduler"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"scheduler" = "scheduler"
+"znwd_scheduler" = "znwd_scheduler"

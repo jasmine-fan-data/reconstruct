@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
+
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Iterable
 
-from .config import BuildConfig
 from .utils import require_file
 
 

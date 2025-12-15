@@ -10,10 +10,10 @@ from pathlib import Path
 project_root = Path(__file__).parent
 sys.path.insert(0, str(project_root))
 
-from app.models.flow_schema import ExecuteRequest, FlowJson, TemplateInfo, OperatorInfo
-from app.api.runtime import execute_flow
-from app.core.operator_loader import set_current_registry
-from app.core.operator_registry import DynamicOperatorRegistry
+from scheduler.app.models.flow_schema import ExecuteRequest, FlowJson, TemplateInfo, OperatorInfo
+from scheduler.app.api.runtime import execute_flow
+from scheduler.app.core.operator_loader import set_current_registry
+from scheduler.app.core.operator_registry import DynamicOperatorRegistry
 
 
 def generate_direct_trace_id():
@@ -124,8 +124,8 @@ async def run():
         logger.info(f"本次执行Trace ID: {trace_id}")
 
         # 1. 加载配置
-        config_file = project_root / "tests" / "langgraph_flow.json"
-        # config_file = project_root / "tests" / "langgraph_flow_no_rewriter.json"
+        config_file = project_root / "scheduler_tests/langgraph_flow.json"
+        # config_file = project_root / "scheduler_tests/langgraph_flow_no_rewriter.json"
         logger.info(f"加载配置文件: {config_file}")
 
         with open(config_file, 'r', encoding='utf-8') as f:

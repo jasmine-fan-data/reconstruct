@@ -83,8 +83,8 @@ $ python main.py
 
 ```shell
 $ cd scheduler
-$ uvicorn app.server:app --host 0.0.0.0 --port 8000 --reload  // 开发调试
-$ uvicorn app.server:app --host 0.0.0.0 --port 8000           // 生产环境
+$ uvicorn server:app --host 0.0.0.0 --port 8000 --reload  // 开发调试
+$ uvicorn server:app --host 0.0.0.0 --port 8000           // 生产环境
 ```
 
 ## 4. 项目部署
