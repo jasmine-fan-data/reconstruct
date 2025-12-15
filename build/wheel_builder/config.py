@@ -10,29 +10,23 @@ _VERSION_PLACEHOLDER = "__VERSION__"
 
 @dataclass(frozen=True)
 class BuildConfig:
-    # Project roots
     root: Path
     root_pyproject: Path
     operators_dir: Path
     scheduler_dir: Path
 
-    # Build output
     dist_dir: Path
     tmp_root: Path
 
-    # Version
     version: str
 
-    # Template dir
     script_dir: Path
     template_dir: Path
 
-    # Python templates
     site_customize_tpl: Path
     vendor_init_tpl: Path
     operators_init_tpl: Path
 
-    # Toml templates
     znwd_dependencies_toml: Path
     znwd_operators_toml: Path
     znwd_scheduler_toml: Path
@@ -48,7 +42,7 @@ def default_config(script_file: str, version: str = "1.0.0") -> BuildConfig:
     template_dir = script_dir / "templates"
 
     tmp_root = root / ".build_tmp"
-    dist_dir = tmp_root / "wheelhouse"
+    dist_dir = root / "dist_wheels"
 
     return BuildConfig(
         root=root,

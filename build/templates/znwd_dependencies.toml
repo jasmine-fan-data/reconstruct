@@ -1,7 +1,7 @@
 [project]
 name = "znwd_dependencies"
 version = "__VERSION__"
-description = "打包后的共享依赖（支持离线使用）"
+description = "基础依赖资源包"
 requires-python = ">=3.10"
 
 [build-system]

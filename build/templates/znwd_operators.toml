@@ -1,7 +1,7 @@
 [project]
 name = "znwd_operators"
 version = "__VERSION__"
-description = "算子资源包（原始资源，不做代码修改）"
+description = "算子代码包"
 requires-python = ">=3.10"
 dependencies = [
   "znwd_dependencies==__VERSION__"
@@ -15,4 +15,4 @@ build-backend = "hatchling.build"
 packages = ["znwd_operators"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"znwd_operators/bundle" = "znwd_operators/bundle"
+"znwd_operators/operators" = "znwd_operators/operators"
