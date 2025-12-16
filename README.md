@@ -22,6 +22,11 @@
 ```
 project/
 ├── docs/                     # 文档资源目录
+├── build_wheel               # whl打包构建
+│   ├── build_wheel_doc.md    # 打包构建文档
+│   ├── build_wheels.py       # 打包构建主程序
+│   ├── templates             # 打包引入额外文件
+│   └── wheel_builder         # 打包构建实现
 ├── operators/                # 算子实现目录
 │   ├── answer_aggregator/    # 答案聚合算子
 │   ├── doc_filter/           # 文档筛选算子
@@ -45,17 +50,20 @@ project/
 │   │   │   ├── context_manager.py      # 执行上下文管理
 │   │   │   ├── operator_registry.py    # 动态算子注册
 │   │   │   └── operator_loader.py      # 算子动态加载
-│   │   ├── models/            # 流程定义数据模型
-│   │   │   └── flow_schema.py # Pydantic模型定义
-│   │   └── server.py          # FastAPI服务启动器
+│   │   └── models/            # 流程定义数据模型
+│   │       └── flow_schema.py # Pydantic模型定义
 │   ├── config/                # 配置文件目录
 │   │   └── config.yaml        # 应用配置文件
 │   ├── logs/                  # 函数调用-日志埋点
-│   └── main.py                # 函数调用-单次执行
+│   ├── server.py              # FastAPI服务启动器
+│   └── main.py                # 编排的函数调用入口
 ├── tests/                     # 测试目录
 │   ├── scheduler_test.sh      # 调度器测试脚本
 │   ├── test_case.txt          # 测试问题用例
 │   └── langgraph_flow.json    # 测试流程配置
+├── deploy.sh                  # Docker部署脚本
+├── Dockerfile                 # Docker镜像构建
+├── scheduler_main.py          # 编排执行器的函数调用
 ├── pyproject.toml             # 项目配置和依赖管理
 └── README.md                  # 项目说明文档
 ```
@@ -119,7 +127,24 @@ $ docker update znwd-engine --restart=always
 - workflow: 工作流相关文件修改
 - chore: 其他修改
 
-### 5.2 版本规范
+### 5.2 分支规范
+
+分支规范支持以下前缀，其结构应为：`<type>/<description>`
+
+- `main`：主要开发分支（例如 `main`、`master` 或 `develop`）
+- `feature/` (或 `feat/`)：用于新功能（例如 `feature/add-login-page`, `feat/add-login-page`）
+- `bugfix/` (或 `fix/`)：用于错误修复（例如 `bugfix/fix-header-bug`, `fix/header-bug`）
+- `hotfix/`：用于紧急修复（例如 `hotfix/security-patch`）
+- `release/`：用于准备发布的分支（例如 `release/v1.2.0`）
+- `chore/`：用于非代码任务，如依赖项、文档更新（例如 `chore/update-dependencies`）
+
+基本规则：
+
+- 使用小写字母、数字、连字符和点：分支名称应全部使用小写字母 (`a-z`)、数字 (`0-9`) 及连字符 (`-`) 进行分隔。避免使用特殊字符、下划线或空格。对于 release 分支，可以在描述中使用点 (`.`) 来表示版本号（例如 `release/v1.2.0`）。
+- 禁止连续、开头或结尾的连字符或点：确保连字符和点不能连续出现（例如 `feature/new--login`, `release/v1.-2.0`），也不能出现在描述的开头或结尾（例如 `feature/-new-login`, `release/v1.2.0.`）。
+- 保持清晰简洁：分支名称应简明扼要，清楚表达工作的内容和目的。
+
+### 5.3 版本规范
 
 语义版本号分为 X.Y.Z 三位，分别代表主版本号、次版本号和补丁版本号。当代码变更时，版本号按以下原则更新。
 
