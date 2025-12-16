@@ -1,6 +1,23 @@
-## 1. 打包过程
+## 1. 对外交付
 
-### 1.1 依赖安装
+### 1.1 对外交付目标
+
+- 算子、编排模板都可在外部创设平台单独运行。 
+
+### 1.2 尝试平台局限
+
+- 外部智能体平台存在限制：1）不支持配镜像与虚拟环境  2）只能走函数调用，起不了服务  3）没有测试环境，只有生产环境
+
+### 1.3 对外交付形式
+
+3个wheel包（公共依赖1个、所有算子1个、编排执行器1个），配套说明文档，编排模板
+
+- 算子交付：2个wheel包（公共依赖+所有算子），在创设平台拖Python代码组件，根据说明文档直接调用。
+- 编排交付：3个wheel包（公共依赖+所有算子），在创设平台拖Python代码组件，根据说明文档写main函数，里面引用编排模板JSON，调用。
+
+## 2. 打包过程
+
+### 2.1 依赖安装
 
 打包需要安装的依赖，没有加到 pyproject.toml 里。
 
@@ -8,13 +25,46 @@
 $ uv pip install build hatchling
 ```
 
-### 1.2 wheel打包
+### 2.2 wheel打包
 
 执行 ./build_wheel/build_wheels.py 即可，配置文件在 ./build_wheel/wheel_builder/config.py
 
-## 2. 验证过程
+目录结构：
 
-### 2.1 wheel安装
+```INI
+.
+├── build_wheel_doc.md
+├── build_wheels.py
+├── templates
+│   ├── znwd_dependencies
+│   │   └── znwd_dependencies.toml
+│   ├── znwd_operators
+│   │   ├── vendor_init.py
+│   │   ├── vendor_sitecustomize.py
+│   │   ├── znwd_operators.toml
+│   │   └── znwd_operators_init.py
+│   └── znwd_scheduler
+│       └── znwd_scheduler.toml
+└── wheel_builder
+    ├── __init__.py
+    ├── build_backend.py
+    ├── builders
+    │   ├── __init__.py
+    │   ├── dependencies_wheel.py
+    │   ├── operators_wheel.py
+    │   └── scheduler_wheel.py
+    ├── config.py
+    ├── deps_reader.py
+    ├── operators.py
+    ├── pyproject_writer.py
+    ├── templates.py
+    ├── utils.py
+    └── validator.py
+```
+
+## 3. 验证过程
+
+### 3.1 wheel安装
 
 建议另开一个项目，单独创建 uv 虚拟环境，安装whl。
 
@@ -25,13 +75,13 @@ $ source .venv/bin/activate
 $ uv pip install \
   --no-index \
   --no-cache-dir \
-  --find-links /path/dist_wheels \
+  --find-links /your_path/dist_wheels \
   znwd_dependencies==1.0.0 \
   znwd_operators==1.0.0 \
   znwd_scheduler==1.0.0
 ```
 
-### 2.2 使用验证
+### 3.2 使用方式
 
 使用方式非常简单，只要在开头引包时加上这个，不需要逐个修改依赖，即可使用 whl 里的包。
 
@@ -41,7 +91,7 @@ import znwd_operators
 import znwd_scheduler
 ```
 
-#### 2.2.1 测试公共依赖
+#### 3.2.1 测试公共依赖
 
 test_dependencies.py
 
@@ -68,7 +118,7 @@ input : 基于大模型的算子编排执行器需要支持离线部署
 output: 基于/大/模型/的/算子/编排/执行器/需要/支持/离线/部署
 ```
 
-#### 2.2.2 测试算子调用
+#### 3.2.2 测试算子调用
 
 test_operators.py
 
@@ -118,7 +168,7 @@ if __name__ == "__main__":
 }
 ```
 
-#### 2.2.3 测试编排调用
+#### 3.2.3 测试编排调用
 
 test_scheduler.py
 
@@ -145,6 +195,11 @@ if __name__ == "__main__":
     print(json.dumps(result, ensure_ascii=False, indent=2))
 ```
 
+注意事项：
+
+- 使用编排时，要把 znwd_operators 包也引用上，不然会出错。
+- 正式在外部智能体平台使用时，调用时直接把 langgraph_flow.json 的内容粘到代码里使用即可。
+
 输出结果：
 
 ```json
@@ -168,7 +223,7 @@ if __name__ == "__main__":
       "query_rewriter": {
         "llm_service": {
           "base_url": "https://api.siliconflow.cn/v1",
-          "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+          "api_key": "sk-xxx",
           "model_name": "Qwen/Qwen3-14B"
         },
         "rewrite_rounds": 2,
@@ -177,7 +232,7 @@ if __name__ == "__main__":
       "intent_classifier": {
         "llm_service": {
           "base_url": "https://api.siliconflow.cn/v1",
-          "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+          "api_key": "sk-xxx",
           "model_name": "Qwen/Qwen3-14B"
         },
         "schema": {
@@ -197,7 +252,7 @@ if __name__ == "__main__":
         },
         "embedding_service": {
           "base_url": "https://api.siliconflow.cn/v1",
-          "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+          "api_key": "sk-xxx",
           "model_name": "BAAI/bge-m3"
         },
         "index_config": [
@@ -222,7 +277,7 @@ if __name__ == "__main__":
         },
         "embedding_service": {
           "base_url": "https://api.siliconflow.cn/v1",
-          "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+          "api_key": "sk-xxx",
           "model_name": "BAAI/bge-m3"
         },
         "index_config": [
@@ -239,7 +294,7 @@ if __name__ == "__main__":
       "doc_reranker": {
         "rerank_service": {
           "base_url": "https://api.siliconflow.cn/v1",
-          "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+          "api_key": "sk-xxx",
           "model_name": "BAAI/bge-reranker-v2-m3"
         },
         "top_k": 5
@@ -253,7 +308,7 @@ if __name__ == "__main__":
       "answer_aggregator": {
         "llm_service": {
           "base_url": "https://api.siliconflow.cn/v1",
-          "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+          "api_key": "sk-xxx",
           "model_name": "Qwen/Qwen3-14B",
           "temperature": 0.3,
           "stream": false,
@@ -329,7 +384,7 @@ if __name__ == "__main__":
           ],
           "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "api_key": "sk-xxx",
             "model_name": "Qwen/Qwen3-14B"
           },
           "rewrite_rounds": 2,
@@ -373,7 +428,7 @@ if __name__ == "__main__":
           ],
           "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "api_key": "sk-xxx",
             "model_name": "Qwen/Qwen3-14B"
           },
           "schema": {
@@ -437,7 +492,7 @@ if __name__ == "__main__":
           },
           "embedding_service": {
             "base_url": "https://api.siliconflow.cn/v1",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "api_key": "sk-xxx",
             "model_name": "BAAI/bge-m3"
           },
           "index_config": [
@@ -530,7 +585,7 @@ if __name__ == "__main__":
           },
           "embedding_service": {
             "base_url": "https://api.siliconflow.cn/v1",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "api_key": "sk-xxx",
             "model_name": "BAAI/bge-m3"
           },
           "index_config": [
@@ -658,7 +713,7 @@ if __name__ == "__main__":
           ],
           "rerank_service": {
             "base_url": "https://api.siliconflow.cn/v1",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "api_key": "sk-xxx",
             "model_name": "BAAI/bge-reranker-v2-m3"
           },
           "top_k": 5
@@ -894,7 +949,7 @@ if __name__ == "__main__":
           ],
           "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "api_key": "sk-xxx",
             "model_name": "Qwen/Qwen3-14B",
             "temperature": 0.3,
             "stream": false,
@@ -1124,24 +1179,14 @@ if __name__ == "__main__":
 }
 ```
 
-注意事项：
+## 4. 经验总结
 
-- 使用编排时，要把 znwd_operators 包也引用上，不然会出错。
-- 正式在外部智能体平台使用时，调用时直接把 langgraph_flow.json 的内容粘到代码里使用即可。
+| 序号 | 主要困难                                   | 解决方式                                                     |
+| :--- | :----------------------------------------- | :----------------------------------------------------------- |
+| 1    | 打包后存在第三方依赖包或模块引用不到的问题 | 1）在打包脚本里加了些补充文件与处理逻辑。<br>2）引用包时，使用相对引用代替绝对引用。<br> |
+| 2    | 打包后的算子和编排都要用whl里的，更换引用  | 1）在开头统一引用打包后的。，下面的算子引用自动更换。        |
+| 3    | 模板编排在第三方创设平台的执行，便捷性     | 1）提供编排的函数调用入口，放入编排 JSON 直接调用。          |
+| 4    | 存在Mac、Win、Linux跨平台调试、交付问题    | 1）不同平台会存在不兼容问题，分别打Wheel包进行使用。         |
 
-## 3. 对外交付
 
-### 3.1 对外交付目标
 
-- 算子、编排模板都可在外部创设平台单独运行。 
-
-### 3.2 尝试平台局限
-
-- 外部智能体平台存在限制：1）不支持配镜像与虚拟环境  2）只能走函数调用，起不了服务  3）没有测试环境，只有生产环境
-
-### 3.3 对外交付形式
-
-3个wheel包（公共依赖1个、所有算子1个、编排执行器1个），配套说明文档，编排模板
-
-- 算子交付：2个wheel包（公共依赖+所有算子），在创设平台拖Python代码组件，根据说明文档直接调用。
-- 编排交付：3个wheel包（公共依赖+所有算子），在创设平台拖Python代码组件，根据说明文档写main函数，里面引用编排模板JSON，调用。
