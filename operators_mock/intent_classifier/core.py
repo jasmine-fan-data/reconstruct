@@ -30,7 +30,7 @@ def classify_intent(
     messages: List[Dict[str, Any]],
     rewritten_query: str = "",
     expanded_queries: List[str] = None,
-    schema: Dict[str, Any] = None,
+    intents: List[str] = None,  # 修改：将 schema 改为 intents
 ) -> Dict[str, Any]:
     """
     调用 LLM 进行意图识别
@@ -38,8 +38,8 @@ def classify_intent(
     """
 
     try:
-        # 默认 schema
-        intent_schema = schema or {"intents": ["open_domain", "knowledge_base"]}
+        # 默认 intents
+        intent_list = intents or ["open_domain", "knowledge_base"]
 
         # 构造系统 prompt
         system_prompt = (
@@ -47,7 +47,7 @@ def classify_intent(
             "如果用户的问题与银行业务相关（如银行卡、信用卡、贷款、App操作、网点业务等），意图为 knowledge_base。\n"
             "如果问题与银行业务无关，例如闲聊、开放百科问答，则意图为 open_domain。\n"
             "支持的意图类型如下：\n"
-            f"{json.dumps(intent_schema['intents'], ensure_ascii=False)}\n"
+            f"{json.dumps(intent_list, ensure_ascii=False)}\n"
             "请根据以下格式返回 JSON：\n"
             '{"intent_label": "xxx", "confidence": 0-1的浮点数}\n'
             "注意：只返回 JSON，不要附加多余解释。"
@@ -81,7 +81,10 @@ def classify_intent(
         logger.exception("意图识别失败")
         return {"intent_label": "open_domain", "confidence": 0.0}
 
-def _call_llm(llm_service, messages):
+def _call_llm(llm_service: Dict[str, Any], messages: List[Dict[str, Any]]) -> str:
+    """
+    调用 LLM 服务的通用函数
+    """
     api_key = llm_service.get("api_key")
     base_url = llm_service.get("base_url")
     model_name = llm_service.get("model_name")

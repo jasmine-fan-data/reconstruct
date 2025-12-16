@@ -1,170 +1,557 @@
-name: "answer_aggregator"
-version: "1.0.0"
-description: "答案聚合算子：根据候选文档内容调用 LLM 合成最终答案，包含流式与非流式两种输出模式"
+operator_name: "answer_aggregator"
+operator_desc: "答案聚合算子：对 FAQ、RAG等多来源答案进行融合，按照用户的风格需求，生成最终输出答案"
+operator_version: "v1.0.0"
 
-inputs:
-  messages:
-    type: "array"
+input_params:
+  - param_id: "messages"
+    param_name: "用户消息"
+    desc: "原始输入"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户消息"
     required: true
-    description: "用户输入消息历史，含上下文对话"
+    disabled: false
+    preview: true
     items:
-      type: "object"
-      properties:
-        role: "string"
-        content: "string"
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "角色"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: true
+        items: []
 
-  rewritten_query:
-    type: "string"
+  - param_id: "rewritten_query"
+    param_name: "重写后的问题"
+    desc: "重写后的问题"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入重写后的问题"
     required: false
-    description: "重写后的问题"
+    disabled: false
+    preview: true
+    items: []
 
-  expanded_queries:
-    type: "array"
+  - param_id: "expanded_queries"
+    param_name: "扩展后的问题"
+    desc: "扩展后的问题列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入扩展后的问题"
     required: false
-    description: "扩展后的问题"
+    disabled: false
+    preview: true
     items:
-      type: "string"
+      - param_id: "query"
+        param_name: "扩展查询"
+        desc: "扩展查询内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "扩展查询内容"
+        required: true
+        disabled: false
+        preview: true
+        items: []
 
-  candidate_docs:
-    type: "array"
+  - param_id: "candidate_docs"
+    param_name: "候选文档列表"
+    desc: "筛选后的候选文档，用于最终答案生成"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入候选文档列表"
     required: true
-    description: "上游筛选后的候选文档列表"
+    disabled: false
+    preview: true
     items:
-      type: "object"
-      properties:
-        doc_id:
-          type: "string"
-          description: "文档唯一标识"
-        chunk_id:
-          type: "string"
-          description: "文档片段唯一ID"
-        content:
-          type: "string"
-          description: "文档片段内容"
-        corpus:
-          type: "string"
-          description: "文档片段带上下文的内容"
-        source_file:
-          type: "string"
-          description: "文档来源文件"
+      - param_id: "content_no"
+        param_name: "内容编号"
+        desc: "文档内容编号"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "内容编号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "文档片段内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "文档片段内容"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "score"
+        param_name: "评分"
+        desc: "文档相关度评分"
+        data_type: "number"
+        type: "TYPE_NUMBER"
+        default_value: 0.0
+        number_range:
+          min: 0.0
+          max: 1.0
+        options: []
+        multiple: false
+        placeholder: "评分"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "文档元数据信息"
+        data_type: "object"
+        type: "TYPE_FORM_LIST"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "元数据"
+        required: false
+        disabled: false
+        preview: true
+        items:
+          - param_id: "doc_id"
+            param_name: "文档ID"
+            desc: "文档唯一标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "文档唯一标识"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "name"
+            param_name: "文档名称"
+            desc: "文档来源文件名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "文档名称"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "corpus"
+            param_name: "上下文内容"
+            desc: "文档片段带上下文的内容"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "上下文内容"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "sharing_scope"
+            param_name: "共享范围"
+            desc: "知识共享范围"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "共享范围"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "department"
+            param_name: "部门"
+            desc: "所属部门"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "部门"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "knowledge_field"
+            param_name: "知识领域"
+            desc: "知识所属领域"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "知识领域"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "knowledge_type"
+            param_name: "知识类型"
+            desc: "知识类型"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "知识类型"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "knowledge_column"
+            param_name: "知识栏目"
+            desc: "知识栏目"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "知识栏目"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "type"
+            param_name: "类型"
+            desc: "文档类型"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "类型"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "is_valid"
+            param_name: "是否有效"
+            desc: "是否有效"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "是否有效"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "datetime"
+            param_name: "日期时间"
+            desc: "日期时间"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "日期时间"
+            required: false
+            disabled: false
+            preview: true
+            items: []
 
-  llm_service:
-    type: "object"
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "LLM 调用配置，用于生成最终答案"
+    data_type: "object"
+    type: "TYPE_FORM_LIST"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM调用配置"
     required: true
-    description: "LLM 模型调用配置"
-    configurable: true
-    properties:
-      base_url:
-        type: "string"
-        default: "https://api.siliconflow.cn/v1"
-        description: "LLM服务地址"
-        configurable: true
-      api_key:
-        type: "string"
-        default: "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm"
-        description: "API密钥"
-        configurable: true
-      model_name:
-        type: "string"
-        default: "Qwen/Qwen3-14B"
-        description: "LLM模型名称"
-        configurable: true
-      stream:
-        type: "boolean"
-        default: false
-        description: "是否开启流式回答"
-        configurable: true
-      temperature:
-        type: "float"
-        default: 0.3
-        range: "0.0-2.0"
-        description: "生成答案温度系数，控制回答随机性"
-        configurable: true
-      is_think:
-        type: "boolean"
-        default: true
-        description: "是否启用模型思维链输出"
-        configurable: true
-      system_prompt:
-        type: "string"
-        default: "你是一名银行客服，请根据用户问题与召回内容生成准确、合规、简洁的回答。"
-        description: "系统提示词，可用于控制模型输出风格或行为"
-        configurable: true
-
-outputs:
-  id:
-    type: "string"
-    description: "响应唯一 ID"
-  object:
-    type: "string"
-    description: "响应对象类型，通常为 chat.completion"
-  model:
-    type: "string"
-    description: "本次调用使用的模型名称"
-  choices:
-    type: "array"
-    description: "模型生成的回答内容列表"
+    disabled: false
+    preview: true
     items:
-      type: "object"
-      properties:
-        index:
-          type: "integer"
-          description: "当前回答项的下标"
-        message:
-          type: "object"
-          description: "回答主体内容"
-          properties:
-            role:
-              type: "string"
-              description: "该段内容角色，通常为 assistant"
-            content:
-              type: "string"
-              description: "生成的自然语言文本答案"
-            reference:
-              type: "array"
-              description: "参考来源文档列表（带 doc_id，source_file 等）"
-        finish_reason:
-          type: "string"
-          description: "回答结果结束原因（如 stop = 正常结束）"
-  usage:
-    type: "object"
-    description: "Token 计费相关信息"
-    properties:
-      prompt_tokens:
-        type: "integer"
-        description: "本次请求消耗的提示 Token 数"
-      completion_tokens:
-        type: "integer"
-        description: "模型生成的 Token 数"
-      total_tokens:
-        type: "integer"
-        description: "提示和生成 Token 总数"
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://api.xxx.com/v1"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM 调用密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
 
-stream_output:
-  type: "generator"
-  content_type: "text/event-stream"
-  format:
-    - "data: {json}\n"
-    - "data: [DONE]\n"
-  schema:
-    id:
-      type: "string"
-    object:
-      type: "string"
-    model:
-      type: "string"
-    choices:
-      - index:
-          type: "integer"
-        delta:
-          type: "object"
-          properties:
-            role:
-              type: "string"
-            content:
-              type: "string"
-            reference:
-              type: "array"
-              description: "在每个 SSE chunk 中附带的参考文档数组"
-        finish_reason:
-          type: "string"
+output_params:
+  - param_id: "id"
+    param_name: "响应ID"
+    desc: "响应唯一 ID"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    items: []
+  - param_id: "object"
+    param_name: "对象类型"
+    desc: "响应对象类型，通常为 chat.completion"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    items: []
+  - param_id: "model"
+    param_name: "模型名称"
+    desc: "本次调用使用的模型名称"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    items: []
+  - param_id: "choices"
+    param_name: "回答内容"
+    desc: "模型生成的回答内容列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    items:
+      - param_id: "index"
+        param_name: "序号"
+        desc: "当前回答项的下标"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        number_range:
+          min: 0
+          max: 999
+        items: []
+      - param_id: "message"
+        param_name: "消息内容"
+        desc: "回答主体内容"
+        data_type: "object"
+        type: "TYPE_FORM_LIST"
+        items:
+          - param_id: "role"
+            param_name: "角色"
+            desc: "该段内容角色，通常为 assistant"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "content"
+            param_name: "内容"
+            desc: "生成的自然语言文本答案"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            items: []
+          - param_id: "reference"
+            param_name: "参考文档"
+            desc: "参考来源文档列表"
+            data_type: "array"
+            type: "TYPE_FORM_LIST"
+            items:
+              - param_id: "content_no"
+                param_name: "内容编号"
+                desc: "文档内容编号"
+                data_type: "string"
+                type: "TYPE_INPUT"
+                items: []
+              - param_id: "content"
+                param_name: "内容"
+                desc: "文档片段内容"
+                data_type: "string"
+                type: "TYPE_TEXTAREA"
+                items: []
+              - param_id: "score"
+                param_name: "评分"
+                desc: "文档相关度评分"
+                data_type: "number"
+                type: "TYPE_NUMBER"
+                number_range:
+                  min: 0.0
+                  max: 1.0
+                items: []
+              - param_id: "metadata"
+                param_name: "元数据"
+                desc: "文档元数据信息"
+                data_type: "object"
+                type: "TYPE_FORM_LIST"
+                items:
+                  - param_id: "doc_id"
+                    param_name: "文档ID"
+                    desc: "文档唯一标识"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    items: []
+                  - param_id: "name"
+                    param_name: "文档名称"
+                    desc: "文档来源文件名称"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    items: []
+                  - param_id: "corpus"
+                    param_name: "上下文内容"
+                    desc: "文档片段带上下文的内容"
+                    data_type: "string"
+                    type: "TYPE_TEXTAREA"
+                    items: []
+                  - param_id: "sharing_scope"
+                    param_name: "共享范围"
+                    desc: "知识共享范围"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    items: []
+                  - param_id: "department"
+                    param_name: "部门"
+                    desc: "所属部门"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    items: []
+                  - param_id: "knowledge_field"
+                    param_name: "知识领域"
+                    desc: "知识所属领域"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    items: []
+                  - param_id: "knowledge_type"
+                    param_name: "知识类型"
+                    desc: "知识类型"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    items: []
+                  - param_id: "knowledge_column"
+                    param_name: "知识栏目"
+                    desc: "知识栏目"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    items: []
+                  - param_id: "type"
+                    param_name: "类型"
+                    desc: "文档类型"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    items: []
+                  - param_id: "is_valid"
+                    param_name: "是否有效"
+                    desc: "是否有效"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    items: []
+                  - param_id: "datetime"
+                    param_name: "日期时间"
+                    desc: "日期时间"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    items: []
+      - param_id: "finish_reason"
+        param_name: "结束原因"
+        desc: "回答结果结束原因（如 stop = 正常结束）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+  - param_id: "usage"
+    param_name: "使用统计"
+    desc: "Token 计费相关信息"
+    data_type: "object"
+    type: "TYPE_FORM_LIST"
+    items:
+      - param_id: "prompt_tokens"
+        param_name: "提示Token"
+        desc: "本次请求消耗的提示 Token 数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        items: []
+      - param_id: "completion_tokens"
+        param_name: "生成Token"
+        desc: "模型生成的 Token 数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        items: []
+      - param_id: "total_tokens"
+        param_name: "总Token"
+        desc: "提示和生成 Token 总数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        items: []

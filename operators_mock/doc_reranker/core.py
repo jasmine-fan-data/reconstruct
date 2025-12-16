@@ -1,69 +1,105 @@
 # -*- coding: utf-8 -*-
 
-import requests
+import random
 from typing import List, Dict, Any
 from log import logger
 
 
-class RerankServiceError(Exception):
-    """Custom exception for rerank service errors."""
-    pass
-
-
-def build_query(rewritten_query: str, expanded_queries: List[str], messages: List[Dict[str, str]]) -> str:
+def calculate_rerank_score(query: str, doc_content: str, doc_type: str = "doc") -> float:
     """
-    构造用于重排的 query：
-    1）若rewritten_query存在，则优先；
-    2）否则用expanded_queries第一个；
-    3）否则用messages中user的content；
-    """
-    if rewritten_query:
-        return rewritten_query
-
-    if expanded_queries:
-        return expanded_queries[0]
-
-    for msg in messages:
-        if msg.get("role") == "user" and msg.get("content"):
-            return msg["content"]
-
-    raise ValueError("无法从inputs中解析出有效查询(query)")
-
-
-def call_rerank_api(service_config: Dict[str, str], query: str, docs: List[Dict[str, str]]) -> List[float]:
-    """
-    调用Rerank服务，对 (query, doc) 做逐对打分
+    模拟Rerank模型计算文档相关性得分
+    实际应调用Rerank服务，这里使用模拟逻辑
     """
     try:
-        url = f"{service_config['base_url'].rstrip('/')}/rerank"
-        headers = {
-            "Authorization": f"Bearer {service_config['api_key']}",
-            "Content-Type": "application/json",
-        }
+        # 基础得分
+        base_score = 0.5
 
-        payload = {
-            "model": service_config["model_name"],
-            "query": query,
-            "documents": [doc["content"] for doc in docs],
-        }
+        # 关键词匹配加分
+        keywords = query.split()
+        content_words = doc_content.lower()
 
-        logger.info(f"Rerank request url={url}, payload={payload}")
-        response = requests.post(url, json=payload, headers=headers, timeout=30)
+        keyword_hits = sum(1 for kw in keywords if kw.lower() in content_words)
+        keyword_bonus = min(keyword_hits * 0.1, 0.3)  # 最多加0.3分
 
-        if response.status_code != 200:
-            raise RerankServiceError(f"Rerank请求失败: {response.status_code}, {response.text}")
+        # FAQ文档通常得分更高
+        type_bonus = 0.1 if doc_type == "faq" else 0.0
 
-        resp_json = response.json()
-        results = resp_json.get("results", [])
+        # 内容长度调整：适中的内容长度得分更高
+        content_len = len(doc_content)
+        if 100 <= content_len <= 500:
+            length_bonus = 0.05
+        elif content_len < 50:
+            length_bonus = -0.05
+        else:
+            length_bonus = 0.0
 
-        if not results:
-            logger.warning("Rerank API响应为空，将返回默认分数0.0")
-            return [0.0] * len(docs)
+        # 随机波动（模拟模型的不确定性）
+        random_fluctuation = random.uniform(-0.05, 0.05)
 
-        # 逐索引匹配，取relevance_score
-        scores = [float(item["relevance_score"]) for item in sorted(results, key=lambda x: x["index"])]
-        return scores
+        # 计算最终得分
+        final_score = base_score + keyword_bonus + type_bonus + length_bonus + random_fluctuation
+
+        # 限制在[0, 1]范围内
+        final_score = max(0.0, min(1.0, final_score))
+
+        logger.debug(f"Rerank计算 - 查询: '{query[:30]}...', 得分: {final_score:.4f}")
+        return round(final_score, 4)
 
     except Exception as e:
-        logger.exception("call_rerank_api 调用出现异常")
+        logger.error(f"计算Rerank得分失败: {e}")
+        return 0.5  # 返回默认得分
+
+
+def rerank_documents(
+        query: str,
+        candidate_docs: List[Dict[str, Any]],
+        rerank_service: Dict[str, Any],
+        top_k: int
+) -> List[Dict[str, Any]]:
+    """
+    对候选文档进行重排序
+    返回格式符合规范要求
+    """
+    try:
+        logger.info(f"开始文档重排序，查询: '{query[:50]}...'")
+        logger.info(f"候选文档数量: {len(candidate_docs)}, top_k: {top_k}")
+
+        # 记录Rerank服务配置（模拟日志）
+        logger.info(f"Rerank服务配置: {rerank_service.get('ApiName', 'unknown')}")
+
+        reranked_docs = []
+
+        for doc in candidate_docs:
+            # 提取文档内容
+            doc_content = doc.get("content", "")
+            # 提取文档类型
+            metadata = doc.get("metadata", {})
+            doc_type = metadata.get("type", "doc")
+
+            # 计算Rerank得分
+            rerank_score = calculate_rerank_score(query, doc_content, doc_type)
+
+            # 构造重排序后的文档（保持原有结构，添加/更新得分）
+            reranked_doc = {
+                "content_no": doc.get("content_no", ""),
+                "content": doc_content,
+                "score": rerank_score,  # 使用重排得分
+                "metadata": metadata
+            }
+
+            reranked_docs.append(reranked_doc)
+
+        # 按重排得分降序排序
+        reranked_docs.sort(key=lambda x: x.get("score", 0), reverse=True)
+
+        # 截取top_k个结果
+        result = reranked_docs[:top_k]
+
+        logger.info(f"重排序完成，返回 {len(result)} 个文档")
+        logger.info(f"最高得分: {result[0].get('score', 0) if result else 0:.4f}")
+
+        return result
+
+    except Exception as e:
+        logger.exception("文档重排序失败")
         raise e

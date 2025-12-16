@@ -1,6 +1,6 @@
 import json
 from log import logger
-from operators.query_rewriter.core import _call_llm
+from core import _call_llm
 from response import ResponseCode, ResponseMessage
 
 

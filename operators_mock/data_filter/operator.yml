@@ -1,82 +1,438 @@
-name: "data_filter"
-version: "1.0.0"
-description: "筛选过滤算子，对候选文档执行相关性判断和合规筛选，确保最终答案内容准确、安全"
+operator_name: "data_filter"
+operator_desc: "筛选过滤算子，对候选文档执行相关性判断和合规筛选，确保最终答案内容准确、安全"
+operator_version: "v1.0.0"
 
-inputs:
-  messages:
-    type: "array"
+input_params:
+  - param_id: "messages"
+    param_name: "用户消息"
+    desc: "用户输入消息历史，含上下文对话"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户消息"
     required: true
-    description: "用户输入消息历史，含上下文对话"
+    disabled: false
+    preview: true
     items:
-      type: "object"
-      properties:
-        role: "string"
-        content: "string"
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "角色"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: true
+        items: []
 
-  rewritten_query:
-    type: "string"
+  - param_id: "rewritten_query"
+    param_name: "重写后的问题"
+    desc: "重写后的问题"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入重写后的问题"
     required: false
-    description: "重写后的问题"
+    disabled: false
+    preview: true
+    items: []
 
-  expanded_queries:
-    type: "array"
+  - param_id: "expanded_queries"
+    param_name: "扩展后的问题"
+    desc: "扩展后的问题列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入扩展后的问题"
     required: false
-    description: "扩展后的问题"
+    disabled: false
+    preview: true
     items:
-      type: "string"
+      - param_id: "query"
+        param_name: "扩展查询"
+        desc: "扩展查询内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "扩展查询内容"
+        required: true
+        disabled: false
+        preview: true
+        items: []
 
-  candidate_docs:
-    type: "array"
+  - param_id: "candidate_docs"
+    param_name: "候选文档列表"
+    desc: "上游传入的候选文档列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入候选文档列表"
     required: true
-    description: "上游传入的候选文档列表"
+    disabled: false
+    preview: true
     items:
-      type: "object"
-      properties:
-        doc_id:
-          type: "string"
-          description: "文档唯一标识"
-        chunk_id:
-          type: "string"
-          description: "文档片段唯一ID"
-        content:
-          type: "string"
-          description: "文档片段内容"
-        corpus:
-          type: "string"
-          description: "文档片段带上下文的内容"
-        source_file:
-          type: "string"
-          description: "文档来源文件"
+      - param_id: "content_no"
+        param_name: "内容编号"
+        desc: "文档内容编号"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "内容编号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "文档片段内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "文档片段内容"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "score"
+        param_name: "评分"
+        desc: "文档相关度评分"
+        data_type: "number"
+        type: "TYPE_NUMBER"
+        default_value: 0.0
+        number_range:
+          min: 0.0
+          max: 1.0
+        options: []
+        multiple: false
+        placeholder: "评分"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "文档元数据信息"
+        data_type: "object"
+        type: "TYPE_FORM_LIST"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "元数据"
+        required: false
+        disabled: false
+        preview: true
+        items:
+          - param_id: "doc_id"
+            param_name: "文档ID"
+            desc: "文档唯一标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "文档唯一标识"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "name"
+            param_name: "文档名称"
+            desc: "文档来源文件名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "文档名称"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "corpus"
+            param_name: "上下文内容"
+            desc: "文档片段带上下文的内容"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "上下文内容"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "sharing_scope"
+            param_name: "共享范围"
+            desc: "知识共享范围"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "共享范围"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "department"
+            param_name: "部门"
+            desc: "所属部门"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "部门"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "knowledge_field"
+            param_name: "知识领域"
+            desc: "知识所属领域"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "知识领域"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "knowledge_type"
+            param_name: "知识类型"
+            desc: "知识类型"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "知识类型"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "knowledge_column"
+            param_name: "知识栏目"
+            desc: "知识栏目"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "知识栏目"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "type"
+            param_name: "类型"
+            desc: "文档类型"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "类型"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "is_valid"
+            param_name: "是否有效"
+            desc: "是否有效"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "是否有效"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "datetime"
+            param_name: "日期时间"
+            desc: "日期时间"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "日期时间"
+            required: false
+            disabled: false
+            preview: true
+            items: []
 
-  filter_types:
-    type: "array"
+  - param_id: "filter_types"
+    param_name: "过滤类型"
+    desc: "过滤类型（复选），用于控制过滤模式"
+    data_type: "array"
+    type: "TYPE_CHECKBOX"
+    default_value: ["relevance", "compliance"]
+    number_range: {}
+    options:
+      - key: "relevance"
+        value: "相关性过滤"
+      - key: "compliance"
+        value: "合规性过滤"
+    multiple: true
+    placeholder: "请选择过滤类型"
     required: true
-    description: "过滤类型（复选），用于控制过滤模式"
-    configurable: true
-    items:
-      type: "string"
-      enum: ["relevance", "compliance"]
-    default: ["relevance", "compliance"]
+    disabled: false
+    preview: true
+    items: []
 
-outputs:
-  candidate_docs:
-    type: "array"
-    description: "通过全部过滤后保留下来的候选文档列表"
+output_params:
+  - param_id: "candidate_docs"
+    param_name: "候选文档列表"
+    desc: "通过全部过滤后保留下来的候选文档列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
     items:
-      type: "object"
-      properties:
-        doc_id:
-          type: "string"
-          description: "文档唯一标识"
-        chunk_id:
-          type: "string"
-          description: "文档片段唯一ID"
-        content:
-          type: "string"
-          description: "文档片段内容"
-        corpus:
-          type: "string"
-          description: "文档片段带上下文的内容"
-        source_file:
-          type: "string"
-          description: "文档来源文件"
+      - param_id: "content_no"
+        param_name: "内容编号"
+        desc: "文档内容编号"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "文档片段内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        items: []
+      - param_id: "score"
+        param_name: "评分"
+        desc: "文档相关度评分"
+        data_type: "number"
+        type: "TYPE_NUMBER"
+        number_range:
+          min: 0.0
+          max: 1.0
+        items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "文档元数据信息"
+        data_type: "object"
+        type: "TYPE_FORM_LIST"
+        items:
+          - param_id: "doc_id"
+            param_name: "文档ID"
+            desc: "文档唯一标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "name"
+            param_name: "文档名称"
+            desc: "文档来源文件名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "corpus"
+            param_name: "上下文内容"
+            desc: "文档片段带上下文的内容"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            items: []
+          - param_id: "sharing_scope"
+            param_name: "共享范围"
+            desc: "知识共享范围"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "department"
+            param_name: "部门"
+            desc: "所属部门"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "knowledge_field"
+            param_name: "知识领域"
+            desc: "知识所属领域"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "knowledge_type"
+            param_name: "知识类型"
+            desc: "知识类型"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "knowledge_column"
+            param_name: "知识栏目"
+            desc: "知识栏目"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "type"
+            param_name: "类型"
+            desc: "文档类型"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "is_valid"
+            param_name: "是否有效"
+            desc: "是否有效"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "datetime"
+            param_name: "日期时间"
+            desc: "日期时间"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []

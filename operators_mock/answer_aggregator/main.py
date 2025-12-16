@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 
 import json
-from typing import Dict, Any
+from typing import Dict, Any, List
 from collections.abc import Generator as GenType
 
 from log import logger
 from response import ResMsg, ResponseCode, ResponseMessage
-from operators.answer_aggregator.core import call_llm_for_answer
+from core import call_llm_for_answer
 
 
 def _bool_from_any(value) -> bool:
@@ -98,7 +98,18 @@ def run(inputs: Dict[str, Any]):
     try:
         candidate_docs = inputs.get("candidate_docs") or []
         llm_service = inputs.get("llm_service") or {}
-        query = inputs.get("query", "")
+
+        # 获取查询文本，优先使用 rewritten_query，否则使用 messages 中的最后一条用户消息
+        rewritten_query: str = inputs.get("rewritten_query", "")
+        messages: List[Dict[str, Any]] = inputs.get("messages") or []
+
+        query = rewritten_query
+        if not query and messages:
+            # 提取最后一条用户消息作为查询
+            for msg in reversed(messages):
+                if msg.get("role") == "user":
+                    query = msg.get("content", "")
+                    break
 
         # 基本参数校验
         if not llm_service:
@@ -134,7 +145,7 @@ def run(inputs: Dict[str, Any]):
             answer, reference = _extract_answer_from_stream(r)
             # 兜底构造一个最小的 chat.completion 结构，避免调用方崩溃
             minimal = {
-                "id": "",
+                "id": f"resp-{hash(answer) & 0xFFFFFFFF}",
                 "object": "chat.completion",
                 "model": llm_service.get("model_name", ""),
                 "choices": [
@@ -147,7 +158,12 @@ def run(inputs: Dict[str, Any]):
                         },
                         "finish_reason": "stop"
                     }
-                ]
+                ],
+                "usage": {
+                    "prompt_tokens": len(answer) // 4,
+                    "completion_tokens": len(answer) // 4,
+                    "total_tokens": len(answer) // 2
+                }
             }
             resp.update(
                 code=ResponseCode.SUCCESS,
@@ -199,38 +215,57 @@ if __name__ == "__main__":
         ],
         "candidate_docs": [
             {
-                "doc_id": "doc_3421",
-                "chunk_id": "chunk_3421",
-                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点核验身份后解除。",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证前往银行营业网点进行身份核验，以解除冻结状态。",
-                "source_file": "信用卡风险管理办法.pdf"
+                "content_no": "doc_3422",
+                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                "score": 0.86,
+                "metadata": {
+                    "doc_id": "xxxx",
+                    "name": "信用卡风险管理办法.pdf",
+                    "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                    "sharing_scope": "面向员工知识",
+                    "department": "xxx",
+                    "knowledge_field": "xxx",
+                    "knowledge_type": "xxx",
+                    "knowledge_column": "xxx",
+                    "type": "xxx",
+                    "is_valid": "xxx",
+                    "datetime": "xxx"
+                }
             },
             {
-                "doc_id": "doc_1187",
-                "chunk_id": "chunk_1187",
+                "content_no": "doc_3421",
                 "content": "当信用卡出现异常交易或长时间未激活时，会被冻结。可通过手机银行进行在线申请解冻。",
-                "corpus": "当信用卡出现异常交易或未激活时，系统可能出于风控原因将其冻结，客户可通过手机银行尝试解冻。",
-                "source_file": "手机银行使用指引.docx"
+                "score": 0.704,
+                "metadata": {
+                    "doc_id": "xxxx",
+                    "name": "手机银行使用指引.docx",
+                    "corpus": "当信用卡出现异常交易或未激活时，系统可能出于风控原因将其冻结，客户可通过手机银行尝试解冻。",
+                    "sharing_scope": "面向员工知识",
+                    "department": "xxx",
+                    "knowledge_field": "xxx",
+                    "knowledge_type": "xxx",
+                    "knowledge_column": "xxx",
+                    "type": "xxx",
+                    "is_valid": "xxx",
+                    "datetime": "xxx"
+                }
             }
         ],
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "Qwen/Qwen2.5-7B-Instruct",
-            "stream": True,
-            "temperature": 0.3,
-            "is_think": True,
-            "system_prompt": "你是一名银行客服，请基于候选内容整合后给用户一个清晰、准确的回答。"
+            "model_name": "Qwen/Qwen3-14B",
         }
     }
 
     result = run(demo_input)
 
-    # 流式 => generator
     if hasattr(result, "__iter__") and not isinstance(result, dict):
+        # 流式 => generator
         print(">>> 流式输出开始")
         for part in result:
             print(part, end="")
-        print("\n>>> 流式输出结束")
+        print(">>> 流式输出结束")
     else:
+        # 非流式
         print(json.dumps(result, ensure_ascii=False, indent=2))

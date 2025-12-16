@@ -240,14 +240,12 @@
 | `expanded_queries` | array  | 否    | 无   | -    | 问题扩展后的输入       |
 | `messages`         | array  | 是    | 无 | - |    用户的原始输入        |
 | `llm_service`      | json   | 是    | 无   | -    | LLM 服务连接信息     |
-| `schema`           | json   | 否    | 固定值 | -    | 意图类别集合（暂时固定两类） |
+| `intents`    | array | 否    | 固定值 | -    | 意图类别集合 |
 
 intents默认值：
 
 ```json
-{
-  "intents": ["open_domain", "knowledge_base"]
-}
+"intents": ["open_domain", "knowledge_base"]
 ```
 
 **输入示例：**

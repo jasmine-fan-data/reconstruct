@@ -2,51 +2,60 @@
 
 import json
 from typing import Dict, Any, List
-
 from log import logger
-from response import ResMsg, ResponseCode, ResponseMessage
-from operators.faq_retriever.core import (
-    match_faq,
-    extract_answer_from_content,
-)
+from response import ResponseCode, ResponseMessage
+from core import match_faq, extract_answer_from_content
 
 
 def run(inputs: Dict[str, Any]):
     """
-    faq_retriever 算子入口。
-
-    文档规范输入字段：
-    - rewritten_query: string (optional)
-    - expanded_queries: array (optional)
-    - messages: array (required)
-    - vector_store: json (required, 这里保留但不使用，模拟场景可忽略)
-    - index_config: json (required，包含 index_name / top_k)
-    - confidence_threshold: float (optional, default 0.9)
-    - embedding_service: json (required)
+    faq_retriever 算子入口，输入输出需与 operator.yml 保持一致。
     """
-    resp = ResMsg()
-
     try:
-        messages: List[Dict[str, Any]] = inputs.get("messages") or []
-        rewritten_query: str = inputs.get("rewritten_query", "")
-        expanded_queries: List[str] = inputs.get("expanded_queries") or []
-        vector_store: Dict[str, Any] = inputs.get("vector_store") or {}  # 保留但不使用
-        index_config: List[Dict[str, Any]] = inputs.get("index_config") or []
-        embedding_service: Dict[str, Any] = inputs.get("embedding_service") or {}
-        confidence_threshold: float = inputs.get("confidence_threshold", 0.9)
+        # 从输入中提取参数（与 operator.yml 中 param_id 对应）
+        messages = inputs.get("messages", [])
+        rewritten_query = inputs.get("rewritten_query", "")
 
-        # 参数校验（按文档要求 messages / index_config / embedding_service 必须有）
+        # 处理 expanded_queries 格式转换
+        expanded_queries_input = inputs.get("expanded_queries", [])
+        if expanded_queries_input and isinstance(expanded_queries_input[0], dict):
+            # 如果是 TYPE_FORM_LIST 格式 [{"query": "..."}, ...]
+            expanded_queries = [item.get("query", "") for item in expanded_queries_input]
+        else:
+            # 如果是简单列表格式 ["...", "..."]
+            expanded_queries = expanded_queries_input
+
+        vector_store = inputs.get("vector_store", {})
+        embedding_service = inputs.get("embedding_service", {})
+
+        # 处理 index_config 格式转换
+        index_config_input = inputs.get("index_config", [])
+        index_config = []
+        for item in index_config_input:
+            if isinstance(item, dict):
+                index_config.append(item)
+            else:
+                # 如果是其他格式，尝试转换
+                index_config.append({
+                    "index_name": str(item) if item else "",
+                    "top_k": 5
+                })
+
+        confidence_threshold = inputs.get("confidence_threshold", 0.9)
+
+        # 参数校验
         if not messages or not index_config or not embedding_service:
             logger.error("faq_retriever 参数校验失败：messages/index_config/embedding_service 不能为空")
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg=ResponseMessage.PARAM_FAIL,
-                data={}
-            )
-            return resp.data
+            return {
+                "code": ResponseCode.PARAM_FAIL,
+                "msg": ResponseMessage.PARAM_FAIL,
+                "data": {}
+            }
 
-        # 这里不真正使用 vector_store / index_name，只做模拟，所以取一个最大 top_k 即可
-        top_k = max([cfg.get("top_k", 5) for cfg in index_config]) if index_config else 5
+        # 取最大的 top_k
+        top_k = 5  # 默认值
+        if index_config:
+            top_k = max([cfg.get("top_k", 5) for cfg in index_config])
 
         # 使用 embedding_service + 本地 FAQ 数据做模拟匹配
         candidates = match_faq(
@@ -64,31 +73,36 @@ def run(inputs: Dict[str, Any]):
 
         if candidates:
             best = candidates[0]
-            if best.get("score", 0.0) >= confidence_threshold:
-                hit = True
-                faq_id = best.get("doc_id", "")
-                faq_answer = extract_answer_from_content(best.get("content", ""))
+            best_score = best.get("score", 0.0)
+            logger.info(f"最佳候选得分: {best_score}, 阈值: {confidence_threshold}")
 
-        resp.update(
-            code=ResponseCode.SUCCESS,
-            msg=ResponseMessage.SUCCESS,
-            data={
+            if best_score >= confidence_threshold:
+                hit = True
+                # 从metadata中获取doc_id
+                metadata = best.get("metadata", {})
+                faq_id = metadata.get("doc_id", "")
+                # 从content中提取答案
+                faq_answer = extract_answer_from_content(best.get("content", ""))
+                logger.info(f"命中FAQ: ID={faq_id}")
+
+        return {
+            "code": ResponseCode.SUCCESS,
+            "msg": ResponseMessage.SUCCESS,
+            "data": {
                 "hit": hit,
                 "faq_id": faq_id,
                 "faq_answer": faq_answer,
                 "candidates": candidates
             }
-        )
-        return resp.data
+        }
 
-    except Exception:
+    except Exception as e:
         logger.exception("faq_retriever run() 内发生业务异常")
-        resp.update(
-            code=ResponseCode.BUSINESS_FAIL,
-            msg=ResponseMessage.BUSINESS_FAIL,
-            data={}
-        )
-        return resp.data
+        return {
+            "code": ResponseCode.BUSINESS_FAIL,
+            "msg": ResponseMessage.BUSINESS_FAIL,
+            "data": {}
+        }
 
 
 if __name__ == "__main__":
@@ -109,21 +123,24 @@ if __name__ == "__main__":
         ],
         "rewritten_query": "银行卡密码忘了怎么办？",
         "expanded_queries": [
-            "如何重置银行卡密码？",
-            "想不起来银行卡密码了",
-            "银行卡密码怎么重新设置"
+            {"query": "如何重置银行卡密码？"},
+            {"query": "想不起来银行卡密码了"},
+            {"query": "银行卡密码怎么重新设置"}
         ],
         "vector_store": {
-            "host": "127.0.0.1",
-            "port": 19530,
-            "username": "root",
-            "password": "xxxx",
-            "token": "xxxx"
+            "TRS_DATABASE_IP": "127.0.0.1",
+            "TRS_DATABASE_PORT": 19530,
+            "TRS_DATABASE_USER": "root",
+            "TRS_DATABASE_PD": "xxxx",
+            "TRS_DATABASE_DB": "faq_db",
+            "TRS_DATABASE_LICENSE": "xxxx"
         },
         "embedding_service": {
-            "base_url": "https://api.siliconflow.cn/v1",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "BAAI/bge-m3"
+            "SourceSysId": "05600004",
+            "ConsumerId": "10890001",
+            "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+            "ServiceAction": "embedding_service",
+            "ApiName": "bge-m3-fengxian-new"
         },
         "index_config": [
             {
@@ -138,5 +155,6 @@ if __name__ == "__main__":
         "confidence_threshold": 0.9
     }
 
+    print("FAQ检索算子测试结果：")
     result = run(demo_input)
     print(json.dumps(result, ensure_ascii=False, indent=2))

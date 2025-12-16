@@ -1,62 +1,159 @@
-name: "query_rewriter"
-version: "1.0.0"
-description: "查询重写算子，对多轮对话进行查询改写和扩展，提升检索效果"
+operator_name: "query_rewriter"
+operator_desc: "查询重写算子，对多轮对话进行查询改写和扩展，提升检索效果"
+operator_version: "v1.0.0"
 
-inputs:
-  messages:
-    type: "array"
+input_params:
+  - param_id: "messages"
+    param_name: "多轮对话消息"
+    desc: "用户输入消息历史，含上下文对话"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话消息列表"
     required: true
-    description: "用户输入消息历史，含上下文对话"
+    disabled: false
+    preview: true
     items:
-      type: "object"
-      properties:
-        role: "string"
-        content: "string"
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息角色（user/assistant）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "user"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "user 或 assistant"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: true
+        items: []
 
-  llm_service:
-    type: "object"
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "使用的大模型连接信息"
+    data_type: "object"
+    type: "TYPE_FORM_LIST"
+    default_value: null
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入LLM服务配置"
     required: true
-    description: "LLM服务配置"
-    configurable: true
-    properties:
-      base_url:
-        type: "string"
-        default: "https://api.siliconflow.cn/v1"
-        description: "LLM服务地址"
-        configurable: true
-      api_key:
-        type: "string"
-        default: "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm"
-        description: "API密钥"
-        configurable: true
-      model_name:
-        type: "string"
-        default: "Qwen/Qwen3-14B"
-        description: "模型名称"
-        configurable: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "API密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
 
-  rewrite_rounds:
-    type: "integer"
+  - param_id: "rewrite_rounds"
+    param_name: "重写轮次"
+    desc: "问题重写使用的消息轮数"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 1
+    number_range:
+      min: 1
+      max: 5
+    options: []
+    multiple: false
+    placeholder: "请输入重写轮次"
     required: false
-    default: 3
-    range: "1-10"
-    description: "重写轮次"
-    configurable: true
+    disabled: false
+    preview: true
+    items: []
 
-  expand_size:
-    type: "integer"
+  - param_id: "expand_size"
+    param_name: "扩展查询数量"
+    desc: "生成的扩展查询数量"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 3
+    number_range:
+      min: 1
+      max: 10
+    options: []
+    multiple: false
+    placeholder: "请输入扩展查询数量"
     required: false
-    default: 5
-    range: "1-20"
-    description: "扩展查询数量"
-    configurable: true
+    disabled: false
+    preview: true
+    items: []
 
-outputs:
-  rewritten_query:
-    type: "string"
-    description: "改写后的主查询"
+output_params:
+  - param_id: "rewritten_query"
+    param_name: "改写后的主查询"
+    desc: "改写后的主查询"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    items: []
 
-  expanded_queries:
-    type: "array"
-    description: "扩展查询列表"
-    items: "string"
+  - param_id: "expanded_queries"
+    param_name: "扩展查询列表"
+    desc: "LLM生成的扩展查询列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    items:
+      - param_id: "query"
+        param_name: "扩展查询"
+        desc: "生成的扩展查询内容"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []

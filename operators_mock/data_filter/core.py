@@ -27,8 +27,12 @@ def relevance_filter(candidate_docs: List[Dict[str, Any]], query: str) -> List[D
 
     filtered = []
     for doc in candidate_docs:
-        content = (doc.get("content") or "").lower()
-        if any(kw in content for kw in keywords):
+        content = doc.get("content", "").lower()
+        corpus = doc.get("metadata", {}).get("corpus", "").lower()
+
+        # 同时检查内容和上下文
+        combined_content = content + " " + corpus
+        if any(kw in combined_content for kw in keywords):
             filtered.append(doc)
 
     if not filtered:
@@ -54,8 +58,12 @@ def compliance_filter(candidate_docs: List[Dict[str, Any]]) -> List[Dict[str, An
 
     filtered = []
     for doc in candidate_docs:
-        if pattern.search(doc.get("content", "")):
-            logger.warning(f"合规过滤移除文档: {doc.get('doc_id', 'unknown')}")
+        content = doc.get("content", "")
+        corpus = doc.get("metadata", {}).get("corpus", "")
+
+        combined_content = content + " " + corpus
+        if pattern.search(combined_content):
+            logger.warning(f"合规过滤移除文档: {doc.get('content_no', 'unknown')}")
         else:
             filtered.append(doc)
 
