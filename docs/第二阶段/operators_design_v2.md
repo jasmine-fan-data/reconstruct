@@ -202,7 +202,7 @@
     "model_name": "qwen2.5-7b"
   },
   "rewrite_rounds": 1,
-  "expand_size": 3
+  "expand_size": 2
 }
 ```
 
@@ -219,10 +219,9 @@
 {
   "rewritten_query": "如何申请提高信用卡额度？具体需要满足哪些条件？",
   "expanded_queries": [
-    "申请信用卡提额需要哪些材料？",
-    "银行提高信用卡额度一般看哪些指标？",
-    "如何在线申请信用卡固定额度提升？"
-  ]
+    {"query": "信用卡为什么会被冻结？如何解冻？"},
+    {"query": "信用卡被暂停使用怎么办？"}
+  ],
 }
 ```
 
@@ -268,9 +267,8 @@ intents默认值：
     ],
     "rewritten_query": "银行卡密码忘了怎么办？",
     "expanded_queries": [
-        "如何重置银行卡密码？",
-        "想不起来银行卡密码了",
-        "银行卡密码怎么重新设置"
+        {"query": "如何重置银行卡密码"},
+        {"query": "想不起来银行卡密码了"}
     ],
     "llm_service": {
         "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
@@ -357,9 +355,8 @@ intents默认值：
     ],
     "rewritten_query": "银行卡密码忘了怎么办？",
     "expanded_queries": [
-        "如何重置银行卡密码？",
-        "想不起来银行卡密码了",
-        "银行卡密码怎么重新设置"
+        {"query": "如何重置银行卡密码"},
+        {"query": "想不起来银行卡密码了"}
     ],
     "vector_store": {
         "TRS_DATABASE_IP": "127.0.0.1",
@@ -503,9 +500,8 @@ index_config示例：
     ],
     "rewritten_query": "银行卡密码忘了怎么办？",
     "expanded_queries": [
-        "如何重置银行卡密码？",
-        "想不起来银行卡密码了",
-        "银行卡密码怎么重新设置"
+        {"query": "如何重置银行卡密码"},
+        {"query": "想不起来银行卡密码了"}
     ],
     "vector_store": {
         "TRS_DATABASE_IP": "127.0.0.1",
@@ -615,8 +611,8 @@ index_config示例：
 {
     "rewritten_query": "信用卡被冻结后怎么解除？",
     "expanded_queries": [
-        "信用卡为什么会被冻结？如何解冻？",
-        "信用卡被暂停使用怎么办？"
+        {"query": "如何重置银行卡密码"},
+        {"query": "想不起来银行卡密码了"}
     ],
     "messages": [
         {
@@ -767,9 +763,8 @@ index_config示例：
     ],
     "rewritten_query": "我信用卡被冻结了怎么办？",
     "expanded_queries": [
-        "我信用卡被冻结了如何去办？",
-        "信用卡被冻结了如何解冻",
-        "信用卡被冻结了如何处理"
+        {"query": "信用卡为什么会被冻结？如何解冻？"},
+        {"query": "信用卡被暂停使用怎么办？"}
     ],
     "candidate_docs": [
         {  
@@ -919,9 +914,8 @@ index_config示例：
     ],
     "rewritten_query": "我信用卡被冻结了怎么办？",
     "expanded_queries": [
-        "我信用卡被冻结了如何去办？",
-        "信用卡被冻结了如何解冻",
-        "信用卡被冻结了如何处理"
+        {"query": "信用卡为什么会被冻结？如何解冻？"},
+        {"query": "信用卡被暂停使用怎么办？"}
     ],
     "candidate_docs": [
         {  

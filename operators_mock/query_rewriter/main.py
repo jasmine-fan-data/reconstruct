@@ -62,15 +62,20 @@ def run(inputs):
 
         # 尝试解析成 list
         try:
-            expanded_queries = json.loads(expanded_raw)
-            if not isinstance(expanded_queries, list):
+            expanded_strings = json.loads(expanded_raw)
+            if not isinstance(expanded_strings, list):
                 raise ValueError("扩展查询必须为数组")
         except Exception:
             logger.warning("expanded_queries 解析失败，返回空列表")
-            expanded_queries = []
+            expanded_strings = []
 
-        # 限制数量
-        expanded_queries = expanded_queries[:expand_size]
+        # 限制数量并将字符串包装成包含query字段的对象
+        expanded_strings = expanded_strings[:expand_size]
+
+        # 将每个查询字符串包装成包含query字段的对象
+        expanded_queries = []
+        for query_str in expanded_strings:
+            expanded_queries.append({"query": query_str})
 
         return {
             "code": ResponseCode.SUCCESS,

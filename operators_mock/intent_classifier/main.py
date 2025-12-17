@@ -75,9 +75,8 @@ if __name__ == "__main__":
         ],
         "rewritten_query": "银行卡密码忘了怎么办？",
         "expanded_queries": [
-            "如何重置银行卡密码？",
-            "想不起来银行卡密码了",
-            "银行卡密码怎么重新设置"
+            {"query": "信用卡为什么会被冻结？如何解冻？"},
+            {"query": "信用卡被暂停使用怎么办？"}
         ],
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",

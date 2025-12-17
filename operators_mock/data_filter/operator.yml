@@ -15,7 +15,7 @@ input_params:
     placeholder: "请输入用户消息"
     required: true
     disabled: false
-    preview: true
+    preview: false
     items:
       - param_id: "role"
         param_name: "角色"
@@ -29,7 +29,7 @@ input_params:
         placeholder: "角色"
         required: true
         disabled: false
-        preview: true
+        preview: false
         items: []
       - param_id: "content"
         param_name: "内容"
@@ -43,7 +43,7 @@ input_params:
         placeholder: "消息内容"
         required: true
         disabled: false
-        preview: true
+        preview: false
         items: []
 
   - param_id: "rewritten_query"
@@ -58,7 +58,7 @@ input_params:
     placeholder: "请输入重写后的问题"
     required: false
     disabled: false
-    preview: true
+    preview: false
     items: []
 
   - param_id: "expanded_queries"
@@ -73,7 +73,7 @@ input_params:
     placeholder: "请输入扩展后的问题"
     required: false
     disabled: false
-    preview: true
+    preview: false
     items:
       - param_id: "query"
         param_name: "扩展查询"
@@ -87,7 +87,7 @@ input_params:
         placeholder: "扩展查询内容"
         required: true
         disabled: false
-        preview: true
+        preview: false
         items: []
 
   - param_id: "candidate_docs"
@@ -102,7 +102,7 @@ input_params:
     placeholder: "请输入候选文档列表"
     required: true
     disabled: false
-    preview: true
+    preview: false
     items:
       - param_id: "content_no"
         param_name: "内容编号"
@@ -116,7 +116,7 @@ input_params:
         placeholder: "内容编号"
         required: true
         disabled: false
-        preview: true
+        preview: false
         items: []
       - param_id: "content"
         param_name: "内容"
@@ -130,7 +130,7 @@ input_params:
         placeholder: "文档片段内容"
         required: true
         disabled: false
-        preview: true
+        preview: false
         items: []
       - param_id: "score"
         param_name: "评分"
@@ -146,7 +146,7 @@ input_params:
         placeholder: "评分"
         required: false
         disabled: false
-        preview: true
+        preview: false
         items: []
       - param_id: "metadata"
         param_name: "元数据"
@@ -160,7 +160,7 @@ input_params:
         placeholder: "元数据"
         required: false
         disabled: false
-        preview: true
+        preview: false
         items:
           - param_id: "doc_id"
             param_name: "文档ID"
@@ -174,7 +174,7 @@ input_params:
             placeholder: "文档唯一标识"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
           - param_id: "name"
             param_name: "文档名称"
@@ -188,7 +188,7 @@ input_params:
             placeholder: "文档名称"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
           - param_id: "corpus"
             param_name: "上下文内容"
@@ -202,7 +202,7 @@ input_params:
             placeholder: "上下文内容"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
           - param_id: "sharing_scope"
             param_name: "共享范围"
@@ -216,7 +216,7 @@ input_params:
             placeholder: "共享范围"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
           - param_id: "department"
             param_name: "部门"
@@ -230,7 +230,7 @@ input_params:
             placeholder: "部门"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
           - param_id: "knowledge_field"
             param_name: "知识领域"
@@ -244,7 +244,7 @@ input_params:
             placeholder: "知识领域"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
           - param_id: "knowledge_type"
             param_name: "知识类型"
@@ -258,7 +258,7 @@ input_params:
             placeholder: "知识类型"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
           - param_id: "knowledge_column"
             param_name: "知识栏目"
@@ -272,7 +272,7 @@ input_params:
             placeholder: "知识栏目"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
           - param_id: "type"
             param_name: "类型"
@@ -286,7 +286,7 @@ input_params:
             placeholder: "类型"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
           - param_id: "is_valid"
             param_name: "是否有效"
@@ -300,7 +300,7 @@ input_params:
             placeholder: "是否有效"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
           - param_id: "datetime"
             param_name: "日期时间"
@@ -314,7 +314,7 @@ input_params:
             placeholder: "日期时间"
             required: false
             disabled: false
-            preview: true
+            preview: false
             items: []
 
   - param_id: "filter_types"

@@ -15,7 +15,7 @@ input_params:
     placeholder: "请输入对话消息列表"
     required: true
     disabled: false
-    preview: true
+    preview: false
     items:
       - param_id: "role"
         param_name: "角色"
@@ -29,7 +29,7 @@ input_params:
         placeholder: "user 或 assistant"
         required: true
         disabled: false
-        preview: true
+        preview: false
         items: []
       - param_id: "content"
         param_name: "内容"
@@ -43,7 +43,7 @@ input_params:
         placeholder: "消息内容"
         required: true
         disabled: false
-        preview: true
+        preview: false
         items: []
 
   - param_id: "llm_service"
@@ -51,7 +51,7 @@ input_params:
     desc: "使用的大模型连接信息"
     data_type: "object"
     type: "TYPE_FORM_LIST"
-    default_value: null
+    default_value: {}
     number_range: {}
     options: []
     multiple: false

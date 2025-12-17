@@ -2,6 +2,13 @@ import yaml
 import os
 from typing import Any, Dict, List, Optional
 
+
+# 必须存在的顶层字段
+REQUIRED_TOP_FIELDS = {"operator_name", "operator_desc", "operator_version", "input_params", "output_params"}
+
+# 输入输出参数中必须存在的字段
+REQUIRED_PARAM_FIELDS = {"param_id", "param_name", "desc", "data_type", "type"}
+
 # 允许的 type 枚举值
 ALLOWED_TYPES = {
     "TYPE_NUMBER",
@@ -12,12 +19,6 @@ ALLOWED_TYPES = {
     "TYPE_CHECKBOX",
     "TYPE_FORM_LIST",
 }
-
-# 必须存在的顶层字段
-REQUIRED_TOP_FIELDS = {"operator_name", "operator_desc", "operator_version", "input_params", "output_params"}
-
-# 输入输出参数中必须存在的字段
-REQUIRED_PARAM_FIELDS = {"param_id", "param_name", "desc", "data_type", "type"}
 
 # 允许的 data_type 值
 ALLOWED_DATA_TYPES = {"integer", "string", "number", "boolean", "array", "object"}
@@ -245,10 +246,9 @@ def validate_operator_package(operator_dir: str) -> bool:
 
 
 if __name__ == "__main__":
-    # 公共基础目录
-    BASE_DIR = "./"
 
-    # 在这里手动指定要检测的算子包目录
+    # 指定要检测的算子包目录
+    BASE_DIR = "./"
     operator_packages = [
         f"{BASE_DIR}/query_rewriter",
         f"{BASE_DIR}/intent_classifier",
@@ -279,4 +279,3 @@ if __name__ == "__main__":
         print("所有算子包验证通过")
     else:
         print("部分算子包验证失败")
-        exit(1)

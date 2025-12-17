@@ -77,8 +77,8 @@ if __name__ == '__main__':
         ],
         "rewritten_query": "银行卡密码重置",
         "expanded_queries": [
-            "银行卡密码如何重置",
-            "忘记银行卡密码怎么办"
+            {"query": "信用卡为什么会被冻结？如何解冻？"},
+            {"query": "信用卡被暂停使用怎么办？"}
         ],
         "vector_store": {
             "TRS_DATABASE_IP": "127.0.0.1",
