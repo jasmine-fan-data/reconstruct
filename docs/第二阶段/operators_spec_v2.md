@@ -244,3 +244,67 @@ type枚举表（前端使用）：
 | 7    | TYPE_FORM_LIST | 表单组合 | 动态表单列表   |
 
 注：TYPE_FORM_LIST 类型为嵌套结构，内层与外层保持结构一致。
+
+## 4. 公共服务接入
+
+涉及公共服务的，必须要遵循以下格式规范，字段名不能随意变动。平台接入时，会根据平台接入的服务，将其处理成下拉框形式，往options做填充。
+
+[1] LLM服务
+
+```json
+"llm_service": {
+    "base_url": "https://api.xxx.com/v1",
+    "api_key": "sk-xxxx",
+    "model_name": "qwen2.5-7b"
+}
+```
+
+[2] Embedding服务
+
+```json
+"embedding_service": {
+    "SourceSysId": "05600004",
+    "ConsumerId": "10890001",
+    "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+    "ServiceAction": "sk-xxxx",
+    "ApiName": "bge-m3-fengxian-new",
+}
+```
+
+[3] Rerank服务
+
+```json
+"rerank_service": {
+    "SourceSysId": "05600004",
+    "ConsumerId": "10890001",
+    "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+    "ServiceAction": "sk-xxxx",
+    "ApiName": "bge-rerank-fengxian-new",
+}
+```
+
+[4] 向量检索库
+
+```json
+"vector_store": {
+    "TRS_DATABASE_IP": "127.0.0.1",
+    "TRS_DATABASE_PORT": 19530,
+    "TRS_DATABASE_USER": "root",
+    "TRS_DATABASE_PD": "xxxx",
+    "TRS_DATABASE_DB": "xxxx"
+    "TRS_DATABASE_LICENSE": "xxxx"
+}
+```
+
+含义说明：
+
+| 序号 | 配置项               | 说明     |
+| ---- | -------------------- | -------- |
+| 1    | TRS_DATABASE_IP      | IP地址   |
+| 2    | TRS_DATABASE_PORT    | 端口     |
+| 3    | TRS_DATABASE_USER    | 用户名   |
+| 4    | TRS_DATABASE_PD      | 密码     |
+| 5    | TRS_DATABASE_DB      | schema名 |
+| 6    | TRS_DATABASE_LICENSE | 许可证   |
+
+##  
