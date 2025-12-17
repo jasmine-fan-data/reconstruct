@@ -168,7 +168,7 @@ input_params:
         type: "TYPE_SELECT"
         default_value: ""
         number_range: {}
-        options: [{"name": "开放域"，"value":"open_domain"}, {"name": "知识库"，"value":"knowledge_base"}]
+        options: [{"name": "开放域", "value":"open_domain"}, {"name": "知识库", "value":"knowledge_base"}]
         multiple: false
         placeholder: "意图类型"
         required: true

@@ -94,8 +94,8 @@ def check_param(param: Dict[str, Any], context: str, is_input_param: bool = True
             ok = False
         else:
             for opt in options:
-                if not isinstance(opt, dict) or "key" not in opt or "value" not in opt:
-                    print(f"错误: [{context}] 每个 option 应为包含 key 和 value 的字典")
+                if not isinstance(opt, dict) or "name" not in opt or "value" not in opt:
+                    print(f"错误: [{context}] 每个 option 应为包含 name 和 value 的字典")
                     ok = False
 
     # 检查 items（嵌套参数，仅当 type 为 TYPE_FORM_LIST 时有效）
