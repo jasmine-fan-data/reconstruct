@@ -19,7 +19,7 @@ def build_dependencies_wheel(cfg, tmp: Path, template: WheelTemplate) -> None:
     vendor_root = pkg / "vendor" / "site-packages"
     vendor_root.mkdir(parents=True, exist_ok=True)
 
-    install_to_target(vendor_root, deps)
+    install_to_target(vendor_root, deps, use_uv=cfg.use_uv)
 
     copy_py_template(pkg / "sitecustomize.py", cfg.site_customize_tpl)
     copy_py_template(pkg / "__init__.py", cfg.vendor_init_tpl)

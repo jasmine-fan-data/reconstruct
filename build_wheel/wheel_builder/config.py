@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-
 _VERSION_PLACEHOLDER = "__VERSION__"
 
 
@@ -32,12 +31,14 @@ class BuildConfig:
     znwd_operators_toml: Path
     znwd_scheduler_toml: Path
 
+    use_uv: bool | None = None
+
     @property
     def version_placeholder(self) -> str:
         return _VERSION_PLACEHOLDER
 
 
-def default_config(script_file: str, version: str = "1.0.0") -> BuildConfig:
+def default_config(script_file: str, version: str = "1.0.0", use_uv: bool | None = None) -> BuildConfig:
     script_dir = Path(script_file).resolve().parent
     root = Path(script_file).resolve().parents[1]
     template_dir = script_dir / "templates"
@@ -61,4 +62,5 @@ def default_config(script_file: str, version: str = "1.0.0") -> BuildConfig:
         znwd_operators_toml=template_dir / "znwd_operators/znwd_operators.toml",
         znwd_dependencies_toml=template_dir / "znwd_dependencies/znwd_dependencies.toml",
         znwd_scheduler_toml=template_dir / "znwd_scheduler/znwd_scheduler.toml",
+        use_uv=use_uv,  # True: 强制用uv, False: 强制用pip, None: 自动选择
     )

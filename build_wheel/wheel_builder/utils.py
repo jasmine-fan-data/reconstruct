@@ -37,9 +37,44 @@ def run(cmd: List[str], cwd: Path | None = None) -> None:
     subprocess.check_call(cmd, cwd=str(cwd) if cwd else None, env=base_env())
 
 
-def ensure_uv() -> None:
-    if not shutil.which("uv"):
-        raise RuntimeError("未找到 uv，请先安装 uv")
+def has_uv() -> bool:
+    """检查是否有 uv 可用"""
+    return shutil.which("uv") is not None
+
+
+def has_pip() -> bool:
+    """检查是否有 pip 可用"""
+    try:
+        import pip
+        return True
+    except ImportError:
+        return False
+
+
+def ensure_build_tools(use_uv: bool | None = None) -> None:
+    """确保有 build 和 hatchling"""
+    def has_mod(mod: str) -> bool:
+        try:
+            __import__(mod)
+            return True
+        except Exception:
+            return False
+
+    if has_mod("build") and has_mod("hatchling"):
+        return
+
+    # 根据 use_uv 参数决定使用哪个工具
+    if use_uv is True and has_uv():
+        print("[INFO] 使用 uv 安装 build 和 hatchling")
+        run(["uv", "pip", "install", "-U", "build", "hatchling"])
+    elif use_uv is False or (use_uv is None and not has_uv()):
+        print("[INFO] 使用 pip 安装 build 和 hatchling")
+        run([sys.executable, "-m", "pip", "install", "-U", "build", "hatchling"])
+    elif use_uv is None and has_uv():
+        print("[INFO] 使用 uv 安装 build 和 hatchling")
+        run(["uv", "pip", "install", "-U", "build", "hatchling"])
+    else:
+        raise RuntimeError("未找到可用的包管理工具")
 
 
 def read_text(path: Path) -> str:
@@ -72,23 +107,3 @@ def copy_py_template(dst: Path, template: Path) -> None:
     require_file(template, "Python 模板文件")
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(template, dst)
-
-
-def ensure_build_tools() -> None:
-    def has_mod(mod: str) -> bool:
-        try:
-            __import__(mod)
-            return True
-        except Exception:
-            return False
-
-    if has_mod("build") and has_mod("hatchling"):
-        return
-
-    uv = shutil.which("uv")
-    if uv:
-        run(["uv", "pip", "install", "-U", "build", "hatchling"])
-        if has_mod("build") and has_mod("hatchling"):
-            return
-
-    run([sys.executable, "-m", "pip", "install", "-U", "build", "hatchling"])
