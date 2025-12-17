@@ -50,7 +50,7 @@ input_params:
     param_name: "LLM服务配置"
     desc: "使用的大模型连接信息"
     data_type: "object"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_SELECT"
     default_value: {}
     number_range: {}
     options: []

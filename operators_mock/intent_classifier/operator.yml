@@ -94,7 +94,7 @@ input_params:
     param_name: "LLM服务配置"
     desc: "使用的大模型连接信息"
     data_type: "object"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_SELECT"
     default_value: {}
     number_range: {}
     options: []
@@ -165,10 +165,10 @@ input_params:
         param_name: "意图类型"
         desc: "意图类型"
         data_type: "string"
-        type: "TYPE_INPUT"
+        type: "TYPE_SELECT"
         default_value: ""
         number_range: {}
-        options: []
+        options: [{"name": "开放域"，"value":"open_domain"}, {"name": "知识库"，"value":"knowledge_base"}]
         multiple: false
         placeholder: "意图类型"
         required: true

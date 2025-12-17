@@ -1,11 +1,11 @@
 ## 算子规范
 
-以 data_filter 算子包的开发为例，阐述基本开发要求：Python版本要求为3.10.16，依赖只能使用镜像预装提供的。
+以 query_rewriter 算子包的开发为例，阐述基本开发要求：Python版本要求为3.10.16，依赖只能使用镜像预装提供的。
 
 ## 1. 算子目录结构
 
 ```ini
-data_filter
+query_rewriter
 ├── core.py        // 核心实现逻辑【可以是多个文件，名称随意】
 ├── main.py        // 主程序，里面提供 run() 函数作为入口【文件名固定为 main.py，入口函数统一为run()】
 └── operator.yml   // 算子描述文件，里面是算子基本信息以及输入输出的描述【需要与run()的实际输入输出一致】
@@ -14,148 +14,162 @@ data_filter
 ## 2. 算子描述文件
 
 ```yml
-operator_name: "data_filter"
-operator_desc: "筛选过滤算子，对候选文档执行相关性判断和合规筛选，确保最终答案内容准确、安全"
+operator_name: "query_rewriter"
+operator_desc: "查询重写算子，对多轮对话进行查询改写和扩展，提升检索效果"
 operator_version: "v1.0.0"
 
 input_params:
-  - param_id: "candidate_docs"
-    param_name: "候选文档列表"
-    desc: "上游传入的候选文档列表"
+  - param_id: "messages"
+    param_name: "多轮对话消息"
+    desc: "用户输入消息历史，含上下文对话"
     data_type: "array"
     type: "TYPE_FORM_LIST"
-    default_value: null
+    default_value: []
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请输入候选文档列表"
+    placeholder: "请输入对话消息列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息角色（user/assistant）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "user"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "user 或 assistant"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "使用的大模型连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入LLM服务配置"
     required: true
     disabled: false
     preview: true
     items:
-      - param_id: "doc_id"
-        param_name: "文档ID"
-        desc: "文档唯一标识"
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM服务地址"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: null
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "文档唯一标识"
+        placeholder: "LLM服务地址"
         required: true
         disabled: false
         preview: true
         items: []
-      - param_id: "chunk_id"
-        param_name: "片段ID"
-        desc: "文档片段唯一ID"
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "API密钥"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: null
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "文档片段唯一ID"
+        placeholder: "API密钥"
         required: true
         disabled: false
         preview: true
         items: []
-      - param_id: "content"
-        param_name: "内容"
-        desc: "文档片段内容"
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
         data_type: "string"
-        type: "TYPE_TEXTAREA"
-        default_value: null
+        type: "TYPE_INPUT"
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "文档片段内容"
+        placeholder: "模型名称"
         required: true
         disabled: false
         preview: true
         items: []
-      - param_id: "corpus"
-        param_name: "上下文内容"
-        desc: "文档片段带上下文的内容"
-        data_type: "string"
-        type: "TYPE_TEXTAREA"
-        default_value: null
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "文档片段带上下文的内容"
-        required: false
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "source_file"
-        param_name: "来源文件"
-        desc: "文档来源文件"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: null
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "文档来源文件"
-        required: false
-        disabled: false
-        preview: true
-        items: []
-  - param_id: "filter_types"
-    param_name: "过滤类型"
-    desc: "过滤类型（复选），用于控制过滤模式"
-    data_type: "array"
-    type: "TYPE_CHECKBOX"
-    default_value: ["relevance", "compliance"]
-    number_range: {}
-    options:
-      - key: "relevance"
-        value: "相关性过滤"
-      - key: "compliance"
-        value: "合规性过滤"
-    multiple: true
-    placeholder: "请选择过滤类型"
-    required: true
+
+  - param_id: "rewrite_rounds"
+    param_name: "重写轮次"
+    desc: "问题重写使用的消息轮数"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 1
+    number_range:
+      min: 1
+      max: 5
+    options: []
+    multiple: false
+    placeholder: "请输入重写轮次"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "expand_size"
+    param_name: "扩展查询数量"
+    desc: "生成的扩展查询数量"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 3
+    number_range:
+      min: 1
+      max: 10
+    options: []
+    multiple: false
+    placeholder: "请输入扩展查询数量"
+    required: false
     disabled: false
     preview: true
     items: []
 
 output_params:
-  - param_id: "candidate_docs"
-    param_name: "候选文档列表"
-    desc: "通过全部过滤后保留下来的候选文档列表"
+  - param_id: "rewritten_query"
+    param_name: "改写后的主查询"
+    desc: "改写后的主查询"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    items: []
+
+  - param_id: "expanded_queries"
+    param_name: "扩展查询列表"
+    desc: "LLM生成的扩展查询列表"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     items:
-      - param_id: "doc_id"
-        param_name: "文档ID"
-        desc: "文档唯一标识"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        items: []
-      - param_id: "chunk_id"
-        param_name: "片段ID"
-        desc: "文档片段唯一ID"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        items: []
-      - param_id: "content"
-        param_name: "内容"
-        desc: "文档片段内容"
-        data_type: "string"
-        type: "TYPE_TEXTAREA"
-        items: []
-      - param_id: "corpus"
-        param_name: "上下文内容"
-        desc: "文档片段带上下文的内容"
-        data_type: "string"
-        type: "TYPE_TEXTAREA"
-        items: []
-      - param_id: "source_file"
-        param_name: "来源文件"
-        desc: "文档来源文件"
+      - param_id: "query"
+        param_name: "扩展查询"
+        desc: "生成的扩展查询内容"
         data_type: "string"
         type: "TYPE_INPUT"
         items: []

@@ -321,7 +321,7 @@ input_params:
     param_name: "Rerank服务配置"
     desc: "Rerank服务连接信息"
     data_type: "object"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_SELECT"
     default_value: {}
     number_range: {}
     options: []

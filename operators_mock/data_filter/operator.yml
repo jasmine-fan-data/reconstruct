@@ -319,16 +319,12 @@ input_params:
 
   - param_id: "filter_types"
     param_name: "过滤类型"
-    desc: "过滤类型（复选），用于控制过滤模式"
+    desc: "过滤类型，用于控制过滤模式"
     data_type: "array"
-    type: "TYPE_CHECKBOX"
-    default_value: ["relevance", "compliance"]
+    type: "TYPE_SELECT"
+    default_value: []
     number_range: {}
-    options:
-      - key: "relevance"
-        value: "相关性过滤"
-      - key: "compliance"
-        value: "合规性过滤"
+    options: [{"name":"relevance","value":"相关性过滤"},{"name":"compliance","value":"合规性过滤"}]
     multiple: true
     placeholder: "请选择过滤类型"
     required: true
