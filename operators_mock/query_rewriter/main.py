@@ -1,7 +1,7 @@
 import json
-from log import logger
-from core import _call_llm
-from response import ResponseCode, ResponseMessage
+from .log import logger
+from .core import _call_llm
+from .response import ResponseCode, ResponseMessage
 
 
 def run(inputs):

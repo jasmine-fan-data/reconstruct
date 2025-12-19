@@ -1,8 +1,8 @@
 import json
 from typing import Dict, Any
-from log import logger
-from response import ResponseCode, ResponseMessage
-from core import hybrid_search
+from .log import logger
+from .response import ResponseCode, ResponseMessage
+from .core import hybrid_search
 
 
 def run(inputs: Dict[str, Any]):
@@ -83,8 +83,6 @@ if __name__ == '__main__':
         "vector_store": {
             "TRS_DATABASE_IP": "127.0.0.1",
             "TRS_DATABASE_PORT": 19530,
-            "TRS_DATABASE_USER": "root",
-            "TRS_DATABASE_PD": "xxxx",
             "TRS_DATABASE_DB": "document_db",
             "TRS_DATABASE_LICENSE": "xxxx"
         },

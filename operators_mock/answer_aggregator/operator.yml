@@ -1,5 +1,6 @@
-operator_name: "answer_aggregator"
-operator_desc: "答案聚合算子：对 FAQ、RAG等多来源答案进行融合，按照用户的风格需求，生成最终输出答案"
+operator_name: "答案聚合算子"
+operator_code: "answer_aggregator"
+operator_desc: "按照用户的风格需求，生成最终输出答案"
 operator_version: "v1.0.0"
 
 input_params:

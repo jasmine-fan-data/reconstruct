@@ -1,5 +1,6 @@
-operator_name: "hybrid_retriever"
-operator_desc: "混合检索算子，执行向量检索与全文检索，融合两者结果，返回候选文档列表"
+operator_name: "混合检索算子"
+operator_code: "hybrid_retriever"
+operator_desc: "执行向量检索与全文检索，融合两者结果，返回候选文档列表"
 operator_version: "v1.0.0"
 
 input_params:

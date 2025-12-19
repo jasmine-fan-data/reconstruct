@@ -1,5 +1,6 @@
-operator_name: "data_filter"
-operator_desc: "筛选过滤算子，对候选文档执行相关性判断和合规筛选，确保最终答案内容准确、安全"
+operator_name: "筛选过滤算子"
+operator_code: "data_filter"
+operator_desc: "对候选文档执行相关性判断和合规筛选，确保最终答案内容准确、安全"
 operator_version: "v1.0.0"
 
 input_params:
