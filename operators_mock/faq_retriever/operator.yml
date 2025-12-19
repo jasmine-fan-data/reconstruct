@@ -280,7 +280,7 @@ input_params:
     param_name: "FAQ向量库索引配置"
     desc: "FAQ向量库索引配置列表"
     data_type: "array"
-    type: "TYPE_SELECT"
+    type: "TYPE_FORM_LIST"
     default_value: []
     number_range: {}
     options: []
