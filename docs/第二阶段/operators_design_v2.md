@@ -143,7 +143,7 @@
     "TRS_DATABASE_PORT": 19530,
     "TRS_DATABASE_USER": "root",
     "TRS_DATABASE_PD": "xxxx",
-    "TRS_DATABASE_DB": "xxxx"
+    "TRS_DATABASE_DB": "xxxx",
     "TRS_DATABASE_LICENSE": "xxxx"
 }
 ```
@@ -363,7 +363,7 @@ intents默认值：
         "TRS_DATABASE_PORT": 19530,
         "TRS_DATABASE_USER": "root",
         "TRS_DATABASE_PD": "xxxx",
-        "TRS_DATABASE_DB": "xxxx"
+        "TRS_DATABASE_DB": "xxxx",
         "TRS_DATABASE_LICENSE": "xxxx"
     },
     "embedding_service": {
@@ -508,7 +508,7 @@ index_config示例：
         "TRS_DATABASE_PORT": 19530,
         "TRS_DATABASE_USER": "root",
         "TRS_DATABASE_PD": "xxxx",
-        "TRS_DATABASE_DB": "xxxx"
+        "TRS_DATABASE_DB": "xxxx",
         "TRS_DATABASE_LICENSE": "xxxx"
     },
     "embedding_service": {

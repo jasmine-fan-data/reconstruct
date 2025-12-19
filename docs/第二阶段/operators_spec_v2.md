@@ -303,7 +303,7 @@ type枚举表（前端使用）：
     "TRS_DATABASE_PORT": 19530,
     "TRS_DATABASE_USER": "root",
     "TRS_DATABASE_PD": "xxxx",
-    "TRS_DATABASE_DB": "xxxx"
+    "TRS_DATABASE_DB": "xxxx",
     "TRS_DATABASE_LICENSE": "xxxx"
 }
 ```
