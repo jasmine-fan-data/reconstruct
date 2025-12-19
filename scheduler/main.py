@@ -85,8 +85,6 @@ async def handle_streaming_response(streaming_response, run_id, trace_id):
             except json.JSONDecodeError:
                 logger.warning(f"无法解析的流式数据: {data_content}")
 
-    print()  # 换行
-
     # 构建流式执行结果
     stream_result = {
         "run_id": run_id,
@@ -95,7 +93,7 @@ async def handle_streaming_response(streaming_response, run_id, trace_id):
         "start_time": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
         "end_time": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
         "latency_ms": 0,
-        "input": {},
+        "messages": [],
         "output": {"stream_data": collected_chunks},
         "logs": [],
         "stream_mode": True
@@ -127,13 +125,8 @@ async def execute_flow_directly(
         template_data = flow_data.get("template", {})
         flow_json_data = flow_data.get("flow_json", {})
 
-        # 从JSON中提取messages作为inputs的一部分
+        # 从JSON中提取messages
         messages_data = flow_data.get("messages", [])
-
-        # 构建完整的inputs
-        inputs_data = {
-            "messages": messages_data,
-        }
 
         # 从JSON中提取operators
         operators_data = flow_data.get("operators", [])
@@ -142,7 +135,7 @@ async def execute_flow_directly(
         operators = [OperatorInfo(**op) for op in operators_data]
 
         request = ExecuteRequest(
-            inputs=inputs_data,
+            messages=messages_data,
             flow_json=FlowJson(**flow_json_data),
             trace_id=trace_id,
             template=TemplateInfo(**template_data),
@@ -150,7 +143,7 @@ async def execute_flow_directly(
         )
 
         logger.info(f"请求构建完成，Trace ID: {trace_id}，开始执行流程...")
-        logger.info(f"输入参数: {inputs_data}")
+        logger.info(f"消息数量: {len(messages_data)}")
 
         # 2. 直接调用接口的执行函数
         result = await execute_flow(request)
@@ -230,7 +223,7 @@ async def execute_flow_directly(
                 "start_time": None,
                 "end_time": None,
                 "latency_ms": 0,
-                "input": {},
+                "messages": {},
                 "output": {},
                 "logs": [],
                 "template": None,

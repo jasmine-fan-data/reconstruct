@@ -9,9 +9,9 @@ from ...core.context_manager import ContextManager
 
 
 class FlowExecutor:
-    def __init__(self, flow, inputs, trace_id=None, template=None, operators=None):
+    def __init__(self, flow, messages, trace_id=None, template=None, operators=None):
         self.flow = flow
-        self.ctx = ContextManager(inputs)
+        self.ctx = ContextManager(messages)
         self.run_id = gen_run_id()
         self.trace_id = gen_trace_id(trace_id)
         self.template = template
@@ -20,7 +20,7 @@ class FlowExecutor:
         self.end_time = None
         self.start_timestamp = None
         self.end_timestamp = None
-        self.original_input = inputs
+        self.original_messages = messages
 
         # 处理entry_node和output_nodes的不同格式
         self._process_flow_structure()
@@ -45,6 +45,126 @@ class FlowExecutor:
             })
 
         logger.info(f"FlowExecutor初始化 - 传入trace_id: {trace_id}, 最终使用trace_id: {self.trace_id}")
+
+    async def execute(self):
+        """默认非流式执行：完整跑完所有节点，并收集最终输出。"""
+
+        self.start_time = self._get_formatted_time()
+        self.start_timestamp = time.time()
+
+        try:
+            if hasattr(self.ctx, "skip_operator_ids"):
+                delattr(self.ctx, "skip_operator_ids")
+
+            await self._run_graph()
+
+            # 收集所有输出节点的结果
+            all_outputs = {}
+            for output_node_id in self.flow.output_nodes:
+                node_output = self.ctx.get_node_output(output_node_id)
+                if node_output:
+                    all_outputs[output_node_id] = node_output
+
+            # 记录结束时间
+            self.end_time = self._get_formatted_time()
+            self.end_timestamp = time.time()
+
+            # 计算总耗时（毫秒）
+            total_duration_ms = self._calculate_total_duration_ms()
+
+            # 判断整体执行状态
+            execution_status = "success" if all(l["status"] != "fail" for l in self.logs) else "fail"
+
+            # 获取模板信息
+            template_info = self._get_template_info()
+
+            # 收集结果
+            result = ResultCollector.collect(
+                self.run_id,
+                self.trace_id,
+                self.flow.output_nodes,
+                self.ctx,
+                self.logs,
+                self.start_time,
+                self.end_time,
+                self.original_messages,
+                execution_status,
+                total_duration_ms,
+                template_info
+            )
+
+            logger.info("===== 流程结束 =====")
+            if self.template:
+                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                          'name',
+                                                                                                          'Unknown')
+                logger.info(f"模板: {template_name}")
+            logger.info(f"执行状态: {execution_status}")
+            logger.info(f"开始时间: {self.start_time}")
+            logger.info(f"结束时间: {self.end_time}")
+            logger.info(f"总耗时: {total_duration_ms}ms")
+            logger.info(f"使用的Trace ID: {self.trace_id}")
+
+            for log in self.logs:
+                logger.info(f"[节点日志] {log}")
+
+            return result
+
+        except Exception as e:
+            self.end_time = self._get_formatted_time()
+            self.end_timestamp = time.time()
+            total_duration_ms = self._calculate_total_duration_ms()
+
+            logger.error(f"流程执行失败: {e}")
+
+            execution_status = "error"
+
+            template_info = self._get_template_info()
+
+            result = ResultCollector.collect(
+                self.run_id,
+                self.trace_id,
+                self.flow.output_nodes,
+                self.ctx,
+                self.logs,
+                self.start_time,
+                self.end_time,
+                self.original_messages,
+                execution_status,
+                total_duration_ms,
+                template_info
+            )
+
+            # 如果输出为空，提供一个默认的错误输出结构
+            if not result["output"] or result["output"] == {}:
+                default_output = {
+                    "data": {
+                        "content": f"流程执行失败: {str(e)}",
+                        "status": "error",
+                        "details": {
+                            "error_message": str(e),
+                            "trace_id": self.trace_id,
+                            "run_id": self.run_id
+                        }
+                    }
+                }
+
+                # 更新结果中的输出
+                result["output"] = default_output
+
+            logger.error("===== 流程执行失败 =====")
+            if self.template:
+                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                          'name',
+                                                                                                          'Unknown')
+                logger.error(f"模板: {template_name}")
+            logger.error(f"错误信息: {e}")
+            logger.error(f"开始时间: {self.start_time}")
+            logger.error(f"结束时间: {self.end_time}")
+            logger.error(f"总耗时: {total_duration_ms}ms")
+            logger.error(f"使用的Trace ID: {self.trace_id}")
+
+            return result
 
     def _process_flow_structure(self):
         """处理流程结构，确保entry_node和output_nodes格式正确"""
@@ -122,146 +242,23 @@ class FlowExecutor:
                 f"模板: {self.template.get('name') if isinstance(self.template, dict) else getattr(self.template, 'name', 'Unknown')}")
         logger.info(f"入口节点: {self.flow.entry_node}")
         logger.info(f"输出节点: {self.flow.output_nodes}")
-        logger.info(f"输入参数: {self.ctx.initial_inputs}")
+        logger.info(f"输入消息: {self.original_messages}")
 
         app = AppBuilder(self.flow, self.ctx, self.logs).build()
 
         await app.ainvoke(
             {
-                "current_node": self.flow.entry_node[0],  # 取第一个入口节点
+                "current_node": self.flow.entry_node[0],
                 "should_stop": False,
             }
         )
-
-    async def execute(self):
-        """默认非流式执行：完整跑完所有节点，并收集最终输出。"""
-
-        self.start_time = self._get_formatted_time()
-        self.start_timestamp = time.time()
-
-        try:
-            if hasattr(self.ctx, "skip_operator_ids"):
-                delattr(self.ctx, "skip_operator_ids")
-
-            await self._run_graph()
-
-            # 收集所有输出节点的结果
-            all_outputs = {}
-            for output_node_id in self.flow.output_nodes:
-                node_output = self.ctx.get_node_output(output_node_id)
-                if node_output:
-                    all_outputs[output_node_id] = node_output
-
-            # 记录结束时间
-            self.end_time = self._get_formatted_time()
-            self.end_timestamp = time.time()
-
-            # 计算总耗时（毫秒）
-            total_duration_ms = self._calculate_total_duration_ms()
-
-            # 判断整体执行状态
-            execution_status = "success" if all(l["status"] != "fail" for l in self.logs) else "fail"
-
-            # 获取模板信息
-            template_info = self._get_template_info()
-
-            # 收集结果
-            result = ResultCollector.collect(
-                self.run_id,
-                self.trace_id,
-                self.flow.output_nodes,
-                self.ctx,
-                self.logs,
-                self.start_time,
-                self.end_time,
-                self.original_input,
-                execution_status,
-                total_duration_ms,
-                template_info
-            )
-
-            logger.info("===== 流程结束 =====")
-            if self.template:
-                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
-                                                                                                          'name',
-                                                                                                          'Unknown')
-                logger.info(f"模板: {template_name}")
-            logger.info(f"执行状态: {execution_status}")
-            logger.info(f"开始时间: {self.start_time}")
-            logger.info(f"结束时间: {self.end_time}")
-            logger.info(f"总耗时: {total_duration_ms}ms")
-            logger.info(f"使用的Trace ID: {self.trace_id}")
-
-            for log in self.logs:
-                logger.info(f"[节点日志] {log}")
-
-            return result
-
-        except Exception as e:
-            # 记录错误结束时间
-            self.end_time = self._get_formatted_time()
-            self.end_timestamp = time.time()
-            total_duration_ms = self._calculate_total_duration_ms()
-
-            logger.error(f"流程执行失败: {e}")
-
-            # 构建错误结果
-            execution_status = "error"
-
-            # 获取模板信息
-            template_info = self._get_template_info()
-
-            result = ResultCollector.collect(
-                self.run_id,
-                self.trace_id,
-                self.flow.output_nodes,
-                self.ctx,
-                self.logs,
-                self.start_time,
-                self.end_time,
-                self.original_input,
-                execution_status,
-                total_duration_ms,
-                template_info
-            )
-
-            # 如果输出为空，提供一个默认的错误输出结构
-            if not result["output"] or result["output"] == {}:
-                default_output = {
-                    "data": {
-                        "content": f"流程执行失败: {str(e)}",
-                        "status": "error",
-                        "details": {
-                            "error_message": str(e),
-                            "trace_id": self.trace_id,
-                            "run_id": self.run_id
-                        }
-                    }
-                }
-
-                # 更新结果中的输出
-                result["output"] = default_output
-
-            logger.error("===== 流程执行失败 =====")
-            if self.template:
-                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
-                                                                                                          'name',
-                                                                                                          'Unknown')
-                logger.error(f"模板: {template_name}")
-            logger.error(f"错误信息: {e}")
-            logger.error(f"开始时间: {self.start_time}")
-            logger.error(f"结束时间: {self.end_time}")
-            logger.error(f"总耗时: {total_duration_ms}ms")
-            logger.error(f"使用的Trace ID: {self.trace_id}")
-
-            return result
 
     def _find_streaming_nodes(self):
         """
         查找需要流式执行的节点。
         查找规则：
         1. 检查节点的llm_service.stream配置
-        2. 检查全局inputs中的stream配置
+        2. 检查全局inputs中的stream配置（现在只有messages）
         3. 如果没有找到，返回空列表
         """
         streaming_nodes = []
@@ -275,17 +272,6 @@ class FlowExecutor:
                 if isinstance(llm_cfg, dict) and llm_cfg.get("stream") in [True, "true", "True", "1", 1]:
                     streaming_nodes.append(node.id)
                     continue
-
-                # 从全局输入中查找对应节点的流式配置
-                node_name_in_inputs = node.name.replace(" ", "_").lower()
-                if node_name_in_inputs in self.original_input:
-                    node_global_cfg = self.original_input[node_name_in_inputs]
-                    if isinstance(node_global_cfg, dict):
-                        global_llm_cfg = node_global_cfg.get("llm_service")
-                        if isinstance(global_llm_cfg, dict) and global_llm_cfg.get("stream") in [True, "true", "True",
-                                                                                                 "1", 1]:
-                            streaming_nodes.append(node.id)
-                            continue
 
             except Exception as e:
                 logger.warning(f"检查节点 {node.id} 流式配置时出错: {e}")

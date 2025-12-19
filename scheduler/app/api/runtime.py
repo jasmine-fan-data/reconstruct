@@ -34,7 +34,7 @@ def _bool_from_any(value: Any, default: bool = False) -> bool:
 
 def _detect_stream_flag(req: ExecuteRequest) -> bool:
     """
-    根据 inputs 中的配置判断是否走流式。
+    根据配置判断是否走流式。
 
     查找规则：
     1. 遍历所有节点，检查节点的llm_service.stream配置
@@ -50,17 +50,6 @@ def _detect_stream_flag(req: ExecuteRequest) -> bool:
                 stream = llm_cfg.get("stream")
                 if stream is not None:
                     return _bool_from_any(stream, default=False)
-
-            # 检查全局输入中该节点的配置
-            node_name_in_inputs = node.name.replace(" ", "_").lower()
-            if node_name_in_inputs in req.inputs:
-                node_global_cfg = req.inputs[node_name_in_inputs]
-                if isinstance(node_global_cfg, dict):
-                    global_llm_cfg = node_global_cfg.get("llm_service")
-                    if isinstance(global_llm_cfg, dict):
-                        stream = global_llm_cfg.get("stream")
-                        if stream is not None:
-                            return _bool_from_any(stream, default=False)
 
         return False
     except Exception as e:
@@ -79,6 +68,7 @@ async def execute_flow(req: ExecuteRequest):
     logger.info(f"流程包含 {len(req.flow_json.nodes)} 个节点，{len(req.flow_json.edges)} 条边")
     logger.info(f"入口节点: {req.flow_json.entry_node}")
     logger.info(f"输出节点: {req.flow_json.output_nodes}")
+    logger.info(f"收到 {len(req.messages)} 条消息")
 
     is_stream = _detect_stream_flag(req)
     logger.info(f"本次执行模式: {'stream' if is_stream else 'non-stream'}")
@@ -86,7 +76,7 @@ async def execute_flow(req: ExecuteRequest):
     # 创建执行器
     executor = FlowExecutor(
         req.flow_json,
-        req.inputs,
+        req.messages,
         req.trace_id,
         template=req.template,
         operators=req.operators
@@ -107,7 +97,6 @@ async def execute_flow(req: ExecuteRequest):
     # 2. 流式：先预跑前置节点，跳过配置了流式的节点
     agg_node, agg_inputs = await executor.prepare_for_streaming_answer()
     if not agg_node or not agg_inputs:
-        # 没命中流式节点（比如流程提前结束），兜底回退为非流式，避免 500
         logger.warning("流式模式未找到流式节点，回退为非流式执行。")
         result = await executor.execute()
         return APIResponse(
@@ -127,7 +116,6 @@ async def execute_flow(req: ExecuteRequest):
     logger.info(f"流式模式下节点实际入参: {agg_inputs}")
 
     # 动态加载算子
-
     runner = NodeRunner(executor.ctx, executor.logs)
     operator = runner._load_operator(agg_node)
 
@@ -165,7 +153,7 @@ async def execute_flow(req: ExecuteRequest):
                 "start_time": executor.start_time,
                 "end_time": executor.end_time,
                 "latency_ms": total_duration_ms,
-                "input": executor.original_input,
+                "messages": executor.original_messages,  # 改为 messages
                 "logs": executor.logs,
                 "template": template_info.get("template"),
                 "flow_json": template_info.get("flow_json")

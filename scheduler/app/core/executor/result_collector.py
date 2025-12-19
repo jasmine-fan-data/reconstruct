@@ -1,6 +1,6 @@
 class ResultCollector:
     @staticmethod
-    def collect(rid, tid, output_nodes, ctx, logs, start_time, end_time, original_input, execution_status,
+    def collect(rid, tid, output_nodes, ctx, logs, start_time, end_time, original_messages, execution_status,
                 latency_ms=None,
                 template_info=None):
         if latency_ms is not None:
@@ -80,7 +80,7 @@ class ResultCollector:
             "start_time": start_time,
             "end_time": end_time,
             "latency_ms": total_latency_ms,
-            "input": original_input,
+            "messages": original_messages,
             "output": output,
             "logs": logs
         }

@@ -83,7 +83,7 @@ class OperatorInfo(BaseModel):
 
 
 class ExecuteRequest(BaseModel):
-    inputs: Dict[str, Any]
+    messages: List[Dict[str, Any]]
     flow_json: FlowJson
     template: TemplateInfo
     trace_id: Optional[str] = None
@@ -103,7 +103,7 @@ class ExecuteResponseData(BaseModel):
     start_time: str
     end_time: str
     latency_ms: int
-    input: Dict[str, Any]
+    messages: List[Dict[str, Any]]
     output: Dict[str, Any]
     logs: List[Any]
     flow_json: Optional[Dict[str, Any]] = None

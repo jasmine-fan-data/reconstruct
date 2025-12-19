@@ -3,25 +3,33 @@ class ContextManager:
     流程上下文管理器，存储全局初始输入和各节点的输出数据，
     支持根据模板变量渲染动态输入、获取节点输出等功能。
     """
-    def __init__(self, inputs):
-        self.initial_inputs = inputs      # 全局 inputs 字典
-        self.node_outputs = {}            # 各节点运行结果 {"n1": {...}, "n2": {...}}
+
+    def __init__(self, messages):
+        self.initial_messages = messages  # 全局 messages 列表
+        self.node_outputs = {}  # 各节点运行结果 {"n1": {...}, "n2": {...}}
+
+    def get_initial_inputs(self):
+        """兼容性方法，返回包含messages的字典"""
+        return {"messages": self.initial_messages}
 
     def _resolve_path(self, path: str):
         """
         支持渲染三类路径：
-        1) 全局输入：messages / query_rewriter / faq_retriever.index_config
+        1) 全局消息：messages （直接返回messages列表）
         2) 单节点 data：n1_query_rewriter.data
         3) 节点下多级字段：n1_query_rewriter.data.rewritten_query
         """
         parts = path.split(".")
 
-        # 1. 节点输出路径：n1_xxx.data.xxx
+        # 1. 如果是 messages 直接返回
+        if parts[0] == "messages":
+            return self.initial_messages
+
+        # 2. 节点输出路径：n1_xxx.data.xxx
         if parts[0] in self.node_outputs:
             value = self.node_outputs.get(parts[0])
         else:
-            # 2. 全局输入一级字段：messages / query_rewriter / faq_retriever
-            value = self.initial_inputs.get(parts[0])
+            return None
 
         # 下钻多级对象
         for p in parts[1:]:
