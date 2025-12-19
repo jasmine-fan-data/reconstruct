@@ -13,16 +13,38 @@ class AppBuilder:
         builder = StateGraph(dict)
         runner = NodeRunner(self.ctx, self.logs)
         router = Router(self.flow, self.ctx)
+
+        # 添加所有节点
         for node in self.flow.nodes:
             async def fn(s, node=node): return await runner.run(node)
+
             builder.add_node(node.id, fn)
+
+        # 添加结束节点
         builder.add_node("flow_end", lambda s: {"should_stop": True})
-        builder.set_entry_point(self.flow.entry_node)
+
+        # 设置入口节点
+        for entry_node in self.flow.entry_node:
+            builder.set_entry_point(entry_node)
+
+        # 添加边
         for node in self.flow.nodes:
+            # 收集从当前节点出发的所有目标节点
+            targets = {}
+            for e in self.flow.edges:
+                if e.source == node.id:
+                    targets[e.target] = e.target
+
+            # 如果没有出边，连接到flow_end
+            if not targets:
+                targets["flow_end"] = "flow_end"
+
             builder.add_conditional_edges(
                 node.id,
                 lambda s, nid=node.id: router.next(nid),
-                {e.target: e.target for e in self.flow.edges if e.source == node.id} | {"flow_end": "flow_end"}
+                targets
             )
+
+        # 设置结束点
         builder.set_finish_point("flow_end")
         return builder.compile()

@@ -35,6 +35,10 @@ def _safe_getattr(obj, attr_path, default=None):
 
 def eval_condition(cond, ctx, node_id):
     output = ctx.get_node_output(node_id)
+    if not output:
+        logger.warning(f"节点 {node_id} 没有输出")
+        return False
+
     raw_data = output.get("data", {})
 
     # 确保 data 是字典类型

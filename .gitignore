@@ -5,6 +5,7 @@ __pycache__
 logs
 *.log
 operators
+operators_bak
 .build_tmp
 dist_wheels
 repomix-output.xml

@@ -8,8 +8,6 @@ from typing import Optional, Dict, Any
 
 from .app.models.flow_schema import ExecuteRequest, FlowJson, TemplateInfo, OperatorInfo
 from .app.api.runtime import execute_flow
-from .app.core.operator_loader import set_current_registry
-from .app.core.operator_registry import DynamicOperatorRegistry
 
 
 def generate_direct_trace_id():
@@ -112,13 +110,6 @@ async def execute_flow_directly(
 ) -> Dict[str, Any]:
     """
     直接执行流程的核心逻辑
-
-    Args:
-        flow_data: 配置数据的JSON对象
-        project_root: 项目根目录，用于日志保存等
-
-    Returns:
-        执行结果字典
     """
     setup_logging()
     logger = logging.getLogger(__name__)
@@ -135,7 +126,16 @@ async def execute_flow_directly(
         # 1. 直接从传入的JSON对象中获取数据
         template_data = flow_data.get("template", {})
         flow_json_data = flow_data.get("flow_json", {})
-        inputs_data = flow_data.get("inputs", {})
+
+        # 从JSON中提取messages作为inputs的一部分
+        messages_data = flow_data.get("messages", [])
+
+        # 构建完整的inputs
+        inputs_data = {
+            "messages": messages_data,
+        }
+
+        # 从JSON中提取operators
         operators_data = flow_data.get("operators", [])
 
         # 构建 OperatorInfo 列表
@@ -150,20 +150,12 @@ async def execute_flow_directly(
         )
 
         logger.info(f"请求构建完成，Trace ID: {trace_id}，开始执行流程...")
-        logger.info(f"包含 {len(operators)} 个算子配置")
+        logger.info(f"输入参数: {inputs_data}")
 
-        # 2. 设置动态算子注册表
-        if operators:
-            registry = DynamicOperatorRegistry(operators)
-            set_current_registry(registry)
-            logger.info(f"使用动态算子注册表，包含 {len(operators)} 个算子")
-        else:
-            logger.warning("请求中未包含算子信息，使用默认配置")
-
-        # 3. 直接调用接口的执行函数
+        # 2. 直接调用接口的执行函数
         result = await execute_flow(request)
 
-        # 4. 检查返回类型并处理
+        # 3. 检查返回类型并处理
         from fastapi.responses import StreamingResponse
 
         if isinstance(result, StreamingResponse):
@@ -193,7 +185,7 @@ async def execute_flow_directly(
             result_file = save_execution_result(result_dict, run_id, project_root / "logs")
             logger.info(f"执行结果已保存: {result_file}")
 
-            # 5. 记录执行摘要
+            # 4. 记录执行摘要
             data = result_dict.get('data', {})
             logger.info("=== 执行摘要 ===")
             if data.get("template"):
@@ -207,7 +199,7 @@ async def execute_flow_directly(
             logger.info(f"开始时间: {data.get('start_time', 'unknown')}")
             logger.info(f"结束时间: {data.get('end_time', 'unknown')}")
             logger.info(f"总耗时: {data.get('latency_ms', 0)}ms")
-            logger.info(f"输出节点: {flow_json_data.get('output_node', 'unknown')}")
+            logger.info(f"输出节点: {data.get('output', {}).keys()}")
 
             # 记录每个节点的执行状态
             logs = data.get('logs', [])

@@ -8,8 +8,6 @@ from loguru import logger
 
 from ..models.flow_schema import ExecuteRequest, APIResponse, ExecuteResponseData
 from ..core.executor.executor import FlowExecutor
-from ..core.operator_loader import load_operator, set_current_registry
-from ..core.operator_registry import DynamicOperatorRegistry
 
 router = APIRouter(prefix="/runtime/graph", tags=["runtime"])
 
@@ -41,10 +39,17 @@ def _detect_stream_flag(req: ExecuteRequest) -> bool:
     """
     try:
         cfg: Dict[str, Any] = req.inputs or {}
-        agg_cfg = cfg.get("answer_aggregator") or {}
-        llm_cfg = agg_cfg.get("llm_service") or {}
-        stream = llm_cfg.get("stream", False)
-        return _bool_from_any(stream, default=False)
+
+        # 查找所有可能包含流式配置的节点
+        for node in req.flow_json.nodes:
+            if "answer" in node.name.lower() or "aggregator" in node.name.lower():
+                node_inputs = node.inputs or {}
+                llm_cfg = node_inputs.get("llm_service") or {}
+                stream = llm_cfg.get("stream", False)
+                if stream:
+                    return _bool_from_any(stream, default=False)
+
+        return False
     except Exception as e:
         logger.warning(f"解析 stream 配置出错，按非流式处理: {e}")
         return False
@@ -57,19 +62,15 @@ async def execute_flow(req: ExecuteRequest):
     - 非流式：直接用 FlowExecutor.execute() 跑完整个 LangGraph 流程
     - 流式：流程拆两步，先跑前置节点，然后单独处理答案聚合算子
     """
-    # 首先设置动态算子注册表
-    if req.operators:
-        registry = DynamicOperatorRegistry(req.operators)
-        set_current_registry(registry)
-        logger.info(f"使用动态算子注册表，包含 {len(req.operators)} 个算子")
-    else:
-        logger.warning("请求中未包含算子信息，使用默认配置")
+    logger.info(f"接收执行请求，Trace ID: {req.trace_id}")
+    logger.info(f"流程包含 {len(req.flow_json.nodes)} 个节点，{len(req.flow_json.edges)} 条边")
+    logger.info(f"入口节点: {req.flow_json.entry_node}")
+    logger.info(f"输出节点: {req.flow_json.output_nodes}")
 
     is_stream = _detect_stream_flag(req)
     logger.info(f"本次执行模式: {'stream' if is_stream else 'non-stream'}")
-    logger.info(f"前端传入的Trace ID: {req.trace_id}")
 
-    # 创建执行器时传入模板信息、trace_id和算子信息
+    # 创建执行器
     executor = FlowExecutor(
         req.flow_json,
         req.inputs,
@@ -119,14 +120,17 @@ async def execute_flow(req: ExecuteRequest):
     if "expanded_queries" not in agg_inputs:
         agg_inputs["expanded_queries"] = []
 
-    # 通过和 NodeRunner 一样的方式加载算子入口
-    operator = load_operator(agg_node.operator_id)
     logger.info(
-        f"流式模式命中的答案聚合节点: {agg_node.name} ({agg_node.id}), operator_id={agg_node.operator_id}"
+        f"流式模式命中的聚合节点: {agg_node.name} ({agg_node.id}), operator_id={agg_node.operator_id}"
     )
     logger.info(f"流式模式下聚合节点实际入参: {agg_inputs}")
 
-    # 调用算子入口（run/main），内部会根据 llm_service.stream 决定返回 dict 还是生成器
+    # 动态加载算子
+    from app.core.executor.node_runner import NodeRunner
+    runner = NodeRunner(executor.ctx, executor.logs)
+    operator = runner._load_operator(agg_node)
+
+    # 调用算子入口
     op_result = operator(agg_inputs)
 
     # 如果算子入口是 async def，需要先 await 一下拿到真正结果
