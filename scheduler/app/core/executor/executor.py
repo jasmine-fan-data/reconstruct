@@ -93,8 +93,10 @@ class FlowExecutor:
         """获取模板信息"""
         template_info = {
             "flow_json": self.flow.dict() if hasattr(self.flow, 'dict') else {
-                "nodes": [node.dict() for node in self.flow.nodes] if hasattr(self.flow.nodes[0], 'dict') else self.flow.nodes,
-                "edges": [edge.dict() for edge in self.flow.edges] if hasattr(self.flow.edges[0], 'dict') else self.flow.edges,
+                "nodes": [node.dict() for node in self.flow.nodes] if hasattr(self.flow.nodes[0],
+                                                                              'dict') else self.flow.nodes,
+                "edges": [edge.dict() for edge in self.flow.edges] if hasattr(self.flow.edges[0],
+                                                                              'dict') else self.flow.edges,
                 "entry_node": self.flow.entry_node,
                 "output_nodes": self.flow.output_nodes
             }
@@ -180,7 +182,9 @@ class FlowExecutor:
 
             logger.info("===== 流程结束 =====")
             if self.template:
-                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template, 'name', 'Unknown')
+                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                          'name',
+                                                                                                          'Unknown')
                 logger.info(f"模板: {template_name}")
             logger.info(f"执行状态: {execution_status}")
             logger.info(f"开始时间: {self.start_time}")
@@ -240,7 +244,9 @@ class FlowExecutor:
 
             logger.error("===== 流程执行失败 =====")
             if self.template:
-                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template, 'name', 'Unknown')
+                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                          'name',
+                                                                                                          'Unknown')
                 logger.error(f"模板: {template_name}")
             logger.error(f"错误信息: {e}")
             logger.error(f"开始时间: {self.start_time}")
@@ -250,23 +256,70 @@ class FlowExecutor:
 
             return result
 
+    def _find_streaming_nodes(self):
+        """
+        查找需要流式执行的节点。
+        查找规则：
+        1. 检查节点的llm_service.stream配置
+        2. 检查全局inputs中的stream配置
+        3. 如果没有找到，返回空列表
+        """
+        streaming_nodes = []
+
+        for node in self.flow.nodes:
+            try:
+                # 从节点配置中查找流式配置
+                node_inputs = node.inputs or {}
+                llm_cfg = node_inputs.get("llm_service")
+
+                if isinstance(llm_cfg, dict) and llm_cfg.get("stream") in [True, "true", "True", "1", 1]:
+                    streaming_nodes.append(node.id)
+                    continue
+
+                # 从全局输入中查找对应节点的流式配置
+                node_name_in_inputs = node.name.replace(" ", "_").lower()
+                if node_name_in_inputs in self.original_input:
+                    node_global_cfg = self.original_input[node_name_in_inputs]
+                    if isinstance(node_global_cfg, dict):
+                        global_llm_cfg = node_global_cfg.get("llm_service")
+                        if isinstance(global_llm_cfg, dict) and global_llm_cfg.get("stream") in [True, "true", "True",
+                                                                                                 "1", 1]:
+                            streaming_nodes.append(node.id)
+                            continue
+
+            except Exception as e:
+                logger.warning(f"检查节点 {node.id} 流式配置时出错: {e}")
+                continue
+
+        logger.info(f"找到的流式节点: {streaming_nodes}")
+        return streaming_nodes
+
     async def prepare_for_streaming_answer(self):
-        """为答案聚合流式输出准备上下文。"""
+        """为流式输出准备上下文。"""
         self.start_time = self._get_formatted_time()
         self.start_timestamp = time.time()
 
         try:
-            # 简单的跳过逻辑：跳过名称包含"answer"的节点
+            # 查找所有配置了流式执行的节点
+            streaming_node_ids = self._find_streaming_nodes()
+
+            if not streaming_node_ids:
+                logger.warning("未找到任何配置了流式执行的节点")
+                return None, None
+
+            # 将流式节点标记为跳过
             skip_operator_ids = set()
             for node in self.flow.nodes:
-                if "answer" in node.name.lower():
+                if node.id in streaming_node_ids:
                     skip_operator_ids.add(node.operator_id)
 
             self.ctx.skip_operator_ids = skip_operator_ids
 
             logger.info(f"流式预执行：跳过的算子ID: {skip_operator_ids}")
             if self.template:
-                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template, 'name', 'Unknown')
+                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                          'name',
+                                                                                                          'Unknown')
                 logger.info(f"模板: {template_name}")
             await self._run_graph()
 
@@ -279,7 +332,7 @@ class FlowExecutor:
             logger.info(f"流式预执行总耗时: {total_duration_ms}ms")
             logger.info(f"使用的Trace ID: {self.trace_id}")
 
-            # 查找聚合节点
+            # 从跳过的节点中选择第一个作为流式执行节点
             agg_node = None
             for node in self.flow.nodes:
                 if node.operator_id in skip_operator_ids:
@@ -287,39 +340,14 @@ class FlowExecutor:
                     break
 
             if not agg_node:
-                logger.warning("未找到聚合节点")
+                logger.warning("未找到流式执行节点")
                 return None, None
 
-            # 渲染出真实入参
+            # 渲染出真实入参 - 完全依赖配置中的变量渲染
             resolved_inputs = self.ctx.render_value(agg_node.inputs)
 
-            # 确保所有必要字段都存在
-            if "messages" not in resolved_inputs:
-                resolved_inputs["messages"] = self.ctx.initial_inputs.get("messages", [])
-
-            # 尝试从查询重写节点获取 rewritten_query 和 expanded_queries
-            rewritten_query = ""
-            expanded_queries = []
-
-            # 查找查询重写节点的输出
-            for node in self.flow.nodes:
-                node_output = self.ctx.get_node_output(node.id)
-                if node_output and isinstance(node_output, dict) and "data" in node_output:
-                    rewritten_data = node_output["data"]
-                    if isinstance(rewritten_data, dict):
-                        if "rewritten_query" in rewritten_data:
-                            rewritten_query = rewritten_data.get("rewritten_query", "")
-                            expanded_queries = rewritten_data.get("expanded_queries", [])
-                            break
-
-            # 设置到输入参数中
-            if "rewritten_query" not in resolved_inputs:
-                resolved_inputs["rewritten_query"] = rewritten_query
-            if "expanded_queries" not in resolved_inputs:
-                resolved_inputs["expanded_queries"] = expanded_queries
-
-            logger.info(f"流式模式命中的聚合节点: {agg_node.name} ({agg_node.id})")
-            logger.info(f"流式模式下聚合节点实际入参: {resolved_inputs}")
+            logger.info(f"流式模式命中的节点: {agg_node.name} ({agg_node.id})")
+            logger.info(f"流式模式下节点实际入参: {resolved_inputs}")
 
             return agg_node, resolved_inputs
 
@@ -330,7 +358,9 @@ class FlowExecutor:
 
             logger.error(f"流式预执行失败: {e}")
             if self.template:
-                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template, 'name', 'Unknown')
+                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                          'name',
+                                                                                                          'Unknown')
                 logger.error(f"模板: {template_name}")
             logger.error(f"流式预执行总耗时: {total_duration_ms}ms")
             logger.error(f"使用的Trace ID: {self.trace_id}")

@@ -1,6 +1,7 @@
 from typing import Any, Dict, AsyncIterator
 from collections.abc import Generator as GenType
 import time
+import json
 
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
@@ -8,6 +9,7 @@ from loguru import logger
 
 from ..models.flow_schema import ExecuteRequest, APIResponse, ExecuteResponseData
 from ..core.executor.executor import FlowExecutor
+from ..core.executor.node_runner import NodeRunner
 
 router = APIRouter(prefix="/runtime/graph", tags=["runtime"])
 
@@ -34,20 +36,31 @@ def _detect_stream_flag(req: ExecuteRequest) -> bool:
     """
     根据 inputs 中的配置判断是否走流式。
 
-    约定：
-    - 从 req.inputs.answer_aggregator.llm_service.stream 读取；
+    查找规则：
+    1. 遍历所有节点，检查节点的llm_service.stream配置
+    2. 如果没有找到明确的stream配置，返回False
     """
     try:
-        cfg: Dict[str, Any] = req.inputs or {}
-
-        # 查找所有可能包含流式配置的节点
+        # 遍历所有节点查找流式配置
         for node in req.flow_json.nodes:
-            if "answer" in node.name.lower() or "aggregator" in node.name.lower():
-                node_inputs = node.inputs or {}
-                llm_cfg = node_inputs.get("llm_service") or {}
-                stream = llm_cfg.get("stream", False)
-                if stream:
+            node_inputs = node.inputs or {}
+            llm_cfg = node_inputs.get("llm_service")
+
+            if isinstance(llm_cfg, dict):
+                stream = llm_cfg.get("stream")
+                if stream is not None:
                     return _bool_from_any(stream, default=False)
+
+            # 检查全局输入中该节点的配置
+            node_name_in_inputs = node.name.replace(" ", "_").lower()
+            if node_name_in_inputs in req.inputs:
+                node_global_cfg = req.inputs[node_name_in_inputs]
+                if isinstance(node_global_cfg, dict):
+                    global_llm_cfg = node_global_cfg.get("llm_service")
+                    if isinstance(global_llm_cfg, dict):
+                        stream = global_llm_cfg.get("stream")
+                        if stream is not None:
+                            return _bool_from_any(stream, default=False)
 
         return False
     except Exception as e:
@@ -60,7 +73,7 @@ async def execute_flow(req: ExecuteRequest):
     """
     统一执行入口：
     - 非流式：直接用 FlowExecutor.execute() 跑完整个 LangGraph 流程
-    - 流式：流程拆两步，先跑前置节点，然后单独处理答案聚合算子
+    - 流式：流程拆两步，先跑前置节点，然后单独处理配置了流式的算子
     """
     logger.info(f"接收执行请求，Trace ID: {req.trace_id}")
     logger.info(f"流程包含 {len(req.flow_json.nodes)} 个节点，{len(req.flow_json.edges)} 条边")
@@ -91,11 +104,11 @@ async def execute_flow(req: ExecuteRequest):
             data=ExecuteResponseData(**result),
         )
 
-    # 2. 流式：先预跑前置节点，跳过答案聚合算子本身
+    # 2. 流式：先预跑前置节点，跳过配置了流式的节点
     agg_node, agg_inputs = await executor.prepare_for_streaming_answer()
     if not agg_node or not agg_inputs:
-        # 没命中答案聚合节点（比如流程提前结束），兜底回退为非流式，避免 500
-        logger.warning("流式模式未命中答案聚合节点，回退为非流式执行。")
+        # 没命中流式节点（比如流程提前结束），兜底回退为非流式，避免 500
+        logger.warning("流式模式未找到流式节点，回退为非流式执行。")
         result = await executor.execute()
         return APIResponse(
             code=200,
@@ -108,25 +121,13 @@ async def execute_flow(req: ExecuteRequest):
     if isinstance(llm_cfg, dict):
         llm_cfg["stream"] = True
 
-    # 确保包含必要的字段
-    if "messages" not in agg_inputs:
-        agg_inputs["messages"] = req.inputs.get("messages", [])
-
-    # 如果没有 rewritten_query，使用空字符串
-    if "rewritten_query" not in agg_inputs:
-        agg_inputs["rewritten_query"] = ""
-
-    # 确保 expanded_queries 存在
-    if "expanded_queries" not in agg_inputs:
-        agg_inputs["expanded_queries"] = []
-
     logger.info(
-        f"流式模式命中的聚合节点: {agg_node.name} ({agg_node.id}), operator_id={agg_node.operator_id}"
+        f"流式模式命中的节点: {agg_node.name} ({agg_node.id}), operator_id={agg_node.operator_id}"
     )
-    logger.info(f"流式模式下聚合节点实际入参: {agg_inputs}")
+    logger.info(f"流式模式下节点实际入参: {agg_inputs}")
 
     # 动态加载算子
-    from app.core.executor.node_runner import NodeRunner
+
     runner = NodeRunner(executor.ctx, executor.logs)
     operator = runner._load_operator(agg_node)
 
@@ -145,8 +146,6 @@ async def execute_flow(req: ExecuteRequest):
         3. 最后发送 [DONE] 标记结束
         """
         try:
-            import json
-
             # 计算精确的总耗时（毫秒）
             stream_end_timestamp = time.time()
             total_duration_ms = int((stream_end_timestamp - executor.start_timestamp) * 1000)
