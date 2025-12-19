@@ -15,7 +15,7 @@ _IGNORE_PATTERNS = (
     ".idea", ".vscode",
     ".DS_Store",
     "__pycache__", "*.pyc", "*.pyo", "*.pyd",
-    ".venv", "venv", "env",
+    ".venv", "venv",
     "dist", "build",
     ".mypy_cache", ".pytest_cache", ".ruff_cache",
     "node_modules",

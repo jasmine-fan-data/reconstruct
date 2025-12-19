@@ -25,9 +25,20 @@
 $ uv pip install build hatchling
 ```
 
+注：如果不使用 uv 的话，也可以用 pip，去掉开头的 uv 即可。
+
 ### 2.2 wheel打包
 
-执行 ./build_wheel/build_wheels.py 即可，配置文件在 ./build_wheel/wheel_builder/config.py
+打包配置文件在 ./build_wheel/wheel_builder/config.py，可按需调整这里的配置。
+
+还有两处暂时需要手动修改，后面会再改进优化：
+
+```
+./scheduler/config/config.yaml              // 需要将 cache.operators_dir 的值改为 ./znwd_operators/operators
+./scheduler/app/core/operator_loader.py     // 需要换成不带符号链接的版本
+```
+
+执行 ./build_wheel/build_wheels.py 即可。
 
 目录结构：
 
@@ -66,7 +77,7 @@ $ uv pip install build hatchling
 
 ### 3.1 wheel安装
 
-建议另开一个项目，单独创建 uv 虚拟环境，安装whl。
+建议另开一个项目（用原项目也可以跑），单独创建 uv 虚拟环境，安装whl。
 
 ```shell
 $ uv venv --python 3.10 .venv
@@ -80,6 +91,8 @@ $ uv pip install \
   znwd_operators==1.0.0 \
   znwd_scheduler==1.0.0
 ```
+
+注：如果不使用 uv 的话，也可以用 pip，去掉开头的 uv 即可。
 
 ### 3.2 使用方式
 
@@ -120,6 +133,7 @@ test_operators.py
 
 import json
 import os
+import znwd_dependencies
 import znwd_operators
 
 
@@ -154,6 +168,7 @@ test_scheduler.py
 import asyncio
 import json
 from pathlib import Path
+import znwd_dependencies
 import znwd_operators
 from znwd_scheduler.main import run
 

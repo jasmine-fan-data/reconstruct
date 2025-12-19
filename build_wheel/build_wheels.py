@@ -18,7 +18,7 @@ from wheel_builder.builders.scheduler_wheel import build_scheduler_wheel
 if __name__ == "__main__":
 
     # None 表示自动选择（有 uv 就用 uv，没有就用 pip）
-    use_uv = None  #
+    use_uv = None
     cfg = default_config(__file__, version="1.0.0", use_uv=use_uv)
     templates = load_templates(cfg)
 
