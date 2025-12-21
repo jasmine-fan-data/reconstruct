@@ -1,4 +1,6 @@
-class ResultCollector:
+# -*- coding: utf-8 -*-
+
+class TemplateResultCollector:
     @staticmethod
     def collect(rid, tid, output_nodes, ctx, logs, start_time, end_time, original_messages, execution_status,
                 latency_ms=None,

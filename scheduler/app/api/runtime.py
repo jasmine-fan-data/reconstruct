@@ -8,8 +8,8 @@ from fastapi.responses import StreamingResponse
 from loguru import logger
 
 from ..models.flow_schema import ExecuteRequest, APIResponse, ExecuteResponseData
-from ..core.executor.executor import FlowExecutor
-from ..core.executor.node_runner import NodeRunner
+from ..core.template.template_executor import TemplateExecutor
+from ..core.operator.operator_runner import OperatorRunner
 
 router = APIRouter(prefix="/runtime/graph", tags=["runtime"])
 
@@ -61,7 +61,7 @@ def _detect_stream_flag(req: ExecuteRequest) -> bool:
 async def execute_flow(req: ExecuteRequest):
     """
     统一执行入口：
-    - 非流式：直接用 FlowExecutor.execute() 跑完整个 LangGraph 流程
+    - 非流式：直接用 TemplateExecutor.execute() 跑完整个 LangGraph 流程
     - 流式：流程拆两步，先跑前置节点，然后单独处理配置了流式的算子
     """
     logger.info(f"接收执行请求，Trace ID: {req.trace_id}")
@@ -74,7 +74,7 @@ async def execute_flow(req: ExecuteRequest):
     logger.info(f"本次执行模式: {'stream' if is_stream else 'non-stream'}")
 
     # 创建执行器
-    executor = FlowExecutor(
+    executor = TemplateExecutor(
         req.flow_json,
         req.messages,
         req.trace_id,
@@ -116,15 +116,11 @@ async def execute_flow(req: ExecuteRequest):
     logger.info(f"流式模式下节点实际入参: {agg_inputs}")
 
     # 动态加载算子
-    runner = NodeRunner(executor.ctx, executor.logs)
-    operator = runner._load_operator(agg_node)
+    runner = OperatorRunner(executor.ctx, executor.logs)
+    operator = runner.load_operator(agg_node)
 
     # 调用算子入口
-    op_result = operator(agg_inputs)
-
-    # 如果算子入口是 async def，需要先 await 一下拿到真正结果
-    if hasattr(op_result, "__await__"):
-        op_result = await op_result
+    op_result = await runner.run_operator(operator, agg_inputs)
 
     async def sse_event_generator() -> AsyncIterator[str]:
         """

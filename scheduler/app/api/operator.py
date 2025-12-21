@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from loguru import logger
 
 from ..models.flow_schema import OperatorExecuteRequest, APIResponse, OperatorExecuteResponseData
-from ..core.executor.operator_executor import OperatorExecutor
+from ..core.operator.operator_executor import OperatorExecutor
 
 router = APIRouter(prefix="/runtime/operator", tags=["operator"])
 

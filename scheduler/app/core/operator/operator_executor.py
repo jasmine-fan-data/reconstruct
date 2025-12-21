@@ -2,15 +2,15 @@
 
 """
 算子单独执行器
-复用现有架构中的节点执行逻辑，保持一致性
 """
 import time
 from datetime import datetime
 from typing import Dict, Any
 from loguru import logger
 
-from ...core.context_manager import ContextManager
-from .node_runner import NodeRunner
+from ..common.context_manager import ContextManager
+from .operator_runner import OperatorRunner
+from ...models.flow_schema import FlowNode
 
 
 class OperatorExecutor:
@@ -41,9 +41,6 @@ class OperatorExecutor:
 
         try:
             # 创建虚拟节点
-            from ...models.flow_schema import FlowNode
-
-            # 为虚拟节点添加 published_path 字段
             virtual_node = FlowNode(
                 id=f"virtual_{self.operator_code}",
                 operator_id=f"virtual_{self.operator_code}",
@@ -75,8 +72,8 @@ class OperatorExecutor:
 
             logs = [node_log]
 
-            # 创建节点运行器并执行
-            runner = NodeRunner(ctx, logs)
+            # 创建算子运行器并执行
+            runner = OperatorRunner(ctx, logs)
 
             if stream:
                 # 流式执行
@@ -135,30 +132,27 @@ class OperatorExecutor:
 
             return error_response
 
-    async def _execute_non_streaming(self, runner: NodeRunner, node, ctx):
+    async def _execute_non_streaming(self, runner: OperatorRunner, node, ctx):
         """非流式执行"""
         try:
             # 直接加载并执行算子
-            operator = runner._load_operator(node)
+            operator = runner.load_operator(node)
 
             # 渲染输入
             resolved_inputs = ctx.render_value(node.inputs)
 
             # 执行算子
-            result = operator(resolved_inputs)
-            if hasattr(result, "__await__"):
-                result = await result
-
+            result = await runner.run_operator(operator, resolved_inputs)
             return result
         except Exception as e:
             logger.error(f"算子执行失败: {e}")
             raise
 
-    async def _execute_streaming(self, runner: NodeRunner, node, ctx):
+    async def _execute_streaming(self, runner: OperatorRunner, node, ctx):
         """流式执行"""
         try:
             # 直接加载算子
-            operator = runner._load_operator(node)
+            operator = runner.load_operator(node)
 
             # 渲染输入
             resolved_inputs = ctx.render_value(node.inputs)
@@ -168,10 +162,7 @@ class OperatorExecutor:
                 resolved_inputs["llm_service"]["stream"] = True
 
             # 执行算子，返回生成器
-            result = operator(resolved_inputs)
-            if hasattr(result, "__await__"):
-                result = await result
-
+            result = await runner.run_operator(operator, resolved_inputs)
             return result
         except Exception as e:
             logger.error(f"算子流式执行失败: {e}")

@@ -209,7 +209,7 @@ async def execute_flow_directly(
         logger.error(f"错误详情: {traceback.format_exc()}")
 
         # 构建错误响应
-        from app.core.executor.state import gen_run_id
+        from app.core.common.state_manager import gen_run_id
         error_run_id = gen_run_id()
         error_trace_id = generate_direct_trace_id()
 

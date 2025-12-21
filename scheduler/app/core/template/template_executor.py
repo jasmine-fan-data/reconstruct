@@ -1,14 +1,16 @@
+# -*- coding: utf-8 -*-
+
 from loguru import logger
 from datetime import datetime
 import time
 
-from .state import gen_run_id, gen_trace_id
-from .app_builder import AppBuilder
-from .result_collector import ResultCollector
-from ...core.context_manager import ContextManager
+from ..common.state_manager import gen_run_id, gen_trace_id
+from ..common.context_manager import ContextManager
+from .template_builder import TemplateBuilder
+from .template_result_collector import TemplateResultCollector
 
 
-class FlowExecutor:
+class TemplateExecutor:
     def __init__(self, flow, messages, trace_id=None, template=None, operators=None):
         self.flow = flow
         self.ctx = ContextManager(messages)
@@ -44,7 +46,7 @@ class FlowExecutor:
                 "end_time": None
             })
 
-        logger.info(f"FlowExecutor初始化 - 传入trace_id: {trace_id}, 最终使用trace_id: {self.trace_id}")
+        logger.info(f"TemplateExecutor初始化 - 传入trace_id: {trace_id}, 最终使用trace_id: {self.trace_id}")
 
     async def execute(self):
         """默认非流式执行：完整跑完所有节点，并收集最终输出。"""
@@ -79,7 +81,7 @@ class FlowExecutor:
             template_info = self._get_template_info()
 
             # 收集结果
-            result = ResultCollector.collect(
+            result = TemplateResultCollector.collect(
                 self.run_id,
                 self.trace_id,
                 self.flow.output_nodes,
@@ -121,7 +123,7 @@ class FlowExecutor:
 
             template_info = self._get_template_info()
 
-            result = ResultCollector.collect(
+            result = TemplateResultCollector.collect(
                 self.run_id,
                 self.trace_id,
                 self.flow.output_nodes,
@@ -197,7 +199,7 @@ class FlowExecutor:
         logger.info(f"处理后entry_node: {self.flow.entry_node}")
         logger.info(f"处理后output_nodes: {self.flow.output_nodes}")
 
-        logger.info(f"FlowExecutor初始化 - 使用的trace_id: {self.trace_id}")
+        logger.info(f"TemplateExecutor初始化 - 使用的trace_id: {self.trace_id}")
 
     def _get_formatted_time(self):
         """获取格式化的时间字符串，格式：YYYY-MM-DD HH:MM:SS"""
@@ -244,7 +246,7 @@ class FlowExecutor:
         logger.info(f"输出节点: {self.flow.output_nodes}")
         logger.info(f"输入消息: {self.original_messages}")
 
-        app = AppBuilder(self.flow, self.ctx, self.logs).build()
+        app = TemplateBuilder(self.flow, self.ctx, self.logs).build()
 
         await app.ainvoke(
             {
@@ -329,7 +331,7 @@ class FlowExecutor:
                 logger.warning("未找到流式执行节点")
                 return None, None
 
-            # 渲染出真实入参 - 完全依赖配置中的变量渲染
+            # 渲染出真实入参
             resolved_inputs = self.ctx.render_value(agg_node.inputs)
 
             logger.info(f"流式模式命中的节点: {agg_node.name} ({agg_node.id})")

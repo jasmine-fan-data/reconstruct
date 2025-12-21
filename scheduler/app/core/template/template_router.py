@@ -1,3 +1,5 @@
+# -*- coding: utf-8 -*-
+
 from loguru import logger
 from types import SimpleNamespace
 
@@ -62,7 +64,7 @@ def eval_condition(cond, ctx, node_id):
         return False
 
 
-class Router:
+class TemplateRouter:
     def __init__(self, flow, ctx):
         self.flow = flow
         self.ctx = ctx

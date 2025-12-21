@@ -1,3 +1,5 @@
+# -*- coding: utf-8 -*-
+
 import time
 import shutil
 import threading
@@ -5,8 +7,8 @@ from pathlib import Path
 from typing import Optional, Dict, Set
 from loguru import logger
 
-from .config_manager import ConfigManager
-from .minio_client import MinioClient
+from ..common.config_manager import ConfigManager
+from ..common.minio_client import MinioClient
 
 
 class OperatorCacheManager:
