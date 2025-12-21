@@ -115,7 +115,6 @@ class OperatorExecuteRequest(BaseModel):
     trace_id: Optional[str] = None
     operator_code: str
     inputs: Dict[str, Any] = Field(default_factory=dict)
-    stream: bool = False
     operator_config: Optional[Dict[str, Any]] = None
 
 

@@ -1,8 +1,5 @@
 # -*- coding: utf-8 -*-
 
-"""
-算子单独执行器
-"""
 import time
 from datetime import datetime
 from typing import Dict, Any
@@ -31,7 +28,7 @@ class OperatorExecutor:
         """获取格式化的时间字符串"""
         return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    async def execute(self, inputs: Dict[str, Any], stream: bool = False):
+    async def execute(self, inputs: Dict[str, Any]):
         """执行算子"""
         self.start_time = self._get_formatted_time()
         self.start_timestamp = time.time()
@@ -75,12 +72,8 @@ class OperatorExecutor:
             # 创建算子运行器并执行
             runner = OperatorRunner(ctx, logs)
 
-            if stream:
-                # 流式执行
-                result = await self._execute_streaming(runner, virtual_node, ctx)
-            else:
-                # 非流式执行
-                result = await self._execute_non_streaming(runner, virtual_node, ctx)
+            # 非流式执行
+            result = await self._execute_non_streaming(runner, virtual_node, ctx)
 
             # 更新结束时间
             self.end_time = self._get_formatted_time()
@@ -146,24 +139,4 @@ class OperatorExecutor:
             return result
         except Exception as e:
             logger.error(f"算子执行失败: {e}")
-            raise
-
-    async def _execute_streaming(self, runner: OperatorRunner, node, ctx):
-        """流式执行"""
-        try:
-            # 直接加载算子
-            operator = runner.load_operator(node)
-
-            # 渲染输入
-            resolved_inputs = ctx.render_value(node.inputs)
-
-            # 确保流式配置
-            if "llm_service" in resolved_inputs and isinstance(resolved_inputs["llm_service"], dict):
-                resolved_inputs["llm_service"]["stream"] = True
-
-            # 执行算子，返回生成器
-            result = await runner.run_operator(operator, resolved_inputs)
-            return result
-        except Exception as e:
-            logger.error(f"算子流式执行失败: {e}")
             raise
