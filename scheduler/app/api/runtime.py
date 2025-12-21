@@ -153,7 +153,7 @@ async def execute_flow(req: ExecuteRequest):
                 "start_time": executor.start_time,
                 "end_time": executor.end_time,
                 "latency_ms": total_duration_ms,
-                "messages": executor.original_messages,  # 改为 messages
+                "messages": executor.original_messages,
                 "logs": executor.logs,
                 "template": template_info.get("template"),
                 "flow_json": template_info.get("flow_json")

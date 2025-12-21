@@ -108,3 +108,25 @@ class ExecuteResponseData(BaseModel):
     logs: List[Any]
     flow_json: Optional[Dict[str, Any]] = None
     template: Optional[Dict[str, Any]] = None
+
+
+class OperatorExecuteRequest(BaseModel):
+    """算子单独执行请求"""
+    trace_id: Optional[str] = None
+    operator_code: str
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+    stream: bool = False
+    operator_config: Optional[Dict[str, Any]] = None
+
+
+class OperatorExecuteResponseData(BaseModel):
+    """算子单独执行响应数据"""
+    run_id: str
+    trace_id: str
+    status: str
+    start_time: str
+    end_time: str
+    latency_ms: int
+    operator_code: str
+    output: Dict[str, Any]
+    inputs: Dict[str, Any]
