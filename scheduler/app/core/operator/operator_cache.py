@@ -75,13 +75,13 @@ class OperatorCacheManager:
         local_operator_dir = self.cache_dir / operator_code
 
         if local_operator_dir.exists() and self._is_valid_operator_dir(local_operator_dir):
-            logger.info(f"使用本地缓存算子（按代码）: {operator_code}")
+            logger.info(f"使用本地缓存算子: {operator_code}")
             return local_operator_dir
 
         # 如果缓存目录中找不到，尝试项目根目录下的operators目录
         project_operators_dir = self.cache_dir.parent / "operators" / operator_code
         if project_operators_dir.exists() and self._is_valid_operator_dir(project_operators_dir):
-            logger.info(f"使用项目算子目录（按代码）: {operator_code}")
+            logger.info(f"使用项目算子目录: {operator_code}")
             return project_operators_dir
 
         # 本地不存在，需要下载

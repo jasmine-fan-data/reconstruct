@@ -31,13 +31,15 @@ class TemplateExecutor:
         self.logs = []
         for n in flow.nodes:
             operator_code = n.operator_code or n.operator_id or "unknown"
+            operator_type = getattr(n, 'operators_type_name', None) or "unknown"
+
             self.logs.append({
                 "node": n.name,
                 "node_id": n.id,
                 "operator_id": n.operator_id,
                 "operator_code": operator_code,
-                "operator_type": "unknown",
-                "status": "pending",
+                "operator_type": operator_type,
+                "status": "skipped",
                 "latency_ms": 0,
                 "error": None,
                 "inputs": None,

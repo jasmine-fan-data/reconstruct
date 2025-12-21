@@ -42,6 +42,12 @@ class FlowNode(BaseModel):
     operator_version: Optional[str] = None
     published_path: str
     inputs: Dict[str, Any] = {}
+    operator_name: Optional[str] = None
+    operators_type_id: Optional[str] = None
+    operators_type_name: Optional[str] = None
+
+    class Config:
+        extra = "allow"  # 允许额外字段
 
 
 class FlowEdge(BaseModel):
@@ -114,8 +120,19 @@ class OperatorExecuteRequest(BaseModel):
     """算子单独执行请求"""
     trace_id: Optional[str] = None
     operator_code: str
+    operator_type: Optional[str] = None
+    operator_id: Optional[str] = None
+    operator_name: Optional[str] = None
+    operator_version_id: Optional[str] = None
+    operator_version: Optional[str] = None
+    published_path: Optional[str] = None
+    operators_type_id: Optional[str] = None
+    operators_type_name: Optional[str] = None
     inputs: Dict[str, Any] = Field(default_factory=dict)
-    operator_config: Optional[Dict[str, Any]] = None
+    operator_config: Optional[Dict[str, Any]] = Field(default_factory=dict)
+
+    class Config:
+        extra = "allow"  # 允许额外字段
 
 
 class OperatorExecuteResponseData(BaseModel):
@@ -127,5 +144,6 @@ class OperatorExecuteResponseData(BaseModel):
     end_time: str
     latency_ms: int
     operator_code: str
+    operator_type: Optional[str] = None
     output: Dict[str, Any]
     inputs: Dict[str, Any]

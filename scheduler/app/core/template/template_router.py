@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import time
 from loguru import logger
 from types import SimpleNamespace
 
@@ -65,6 +66,7 @@ def eval_condition(cond, ctx, node_id):
 
 
 class TemplateRouter:
+
     def __init__(self, flow, ctx):
         self.flow = flow
         self.ctx = ctx
@@ -75,6 +77,14 @@ class TemplateRouter:
 
         if not edges:
             logger.info("[路由] 无出边 → flow_end")
+
+            # 获取节点日志并更新状态
+            if hasattr(self.ctx, 'node_logs'):
+                for log in self.ctx.node_logs:
+                    if log.get("node_id") == current and log.get("status") not in ["success", "fail"]:
+                        log["status"] = "skipped"
+                        log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+
             return "flow_end"
 
         # 首先检查无条件边
@@ -90,4 +100,12 @@ class TemplateRouter:
                 return e.target
 
         logger.info("[路由] 所有条件均不满足 → flow_end")
+
+        # 获取节点日志并更新状态
+        if hasattr(self.ctx, 'node_logs'):
+            for log in self.ctx.node_logs:
+                if log.get("node_id") == current and log.get("status") not in ["success", "fail"]:
+                    log["status"] = "skipped"
+                    log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+
         return "flow_end"

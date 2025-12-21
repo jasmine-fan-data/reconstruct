@@ -15,22 +15,18 @@ class TemplateRunner:
         self.node_logs = node_logs
         self.operator_runner = OperatorRunner(ctx, node_logs)
 
-        # 从 ctx 中读取需要跳过执行的算子 ID（用于流式等特殊模式）
-        skip_ids = getattr(ctx, "skip_operator_ids", None)
-        self.skip_operator_ids = set(skip_ids) if skip_ids else set()
-
     async def run(self, node):
         """执行模板节点"""
-        # 找到当前节点对应的日志对象
         log = next((l for l in self.node_logs if l["node_id"] == node.id), None)
         if not log:
+            operator_type = getattr(node, 'operators_type_name', None) or "unknown"
             log = {
                 "node": node.name,
                 "node_id": node.id,
                 "operator_id": node.operator_id,
                 "operator_code": node.operator_code,
-                "operator_type": "unknown",
-                "status": "pending",
+                "operator_type": operator_type,
+                "status": "skipped",
                 "latency_ms": 0,
                 "error": None,
                 "inputs": None,
@@ -40,17 +36,24 @@ class TemplateRunner:
             }
             self.node_logs.append(log)
 
+        # 如果当前节点在跳过执行的节点ID集合中，则跳过执行
+        if node.id in self.operator_runner.skip_operator_ids:
+            logger.info(f"跳过执行节点：{node.name} ({node.id})，节点ID在skip_operator_ids集合中")
+            log["status"] = "skipped"
+            log["output"] = {"skipped": True, "message": "node_skipped_by_config"}
+            log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+            return {"current_node": node.id}
+
         logger.info(f"===== 执行节点：{node.name} ({node.id}) =====")
         logger.info(f"算子 ID: {node.operator_id}")
         logger.info(f"算子代码: {node.operator_code}")
+        logger.info(f"算子类型: {node.operators_type}")
         logger.info(f"发布路径: {node.published_path}")
         logger.info(f"原始输入配置: {json.dumps(node.inputs, ensure_ascii=False, indent=2)}")
 
         # ===== 执行起止时间 =====
         log["start_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
         log["end_time"] = None
-
-        log["status"] = "executing"
         start = time.time()
 
         try:
@@ -60,24 +63,6 @@ class TemplateRunner:
 
             # 日志里的 inputs 字段，记录的就是"算子真正收到的完整入参"
             log["inputs"] = resolved
-
-            # 在某些模式下（例如答案聚合流式输出），可以选择跳过部分算子
-            if self.skip_operator_ids and node.operator_id in self.skip_operator_ids:
-                logger.info(
-                    f"当前算子 {node.operator_id} 已配置为跳过执行，由外层流程单独处理。"
-                )
-                # 仍然占位一份输出，避免后续通过 ctx.get_node_output 访问时报错
-                skipped_output = {"skipped": True, "data": {}}
-                self.ctx.set_node_output(node.id, skipped_output)
-
-                log["status"] = "skipped"
-                log["error"] = None
-                log["output"] = skipped_output
-
-                # ===== 设置结束时间 =====
-                log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
-
-                return {"current_node": node.id}
 
             # 加载算子
             operator = self.operator_runner.load_operator(node)
