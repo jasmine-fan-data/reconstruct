@@ -27,7 +27,14 @@ class OperatorRunner:
                 raise RuntimeError(f"节点 {node.id} 缺少 operator_code 字段")
 
             cache_manager = OperatorCacheManager()
-            operator_dir = cache_manager.get_operator_path_by_code(node.operator_code)
+
+            # 获取节点的 published_path 用于下载
+            node_published_path = getattr(node, 'published_path', None)
+
+            operator_dir = cache_manager.get_operator_path_by_code(
+                node.operator_code,
+                node_published_path
+            )
 
             if not operator_dir:
                 raise RuntimeError(f"未找到算子代码对应的本地算子: {node.operator_code}")
