@@ -1,0 +1,223 @@
+operator_name: "parameter_normalizer"
+operator_desc: "参数标准化算子，对函数参数进行标准化处理，包括日期格式标准化、行业/机构/客群ID映射、单位转换等"
+operator_version: "v1.0.0"
+
+input_params:
+  - param_id: "function_params"
+    param_name: "函数参数列表"
+    desc: "从函数调用算子提取的函数参数"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入函数参数列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "function"
+        param_name: "函数名"
+        desc: "API函数名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "函数名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "arguments"
+        param_name: "函数参数"
+        desc: "函数调用参数"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "函数参数"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "scene"
+    param_name: "场景标识"
+    desc: "指标查询场景标识"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "cwfx"
+    number_range: {}
+    options:
+      - name: "cwfx"
+        value: "财务分析"
+      - name: "cwfxkq"
+        value: "财务客群"
+      - name: "tj_ty"
+        value: "同业"
+      - name: "ncma"
+        value: "管会"
+      - name: "jg"
+        value: "监管"
+    multiple: false
+    placeholder: "请选择场景"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "emp_id"
+    param_name: "员工ID"
+    desc: "用于权限控制的员工ID"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入员工ID"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "vector_store"
+    param_name: "向量检索库配置"
+    desc: "向量检索库连接信息（可选）"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "向量检索库配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "TRS_DATABASE_IP"
+        param_name: "IP地址"
+        desc: "向量库IP地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "IP地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_PORT"
+        param_name: "端口"
+        desc: "向量库端口"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 19530
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "端口"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "embedding_service"
+    param_name: "Embedding服务配置"
+    desc: "Embedding服务连接信息（可选）"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "Embedding服务配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "ApiName"
+        param_name: "API名称"
+        desc: "Embedding API名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API名称"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "database"
+    param_name: "数据库配置"
+    desc: "数据库连接信息（可选）"
+    data_type: "object"
+    type: "TYPE_INPUT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "数据库配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "host"
+        param_name: "主机地址"
+        desc: "数据库主机地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "主机地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "database"
+        param_name: "数据库名"
+        desc: "数据库名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "数据库名"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "normalized_params"
+    param_name: "标准化后的参数列表"
+    desc: "经过标准化处理后的函数参数列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    items:
+      - param_id: "function"
+        param_name: "函数名"
+        desc: "API函数名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "arguments"
+        param_name: "标准化参数"
+        desc: "标准化后的函数参数（包含ID映射、日期修正等）"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+

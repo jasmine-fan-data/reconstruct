@@ -1,0 +1,379 @@
+operator_name: "function_call_operator"
+operator_desc: "函数调用算子，使用LLM的Function Call能力，根据用户问题、实体信息和指标召回结果，规划API调用方案，提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）"
+operator_version: "v1.0.0"
+
+input_params:
+  - param_id: "query"
+    param_name: "用户问题"
+    desc: "改写后的用户问题"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户问题"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "entities"
+    param_name: "实体信息"
+    desc: "从问题中提取的实体信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "实体抽取结果"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "kpi_names"
+        param_name: "指标名称列表"
+        desc: "提取的指标名称"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "time_range"
+        param_name: "时间范围"
+        desc: "查询的时间范围"
+        data_type: "object"
+        type: "TYPE_SELECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "organization"
+        param_name: "机构列表"
+        desc: "提取的机构名称"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "industry"
+        param_name: "行业列表"
+        desc: "提取的行业名称"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "customer_group"
+        param_name: "客群列表"
+        desc: "提取的客群名称"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "mapped_indices"
+    param_name: "指标映射结果"
+    desc: "指标映射算子返回的指标列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "指标映射结果"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "kpi_name"
+        param_name: "指标名称"
+        desc: "指标名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "kpi_id"
+        param_name: "指标ID"
+        desc: "指标ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "指标所属场景"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "scene"
+    param_name: "场景标识"
+    desc: "查询场景标识，决定使用哪个Function Schema"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "cwfx"
+    number_range: {}
+    options:
+      - name: "cwfx"
+        value: "财务分析"
+      - name: "cwfxkq"
+        value: "财务客群"
+      - name: "tj_ty"
+        value: "同业"
+      - name: "ncma"
+        value: "管会"
+      - name: "jg"
+        value: "监管"
+    multiple: false
+    placeholder: "请选择场景"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "emp_id"
+    param_name: "员工ID"
+    desc: "当前用户的员工ID，用于权限控制"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入员工ID"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "使用的大模型连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入LLM服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "API密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "messages"
+    param_name: "历史对话记录"
+    desc: "多轮对话历史，可选"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "历史对话记录"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息角色（user/assistant）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "user 或 assistant"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "time_context"
+    param_name: "时间上下文"
+    desc: "时间参考信息，用于相对时间转换"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "时间上下文"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "today"
+        param_name: "今天"
+        desc: "今天的日期"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "yesterday"
+        param_name: "昨天"
+        desc: "昨天的日期"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "last_year_end"
+        param_name: "去年末"
+        desc: "去年末的日期"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+output_params:
+  - param_id: "function_params"
+    param_name: "函数参数列表"
+    desc: "提取的函数调用参数"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    items:
+      - param_id: "function"
+        param_name: "函数名称"
+        desc: "要调用的函数名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "arguments"
+        param_name: "函数参数"
+        desc: "函数调用的参数"
+        data_type: "object"
+        type: "TYPE_SELECT"
+        items: []
+

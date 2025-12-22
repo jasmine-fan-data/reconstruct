@@ -1,0 +1,370 @@
+operator_name: "index_mapper"
+operator_desc: "指标映射算子，将用户提到的指标名称映射到标准指标ID，支持向量召回+Rerank精排，判断所属场景"
+operator_version: "v1.0.0"
+
+input_params:
+  - param_id: "kpi_names"
+    param_name: "指标名称列表"
+    desc: "提取的指标名称列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入指标名称列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "kpi_name"
+        param_name: "指标名称"
+        desc: "单个指标名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "指标名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "emp_id"
+    param_name: "员工ID"
+    desc: "员工ID，用于权限控制"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入员工ID"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "vector_store"
+    param_name: "向量检索库配置"
+    desc: "向量检索库连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入向量检索库配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "host"
+        param_name: "主机地址"
+        desc: "向量库主机地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "主机地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "port"
+        param_name: "端口"
+        desc: "向量库端口"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 9200
+        number_range:
+          min: 1
+          max: 65535
+        options: []
+        multiple: false
+        placeholder: "端口号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "向量库索引名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "index_qa_knowledge"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "索引名称"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "向量库API密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "embedding_service"
+    param_name: "Embedding服务配置"
+    desc: "Embedding服务连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入Embedding服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "SourceSysId"
+        param_name: "源系统ID"
+        desc: "源系统ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "05600004"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "源系统ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ConsumerId"
+        param_name: "消费者ID"
+        desc: "消费者ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "10890001"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消费者ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAdr"
+        param_name: "服务地址"
+        desc: "Embedding服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAction"
+        param_name: "服务动作"
+        desc: "服务动作标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "AIIfcCptyGtwStmSvc"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务动作"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ApiName"
+        param_name: "API名称"
+        desc: "Embedding模型API名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "rerank_service"
+    param_name: "Rerank服务配置"
+    desc: "Rerank服务连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入Rerank服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "SourceSysId"
+        param_name: "源系统ID"
+        desc: "源系统ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "05600004"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "源系统ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ConsumerId"
+        param_name: "消费者ID"
+        desc: "消费者ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "10890001"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消费者ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAdr"
+        param_name: "服务地址"
+        desc: "Rerank服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAction"
+        param_name: "服务动作"
+        desc: "服务动作标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "AIIfcCptyGtwStmSvc"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务动作"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ApiName"
+        param_name: "API名称"
+        desc: "Rerank模型API名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "retrieve_num"
+    param_name: "召回数量"
+    desc: "向量检索召回的文档数量"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 15
+    number_range:
+      min: 1
+      max: 100
+    options: []
+    multiple: false
+    placeholder: "召回数量"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "retrieval_score"
+    param_name: "召回相似度阈值"
+    desc: "向量检索的相似度阈值，低于此值的结果将被过滤"
+    data_type: "number"
+    type: "TYPE_NUMBER"
+    default_value: 0.7
+    number_range:
+      min: 0.0
+      max: 1.0
+    options: []
+    multiple: false
+    placeholder: "相似度阈值"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "mapped_indices"
+    param_name: "映射后的指标列表"
+    desc: "成功映射的指标列表，包含指标ID、场景等信息"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    items:
+      - param_id: "kpi_name"
+        param_name: "指标名称"
+        desc: "标准指标名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "kpi_id"
+        param_name: "指标ID"
+        desc: "标准指标ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "指标所属场景标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "scene_name"
+        param_name: "场景名称"
+        desc: "指标所属场景名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "score"
+        param_name: "匹配分数"
+        desc: "指标匹配的相似度分数"
+        data_type: "number"
+        type: "TYPE_NUMBER"
+        items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "指标的其他元数据信息"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+

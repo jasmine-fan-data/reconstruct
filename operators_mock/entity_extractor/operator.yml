@@ -1,0 +1,234 @@
+operator_name: "entity_extractor"
+operator_desc: "实体抽取算子，从用户问题中提取指标名称、时间、机构、行业、客群等实体信息，支持多轮对话的指代消解"
+operator_version: "v1.0.0"
+
+input_params:
+  - param_id: "query"
+    param_name: "用户问题"
+    desc: "改写后的用户问题"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户问题"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "messages"
+    param_name: "多轮对话历史"
+    desc: "用户输入消息历史，用于指代消解"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话消息列表"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息角色（user/assistant）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "user 或 assistant"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "使用的大模型连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入LLM服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "API密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "entities"
+    param_name: "提取的实体信息"
+    desc: "从问题中提取的所有实体信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    items:
+      - param_id: "kpi_names"
+        param_name: "指标名称列表"
+        desc: "提取的指标名称"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        items:
+          - param_id: "kpi_name"
+            param_name: "指标名称"
+            desc: "单个指标名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+
+      - param_id: "time_range"
+        param_name: "时间范围"
+        desc: "查询的时间范围"
+        data_type: "object"
+        type: "TYPE_SELECT"
+        items:
+          - param_id: "start_date"
+            param_name: "开始日期"
+            desc: "开始日期（YYYY-MM-DD）"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+          - param_id: "end_date"
+            param_name: "结束日期"
+            desc: "结束日期（YYYY-MM-DD）"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+
+      - param_id: "organization"
+        param_name: "机构列表"
+        desc: "提取的机构名称"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        items:
+          - param_id: "org_name"
+            param_name: "机构名称"
+            desc: "单个机构名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+
+      - param_id: "industry"
+        param_name: "行业列表"
+        desc: "提取的行业名称"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        items:
+          - param_id: "industry_name"
+            param_name: "行业名称"
+            desc: "单个行业名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+
+      - param_id: "customer_group"
+        param_name: "客群列表"
+        desc: "提取的客群名称"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        items:
+          - param_id: "group_name"
+            param_name: "客群名称"
+            desc: "单个客群名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+
+      - param_id: "region"
+        param_name: "地区列表"
+        desc: "提取的地区名称"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        items:
+          - param_id: "region_name"
+            param_name: "地区名称"
+            desc: "单个地区名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            items: []
+
+      - param_id: "graph_type"
+        param_name: "图表类型"
+        desc: "建议的图表展示类型"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        items: []
+        options: 
+          - name: "表格"
+            value: "表格"
+          - name: "柱状图"
+            value: "柱状图"
+          - name: "折线图"
+            value: "折线图"
+          - name: "饼图"
+            value: "饼图"
+
+      - param_id: "other_conditions"
+        param_name: "其他条件"
+        desc: "其他查询条件"
+        data_type: "object"
+        type: "TYPE_SELECT"
+        items: []
+

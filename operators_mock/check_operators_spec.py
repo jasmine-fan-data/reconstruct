@@ -257,6 +257,12 @@ if __name__ == "__main__":
         f"{BASE_DIR}/doc_reranker",
         f"{BASE_DIR}/data_filter",
         f"{BASE_DIR}/answer_aggregator",
+        f"{BASE_DIR}/api_query_operator",
+        f"{BASE_DIR}/entity_extractor",
+        f"{BASE_DIR}/index_mapper",
+        f"{BASE_DIR}/function_call_operator",
+        f"{BASE_DIR}/parameter_normalizer",
+        f"{BASE_DIR}/result_formatter"
     ]
 
     if not operator_packages:
