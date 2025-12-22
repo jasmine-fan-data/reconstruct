@@ -141,8 +141,6 @@
 "vector_store": {
     "TRS_DATABASE_IP": "127.0.0.1",
     "TRS_DATABASE_PORT": 19530,
-    "TRS_DATABASE_USER": "root",
-    "TRS_DATABASE_PD": "xxxx",
     "TRS_DATABASE_DB": "xxxx",
     "TRS_DATABASE_LICENSE": "xxxx"
 }
@@ -154,10 +152,8 @@
 | ---- | -------------------- | -------- |
 | 1    | TRS_DATABASE_IP      | IP地址   |
 | 2    | TRS_DATABASE_PORT    | 端口     |
-| 3    | TRS_DATABASE_USER    | 用户名   |
-| 4    | TRS_DATABASE_PD      | 密码     |
-| 5    | TRS_DATABASE_DB      | schema名 |
-| 6    | TRS_DATABASE_LICENSE | 许可证   |
+| 3    | TRS_DATABASE_DB      | schema名 |
+| 4    | TRS_DATABASE_LICENSE | 许可证   |
 
 ## 3. 算子定义
 
@@ -361,8 +357,6 @@ intents默认值：
     "vector_store": {
         "TRS_DATABASE_IP": "127.0.0.1",
         "TRS_DATABASE_PORT": 19530,
-        "TRS_DATABASE_USER": "root",
-        "TRS_DATABASE_PD": "xxxx",
         "TRS_DATABASE_DB": "xxxx",
         "TRS_DATABASE_LICENSE": "xxxx"
     },
@@ -506,8 +500,6 @@ index_config示例：
     "vector_store": {
         "TRS_DATABASE_IP": "127.0.0.1",
         "TRS_DATABASE_PORT": 19530,
-        "TRS_DATABASE_USER": "root",
-        "TRS_DATABASE_PD": "xxxx",
         "TRS_DATABASE_DB": "xxxx",
         "TRS_DATABASE_LICENSE": "xxxx"
     },

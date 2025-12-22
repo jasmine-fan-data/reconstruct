@@ -10,30 +10,26 @@
         {
             "role": "user",
             "content": "我想办理大额存单，有什么利率优惠吗？"
-        },
-        {
-            "role": "assistant",
-            "content": "好的，我来帮您查询大额存单的利率优惠政策。您是想要了解：1) 当前大额存单利率水平，2) 不同期限的利率差异，3) 新客户专属优惠，4) 大额资金特别利率，还是其他特定方面？"
-        },
-        {
-            "role": "user",
-            "content": "我想了解50万以上大额存单的3年期利率，以及是否有节假日特别活动"
         }
     ],
     "flow_json": {
         "nodes": [
             {
                 "id": "n1_query_rewriter",
-                "operator_id": "query_rewriter",
                 "name": "查询重写器",
-                "operators_type": "query_rewriter",
-                "operator_version": "v1.2.0",
+                "operator_id": "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6",
+                "operator_code": "query_rewriter",
+                "operator_name": "查询重写算子",
+                "operator_version_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEch1",
+                "operator_version": "v1.0.0",
                 "published_path": "operators/a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6.zip",
+                "operators_type_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEc11",
+                "operators_type_name": "查询重写类别",
                 "inputs": {
-                    "messages": "${messages}",y
+                    "messages": "${messages}",
                     "llm_service": {
                         "base_url": "https://api.siliconflow.cn/v1",
-                        "api_key": "sk-***",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
                         "model_name": "Qwen/Qwen3-14B"
                     },
                     "rewrite_rounds": 2,
@@ -42,33 +38,41 @@
             },
             {
                 "id": "n2_intent_classifier",
-                "operator_id": "intent_classifier",
                 "name": "意图分类器",
-                "operators_type": "intent_classifier",
-                "operator_version": "v1.3.0",
+                "operator_id": "b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7",
+                "operator_code": "intent_classifier",
+                "operator_name": "意图分类算子",
+                "operator_version_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEch2",
+                "operator_version": "v1.0.0",
                 "published_path": "operators/b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7.zip",
+                "operators_type_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEc22",
+                "operators_type_name": "意图分类类别",
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "llm_service": {
                         "base_url": "https://api.siliconflow.cn/v1",
-                        "api_key": "sk-***",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
                         "model_name": "Qwen/Qwen3-14B"
                     },
                     "intents": [
-                        "开放域",
-                        "知识库"
+                        "open_domain",
+                        "knowledge_base"
                     ]
                 }
             },
             {
                 "id": "n3_open_domain_answer",
-                "operator_id": "answer_generator",
                 "name": "开放域回答",
-                "operators_type": "answer_generator",
-                "operator_version": "v1.4.0",
+                "operator_id": "c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8",
+                "operator_code": "answer_aggregator",
+                "operator_name": "答案聚合算子",
+                "operator_version_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEch3",
+                "operator_version": "v1.0.0",
                 "published_path": "operators/c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8.zip",
+                "operators_type_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEc33",
+                "operators_type_name": "答案聚合类别",
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -76,18 +80,22 @@
                     "candidate_docs": [],
                     "llm_service": {
                         "base_url": "https://api.siliconflow.cn/v1",
-                        "api_key": "sk-***",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
                         "model_name": "Qwen/Qwen3-14B"
                     }
                 }
             },
             {
                 "id": "n4_faq_retriever",
-                "operator_id": "faq_retriever",
                 "name": "FAQ检索器",
-                "operators_type": "retriever",
-                "operator_version": "v1.5.0",
+                "operator_id": "d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9",
+                "operator_code": "faq_retriever",
+                "operator_name": "FAQ检索算子",
+                "operator_version_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEch4",
+                "operator_version": "v1.0.0",
                 "published_path": "operators/d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9.zip",
+                "operators_type_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEc44",
+                "operators_type_name": "FAQ检索类别",
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -95,8 +103,6 @@
                     "vector_store": {
                         "TRS_DATABASE_IP": "127.0.0.1",
                         "TRS_DATABASE_PORT": 19530,
-                        "TRS_DATABASE_USER": "root",
-                        "TRS_DATABASE_PD": "xxxx",
                         "TRS_DATABASE_DB": "xxxx",
                         "TRS_DATABASE_LICENSE": "xxxx"
                     },
@@ -126,11 +132,15 @@
             },
             {
                 "id": "n5_faq_answer",
-                "operator_id": "answer_generator",
                 "name": "FAQ回答生成",
-                "operators_type": "answer_generator",
-                "operator_version": "v1.4.0",
+                "operator_id": "e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0",
+                "operator_code": "answer_aggregator",
+                "operator_name": "答案聚合算子",
+                "operator_version_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEch5",
+                "operator_version": "v1.0.0",
                 "published_path": "operators/e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0.zip",
+                "operators_type_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEc33",
+                "operators_type_name": "答案聚合类别",
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -138,18 +148,22 @@
                     "candidate_docs": "${n4_faq_retriever.data.candidates}",
                     "llm_service": {
                         "base_url": "https://api.siliconflow.cn/v1",
-                        "api_key": "sk-***",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
                         "model_name": "Qwen/Qwen3-14B"
                     }
                 }
             },
             {
                 "id": "n6_hybrid_retriever",
-                "operator_id": "hybrid_retriever",
                 "name": "混合检索器",
-                "operators_type": "retriever",
-                "operator_version": "v1.6.0",
+                "operator_id": "f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1",
+                "operator_code": "hybrid_retriever",
+                "operator_name": "混合检索算子",
+                "operator_version_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEch6",
+                "operator_version": "v1.0.0",
                 "published_path": "operators/f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1.zip",
+                "operators_type_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEc55",
+                "operators_type_name": "混合检索类别",
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -157,15 +171,15 @@
                     "vector_store": {
                         "TRS_DATABASE_IP": "127.0.0.1",
                         "TRS_DATABASE_PORT": 19530,
-                        "TRS_DATABASE_USER": "root",
-                        "TRS_DATABASE_PD": "xxxx",
                         "TRS_DATABASE_DB": "xxxx",
                         "TRS_DATABASE_LICENSE": "xxxx"
                     },
                     "embedding_service": {
-                        "base_url": "https://api.siliconflow.cn/v1",
-                        "api_key": "sk-***",
-                        "model_name": "BAAI/bge-m3"
+                        "SourceSysId": "05600004",
+                        "ConsumerId": "10890001",
+                        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+                        "ServiceAction": "sk-xxxx",
+                        "ApiName": "bge-m3-fengxian-new"
                     },
                     "index_config": [
                         {
@@ -185,11 +199,15 @@
             },
             {
                 "id": "n7_reranker",
-                "operator_id": "doc_reranker",
                 "name": "文档重排器",
-                "operators_type": "reranker",
-                "operator_version": "v1.2.0",
+                "operator_id": "g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2",
+                "operator_code": "doc_reranker",
+                "operator_name": "文档重排算子",
+                "operator_version_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEch7",
+                "operator_version": "v1.0.0",
                 "published_path": "operators/g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2.zip",
+                "operators_type_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEc66",
+                "operators_type_name": "文档重排类别",
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -200,23 +218,27 @@
                         "ConsumerId": "10890001",
                         "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
                         "ServiceAction": "sk-xxxx",
-                        "ApiName": "bge-rerank-fengxian-new",
+                        "ApiName": "bge-rerank-fengxian-new"
                     },
                     "top_k": 5
                 }
             },
             {
                 "id": "n8_data_filter",
-                "operator_id": "data_filter",
                 "name": "数据过滤器",
-                "operators_type": "data_filter",
-                "operator_version": "v1.3.0",
-                "published_path": "operators/cc6e56d4df7c6727f3b8dfca21811f64.zip",
+                "operator_id": "h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3",
+                "operator_code": "data_filter",
+                "operator_name": "数据过滤算子",
+                "operator_version_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEch8",
+                "operator_version": "v1.0.0",
+                "published_path": "operators/h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3.zip",
+                "operators_type_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEc77",
+                "operators_type_name": "数据过滤类别",
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-                    "candidate_docs": "${n7_reranker.data.reranked_docs}",
+                    "candidate_docs": "${n7_reranker.data.candidate_docs}",
                     "filter_types": [
                         "relevance",
                         "compliance"
@@ -225,11 +247,15 @@
             },
             {
                 "id": "n9_hybrid_answer",
-                "operator_id": "answer_generator",
                 "name": "混合回答生成",
-                "operators_type": "answer_generator",
-                "operator_version": "v1.4.0",
-                "published_path": "operators/h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3.zip",
+                "operator_id": "i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4",
+                "operator_code": "answer_aggregator",
+                "operator_name": "答案聚合算子",
+                "operator_version_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEch9",
+                "operator_version": "v1.0.0",
+                "published_path": "operators/i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4.zip",
+                "operators_type_id": "qp9B9g5L3eshxR6l2NIHxlOfY6XMEc33",
+                "operators_type_name": "答案聚合类别",
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -237,8 +263,8 @@
                     "candidate_docs": "${n8_data_filter.data.candidate_docs}",
                     "llm_service": {
                         "base_url": "https://api.siliconflow.cn/v1",
-                        "api_key": "sk-***",
-                        "model_name": "Qwen/Qwen3-14B",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
                     }
                 }
             }
@@ -282,12 +308,24 @@
             }
         ],
         "entry_node": [
-            "n1_query_rewriter"
+            {
+                "node_id": "n1_query_rewriter",
+                "operator_code": "query_rewriter"
+            }
         ],
         "output_nodes": [
-            "n3_open_domain_answer",
-            "n5_faq_answer",
-            "n9_hybrid_answer"
+            {
+                "node_id": "n3_open_domain_answer",
+                "operator_code": "answer_aggregator"
+            },
+            {
+                "node_id": "n5_faq_answer",
+                "operator_code": "answer_aggregator"
+            },
+            {
+                "node_id": "n9_hybrid_answer",
+                "operator_code": "answer_aggregator"
+            }
         ]
     }
 }

@@ -13,7 +13,6 @@
 - 基于模型重排序的结果精排
 - 基于规则或模型的过滤处理
 - 最终答案生成与参考文献输出
-- 支持流式（SSE）与非流式两种返回模式
 
 算子采用插件式设计，可以独立部署与测试，灵活组合。
 
@@ -35,32 +34,42 @@ project/
 │   ├── hybrid_retriever/     # 混合检索算子
 │   ├── intent_classifier/    # 意图识别算子
 │   └── query_rewriter/       # 查询重写算子
-├── scheduler/                # 编排执行器服务
-│   ├── app/
-│   │   ├── api/              # REST-API接口层
-│   │   │   └── runtime.py    # 流程执行API端点
-│   │   ├── core/             # 编排执行核心逻辑
-│   │   │   ├── executor/     # 流程执行器模块
-│   │   │   │   ├── app_builder.py      # LangGraph应用构建
-│   │   │   │   ├── executor.py         # 流程执行主引擎
-│   │   │   │   ├── node_runner.py      # 节点执行器
-│   │   │   │   ├── router.py           # 节点路由控制
-│   │   │   │   ├── result_collector.py # 结果收集
-│   │   │   │   └── state.py            # 状态管理
-│   │   │   ├── context_manager.py      # 执行上下文管理
-│   │   │   ├── operator_registry.py    # 动态算子注册
-│   │   │   └── operator_loader.py      # 算子动态加载
-│   │   └── models/            # 流程定义数据模型
-│   │       └── flow_schema.py # Pydantic模型定义
+scheduler/
+├── app/
+│   ├── api/                  # API接口层
+│   │   ├── health.py         # 健康检查接口
+│   │   ├── operator.py       # 算子管理接口
+│   │   └── runtime.py        # 流程执行接口
+│   ├── core/                 # 核心业务逻辑层
+│   │   ├── common/           # 公共模块
+│   │   │   ├── config_manager.py     # 配置管理
+│   │   │   ├── context_manager.py    # 上下文管理
+│   │   │   ├── minio_client.py       # MinIO客户端
+│   │   │   └── state_manager.py      # 状态管理
+│   │   ├── operator/         # 算子执行模块
+│   │   │   ├── operator_cache.py     # 算子缓存
+│   │   │   ├── operator_executor.py  # 算子执行器
+│   │   │   ├── operator_importer.py  # 算子导入器
+│   │   │   ├── operator_registry.py  # 算子注册表
+│   │   │   └── operator_runner.py    # 算子运行器
+│   │   └── template/         # 模板流程模块
+│   │       ├── template_builder.py        # 模板构建器
+│   │       ├── template_executor.py       # 模板执行器
+│   │       ├── template_result_collector.py # 结果收集器
+│   │       ├── template_router.py         # 模板路由器
+│   │       └── template_runner.py         # 模板运行器
+│   └── models/               # 数据模型层
+│       └── flow_schema.py    # 流程定义模型
 │   ├── config/                # 配置文件目录
 │   │   └── config.yaml        # 应用配置文件
 │   ├── logs/                  # 函数调用-日志埋点
 │   ├── server.py              # FastAPI服务启动器
 │   └── main.py                # 编排的函数调用入口
-├── tests/                     # 测试目录
+├── engine_tests/              # 测试目录
 │   ├── scheduler_test.sh      # 调度器测试脚本
 │   ├── test_case.txt          # 测试问题用例
-│   └── langgraph_flow.json    # 测试流程配置
+│   ├── test_operators.json    # 算子单独运行的输入
+│   └── test_template.json     # 模板编排运行的输入
 ├── deploy.sh                  # Docker部署脚本
 ├── Dockerfile                 # Docker镜像构建
 ├── scheduler_main.py          # 编排执行器的函数调用
@@ -100,9 +109,9 @@ $ uvicorn server:app --host 0.0.0.0 --port 8000           // 生产环境
 本项目使用 `FastAPI + Uvicorn` 构建服务，使用 `Docker` 部署服务。
 
 ```shell
-$ docker build -t znwd-engine-image:latest .
-$ docker run --name znwd-engine -itd -p 8000:8000 znwd-engine-image:latest
-$ docker update znwd-engine --restart=always
+$ docker build -t znwd_engine_image:latest .
+$ docker run --name znwd_engine -itd -p 8000:8000 znwd_engine_image:latest
+$ docker update znwd_engine --restart=always
 ```
 
 ## 5. 版本控制

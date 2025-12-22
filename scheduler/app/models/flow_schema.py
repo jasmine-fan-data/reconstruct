@@ -1,18 +1,53 @@
-from pydantic import BaseModel
-from typing import Any, Dict, List, Optional
+from pydantic import BaseModel, Field
+from typing import Any, Dict, List, Optional, Union
 
 
-class OperatorInfo(BaseModel):
-    operators_type: str
-    operators_id: str
-    published_path: str
+class NodeInput(BaseModel):
+    """节点输入配置"""
+    param_id: str
+    param_name: str
+    desc: str
+    data_type: str
+    type: str
+    default_value: Any
+    number_range: Dict[str, Any] = {}
+    options: List[Dict[str, str]] = []
+    multiple: bool = False
+    placeholder: str = ""
+    required: bool = True
+    disabled: bool = False
+    preview: bool = True
+    items: List['NodeInput'] = []
+
+
+# 解决循环引用
+NodeInput.update_forward_refs()
+
+
+class OperatorConfig(BaseModel):
+    """算子配置信息"""
+    operator_name: str
+    operator_desc: str
+    operator_version: str
+    input_params: List[NodeInput] = []
+    output_params: List[NodeInput] = []
 
 
 class FlowNode(BaseModel):
     id: str
-    name: str
     operator_id: str
+    name: str
+    operator_code: Optional[str] = None
+    operators_type: Optional[str] = None
+    operator_version: Optional[str] = None
+    published_path: str
     inputs: Dict[str, Any] = {}
+    operator_name: Optional[str] = None
+    operators_type_id: Optional[str] = None
+    operators_type_name: Optional[str] = None
+
+    class Config:
+        extra = "allow"  # 允许额外字段
 
 
 class FlowEdge(BaseModel):
@@ -21,11 +56,23 @@ class FlowEdge(BaseModel):
     condition: Optional[str] = None
 
 
+# 定义输出节点的对象模型
+class OutputNodeItem(BaseModel):
+    node_id: str
+    operator_code: str
+
+
+# 定义入口节点的对象模型
+class EntryNodeItem(BaseModel):
+    node_id: str
+    operator_code: str
+
+
 class FlowJson(BaseModel):
     nodes: List[FlowNode]
     edges: List[FlowEdge]
-    entry_node: str
-    output_node: str
+    entry_node: List[Union[str, EntryNodeItem]] = Field(default_factory=list)
+    output_nodes: List[Union[str, OutputNodeItem]] = Field(default_factory=list)
 
 
 class TemplateInfo(BaseModel):
@@ -35,8 +82,14 @@ class TemplateInfo(BaseModel):
     version: str
 
 
+class OperatorInfo(BaseModel):
+    operators_type: str
+    operators_id: str
+    published_path: str
+
+
 class ExecuteRequest(BaseModel):
-    inputs: Dict[str, Any]
+    messages: List[Dict[str, Any]]
     flow_json: FlowJson
     template: TemplateInfo
     trace_id: Optional[str] = None
@@ -56,8 +109,41 @@ class ExecuteResponseData(BaseModel):
     start_time: str
     end_time: str
     latency_ms: int
-    input: Dict[str, Any]
+    messages: List[Dict[str, Any]]
     output: Dict[str, Any]
     logs: List[Any]
     flow_json: Optional[Dict[str, Any]] = None
-    template: TemplateInfo
+    template: Optional[Dict[str, Any]] = None
+
+
+class OperatorExecuteRequest(BaseModel):
+    """算子单独执行请求"""
+    trace_id: Optional[str] = None
+    operator_code: str
+    operator_type: Optional[str] = None
+    operator_id: Optional[str] = None
+    operator_name: Optional[str] = None
+    operator_version_id: Optional[str] = None
+    operator_version: Optional[str] = None
+    published_path: Optional[str] = None
+    operators_type_id: Optional[str] = None
+    operators_type_name: Optional[str] = None
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+    operator_config: Optional[Dict[str, Any]] = Field(default_factory=dict)
+
+    class Config:
+        extra = "allow"  # 允许额外字段
+
+
+class OperatorExecuteResponseData(BaseModel):
+    """算子单独执行响应数据"""
+    run_id: str
+    trace_id: str
+    status: str
+    start_time: str
+    end_time: str
+    latency_ms: int
+    operator_code: str
+    operator_type: Optional[str] = None
+    output: Dict[str, Any]
+    inputs: Dict[str, Any]

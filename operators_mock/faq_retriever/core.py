@@ -3,7 +3,7 @@
 import numpy as np
 import hashlib
 from typing import List, Dict, Any
-from log import logger
+from .log import logger
 
 # 模拟 FAQ 数据 - 更新数据结构以匹配规范
 _FAQ_DATA = [

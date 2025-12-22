@@ -3,7 +3,7 @@
 import json
 import requests
 from typing import List, Dict, Any
-from log import logger
+from .log import logger
 
 def extract_user_query(messages: List[Dict[str, Any]], rewritten_query: str = "", expanded_queries: List[str] = []) -> str:
     """

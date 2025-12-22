@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
+
 import json
 from typing import Dict, Any
-from log import logger
-from response import ResponseCode, ResponseMessage
-from core import classify_intent
+from .log import logger
+from .response import ResponseCode, ResponseMessage
+from .core import classify_intent
 
 
 def run(inputs: Dict[str, Any]):

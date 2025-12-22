@@ -108,10 +108,12 @@ class MinioClient:
             local_zip_path = temp_dir / zip_name
             bucket_name = self.minio_config['bucket_name']
 
+            # 获取 operators_path 配置
+            operators_path = self.minio_config.get('operators_path', 'operators')
+
             if published_path:
-                object_path = self._parse_object_path(published_path, bucket_name)
+                object_path = self._parse_object_path(published_path, bucket_name, operators_path)
             else:
-                operators_path = self.minio_config.get('operators_path', 'operators')
                 object_path = f"{operators_path}/{zip_name}"
 
             logger.info(f"下载算子: bucket={bucket_name}, object={object_path} -> {local_zip_path}")
@@ -160,7 +162,7 @@ class MinioClient:
             logger.error(f"详细堆栈: {traceback.format_exc()}")
             return False
 
-    def _parse_object_path(self, published_path: str, default_bucket: str) -> str:
+    def _parse_object_path(self, published_path: str, default_bucket: str, operators_path: str) -> str:
         """
         解析发布路径，支持多种格式：
         1. "operators/xxx.zip" - 相对路径
@@ -175,7 +177,12 @@ class MinioClient:
         if published_path.startswith(f"{default_bucket}/"):
             return published_path[len(default_bucket) + 1:]
 
-        return published_path
+        # 如果路径已经包含 operators_path，直接使用
+        if operators_path and published_path.startswith(f"{operators_path}/"):
+            return published_path
+
+        # 否则加上 operators_path
+        return f"{operators_path}/{published_path}"
 
     def _unzip_without_top_level(self, zip_path: Path, extract_dir: Path):
         """解压时去掉顶层目录"""

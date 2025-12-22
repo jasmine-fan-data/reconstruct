@@ -301,8 +301,6 @@ type枚举表（前端使用）：
 "vector_store": {
     "TRS_DATABASE_IP": "127.0.0.1",
     "TRS_DATABASE_PORT": 19530,
-    "TRS_DATABASE_USER": "root",
-    "TRS_DATABASE_PD": "xxxx",
     "TRS_DATABASE_DB": "xxxx",
     "TRS_DATABASE_LICENSE": "xxxx"
 }
@@ -310,14 +308,12 @@ type枚举表（前端使用）：
 
 含义说明：
 
-| 序号 | 配置项               | 说明     |
-| ---- | -------------------- | -------- |
-| 1    | TRS_DATABASE_IP      | IP地址   |
-| 2    | TRS_DATABASE_PORT    | 端口     |
-| 3    | TRS_DATABASE_USER    | 用户名   |
-| 4    | TRS_DATABASE_PD      | 密码     |
-| 5    | TRS_DATABASE_DB      | schema名 |
-| 6    | TRS_DATABASE_LICENSE | 许可证   |
+| 序号  | 配置项               | 说明     |
+|-----| -------------------- | -------- |
+| 1   | TRS_DATABASE_IP      | IP地址   |
+| 2   | TRS_DATABASE_PORT    | 端口     |
+| 3   | TRS_DATABASE_DB      | schema名 |
+| 4   | TRS_DATABASE_LICENSE | 许可证   |
 
 ## 5. 算子开发要求
 

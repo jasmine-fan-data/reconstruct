@@ -1,4 +1,7 @@
-import uuid,time
+# -*- coding: utf-8 -*-
+
+import uuid
+import time
 
 
 def gen_run_id():

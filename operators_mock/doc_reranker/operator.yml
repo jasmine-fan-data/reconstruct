@@ -1,5 +1,6 @@
-operator_name: "doc_reranker"
-operator_desc: "重排序算子，通过Rerank模型对候选文档进行相关性排序，得到更精确的排序结果"
+operator_name: "重排序算子"
+operator_code: "doc_reranker"
+operator_desc: "通过Rerank模型对候选文档进行相关性排序，得到更精确的排序结果"
 operator_version: "v1.0.0"
 
 input_params:

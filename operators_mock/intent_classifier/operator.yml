@@ -1,5 +1,6 @@
-operator_name: "intent_classifier"
-operator_desc: "意图识别算子，识别用户问题意图，决定是走知识库检索还是开放域回答"
+operator_name: "意图识别算子"
+operator_code: "intent_classifier"
+operator_desc: "识别用户问题意图，决定是走知识库检索还是开放域回答"
 operator_version: "v1.0.0"
 
 input_params:

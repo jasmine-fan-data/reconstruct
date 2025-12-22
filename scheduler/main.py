@@ -8,8 +8,6 @@ from typing import Optional, Dict, Any
 
 from .app.models.flow_schema import ExecuteRequest, FlowJson, TemplateInfo, OperatorInfo
 from .app.api.runtime import execute_flow
-from .app.core.operator_loader import set_current_registry
-from .app.core.operator_registry import DynamicOperatorRegistry
 
 
 def generate_direct_trace_id():
@@ -51,74 +49,12 @@ def _convert_to_dict(obj):
         return obj
 
 
-async def handle_streaming_response(streaming_response, run_id, trace_id):
-    """处理流式响应"""
-    logger = logging.getLogger(__name__)
-    logger.info("检测到流式响应，开始处理流式输出...")
-
-    collected_chunks = []
-
-    # 从流式响应中收集数据
-    async for chunk in streaming_response.body_iterator:
-        if hasattr(chunk, 'decode'):
-            chunk = chunk.decode('utf-8')
-
-        # 处理SSE格式
-        if chunk.startswith('data: '):
-            data_content = chunk[6:].strip()
-
-            # 跳过结束标记
-            if data_content == '[DONE]':
-                logger.info("收到流式结束标记")
-                break
-
-            try:
-                parsed_data = json.loads(data_content)
-                collected_chunks.append(parsed_data)
-
-                # 实时输出流式内容
-                if parsed_data.get('type') == 'output':
-                    output_data = parsed_data.get('data', {})
-                    if isinstance(output_data, dict) and 'content' in output_data:
-                        print(f"流式输出: {output_data['content']}", end='', flush=True)
-                    else:
-                        print(f"流式数据: {output_data}")
-
-            except json.JSONDecodeError:
-                logger.warning(f"无法解析的流式数据: {data_content}")
-
-    print()  # 换行
-
-    # 构建流式执行结果
-    stream_result = {
-        "run_id": run_id,
-        "trace_id": trace_id,
-        "status": "success",
-        "start_time": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
-        "end_time": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
-        "latency_ms": 0,
-        "input": {},
-        "output": {"stream_data": collected_chunks},
-        "logs": [],
-        "stream_mode": True
-    }
-
-    return stream_result
-
-
 async def execute_flow_directly(
         flow_data: Dict[str, Any],
         project_root: Optional[Path] = None
 ) -> Dict[str, Any]:
     """
     直接执行流程的核心逻辑
-
-    Args:
-        flow_data: 配置数据的JSON对象
-        project_root: 项目根目录，用于日志保存等
-
-    Returns:
-        执行结果字典
     """
     setup_logging()
     logger = logging.getLogger(__name__)
@@ -135,14 +71,18 @@ async def execute_flow_directly(
         # 1. 直接从传入的JSON对象中获取数据
         template_data = flow_data.get("template", {})
         flow_json_data = flow_data.get("flow_json", {})
-        inputs_data = flow_data.get("inputs", {})
+
+        # 从JSON中提取messages
+        messages_data = flow_data.get("messages", [])
+
+        # 从JSON中提取operators
         operators_data = flow_data.get("operators", [])
 
         # 构建 OperatorInfo 列表
         operators = [OperatorInfo(**op) for op in operators_data]
 
         request = ExecuteRequest(
-            inputs=inputs_data,
+            messages=messages_data,
             flow_json=FlowJson(**flow_json_data),
             trace_id=trace_id,
             template=TemplateInfo(**template_data),
@@ -150,73 +90,40 @@ async def execute_flow_directly(
         )
 
         logger.info(f"请求构建完成，Trace ID: {trace_id}，开始执行流程...")
-        logger.info(f"包含 {len(operators)} 个算子配置")
+        logger.info(f"消息数量: {len(messages_data)}")
 
-        # 2. 设置动态算子注册表
-        if operators:
-            registry = DynamicOperatorRegistry(operators)
-            set_current_registry(registry)
-            logger.info(f"使用动态算子注册表，包含 {len(operators)} 个算子")
-        else:
-            logger.warning("请求中未包含算子信息，使用默认配置")
-
-        # 3. 直接调用接口的执行函数
+        # 2. 直接调用接口的执行函数
         result = await execute_flow(request)
+        result_dict = _convert_to_dict(result)
 
-        # 4. 检查返回类型并处理
-        from fastapi.responses import StreamingResponse
+        run_id = result_dict.get('data', {}).get('run_id', 'unknown')
+        result_file = save_execution_result(result_dict, run_id, project_root / "logs")
+        logger.info(f"执行结果已保存: {result_file}")
 
-        if isinstance(result, StreamingResponse):
-            logger.info("检测到流式响应模式")
-            # 处理流式响应
-            run_id = f"stream-{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}"
-            processed_result = await handle_streaming_response(result, run_id, trace_id)
+        # 3. 记录执行摘要
+        data = result_dict.get('data', {})
+        logger.info("=== 执行摘要 ===")
+        if data.get("template"):
+            template_info = data['template']
+            template_name = template_info.get('name', 'Unknown') if isinstance(template_info, dict) else getattr(
+                template_info, 'name', 'Unknown')
+            logger.info(f"模板: {template_name}")
+        logger.info(f"Run ID: {data.get('run_id', 'unknown')}")
+        logger.info(f"Trace ID: {data.get('trace_id', 'unknown')}")
+        logger.info(f"执行状态: {data.get('status', 'unknown')}")
+        logger.info(f"开始时间: {data.get('start_time', 'unknown')}")
+        logger.info(f"结束时间: {data.get('end_time', 'unknown')}")
+        logger.info(f"总耗时: {data.get('latency_ms', 0)}ms")
+        logger.info(f"输出节点: {data.get('output', {}).keys()}")
 
-            # 保存流式执行结果
-            result_file = save_execution_result(processed_result, run_id, project_root / "logs")
-            logger.info(f"流式执行结果已保存: {result_file}")
+        # 记录每个节点的执行状态
+        logs = data.get('logs', [])
+        for log in logs:
+            status = log.get('status', 'unknown')
+            status_text = "成功" if status == 'success' else "失败" if status == 'fail' else "跳过"
+            logger.info(f"节点 {log.get('node', 'unknown')} - 状态: {status_text} - 耗时: {log.get('latency_ms', 0)}ms")
 
-            # 记录执行摘要
-            logger.info("=== 流式执行摘要 ===")
-            logger.info(f"Run ID: {run_id}")
-            logger.info(f"Trace ID: {trace_id}")
-            logger.info(f"执行状态: {processed_result.get('status', 'unknown')}")
-            logger.info(f"开始时间: {processed_result.get('start_time', 'unknown')}")
-            logger.info(f"结束时间: {processed_result.get('end_time', 'unknown')}")
-            logger.info(f"收集到 {len(processed_result.get('output', {}).get('stream_data', []))} 个流式数据块")
-
-            return processed_result
-        else:
-            # 非流式响应处理
-            result_dict = _convert_to_dict(result)
-            run_id = result_dict.get('data', {}).get('run_id', 'unknown')
-            result_file = save_execution_result(result_dict, run_id, project_root / "logs")
-            logger.info(f"执行结果已保存: {result_file}")
-
-            # 5. 记录执行摘要
-            data = result_dict.get('data', {})
-            logger.info("=== 执行摘要 ===")
-            if data.get("template"):
-                template_info = data['template']
-                template_name = template_info.get('name', 'Unknown') if isinstance(template_info, dict) else getattr(
-                    template_info, 'name', 'Unknown')
-                logger.info(f"模板: {template_name}")
-            logger.info(f"Run ID: {data.get('run_id', 'unknown')}")
-            logger.info(f"Trace ID: {data.get('trace_id', 'unknown')}")
-            logger.info(f"执行状态: {data.get('status', 'unknown')}")
-            logger.info(f"开始时间: {data.get('start_time', 'unknown')}")
-            logger.info(f"结束时间: {data.get('end_time', 'unknown')}")
-            logger.info(f"总耗时: {data.get('latency_ms', 0)}ms")
-            logger.info(f"输出节点: {flow_json_data.get('output_node', 'unknown')}")
-
-            # 记录每个节点的执行状态
-            logs = data.get('logs', [])
-            for log in logs:
-                status = log.get('status', 'unknown')
-                status_text = "成功" if status == 'success' else "失败" if status == 'fail' else "跳过"
-                logger.info(f"节点 {log.get('node', 'unknown')} - 状态: {status_text} - 耗时: {log.get('latency_ms', 0)}ms")
-
-            return result_dict
+        return result_dict
 
     except Exception as e:
         logger.error(f"执行过程中发生错误: {e}")
@@ -224,7 +131,7 @@ async def execute_flow_directly(
         logger.error(f"错误详情: {traceback.format_exc()}")
 
         # 构建错误响应
-        from app.core.executor.state import gen_run_id
+        from app.core.common.state_manager import gen_run_id
         error_run_id = gen_run_id()
         error_trace_id = generate_direct_trace_id()
 
@@ -238,7 +145,7 @@ async def execute_flow_directly(
                 "start_time": None,
                 "end_time": None,
                 "latency_ms": 0,
-                "input": {},
+                "messages": {},
                 "output": {},
                 "logs": [],
                 "template": None,

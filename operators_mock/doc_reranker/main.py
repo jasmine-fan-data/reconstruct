@@ -2,9 +2,9 @@
 
 import json
 from typing import Dict, Any, List
-from log import logger
-from response import ResponseCode, ResponseMessage
-from core import rerank_documents
+from .log import logger
+from .response import ResponseCode, ResponseMessage
+from .core import rerank_documents
 
 
 def build_effective_query(

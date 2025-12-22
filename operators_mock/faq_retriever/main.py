@@ -2,9 +2,9 @@
 
 import json
 from typing import Dict, Any, List
-from log import logger
-from response import ResponseCode, ResponseMessage
-from core import match_faq, extract_answer_from_content
+from .log import logger
+from .response import ResponseCode, ResponseMessage
+from .core import match_faq, extract_answer_from_content
 
 
 def run(inputs: Dict[str, Any]):
@@ -130,8 +130,6 @@ if __name__ == "__main__":
         "vector_store": {
             "TRS_DATABASE_IP": "127.0.0.1",
             "TRS_DATABASE_PORT": 19530,
-            "TRS_DATABASE_USER": "root",
-            "TRS_DATABASE_PD": "xxxx",
             "TRS_DATABASE_DB": "faq_db",
             "TRS_DATABASE_LICENSE": "xxxx"
         },
