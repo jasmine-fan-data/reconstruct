@@ -1,5 +1,5 @@
 operator_name: "function_call_operator"
-operator_desc: "函数调用算子，使用LLM的Function Call能力，根据用户问题、实体信息和指标召回结果，规划API调用方案，提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）"
+operator_desc: "函数调用算子，使用LLM的Function Call能力，根据用户问题和指标映射结果，自动识别所有涉及的场景，为每个场景规划API调用方案并提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）的并行处理，每个场景选择最合适的一个函数。"
 operator_version: "v1.0.0"
 
 input_params:
@@ -147,7 +147,7 @@ input_params:
         items: []
       - param_id: "scene"
         param_name: "场景标识"
-        desc: "指标所属场景"
+        desc: "指标所属场景（从指标映射结果中提取，用于场景分组）"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
@@ -159,31 +159,20 @@ input_params:
         disabled: false
         preview: false
         items: []
-
-  - param_id: "scene"
-    param_name: "场景标识"
-    desc: "查询场景标识，决定使用哪个Function Schema"
-    data_type: "string"
-    type: "TYPE_SELECT"
-    default_value: "cwfx"
-    number_range: {}
-    options:
-      - name: "cwfx"
-        value: "财务分析"
-      - name: "cwfxkq"
-        value: "财务客群"
-      - name: "tj_ty"
-        value: "同业"
-      - name: "ncma"
-        value: "管会"
-      - name: "jg"
-        value: "监管"
-    multiple: false
-    placeholder: "请选择场景"
-    required: true
-    disabled: false
-    preview: true
-    items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "指标的其他元数据信息"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
 
   - param_id: "emp_id"
     param_name: "员工ID"
@@ -360,7 +349,7 @@ input_params:
 output_params:
   - param_id: "function_params"
     param_name: "函数参数列表"
-    desc: "提取的函数调用参数"
+    desc: "提取的函数调用参数，包含所有场景的函数调用"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     items:
@@ -370,10 +359,16 @@ output_params:
         data_type: "string"
         type: "TYPE_INPUT"
         items: []
-      - param_id: "arguments"
+      - param_id: "parameters"
         param_name: "函数参数"
         desc: "函数调用的参数"
         data_type: "object"
         type: "TYPE_SELECT"
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "该函数调用所属的场景"
+        data_type: "string"
+        type: "TYPE_INPUT"
         items: []
 

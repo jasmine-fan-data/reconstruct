@@ -45,12 +45,13 @@
                               [Index Mapper 指标映射算子]
                                          │
                                          ▼
-                              并行执行5个场景（财务分析、财务客群、同业、管会、监管）
-                                         │
-                              每个场景串行执行以下4个算子：
+                              [Function Call Operator 函数调用算子]
+                              （自动识别所有场景，串行处理，每个场景选择最合适的函数）
                                          │
                                          ▼
-                              [Function Call Operator 函数调用算子]
+                              并行执行多个场景（基于识别出的场景）
+                                         │
+                              每个场景串行执行以下3个算子：
                                          │
                                          ▼
                               [Parameter Normalizer 参数处理算子]
@@ -469,66 +470,70 @@
 
 **算子名称：** `function_call_operator`
 
-**功能说明：** 使用LLM的Function Call能力，根据用户问题、实体信息和指标召回结果，规划API调用方案，提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）。
+**功能说明：** 使用LLM的Function Call能力，根据用户问题和指标映射结果，自动识别所有涉及的场景，为每个场景规划API调用方案并提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）的自动处理，每个场景选择最合适的一个函数。
+
+**重要特性：**
+- **自动场景识别**：从指标映射结果的 `scene` 字段自动识别所有涉及的场景，无需手动指定
+- **多场景处理**：如果用户问题涉及多个场景的指标，算子会串行处理所有场景
+- **场景隔离**：每个场景使用独立的 Function Schema、Few-shot 示例和提示词
+- **按场景分组指标**：每个场景只使用属于该场景的指标作为参考
+- **统一结果输出**：所有场景的函数调用结果统一返回在 `function_params` 数组中，每个元素标注所属场景
 
 **技术实现：** 
 - 基于LLM的Function Calling能力
-- 为每个场景定义Function Schema
+- 自动从指标映射结果中检测并分组所有场景
+- 为每个场景定义独立的Function Schema
 - 使用Few-shot学习提高参数提取准确率
+- 串行处理各场景，收集所有函数调用结果
 
 **输入参数：**
 
 | 参数名              | 类型   | 是否必填 | 默认值 | 取值范围                                      | 说明               |
 | ------------------- | ------ | -------- | ------ | --------------------------------------------- | ------------------ |
 | `query`             | string | 是       | 无     | -                                             | 改写后的问题       |
-| `entities`          | json   | 是       | 无     | -                                             | 实体抽取结果       |
-| `mapped_indices`    | array  | 是       | 无     | -                                             | 指标映射结果       |
-| `messages`          | array  | 否       | []     | -                                             | 历史记录           |
-| `scene`             | string | 是       | 无     | cwfx/cwfxkq/tj_ty/ncma/jg                     | 场景标识           |
+| `mapped_indices`    | array  | 是       | 无     | -                                             | 指标映射结果（包含场景信息） |
 | `emp_id`            | string | 是       | 无     | -                                             | 员工ID             |
 | `llm_service`       | json   | 是       | 无     | -                                             | LLM服务连接信息    |
-| `time_context`      | json   | 否       | {}     | -                                             | 时间上下文         |
+| `messages`          | array  | 否       | []     | -                                             | 历史记录           |
 
 **输入示例：**
 
 ```json
 {
-  "query": "2023年通用设备制造业小型企业的流动资产周转率客群均值怎么样？",
-  "entities": {
-    "kpi_name": ["流动资产周转率客群均值"],
-    "statis_dt": ["20231231"],
-    "hy_name": ["通用设备制造业"],
-    "cust_scale_name": ["小型"],
-    "org_name": [],
-    "meter": "元",
-    "province_name": [],
-    "area_name": [],
-    "branch_name": []
-  },
+  "query": "2023年零售业的营业利润和通用设备制造业的营业收入怎么样？",
   "mapped_indices": [
     {
-      "kpi_name": "流动资产周转率客群均值",
+      "kpi_name": "营业利润行业均值",
       "kpi_id": "COCAZ00010013BA1001M_001",
       "scene": "cwfx_index",
+      "scene_name": "上市公司标准值口径",
       "metadata": {
-        "backup_field1": "元"
+        "knowledge_content": "营业利润行业均值",
+        "knowledge_id": "COCAZ00010013BA1001M_001",
+        "label_1_id": "cwfx_index",
+        "backup_field1": "万元"
+      }
+    },
+    {
+      "kpi_name": "营业收入行业均值",
+      "kpi_id": "COCAZ00010013BA1001M_002",
+      "scene": "cwfx_index",
+      "scene_name": "上市公司标准值口径",
+      "metadata": {
+        "knowledge_content": "营业收入行业均值",
+        "knowledge_id": "COCAZ00010013BA1001M_002",
+        "label_1_id": "cwfx_index",
+        "backup_field1": "万元"
       }
     }
   ],
-  "messages": [],
-  "scene": "cwfx",
   "emp_id": "12056243",
   "llm_service": {
     "base_url": "https://api.xxx.com/v1",
     "api_key": "sk-xxxx",
     "model_name": "qwen2.5-72b"
   },
-  "time_context": {
-    "last_year": "20231231",
-    "last_2year": "20221231",
-    "last_3year": "20211231",
-    "last_6years": "20191231,20201231,20211231,20221231,20231231,20241130"
-  }
+  "messages": []
 }
 ```
 
@@ -536,7 +541,14 @@
 
 | 参数名            | 类型  | 说明               |
 | ----------------- | ----- | ------------------ |
-| `function_params` | array | 提取的函数参数列表 |
+| `function_params` | array | 提取的函数参数列表，包含所有场景的函数调用 |
+
+**function_params 结构说明：**
+
+每个元素包含：
+- `function`: 函数名称（如 get_index_cwfx）
+- `parameters`: 函数参数字典
+- `scene`: 该函数所属的场景标识（如 cwfx、cwfxkq等）
 
 **function_params 结构（财务分析场景示例）：**
 
@@ -544,231 +556,89 @@
 [
   {
     "function": "get_index_cwfx",
-    "arguments": {
-      "kpi_name": "流动资产周转率客群均值",
+    "parameters": {
+      "kpi_name": "营业利润行业均值",
       "statis_dt": "20231231",
-      "hy_name": "通用设备制造业",
-      "cust_scale_name": "小型",
+      "hy_name": "零售业",
+      "cust_scale_name": "",
       "idx_val": "",
       "orderBy": "",
       "limit": "",
-      "meter": "元"
-    }
+      "meter": "万元"
+    },
+    "scene": "cwfx"
   }
 ]
 ```
 
-**输出示例：**
+**输出示例（多场景）：**
 
 ```json
 {
   "function_params": [
     {
       "function": "get_index_cwfx",
-      "arguments": {
-        "kpi_name": "流动资产周转率客群均值",
+      "parameters": {
+        "kpi_name": "营业利润行业均值",
         "statis_dt": "20231231",
-        "hy_name": "通用设备制造业",
-        "cust_scale_name": "小型",
+        "hy_name": "零售业",
+        "cust_scale_name": "",
         "idx_val": "",
         "orderBy": "",
         "limit": "",
-        "meter": "元"
-      }
+        "meter": "万元"
+      },
+      "scene": "cwfx"
     }
   ]
 }
 ```
 
-**场景Function Schema定义：**
-
-#### 3.4.1 财务分析场景（cwfx）
-
-```json
-{
-  "name": "get_index_cwfx",
-  "description": "查询除银行业之外的各行各业的财务指标信息，如制造业的行业均值、房地产总资产排名、零售业的平均净利率等",
-  "parameters": {
-    "type": "object",
-    "properties": {
-      "kpi_name": {
-        "type": "string",
-        "description": "指标名称，多个指标用逗号分隔"
-      },
-      "statis_dt": {
-        "type": "string",
-        "description": "数据日期，格式YYYYMMDD，多个日期用逗号分隔"
-      },
-      "hy_name": {
-        "type": "string",
-        "description": "行业名称，多个行业用逗号分隔"
-      },
-      "idx_val": {
-        "type": "string",
-        "description": "指标值限制条件，如'>100'、'<1000'、'[100,1000]'"
-      },
-      "orderBy": {
-        "type": "string",
-        "description": "排序方式，如'DESC'降序、'ASC'升序"
-      },
-      "limit": {
-        "type": "string",
-        "description": "返回数量限制"
-      },
-      "meter": {
-        "type": "string",
-        "description": "单位转换，如'亿元'、'万元'"
-      }
-    },
-    "required": ["kpi_name"]
-  }
-}
-```
-
-#### 3.4.2 财务客群场景（cwfxkq）
-
-```json
-{
-  "name": "get_index_cwfxkq",
-  "description": "查询银行内部客群的财务标准值指标，如某客群的资产收益率、净利润等",
-  "parameters": {
-    "type": "object",
-    "properties": {
-      "kpi_name": {
-        "type": "string",
-        "description": "指标名称"
-      },
-      "statis_dt": {
-        "type": "string",
-        "description": "数据日期，格式YYYYMMDD"
-      },
-      "kq_name": {
-        "type": "string",
-        "description": "客群名称"
-      },
-      "hy_name": {
-        "type": "string",
-        "description": "行业名称"
-      }
-    },
-    "required": ["kpi_name"]
-  }
-}
-```
-
-#### 3.4.3 同业场景（tj_ty）
-
-```json
-{
-  "name": "get_index_tj_ty",
-  "description": "查询银行同业对比指标，如各银行的市场份额、存贷款规模等",
-  "parameters": {
-    "type": "object",
-    "properties": {
-      "kpi_name": {
-        "type": "string",
-        "description": "指标名称"
-      },
-      "statis_dt": {
-        "type": "string",
-        "description": "数据日期，格式YYYYMMDD"
-      },
-      "bank_name": {
-        "type": "string",
-        "description": "银行名称，多个银行用逗号分隔"
-      },
-      "branch_name": {
-        "type": "string",
-        "description": "分行名称"
-      }
-    },
-    "required": ["kpi_name"]
-  }
-}
-```
-
-#### 3.4.4 管会场景（ncma）
-
-```json
-{
-  "name": "get_index_ncma",
-  "description": "查询银行内部管理会计指标，如各分行的营业收入、成本费用等",
-  "parameters": {
-    "type": "object",
-    "properties": {
-      "kpi_name": {
-        "type": "string",
-        "description": "指标名称"
-      },
-      "statis_dt": {
-        "type": "string",
-        "description": "数据日期，格式YYYYMMDD"
-      },
-      "branch_name": {
-        "type": "string",
-        "description": "分行名称"
-      },
-      "department": {
-        "type": "string",
-        "description": "部门名称"
-      }
-    },
-    "required": ["kpi_name"]
-  }
-}
-```
-
-#### 3.4.5 监管场景（jg）
-
-```json
-{
-  "name": "get_index_jg",
-  "description": "查询银行监管报表指标，如资本充足率、不良贷款率等",
-  "parameters": {
-    "type": "object",
-    "properties": {
-      "kpi_name": {
-        "type": "string",
-        "description": "指标名称"
-      },
-      "statis_dt": {
-        "type": "string",
-        "description": "数据日期，格式YYYYMMDD"
-      },
-      "report_type": {
-        "type": "string",
-        "description": "报表类型"
-      }
-    },
-    "required": ["kpi_name"]
-  }
-}
-```
-
 **核心逻辑：**
 
-1. **构建System Prompt**：
-   - 场景描述（背景、能力）
-   - Function Schema定义
-   - Few-shot示例
-   - 时间上下文
+1. **场景分组**：
+   - 从 `mapped_indices` 中提取每个指标的 `scene` 字段（如 "cwfx_index"）
+   - 提取场景前缀（如 "cwfx"）进行分组
+   - 得到场景到指标列表的映射：`{scene: [indices]}`
 
-2. **构建User Prompt**：
-   ```
-   用户问题：{query}
-   参考指标：{mapped_indices中的指标名称列表}
-   回答：
-   ```
+2. **串行处理各场景**：
+   - 遍历每个场景及其对应的指标列表
+   - 为每个场景执行独立的函数调用提取
 
-3. **LLM调用**：
-   - 使用chat completion接口
-   - 启用function calling模式
-   - 从响应中提取function_name和arguments
+3. **单场景处理流程**：
+   
+   a. **加载场景配置**：
+      - 动态加载该场景的 Function Schema
+      - 加载该场景的 Few-shot 示例
+      - 加载该场景的提示词模板
+   
+   b. **构建System Prompt**：
+      - 场景描述（背景、能力）
+      - Function Schema定义
+      - Few-shot示例
+      - 时间上下文
+   
+   c. **构建User Prompt**：
+      ```
+      用户问题：{query}
+      参考指标：{该场景的指标名称列表}
+      回答：
+      ```
+   
+   d. **LLM调用**：
+      - 使用chat completion接口
+      - 启用function calling模式
+      - 传入该场景的 Function Schema
+   
+   e. **结果解析**：
+      - 提取函数名称和参数
+      - 添加场景标识
+      - 验证必填参数
 
-4. **结果解析**：
-   - 提取JSON格式的函数调用信息
-   - 验证必填参数
-   - 返回结构化的function_params
+4. **结果汇总**：
+   - 收集所有场景的函数调用结果
+   - 合并为统一的 `function_params` 数组
+   - 返回包含多个场景的函数调用列表
 
 ---
 
@@ -1472,23 +1342,38 @@ async def execute_index_qa_pipeline(user_input: dict):
         "rerank_service": config["rerank_service"]
     })
     
-    # ==================== 阶段4：并行场景查询 ====================
-    scenes = ["cwfx", "cwfxkq", "tj_ty", "ncma", "jg"]
-    scene_tasks = []
+    # ==================== 阶段4：函数调用（自动识别所有场景） ====================
+    function_call_result = await function_call_operator({
+        "query": rewrite_result["rewritten_query"],
+        "mapped_indices": mapping_result["mapped_indices"],
+        "emp_id": user_input["emp_id"],
+        "llm_service": config["llm_service"],
+        "messages": user_input["messages"]
+    })
     
-    for scene in scenes:
+    # ==================== 阶段5：按场景并行查询 ====================
+    # 根据函数调用结果按场景分组
+    scene_function_map = {}
+    for func_param in function_call_result["function_params"]:
+        scene = func_param["scene"]
+        if scene not in scene_function_map:
+            scene_function_map[scene] = []
+        scene_function_map[scene].append(func_param)
+    
+    # 并行执行各场景的后续处理
+    scene_tasks = []
+    for scene, func_params in scene_function_map.items():
         scene_tasks.append(execute_scene_workflow(
             scene=scene,
             query=rewrite_result["rewritten_query"],
-            entities=entity_result["entities"],
-            mapped_indices=mapping_result["mapped_indices"],
+            function_params=func_params,
             emp_id=user_input["emp_id"],
             config=config
         ))
     
     scene_results = await asyncio.gather(*scene_tasks, return_exceptions=True)
     
-    # ==================== 阶段5：结果聚合 ====================
+    # ==================== 阶段6：结果聚合 ====================
     valid_results = [r for r in scene_results if r and not isinstance(r, Exception)]
     
     final_answer = await answer_aggregator({
@@ -1505,32 +1390,16 @@ async def execute_index_qa_pipeline(user_input: dict):
     }
 
 
-async def execute_scene_workflow(scene: str, query: str, entities: dict, 
-                                  mapped_indices: list, emp_id: str, config: dict):
-    """执行单个场景的4个算子流程"""
+async def execute_scene_workflow(scene: str, query: str, function_params: list,
+                                  emp_id: str, config: dict):
+    """执行单个场景的3个算子流程（参数处理、接口查询、结果格式化）"""
     
-    # 筛选该场景的指标
-    scene_indices = [idx for idx in mapped_indices if idx["scene"] == f"{scene}_index"]
-    if not scene_indices:
+    if not function_params:
         return None
     
-    # ① 函数调用算子
-    function_call_result = await function_call_operator({
-        "query": query,
-        "entities": entities,
-        "mapped_indices": scene_indices,
-        "scene": scene,
-        "emp_id": emp_id,
-        "llm_service": config["llm_service"],
-        "time_context": get_time_context()
-    })
-    
-    if not function_call_result["function_params"]:
-        return None
-    
-    # ② 参数处理算子
+    # ① 参数处理算子
     normalized_result = await parameter_normalizer({
-        "function_params": function_call_result["function_params"],
+        "function_params": function_params,
         "scene": scene,
         "emp_id": emp_id,
         "vector_store": config["vector_store"],
@@ -1538,7 +1407,7 @@ async def execute_scene_workflow(scene: str, query: str, entities: dict,
         "database": config["database"]
     })
     
-    # ③ 接口查询算子
+    # ② 接口查询算子
     query_result = await api_query_operator({
         "normalized_params": normalized_result["normalized_params"],
         "scene": scene,
@@ -1546,7 +1415,7 @@ async def execute_scene_workflow(scene: str, query: str, entities: dict,
         "esf_config": config["esf_config"]
     })
     
-    # ④ 结果格式化算子
+    # ③ 结果格式化算子
     format_result = await result_formatter({
         "raw_data": query_result["raw_data"],
         "scene": scene,
