@@ -307,6 +307,23 @@ input_params:
     preview: true
     items: []
 
+  - param_id: "rerank_num"
+    param_name: "Rerank数量"
+    desc: "Rerank精排后取前N条结果"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 5
+    number_range:
+      min: 1
+      max: 50
+    options: []
+    multiple: false
+    placeholder: "Rerank数量"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
   - param_id: "retrieval_score"
     param_name: "召回相似度阈值"
     desc: "向量检索的相似度阈值，低于此值的结果将被过滤"

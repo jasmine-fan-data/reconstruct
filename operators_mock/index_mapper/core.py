@@ -3,102 +3,246 @@
 from log import logger
 
 
-# Mock数据：预定义的指标映射库
+# Mock数据：预定义的指标映射库（模拟向量库中的实际元数据格式）
 MOCK_INDEX_KNOWLEDGE = [
     {
         "content": "营业利润行业均值",
-        "kpi_id": "COCAZ00010013BA1001M_001",
-        "scene": "cwfx_index",
         "metadata": {
-            "knowledge_content": "营业利润行业均值",
-            "knowledge_id": "COCAZ00010013BA1001M_001",
+            "statis_dt": "20250711",
             "knowledge_type": "INDEX",
+            "doc_id": "CWFX_INDEX_METADATA",
+            "doc_name": "财务分析指标元数据",
+            "is_valid": "1",
+            "label_1_name": "财务分析指标查询",
             "label_1_id": "cwfx_index",
-            "backup_field1": "万元"
+            "label_2_name": "行业均值",
+            "label_2_id": "HYJZ",
+            "label_3_name": "None",
+            "label_3_id": "None",
+            "label_4_name": "None",
+            "label_4_id": "None",
+            "knowledge_id": "gd0200101",
+            "knowledge_content": "营业利润行业均值",
+            "knowledge_sup": "营业利润行业均值",
+            "knowledge_scope": "None",
+            "search_method": "MDI",
+            "data_source": "财报分析",
+            "dep_name": "总行数管",
+            "backup_field1": "万元",
+            "backup_field2": "None",
+            "backup_field3": "None",
+            "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+            "backup_field5": "None"
         }
     },
     {
         "content": "营业收入行业均值",
-        "kpi_id": "COCAZ00010013BA1001M_002",
-        "scene": "cwfx_index",
         "metadata": {
-            "knowledge_content": "营业收入行业均值",
-            "knowledge_id": "COCAZ00010013BA1001M_002",
+            "statis_dt": "20250711",
             "knowledge_type": "INDEX",
+            "doc_id": "CWFX_INDEX_METADATA",
+            "doc_name": "财务分析指标元数据",
+            "is_valid": "1",
+            "label_1_name": "财务分析指标查询",
             "label_1_id": "cwfx_index",
-            "backup_field1": "万元"
+            "label_2_name": "行业均值",
+            "label_2_id": "HYJZ",
+            "label_3_name": "None",
+            "label_3_id": "None",
+            "label_4_name": "None",
+            "label_4_id": "None",
+            "knowledge_id": "gd0200102",
+            "knowledge_content": "营业收入行业均值",
+            "knowledge_sup": "营业收入行业均值",
+            "knowledge_scope": "None",
+            "search_method": "MDI",
+            "data_source": "财报分析",
+            "dep_name": "总行数管",
+            "backup_field1": "万元",
+            "backup_field2": "None",
+            "backup_field3": "None",
+            "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+            "backup_field5": "None"
         }
     },
     {
         "content": "总资产",
-        "kpi_id": "COCAZ00010013BA1001M_003",
-        "scene": "cwfx_index",
         "metadata": {
-            "knowledge_content": "总资产",
-            "knowledge_id": "COCAZ00010013BA1001M_003",
+            "statis_dt": "20250711",
             "knowledge_type": "INDEX",
+            "doc_id": "CWFX_INDEX_METADATA",
+            "doc_name": "财务分析指标元数据",
+            "is_valid": "1",
+            "label_1_name": "财务分析指标查询",
             "label_1_id": "cwfx_index",
-            "backup_field1": "万元"
+            "label_2_name": "资产类",
+            "label_2_id": "ZCL",
+            "label_3_name": "None",
+            "label_3_id": "None",
+            "label_4_name": "None",
+            "label_4_id": "None",
+            "knowledge_id": "gd0200103",
+            "knowledge_content": "总资产",
+            "knowledge_sup": "总资产",
+            "knowledge_scope": "None",
+            "search_method": "MDI",
+            "data_source": "财报分析",
+            "dep_name": "总行数管",
+            "backup_field1": "万元",
+            "backup_field2": "None",
+            "backup_field3": "None",
+            "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+            "backup_field5": "None"
         }
     },
     {
         "content": "净利润",
-        "kpi_id": "COCAZ00010013BA1001M_004",
-        "scene": "cwfx_index",
         "metadata": {
-            "knowledge_content": "净利润",
-            "knowledge_id": "COCAZ00010013BA1001M_004",
+            "statis_dt": "20250711",
             "knowledge_type": "INDEX",
+            "doc_id": "CWFX_INDEX_METADATA",
+            "doc_name": "财务分析指标元数据",
+            "is_valid": "1",
+            "label_1_name": "财务分析指标查询",
             "label_1_id": "cwfx_index",
-            "backup_field1": "万元"
+            "label_2_name": "利润类",
+            "label_2_id": "LRL",
+            "label_3_name": "None",
+            "label_3_id": "None",
+            "label_4_name": "None",
+            "label_4_id": "None",
+            "knowledge_id": "gd0200104",
+            "knowledge_content": "净利润",
+            "knowledge_sup": "净利润",
+            "knowledge_scope": "None",
+            "search_method": "MDI",
+            "data_source": "财报分析",
+            "dep_name": "总行数管",
+            "backup_field1": "万元",
+            "backup_field2": "None",
+            "backup_field3": "None",
+            "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+            "backup_field5": "None"
         }
     },
     {
-        "content": "资产收益率",
-        "kpi_id": "CWFXKQ_INDEX_001",
-        "scene": "cwfxkq_index",
+        "content": "营业收入行业均值（行内客户）",
         "metadata": {
-            "knowledge_content": "资产收益率",
-            "knowledge_id": "CWFXKQ_INDEX_001",
+            "statis_dt": "20250711",
             "knowledge_type": "INDEX",
+            "doc_id": "CWFXKQ_INDEX_METADATA",
+            "doc_name": "财务分析客群指标元数据",
+            "is_valid": "1",
+            "label_1_name": "财务分析客群指标查询",
             "label_1_id": "cwfxkq_index",
-            "backup_field1": "%"
+            "label_2_name": "客群行业均值",
+            "label_2_id": "KQHYJZ",
+            "label_3_name": "None",
+            "label_3_id": "None",
+            "label_4_name": "None",
+            "label_4_id": "None",
+            "knowledge_id": "gd0200218",
+            "knowledge_content": "营业收入行业均值（行内客户）",
+            "knowledge_sup": "营业收入行业均值",
+            "knowledge_scope": "None",
+            "search_method": "MDI",
+            "data_source": "财报分析",
+            "dep_name": "总行数管",
+            "backup_field1": "元",
+            "backup_field2": "None",
+            "backup_field3": "None",
+            "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+            "backup_field5": "None"
         }
     },
     {
         "content": "存贷款规模",
-        "kpi_id": "TJ_TY_INDEX_001",
-        "scene": "tj_ty_index",
         "metadata": {
-            "knowledge_content": "存贷款规模",
-            "knowledge_id": "TJ_TY_INDEX_001",
+            "statis_dt": "20250711",
             "knowledge_type": "INDEX",
+            "doc_id": "TJ_TY_INDEX_METADATA",
+            "doc_name": "同业指标元数据",
+            "is_valid": "1",
+            "label_1_name": "同业指标查询",
             "label_1_id": "tj_ty_index",
-            "backup_field1": "亿元"
+            "label_2_name": "规模指标",
+            "label_2_id": "GMZB",
+            "label_3_name": "None",
+            "label_3_id": "None",
+            "label_4_name": "None",
+            "label_4_id": "None",
+            "knowledge_id": "gd0300105",
+            "knowledge_content": "存贷款规模",
+            "knowledge_sup": "存贷款规模",
+            "knowledge_scope": "None",
+            "search_method": "MDI",
+            "data_source": "同业数据",
+            "dep_name": "总行金融市场部",
+            "backup_field1": "亿元",
+            "backup_field2": "None",
+            "backup_field3": "None",
+            "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+            "backup_field5": "None"
         }
     },
     {
         "content": "营业收入",
-        "kpi_id": "NCMA_INDEX_001",
-        "scene": "ncma_index",
         "metadata": {
-            "knowledge_content": "营业收入",
-            "knowledge_id": "NCMA_INDEX_001",
+            "statis_dt": "20250711",
             "knowledge_type": "INDEX",
+            "doc_id": "NCMA_INDEX_METADATA",
+            "doc_name": "管会指标元数据",
+            "is_valid": "1",
+            "label_1_name": "内部经营指标查询",
             "label_1_id": "ncma_index",
-            "backup_field1": "万元"
+            "label_2_name": "收入类",
+            "label_2_id": "SRL",
+            "label_3_name": "None",
+            "label_3_id": "None",
+            "label_4_name": "None",
+            "label_4_id": "None",
+            "knowledge_id": "gd0400106",
+            "knowledge_content": "营业收入",
+            "knowledge_sup": "营业收入",
+            "knowledge_scope": "None",
+            "search_method": "ANJING",
+            "data_source": "管会系统",
+            "dep_name": "总行计财部",
+            "backup_field1": "万元",
+            "backup_field2": "None",
+            "backup_field3": "None",
+            "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+            "backup_field5": "None"
         }
     },
     {
         "content": "资本充足率",
-        "kpi_id": "JG_INDEX_001",
-        "scene": "jg_index",
         "metadata": {
-            "knowledge_content": "资本充足率",
-            "knowledge_id": "JG_INDEX_001",
+            "statis_dt": "20250711",
             "knowledge_type": "INDEX",
+            "doc_id": "JG_INDEX_METADATA",
+            "doc_name": "监管指标元数据",
+            "is_valid": "1",
+            "label_1_name": "监管指标查询",
             "label_1_id": "jg_index",
-            "backup_field1": "%"
+            "label_2_name": "资本类",
+            "label_2_id": "ZBL",
+            "label_3_name": "None",
+            "label_3_id": "None",
+            "label_4_name": "None",
+            "label_4_id": "None",
+            "knowledge_id": "gd0500107",
+            "knowledge_content": "资本充足率",
+            "knowledge_sup": "资本充足率",
+            "knowledge_scope": "None",
+            "search_method": "MDI",
+            "data_source": "监管报表",
+            "dep_name": "总行风险管理部",
+            "backup_field1": "%",
+            "backup_field2": "None",
+            "backup_field3": "None",
+            "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+            "backup_field5": "None"
         }
     }
 ]
@@ -194,7 +338,7 @@ def mock_rerank(query, candidates):
 
 
 def map_kpi_to_index(kpi_name, emp_id, vector_store, embedding_service, 
-                     rerank_service, retrieve_num=15, retrieval_score=0.7):
+                     rerank_service, retrieve_num=15, rerank_num=5, retrieval_score=0.7):
     """
     将指标名称映射到标准指标ID（Mock实现）
     
@@ -205,10 +349,11 @@ def map_kpi_to_index(kpi_name, emp_id, vector_store, embedding_service,
         embedding_service: Embedding服务配置（Mock中不使用）
         rerank_service: Rerank服务配置（Mock中不使用）
         retrieve_num: 召回数量
+        rerank_num: Rerank后取前N条
         retrieval_score: 召回相似度阈值
     
     返回:
-        映射结果列表
+        映射结果列表（最多返回rerank_num条）
     """
     try:
         logger.info(f"开始映射指标: {kpi_name}")
@@ -233,6 +378,9 @@ def map_kpi_to_index(kpi_name, emp_id, vector_store, embedding_service,
         
         # 3. Mock Rerank精排
         reranked_results = mock_rerank(kpi_name, filtered_results)
+        
+        # 限制返回数量为rerank_num
+        reranked_results = reranked_results[:rerank_num]
         
         # 4. 构建映射结果
         mapped_results = []
