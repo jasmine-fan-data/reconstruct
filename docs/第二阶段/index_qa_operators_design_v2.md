@@ -646,23 +646,40 @@
 
 **算子名称：** `parameter_normalizer`
 
-**功能说明：** 对提取的函数参数进行标准化处理，包括日期格式标准化、行业/机构/客群ID映射、单位转化、参数验证等。
+**功能说明：** 对提取的函数参数进行标准化处理，包括日期格式标准化、行业/机构/客群ID映射、单位转化、参数验证等。支持处理多场景的函数参数列表。
 
 **技术实现：** 
 - 日期标准化：处理各种日期格式，修正非法日期
-- ID映射：通过向量检索或本地数据库映射名称到ID
+- ID映射：优先使用mapped_indices中的映射关系，避免重复检索向量库
 - 参数验证：检查必填参数、参数格式等
+- 多场景处理：自动识别每个函数的scene属性并应用相应的标准化规则
 
 **输入参数：**
 
-| 参数名            | 类型   | 是否必填 | 默认值 | 取值范围                  | 说明               |
-| ----------------- | ------ | -------- | ------ | ------------------------- | ------------------ |
-| `function_params` | array  | 是       | 无     | -                         | 函数参数列表       |
-| `scene`           | string | 是       | 无     | cwfx/cwfxkq/tj_ty/ncma/jg | 场景标识           |
-| `emp_id`          | string | 是       | 无     | -                         | 员工ID             |
-| `vector_store`    | json   | 否       | null   | -                         | 向量检索库连接信息 |
-| `embedding_service`| json  | 否       | null   | -                         | Embedding服务连接信息 |
-| `database`        | json   | 否       | null   | -                         | 本地数据库连接信息 |
+| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                           |
+| ------------------- | ------ | -------- | ------ | -------- | ---------------------------------------------- |
+| `function_params`   | array  | 是       | 无     | -        | 函数参数列表（每个函数对象包含scene属性）      |
+| `mapped_indices`    | array  | 是       | 无     | -        | 指标映射结果（包含kpi_name到kpi_id的映射）     |
+| `emp_id`            | string | 是       | 无     | -        | 员工ID                                         |
+| `vector_store`      | json   | 否       | null   | -        | 向量检索库连接信息（用于其他实体ID映射）       |
+| `embedding_service` | json   | 否       | null   | -        | Embedding服务连接信息（用于其他实体ID映射）    |
+
+**function_params 数组元素结构：**
+
+| 字段名      | 类型   | 说明                                        |
+| ----------- | ------ | ------------------------------------------- |
+| `function`  | string | 函数名称                                    |
+| `arguments` | object | 函数参数                                    |
+| `scene`     | string | 场景标识（cwfx/cwfxkq/tj_ty/ncma/jg）       |
+
+**mapped_indices 数组元素结构：**
+
+| 字段名      | 类型   | 说明                                        |
+| ----------- | ------ | ------------------------------------------- |
+| `kpi_name`  | string | 标准指标名称                                |
+| `kpi_id`    | string | 标准指标ID                                  |
+| `scene`     | string | 场景标识（可选）                            |
+| `metadata`  | object | 指标元数据（包含单位等信息）                |
 
 **输入示例：**
 
@@ -680,10 +697,21 @@
         "orderBy": "",
         "limit": "",
         "meter": "元"
+      },
+      "scene": "cwfx"
+    }
+  ],
+  "mapped_indices": [
+    {
+      "kpi_name": "流动资产周转率客群均值",
+      "kpi_id": "COCAZ00010013BA1001M_001",
+      "scene": "cwfx_index",
+      "metadata": {
+        "backup_field1": "元",
+        "knowledge_content": "流动资产周转率客群均值"
       }
     }
   ],
-  "scene": "cwfx",
   "emp_id": "12056243",
   "vector_store": {
     "TRS_DATABASE_IP": "127.0.0.1",
@@ -691,10 +719,6 @@
   },
   "embedding_service": {
     "ApiName": "bge-m3-fengxian-new"
-  },
-  "database": {
-    "host": "127.0.0.1",
-    "database": "index_qa"
   }
 }
 ```
@@ -703,7 +727,15 @@
 
 | 参数名              | 类型  | 说明               |
 | ------------------- | ----- | ------------------ |
-| `normalized_params` | array | 标准化后的参数列表 |
+| `normalized_params` | array | 标准化后的参数列表（每个元素包含scene属性） |
+
+**normalized_params 数组元素结构：**
+
+| 字段名      | 类型   | 说明                                        |
+| ----------- | ------ | ------------------------------------------- |
+| `function`  | string | 函数名称                                    |
+| `arguments` | object | 标准化后的函数参数（包含ID映射、日期修正等）|
+| `scene`     | string | 场景标识（cwfx/cwfxkq/tj_ty/ncma/jg）       |
 
 **normalized_params 结构：**
 
@@ -718,12 +750,14 @@
       "hy_name": "通用设备制造业",
       "hy_id": "HY001",
       "cust_scale_name": "小型",
+      "cust_scale_id": "KQ001",
       "idx_val": "",
       "orderBy": "",
       "limit": "",
       "meter": "元",
       "meter_type": "元"
-    }
+    },
+    "scene": "cwfx"
   }
 ]
 ```
@@ -747,7 +781,8 @@
         "limit": "",
         "meter": "元",
         "meter_type": "元"
-      }
+      },
+      "scene": "cwfx"
     }
   ]
 }
@@ -1397,17 +1432,20 @@ async def execute_scene_workflow(scene: str, query: str, function_params: list,
     if not function_params:
         return None
     
-    # ① 参数处理算子
+    # ① 参数处理算子（function_params中每个元素已包含scene属性）
+    # 注意：这里需要传入对应场景的mapped_indices
+    scene_mapped_indices = [idx for idx in mapping_result["mapped_indices"] 
+                           if idx.get("scene", "").startswith(scene)]
+    
     normalized_result = await parameter_normalizer({
         "function_params": function_params,
-        "scene": scene,
+        "mapped_indices": scene_mapped_indices,
         "emp_id": emp_id,
         "vector_store": config["vector_store"],
-        "embedding_service": config["embedding_service"],
-        "database": config["database"]
+        "embedding_service": config["embedding_service"]
     })
     
-    # ② 接口查询算子
+    # ② 接口查询算子（从normalized_params中提取scene）
     query_result = await api_query_operator({
         "normalized_params": normalized_result["normalized_params"],
         "scene": scene,

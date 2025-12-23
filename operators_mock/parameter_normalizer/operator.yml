@@ -5,7 +5,7 @@ operator_version: "v1.0.0"
 input_params:
   - param_id: "function_params"
     param_name: "函数参数列表"
-    desc: "从函数调用算子提取的函数参数"
+    desc: "从函数调用算子提取的函数参数（每个函数对象包含scene属性）"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []
@@ -45,31 +45,101 @@ input_params:
         disabled: false
         preview: false
         items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "该函数所属的场景标识"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: ""
+        number_range: {}
+        options:
+          - name: "cwfx"
+            value: "财务分析"
+          - name: "cwfxkq"
+            value: "财务客群"
+          - name: "tj_ty"
+            value: "同业"
+          - name: "ncma"
+            value: "管会"
+          - name: "jg"
+            value: "监管"
+        multiple: false
+        placeholder: "场景标识"
+        required: true
+        disabled: false
+        preview: false
+        items: []
 
-  - param_id: "scene"
-    param_name: "场景标识"
-    desc: "指标查询场景标识"
-    data_type: "string"
-    type: "TYPE_SELECT"
-    default_value: "cwfx"
+  - param_id: "mapped_indices"
+    param_name: "指标映射结果"
+    desc: "从指标映射算子获取的指标映射结果（包含kpi_name到kpi_id的映射，用于避免重复检索）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
     number_range: {}
-    options:
-      - name: "cwfx"
-        value: "财务分析"
-      - name: "cwfxkq"
-        value: "财务客群"
-      - name: "tj_ty"
-        value: "同业"
-      - name: "ncma"
-        value: "管会"
-      - name: "jg"
-        value: "监管"
+    options: []
     multiple: false
-    placeholder: "请选择场景"
+    placeholder: "请输入指标映射结果"
     required: true
     disabled: false
     preview: false
-    items: []
+    items:
+      - param_id: "kpi_name"
+        param_name: "指标名称"
+        desc: "标准指标名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "指标名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "kpi_id"
+        param_name: "指标ID"
+        desc: "标准指标ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "指标ID"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "该指标所属的场景标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "场景标识"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "指标的元数据信息"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "元数据"
+        required: false
+        disabled: false
+        preview: false
+        items: []
 
   - param_id: "emp_id"
     param_name: "员工ID"
@@ -128,6 +198,34 @@ input_params:
         disabled: false
         preview: true
         items: []
+      - param_id: "TRS_DATABASE_DB"
+        param_name: "Schema名"
+        desc: "向量库Schema名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "Schema名"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_LICENSE"
+        param_name: "许可证"
+        desc: "向量库许可证"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "许可证"
+        required: false
+        disabled: false
+        preview: true
+        items: []
 
   - param_id: "embedding_service"
     param_name: "Embedding服务配置"
@@ -143,6 +241,62 @@ input_params:
     disabled: false
     preview: true
     items:
+      - param_id: "SourceSysId"
+        param_name: "源系统ID"
+        desc: "源系统ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "源系统ID"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ConsumerId"
+        param_name: "消费者ID"
+        desc: "消费者ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消费者ID"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAdr"
+        param_name: "服务地址"
+        desc: "Embedding服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAction"
+        param_name: "服务动作"
+        desc: "服务动作标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务动作"
+        required: false
+        disabled: false
+        preview: true
+        items: []
       - param_id: "ApiName"
         param_name: "API名称"
         desc: "Embedding API名称"
@@ -158,53 +312,10 @@ input_params:
         preview: true
         items: []
 
-  - param_id: "database"
-    param_name: "数据库配置"
-    desc: "数据库连接信息（可选）"
-    data_type: "object"
-    type: "TYPE_INPUT"
-    default_value: {}
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "数据库配置"
-    required: false
-    disabled: false
-    preview: true
-    items:
-      - param_id: "host"
-        param_name: "主机地址"
-        desc: "数据库主机地址"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "主机地址"
-        required: false
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "database"
-        param_name: "数据库名"
-        desc: "数据库名称"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "数据库名"
-        required: false
-        disabled: false
-        preview: true
-        items: []
-
 output_params:
   - param_id: "normalized_params"
     param_name: "标准化后的参数列表"
-    desc: "经过标准化处理后的函数参数列表"
+    desc: "经过标准化处理后的函数参数列表（每个元素包含scene属性）"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     items:
@@ -218,6 +329,12 @@ output_params:
         param_name: "标准化参数"
         desc: "标准化后的函数参数（包含ID映射、日期修正等）"
         data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "该函数所属的场景标识"
+        data_type: "string"
         type: "TYPE_INPUT"
         items: []
 
