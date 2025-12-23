@@ -120,20 +120,20 @@
 }
 ```
 
-### 2.2 向量检索库（Hybase）
+### 2.2 向量检索库（TRS）
 
 ```json
 {
   "vector_store": {
-    "host": "127.0.0.1",
-    "port": 9200,
-    "index_name": "index_qa_knowledge",
-    "api_key": "xxxx"
+    "TRS_DATABASE_IP": "127.0.0.1",
+    "TRS_DATABASE_PORT": 19530,
+    "TRS_DATABASE_DB": "index_qa_db",
+    "TRS_DATABASE_LICENSE": "xxxx"
   }
 }
 ```
 
-**说明**：使用Hybase作为向量检索库，支持向量相似度检索和全文检索。
+**说明**：使用TRS作为向量检索库，支持向量相似度检索和全文检索。
 
 ---
 
@@ -279,10 +279,10 @@
   "kpi_names": ["营业利润", "营业收入"],
   "emp_id": "12056243",
   "vector_store": {
-    "host": "127.0.0.1",
-    "port": 9200,
-    "index_name": "index_qa_knowledge",
-    "api_key": "xxxx"
+    "TRS_DATABASE_IP": "127.0.0.1",
+    "TRS_DATABASE_PORT": 19530,
+    "TRS_DATABASE_DB": "index_qa_db",
+    "TRS_DATABASE_LICENSE": "xxxx"
   },
   "embedding_service": {
     "SourceSysId": "05600004",
