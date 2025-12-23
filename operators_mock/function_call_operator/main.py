@@ -172,7 +172,7 @@ if __name__ == '__main__':
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "Qwen/Qwen3-14B"
+            "model_name": "Qwen/Qwen3-32B"
         },
         "messages": [],
         "time_context": {

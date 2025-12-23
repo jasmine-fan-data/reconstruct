@@ -32,14 +32,15 @@ def run(inputs):
                 "msg": "参数校验失败：query 不能为空",
                 "data": {
                     "entities": {
-                        "kpi_names": [],
-                        "time_range": {"start_date": None, "end_date": None},
-                        "organization": [],
-                        "industry": [],
-                        "customer_group": [],
-                        "region": [],
-                        "graph_type": "表格",
-                        "other_conditions": {}
+                        "kpi_name": [],
+                        "statis_dt": [],
+                        "hy_name": [],
+                        "cust_scale_name": [],
+                        "org_name": [],
+                        "meter": "元",
+                        "province_name": [],
+                        "area_name": [],
+                        "branch_name": []
                     }
                 }
             }
@@ -51,14 +52,15 @@ def run(inputs):
                 "msg": "参数校验失败：llm_service 不能为空",
                 "data": {
                     "entities": {
-                        "kpi_names": [],
-                        "time_range": {"start_date": None, "end_date": None},
-                        "organization": [],
-                        "industry": [],
-                        "customer_group": [],
-                        "region": [],
-                        "graph_type": "表格",
-                        "other_conditions": {}
+                        "kpi_name": [],
+                        "statis_dt": [],
+                        "hy_name": [],
+                        "cust_scale_name": [],
+                        "org_name": [],
+                        "meter": "元",
+                        "province_name": [],
+                        "area_name": [],
+                        "branch_name": []
                     }
                 }
             }
@@ -90,14 +92,15 @@ def run(inputs):
             "msg": f"业务处理失败: {str(e)}",
             "data": {
                 "entities": {
-                    "kpi_names": [],
-                    "time_range": {"start_date": None, "end_date": None},
-                    "organization": [],
-                    "industry": [],
-                    "customer_group": [],
-                    "region": [],
-                    "graph_type": "表格",
-                    "other_conditions": {}
+                    "kpi_name": [],
+                    "statis_dt": [],
+                    "hy_name": [],
+                    "cust_scale_name": [],
+                    "org_name": [],
+                    "meter": "元",
+                    "province_name": [],
+                    "area_name": [],
+                    "branch_name": []
                 }
             }
         }
@@ -106,11 +109,11 @@ def run(inputs):
 if __name__ == '__main__':
     # 测试用例
     demo_input = {
-        "query": "2023年零售大型企业的营业利润和营业收入怎么样？",
+        "query": "2023年通用设备制造业小型和中型企业在长三角地区的流动资产周转率客群均值和存货周转率客群均值怎么样？单位为万元",
         "messages": [
             {
                 "role": "user",
-                "content": "2023年零售业的利润和营收怎么样"
+                "content": "帮我看一下去年的数据"
             }
         ],
         "llm_service": {

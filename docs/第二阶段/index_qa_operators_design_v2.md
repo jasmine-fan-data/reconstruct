@@ -144,8 +144,6 @@
 
 **功能说明：** 从用户问题中提取指标名称、时间、机构、行业、客群等实体信息，支持多轮对话的指代消解。算子内部自动计算时间上下文（今天、昨天、上月末、上季末、去年末等相对日期）。
 
-**技术实现：** 基于LLM的prompt工程，通过结构化提示词引导模型提取实体。参考现有实现中的`prompt_change_role`模板。
-
 **输入参数：**
 
 | 参数名        | 类型   | 是否必填 | 默认值 | 取值范围 | 说明             |
@@ -158,11 +156,11 @@
 
 ```json
 {
-  "query": "2023年零售业的营业利润和营业收入怎么样？",
+  "query": "2023年通用设备制造业小型和中型企业在长三角地区的流动资产周转率客群均值怎么样？单位为万元",
   "messages": [
     {
       "role": "user",
-      "content": "2023年零售业的利润和营收怎么样"
+      "content": "帮我看一下去年的数据"
     }
   ],
   "llm_service": {
@@ -183,69 +181,69 @@
 
 ```json
 {
-  "kpi_names": ["营业利润", "营业收入"],
-  "time_range": {
-    "start_date": "2023-01-01",
-    "end_date": "2023-12-31"
-  },
-  "organization": ["零售业"],
-  "industry": ["零售业"],
-  "customer_group": [],
-  "region": [],
-  "graph_type": "柱状图",
-  "other_conditions": {}
+  "kpi_name": ["流动资产周转率客群均值", "存货周转率客群均值"],
+  "statis_dt": ["20231231"],
+  "hy_name": ["通用设备制造业"],
+  "cust_scale_name": ["小型", "中型"],
+  "org_name": [],
+  "meter": "万元",
+  "province_name": [],
+  "area_name": ["长三角地区"],
+  "branch_name": []
 }
 ```
+
+**实体字段说明：**
+
+| 字段名            | 类型   | 说明                                                                 |
+| ----------------- | ------ | -------------------------------------------------------------------- |
+| `kpi_name`        | array  | 指标名称列表，例如：['流动资产周转率客群均值','存货周转率客群均值'] |
+| `statis_dt`       | array  | 日期列表，格式：yyyyMMdd                                             |
+| `hy_name`         | array  | 行业名称列表，例如：['通用设备制造业']                              |
+| `cust_scale_name` | array  | 客群规模名称列表，可选：小型、中型、大型，如无则为空                |
+| `org_name`        | array  | 机构名称列表，例如：['招商银行', '浦发银行']，如无则为空            |
+| `meter`           | string | 单位，默认：元，可选：十元、百元、千元、万元、百万元等              |
+| `province_name`   | array  | 省份或直辖市名称列表，例如：['上海市', '江苏省']，如无则为空        |
+| `area_name`       | array  | 区域名称列表，如：['长三角地区', '东北地区']，如无则为空                        |
+| `branch_name`     | array  | 分行名称列表，例如：['苏州分行', '南京分行']，如无则为空            |
 
 **输出示例：**
 
 ```json
 {
   "entities": {
-    "kpi_names": ["营业利润", "营业收入"],
-    "time_range": {
-      "start_date": "2023-01-01",
-      "end_date": "2023-12-31"
-    },
-    "organization": [],
-    "industry": ["零售业"],
-    "customer_group": [],
-    "region": [],
-    "graph_type": "柱状图",
-    "other_conditions": {}
+    "kpi_name": ["流动资产周转率客群均值"],
+    "statis_dt": ["20231231"],
+    "hy_name": ["通用设备制造业"],
+    "cust_scale_name": ["小型", "中型"],
+    "org_name": [],
+    "meter": "万元",
+    "province_name": [],
+    "area_name": ["长三角地区"],
+    "branch_name": []
   }
 }
 ```
 
 **核心逻辑：**
 
-1. **时间上下文计算**（算子内部自动完成）：
-   ```python
-   from datetime import datetime, timedelta
-   from dateutil.relativedelta import relativedelta
-   
-   def get_time_context():
-       today = datetime.now().date()
-       return {
-           "today": today.strftime("%Y-%m-%d"),
-           "yesterday": (today - timedelta(days=1)).strftime("%Y-%m-%d"),
-           "last_month": (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m-%d"),
-           "last_2month": (today - relativedelta(months=2)).strftime("%Y-%m-%d"),
-           "last_quarter": (today - relativedelta(months=3)).strftime("%Y-%m-%d"),
-           "last_2quarter": (today - relativedelta(months=6)).strftime("%Y-%m-%d"),
-           "last_year": (today - relativedelta(years=1)).strftime("%Y-%m-%d"),
-           "last_2year": (today - relativedelta(years=2)).strftime("%Y-%m-%d")
-       }
-   ```
+1. 使用LLM提取实体，系统提示词包含：
+   - **指标识别规则**：区分指标与机构（如"浦发银行营业收入"中，"营业收入"是指标，"浦发银行"是机构）
+   - **日期判断规则**：相对日期转绝对日期，格式为yyyyMMdd（8位数字）
+   - **行业识别规则**：提取行业名称（如：通用设备制造业、零售业）
+   - **客群规模识别**：识别小型、中型、大型等客群规模
+   - **机构识别规则**：识别银行机构名称（如：招商银行、浦发银行）
+   - **单位识别规则**：识别问题中的金额单位（元、万元、亿元等），默认为"元"
+   - **省份识别规则**：识别省份或直辖市名称（如：上海市、江苏省）
+   - **区域识别规则**：从预定义区域列表中识别（长三角地区、东北地区等）
+   - **分行识别规则**：识别分行名称（如：苏州分行、南京分行）
+   - **多轮对话指代消解规则**：结合历史对话推断指代内容
 
-2. 使用LLM提取实体，系统提示词包含：
-   - 指标识别规则（区分指标与机构）
-   - 日期判断规则（相对日期转绝对日期）
-   - 多轮对话指代消解规则
+2. 结构化输出为JSON格式，包含9个实体字段
 
-3. 结构化输出为JSON格式
+3. 支持从历史对话中继承上下文信息
 
-4. 支持从历史对话中继承上下文信息
+4. 所有列表类字段如果没有对应实体则返回空列表[]，单位字段默认为"元"
 
 ---
 
@@ -412,31 +410,25 @@
 
 ```json
 {
-  "query": "2023年零售业的营业利润和营业收入怎么样？",
+  "query": "2023年通用设备制造业小型企业的流动资产周转率客群均值怎么样？",
   "entities": {
-    "kpi_names": ["营业利润", "营业收入"],
-    "time_range": {
-      "start_date": "2023-01-01",
-      "end_date": "2023-12-31"
-    },
-    "industry": ["零售业"],
-    "graph_type": "柱状图"
+    "kpi_name": ["流动资产周转率客群均值"],
+    "statis_dt": ["20231231"],
+    "hy_name": ["通用设备制造业"],
+    "cust_scale_name": ["小型"],
+    "org_name": [],
+    "meter": "元",
+    "province_name": [],
+    "area_name": [],
+    "branch_name": []
   },
   "mapped_indices": [
     {
-      "kpi_name": "营业利润行业均值",
+      "kpi_name": "流动资产周转率客群均值",
       "kpi_id": "COCAZ00010013BA1001M_001",
       "scene": "cwfx_index",
       "metadata": {
-        "backup_field1": "万元"
-      }
-    },
-    {
-      "kpi_name": "营业收入行业均值",
-      "kpi_id": "COCAZ00010013BA1001M_002",
-      "scene": "cwfx_index",
-      "metadata": {
-        "backup_field1": "万元"
+        "backup_field1": "元"
       }
     }
   ],
@@ -449,10 +441,10 @@
     "model_name": "qwen2.5-72b"
   },
   "time_context": {
-    "last_year": "2023-12-31",
-    "last_2year": "2022-12-31",
-    "last_3year": "2021-12-31",
-    "last_6years": "2019-12-31,2020-12-31,2021-12-31,2022-12-31,2023-12-31,2024-11-30"
+    "last_year": "20231231",
+    "last_2year": "20221231",
+    "last_3year": "20211231",
+    "last_6years": "20191231,20201231,20211231,20221231,20231231,20241130"
   }
 }
 ```
@@ -470,13 +462,14 @@
   {
     "function": "get_index_cwfx",
     "arguments": {
-      "kpi_name": "营业利润行业均值,营业收入行业均值",
+      "kpi_name": "流动资产周转率客群均值",
       "statis_dt": "20231231",
-      "hy_name": "零售业",
+      "hy_name": "通用设备制造业",
+      "cust_scale_name": "小型",
       "idx_val": "",
       "orderBy": "",
       "limit": "",
-      "meter": ""
+      "meter": "元"
     }
   }
 ]
@@ -490,13 +483,14 @@
     {
       "function": "get_index_cwfx",
       "arguments": {
-        "kpi_name": "营业利润行业均值,营业收入行业均值",
+        "kpi_name": "流动资产周转率客群均值",
         "statis_dt": "20231231",
-        "hy_name": "零售业",
+        "hy_name": "通用设备制造业",
+        "cust_scale_name": "小型",
         "idx_val": "",
         "orderBy": "",
         "limit": "",
-        "meter": ""
+        "meter": "元"
       }
     }
   ]
@@ -725,13 +719,14 @@
     {
       "function": "get_index_cwfx",
       "arguments": {
-        "kpi_name": "营业利润行业均值,营业收入行业均值",
+        "kpi_name": "流动资产周转率客群均值",
         "statis_dt": "20231231",
-        "hy_name": "零售业",
+        "hy_name": "通用设备制造业",
+        "cust_scale_name": "小型",
         "idx_val": "",
         "orderBy": "",
         "limit": "",
-        "meter": ""
+        "meter": "元"
       }
     }
   ],
@@ -764,16 +759,17 @@
   {
     "function": "get_index_cwfx",
     "arguments": {
-      "kpi_name": "营业利润行业均值,营业收入行业均值",
-      "kpi_id": "COCAZ00010013BA1001M_001,COCAZ00010013BA1001M_002",
+      "kpi_name": "流动资产周转率客群均值",
+      "kpi_id": "COCAZ00010013BA1001M_001",
       "statis_dt": "20231231",
-      "hy_name": "零售业",
+      "hy_name": "通用设备制造业",
       "hy_id": "HY001",
+      "cust_scale_name": "小型",
       "idx_val": "",
       "orderBy": "",
       "limit": "",
-      "meter": "万元",
-      "meter_type": "万元,万元"
+      "meter": "元",
+      "meter_type": "元"
     }
   }
 ]
@@ -787,16 +783,17 @@
     {
       "function": "get_index_cwfx",
       "arguments": {
-        "kpi_name": "营业利润行业均值,营业收入行业均值",
-        "kpi_id": "COCAZ00010013BA1001M_001,COCAZ00010013BA1001M_002",
+        "kpi_name": "流动资产周转率客群均值",
+        "kpi_id": "COCAZ00010013BA1001M_001",
         "statis_dt": "20231231",
-        "hy_name": "零售业",
+        "hy_name": "通用设备制造业",
         "hy_id": "HY001",
+        "cust_scale_name": "小型",
         "idx_val": "",
         "orderBy": "",
         "limit": "",
-        "meter": "万元",
-        "meter_type": "万元,万元"
+        "meter": "元",
+        "meter_type": "元"
       }
     }
   ]
@@ -940,12 +937,13 @@ def format_currency(target_unit: str, value: str, original_unit: str) -> str:
     {
       "function": "get_index_cwfx",
       "arguments": {
-        "kpi_name": "营业利润行业均值,营业收入行业均值",
-        "kpi_id": "COCAZ00010013BA1001M_001,COCAZ00010013BA1001M_002",
+        "kpi_name": "流动资产周转率客群均值",
+        "kpi_id": "COCAZ00010013BA1001M_001",
         "statis_dt": "20231231",
-        "hy_name": "零售业",
+        "hy_name": "通用设备制造业",
         "hy_id": "HY001",
-        "meter_type": "万元,万元"
+        "cust_scale_name": "小型",
+        "meter_type": "元"
       }
     }
   ],
@@ -976,20 +974,13 @@ def format_currency(target_unit: str, value: str, original_unit: str) -> str:
     "code": "200",
     "data": [
       {
-        "idx_name": "营业利润行业均值",
+        "idx_name": "流动资产周转率客群均值",
         "idx_cd": "COCAZ00010013BA1001M_001",
-        "idy_name": "零售业",
+        "idy_name": "通用设备制造业",
         "idy_cd": "HY001",
+        "cust_scale_name": "小型",
         "idx_dt": "2023-12-31",
-        "COCAZ00010013BA1001M": "1234567.89"
-      },
-      {
-        "idx_name": "营业收入行业均值",
-        "idx_cd": "COCAZ00010013BA1001M_002",
-        "idy_name": "零售业",
-        "idy_cd": "HY001",
-        "idx_dt": "2023-12-31",
-        "COCAZ00010013BA1001M": "9876543.21"
+        "COCAZ00010013BA1001M": "1.23"
       }
     ],
     "mdiIdGroup": ["COCAZ00010013BA1001M"]
@@ -1007,20 +998,13 @@ def format_currency(target_unit: str, value: str, original_unit: str) -> str:
       "code": "200",
       "data": [
         {
-          "idx_name": "营业利润行业均值",
+          "idx_name": "流动资产周转率客群均值",
           "idx_cd": "COCAZ00010013BA1001M_001",
-          "idy_name": "零售业",
+          "idy_name": "通用设备制造业",
           "idy_cd": "HY001",
+          "cust_scale_name": "小型",
           "idx_dt": "2023-12-31",
-          "COCAZ00010013BA1001M": "1234567.89"
-        },
-        {
-          "idx_name": "营业收入行业均值",
-          "idx_cd": "COCAZ00010013BA1001M_002",
-          "idy_name": "零售业",
-          "idy_cd": "HY001",
-          "idx_dt": "2023-12-31",
-          "COCAZ00010013BA1001M": "9876543.21"
+          "COCAZ00010013BA1001M": "1.23"
         }
       ],
       "mdiIdGroup": ["COCAZ00010013BA1001M"]
@@ -1171,28 +1155,21 @@ def get_index_with_fallback(function_args: dict, emp_id: str,
       "code": "200",
       "data": [
         {
-          "idx_name": "营业利润行业均值",
+          "idx_name": "流动资产周转率客群均值",
           "idx_cd": "COCAZ00010013BA1001M_001",
-          "idy_name": "零售业",
+          "idy_name": "通用设备制造业",
           "idy_cd": "HY001",
+          "cust_scale_name": "小型",
           "idx_dt": "2023-12-31",
-          "COCAZ00010013BA1001M": "1234567.89"
-        },
-        {
-          "idx_name": "营业收入行业均值",
-          "idx_cd": "COCAZ00010013BA1001M_002",
-          "idy_name": "零售业",
-          "idy_cd": "HY001",
-          "idx_dt": "2023-12-31",
-          "COCAZ00010013BA1001M": "9876543.21"
+          "COCAZ00010013BA1001M": "1.23"
         }
       ],
       "mdiIdGroup": ["COCAZ00010013BA1001M"]
     }
   ],
   "scene": "cwfx",
-  "query": "2023年零售业的营业利润和营业收入怎么样？",
-  "graph_type": "柱状图",
+  "query": "2023年通用设备制造业小型企业的流动资产周转率客群均值怎么样？",
+  "graph_type": "表格",
   "bi_config": {
     "work_id": "1",
     "host": "https://bi.example.com"
@@ -1212,14 +1189,13 @@ def get_index_with_fallback(function_args: dict, emp_id: str,
 ```json
 {
   "table_data": {
-    "headers": ["指标名", "行业名", "数据日期", "指标值"],
+    "headers": ["指标名", "行业名", "客群规模", "数据日期", "指标值"],
     "rows": [
-      ["营业利润行业均值", "零售业", "2023-12-31", "123.46万元"],
-      ["营业收入行业均值", "零售业", "2023-12-31", "987.65万元"]
+      ["流动资产周转率客群均值", "通用设备制造业", "小型", "2023-12-31", "1.23"]
     ]
   },
   "summary": {
-    "total_count": 2,
+    "total_count": 1,
     "date_range": "2023-12-31"
   },
   "bi_link": "https://bi.example.com/view?token=xxxx&work_id=1"
@@ -1232,14 +1208,13 @@ def get_index_with_fallback(function_args: dict, emp_id: str,
 {
   "formatted_result": {
     "table_data": {
-      "headers": ["指标名", "行业名", "数据日期", "指标值"],
+      "headers": ["指标名", "行业名", "客群规模", "数据日期", "指标值"],
       "rows": [
-        ["营业利润行业均值", "零售业", "2023-12-31", "123.46万元"],
-        ["营业收入行业均值", "零售业", "2023-12-31", "987.65万元"]
+        ["流动资产周转率客群均值", "通用设备制造业", "小型", "2023-12-31", "1.23"]
       ]
     },
     "summary": {
-      "total_count": 2,
+      "total_count": 1,
       "date_range": "2023-12-31"
     },
     "bi_link": "https://bi.example.com/view?token=xxxx&work_id=1"
@@ -1281,8 +1256,12 @@ def format_currency_display(value: str, unit: str, original_unit: str) -> str:
     单位转换并添加单位后缀
     
     示例：
+    - 1.23（无需转换，原始单位：元） -> "1.23"
     - 1234567.89（万元，原始单位：元） -> "123.46万元"
-    - 9876543.21（万元，原始单位：元） -> "987.65万元"
+    
+    注意：
+    - 如果 unit 与 original_unit 相同，则不进行转换
+    - 如果指标为比率类指标（无单位），则直接显示数值
     """
 ```
 
@@ -1334,14 +1313,15 @@ def generate_bi_link(data: list, graph_type: str, bi_config: dict,
 
 ```json
 {
-  "kpi_ids": ["COCAZ00010013BA1001M_001", "COCAZ00010013BA1001M_002"],
-  "dimensions": ["idy_name", "idx_dt"],
+  "kpi_ids": ["COCAZ00010013BA1001M_001"],
+  "dimensions": ["idy_name", "cust_scale_name", "idx_dt"],
   "filters": {
     "idy_cd": ["HY001"],
+    "cust_scale_name": ["小型"],
     "idx_dt": ["2023-12-31"]
   },
-  "chart_type": "bar",
-  "title": "2023年零售业的营业利润和营业收入"
+  "chart_type": "table",
+  "title": "2023年通用设备制造业小型企业的流动资产周转率客群均值"
 }
 ```
 
@@ -1402,7 +1382,7 @@ async def execute_index_qa_pipeline(user_input: dict):
     })
     
     mapping_result = await index_mapper({
-        "kpi_names": entity_result["entities"]["kpi_names"],
+        "kpi_names": entity_result["entities"]["kpi_name"],
         "emp_id": user_input["emp_id"],
         "vector_store": config["vector_store"],
         "embedding_service": config["embedding_service"],
@@ -1488,7 +1468,7 @@ async def execute_scene_workflow(scene: str, query: str, entities: dict,
         "raw_data": query_result["raw_data"],
         "scene": scene,
         "query": query,
-        "graph_type": entities.get("graph_type", "柱状图"),
+        "graph_type": "表格",  # 默认使用表格展示
         "bi_config": config.get("bi_config"),
         "emp_id": emp_id
     })
