@@ -20,6 +20,7 @@ def run(inputs):
             - embedding_service: Embedding服务配置 (必填)
             - rerank_service: Rerank服务配置 (必填)
             - retrieve_num: 召回数量 (可选，默认15)
+            - rerank_num: Rerank后取前N条 (可选，默认5)
             - retrieval_score: 召回相似度阈值 (可选，默认0.7)
     
     返回:
@@ -39,6 +40,7 @@ def run(inputs):
         embedding_service = inputs.get("embedding_service") or {}
         rerank_service = inputs.get("rerank_service") or {}
         retrieve_num = inputs.get("retrieve_num", 15)
+        rerank_num = inputs.get("rerank_num", 5)
         retrieval_score = inputs.get("retrieval_score", 0.7)
         
         # 参数校验
@@ -90,12 +92,13 @@ def run(inputs):
                 embedding_service=embedding_service,
                 rerank_service=rerank_service,
                 retrieve_num=retrieve_num,
+                rerank_num=rerank_num,
                 retrieval_score=retrieval_score
             )
             
-            # 取top 1最相关的结果
+            # 添加映射结果（core.py中已限制为rerank_num条）
             if mapped_results:
-                all_mapped_indices.append(mapped_results[0])
+                all_mapped_indices.extend(mapped_results)
         
         logger.info(f"指标映射完成，成功映射 {len(all_mapped_indices)} 个指标")
         
@@ -149,6 +152,7 @@ if __name__ == '__main__':
             "ApiName": "bge-rerank-fengxian-new"
         },
         "retrieve_num": 15,
+        "rerank_num": 5,
         "retrieval_score": 0.7
     }
     

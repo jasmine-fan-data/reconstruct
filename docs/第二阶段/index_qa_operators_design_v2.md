@@ -268,6 +268,7 @@
 | `embedding_service` | json   | 是       | 无     | -        | Embedding服务连接信息          |
 | `rerank_service`    | json   | 是       | 无     | -        | Rerank服务连接信息             |
 | `retrieve_num`      | int    | 否       | 15     | ≥1       | 召回数量                       |
+| `rerank_num`        | int    | 否       | 5      | ≥1       | Rerank后取前N条                |
 | `retrieval_score`   | float  | 否       | 0.7    | 0-1      | 召回相似度阈值                 |
 
 **输入示例：**
@@ -297,6 +298,7 @@
     "ApiName": "bge-rerank-fengxian-new"
   },
   "retrieve_num": 15,
+  "rerank_num": 5,
   "retrieval_score": 0.7
 }
 ```
@@ -307,20 +309,45 @@
 | ---------------- | ----- | ------------------ |
 | `mapped_indices` | array | 成功映射的指标列表 |
 
+**mapped_indices 数组元素字段说明：**
+
+| 字段名      | 类型   | 说明                                             |
+| ----------- | ------ | ------------------------------------------------ |
+| `kpi_name`  | string | 标准指标名称（从metadata.knowledge_content获取） |
+| `kpi_id`    | string | 标准指标ID（从metadata.knowledge_id获取）        |
+| `scene`     | string | 场景标识（从metadata.label_1_id获取）            |
+| `scene_name`| string | 场景名称（从metadata.label_1_name获取）          |
+| `score`     | number | 匹配相似度分数（Rerank后的分数，范围0-1）        |
+| `metadata`  | object | 完整的元数据信息（来自向量库）                   |
+
 **mapped_indices 结构：**
 
 ```json
 [
   {
     "kpi_name": "营业利润行业均值",
-    "kpi_id": "COCAZ00010013BA1001M_001",
+    "kpi_id": "gd0200101",
     "scene": "cwfx_index",
-    "scene_name": "上市公司标准值口径",
+    "scene_name": "财务分析指标查询",
+    "score": 0.98,
     "metadata": {
-      "knowledge_content": "营业利润行业均值",
-      "knowledge_id": "COCAZ00010013BA1001M_001",
+      "statis_dt": "20250711",
+      "knowledge_type": "INDEX",
+      "doc_id": "CWFX_INDEX_METADATA",
+      "doc_name": "财务分析指标元数据",
+      "is_valid": "1",
+      "label_1_name": "财务分析指标查询",
       "label_1_id": "cwfx_index",
-      "backup_field1": "万元"
+      "label_2_name": "行业均值",
+      "label_2_id": "HYJZ",
+      "knowledge_id": "gd0200101",
+      "knowledge_content": "营业利润行业均值",
+      "knowledge_sup": "营业利润行业均值",
+      "search_method": "MDI",
+      "data_source": "财报分析",
+      "dep_name": "总行数管",
+      "backup_field1": "万元",
+      "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围"
     }
   }
 ]
@@ -333,26 +360,54 @@
   "mapped_indices": [
     {
       "kpi_name": "营业利润行业均值",
-      "kpi_id": "COCAZ00010013BA1001M_001",
+      "kpi_id": "gd0200101",
       "scene": "cwfx_index",
-      "scene_name": "上市公司标准值口径",
+      "scene_name": "财务分析指标查询",
+      "score": 0.98,
       "metadata": {
-        "knowledge_content": "营业利润行业均值",
-        "knowledge_id": "COCAZ00010013BA1001M_001",
+        "statis_dt": "20250711",
+        "knowledge_type": "INDEX",
+        "doc_id": "CWFX_INDEX_METADATA",
+        "doc_name": "财务分析指标元数据",
+        "is_valid": "1",
+        "label_1_name": "财务分析指标查询",
         "label_1_id": "cwfx_index",
-        "backup_field1": "万元"
+        "label_2_name": "行业均值",
+        "label_2_id": "HYJZ",
+        "knowledge_id": "gd0200101",
+        "knowledge_content": "营业利润行业均值",
+        "knowledge_sup": "营业利润行业均值",
+        "search_method": "MDI",
+        "data_source": "财报分析",
+        "dep_name": "总行数管",
+        "backup_field1": "万元",
+        "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围"
       }
     },
     {
       "kpi_name": "营业收入行业均值",
-      "kpi_id": "COCAZ00010013BA1001M_002",
+      "kpi_id": "gd0200102",
       "scene": "cwfx_index",
-      "scene_name": "上市公司标准值口径",
+      "scene_name": "财务分析指标查询",
+      "score": 0.95,
       "metadata": {
-        "knowledge_content": "营业收入行业均值",
-        "knowledge_id": "COCAZ00010013BA1001M_002",
+        "statis_dt": "20250711",
+        "knowledge_type": "INDEX",
+        "doc_id": "CWFX_INDEX_METADATA",
+        "doc_name": "财务分析指标元数据",
+        "is_valid": "1",
+        "label_1_name": "财务分析指标查询",
         "label_1_id": "cwfx_index",
-        "backup_field1": "万元"
+        "label_2_name": "行业均值",
+        "label_2_id": "HYJZ",
+        "knowledge_id": "gd0200102",
+        "knowledge_content": "营业收入行业均值",
+        "knowledge_sup": "营业收入行业均值",
+        "search_method": "MDI",
+        "data_source": "财报分析",
+        "dep_name": "总行数管",
+        "backup_field1": "万元",
+        "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围"
       }
     }
   ]
@@ -363,22 +418,50 @@
 
 1. **向量召回阶段**：
    - 对每个指标名称调用Hybase向量库检索
-   - 过滤条件：`metadata['knowledge_type']=='INDEX'`
+   - 过滤条件：`metadata['knowledge_type']=='INDEX'`（标识该条记录为指标信息）
    - 按相似度score排序，score越高相似度越高
    - 过滤：保留 `score >= retrieval_score` 的结果
 
 2. **Rerank精排阶段**：
    - 将召回的指标名称与用户输入组成pairs
    - 调用BGE-Rerank模型重新打分
-   - 按score降序排序，取top N
+   - 按score降序排序，取前 `rerank_num` 条（默认5条）
 
 3. **场景判断**：
    - 根据召回指标的metadata中的`label_1_id`字段确定所属场景
+   - `label_1_name`字段包含场景的中文名称
    - 支持的场景：cwfx_index（财务分析）、cwfxkq_index（财务客群）、tj_ty_index（同业）、ncma_index（管会）、jg_index（监管）
 
-4. **降级策略**：
+4. **指标ID映射**：
+   - `knowledge_id`字段包含标准指标ID（如：gd0200218）
+   - `knowledge_content`字段包含标准指标名称
+   - `backup_field1`字段包含指标的默认单位（如：元、万元、亿元、%等）
+
+5. **降级策略**：
    - 如果召回为空，返回空列表，由上层决定如何处理
    - 如果Rerank失败，使用原始召回结果
+
+**向量库元数据字段说明：**
+
+向量库中每条指标记录的metadata包含以下关键字段：
+
+| 字段名              | 类型   | 说明                                           | 示例值                   |
+| ------------------- | ------ | ---------------------------------------------- | ------------------------ |
+| `knowledge_id`      | string | 指标ID（标准唯一标识）                         | gd0200218                |
+| `knowledge_content` | string | 指标名称（标准名称）                           | 营业收入行业均值（行内客户） |
+| `knowledge_type`    | string | 知识类型，固定为"INDEX"表示这是指标信息        | INDEX                    |
+| `label_1_id`        | string | 场景标识（一级分类ID）                         | cwfxkq_index             |
+| `label_1_name`      | string | 场景名称（一级分类名称）                       | 财务分析客群指标查询     |
+| `label_2_id`        | string | 二级分类ID                                     | KQHYJZ                   |
+| `label_2_name`      | string | 二级分类名称                                   | 客群行业均值             |
+| `backup_field1`     | string | 指标默认单位                                   | 元、万元、亿元、%        |
+| `backup_field4`     | string | 数据可用时间范围                               | 2021年12月31日至2024年12月31日各年末数据范围 |
+| `search_method`     | string | 查询方式（MDI或ANJING）                        | MDI                      |
+| `data_source`       | string | 数据来源                                       | 财报分析                 |
+| `doc_id`            | string | 文档ID（同一场景的指标共享同一个doc_id）       | CWFXKQ_INDEX_METADATA    |
+| `doc_name`          | string | 文档名称                                       | 财务分析客群指标元数据   |
+| `statis_dt`         | string | 元数据统计日期（格式：yyyyMMdd）               | 20250711                 |
+| `is_valid`          | string | 是否有效（1=有效，0=无效）                     | 1                        |
 
 ---
 
@@ -1557,6 +1640,7 @@ async def execute_scene_workflow(scene: str, query: str, entities: dict,
   },
   "retrieval": {
     "retrieve_num": 15,
+    "rerank_num": 5,
     "retrieval_score": 0.7,
     "confirmation_score": 0.4,
     "rerank_threshold": 0.7,
