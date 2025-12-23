@@ -152,30 +152,16 @@ input_params:
     param_name: "意图类别"
     desc: "意图类别集合"
     data_type: "array"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_SELECT"
     default_value: []
     number_range: {}
-    options: []
-    multiple: false
+    options: [{"name": "开放域", "value":"open_domain"}, {"name": "知识库", "value":"knowledge_base"}]
+    multiple: true
     placeholder: "请输入意图类别"
-    required: false
+    required: true
     disabled: false
     preview: true
-    items:
-      - param_id: "intent"
-        param_name: "意图类型"
-        desc: "意图类型"
-        data_type: "string"
-        type: "TYPE_SELECT"
-        default_value: ""
-        number_range: {}
-        options: [{"name": "开放域", "value":"open_domain"}, {"name": "知识库", "value":"knowledge_base"}]
-        multiple: false
-        placeholder: "意图类型"
-        required: true
-        disabled: false
-        preview: true
-        items: []
+    items: []
 
 output_params:
   - param_id: "intent_label"
