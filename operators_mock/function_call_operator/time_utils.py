@@ -1,7 +1,13 @@
 # -*- coding: utf-8 -*-
 
 from datetime import datetime, timedelta
-from dateutil.relativedelta import relativedelta
+import calendar
+
+
+def get_month_end(year, month):
+    """获取指定年月的月末日期"""
+    last_day = calendar.monthrange(year, month)[1]
+    return datetime(year, month, last_day)
 
 
 class TimeParam:
@@ -21,16 +27,16 @@ class TimeParam:
         yesterday = previous_day.strftime(time_format)
 
         if last_month_m == 0:
-            last_month_date = datetime(now_year - 1, 12, 1) + relativedelta(day=31)
+            last_month_date = get_month_end(now_year - 1, 12)
         else:
-            last_month_date = datetime(now_year, last_month_m, 1) + relativedelta(day=31)
+            last_month_date = get_month_end(now_year, last_month_m)
         last_month = last_month_date.strftime(time_format)
 
         last_2month_m = now_month - 2
         if last_2month_m <= 0:
-            last_2month_date = datetime(now_year - 1, 12 + last_2month_m, 1) + relativedelta(day=31)
+            last_2month_date = get_month_end(now_year - 1, 12 + last_2month_m)
         else:
-            last_2month_date = datetime(now_year, last_2month_m, 1) + relativedelta(day=31)
+            last_2month_date = get_month_end(now_year, last_2month_m)
         last_2month = last_2month_date.strftime(time_format)
 
         # 当前月份所属季度
@@ -38,40 +44,40 @@ class TimeParam:
         # 获取上个季度的月末
         last_quarter_month = (now_quarter - 1) * 3
         if last_quarter_month == 0:
-            last_quarter_date = datetime(now_year - 1, 12, 1) + relativedelta(day=31)
+            last_quarter_date = get_month_end(now_year - 1, 12)
         else:
-            last_quarter_date = datetime(now_year, last_quarter_month, 1) + relativedelta(day=31)
+            last_quarter_date = get_month_end(now_year, last_quarter_month)
         last_quarter = last_quarter_date.strftime(time_format)
 
         last_2quarter_month = (now_quarter - 2) * 3
         if last_2quarter_month <= 0:
-            last_2quarter_date = datetime(now_year - 1, 12 + last_2quarter_month, 1) + relativedelta(day=31)
+            last_2quarter_date = get_month_end(now_year - 1, 12 + last_2quarter_month)
         else:
-            last_2quarter_date = datetime(now_year, last_2quarter_month, 1) + relativedelta(day=31)
+            last_2quarter_date = get_month_end(now_year, last_2quarter_month)
         last_2quarter = last_2quarter_date.strftime(time_format)
 
         last_year_y = now_year - 1
-        last_year_date = datetime(last_year_y, 12, 1) + relativedelta(day=31)
+        last_year_date = get_month_end(last_year_y, 12)
         last_year = last_year_date.strftime(time_format)
         
         last_2year_y = now_year - 2
-        last_2year_date = datetime(last_2year_y, 12, 1) + relativedelta(day=31)
+        last_2year_date = get_month_end(last_2year_y, 12)
         last_2year = last_2year_date.strftime(time_format)
         
         last_3year_y = now_year - 3
-        last_3year_date = datetime(last_3year_y, 12, 1) + relativedelta(day=31)
+        last_3year_date = get_month_end(last_3year_y, 12)
         last_3year = last_3year_date.strftime(time_format)
         
         last_4year_y = now_year - 4
-        last_4year_date = datetime(last_4year_y, 12, 1) + relativedelta(day=31)
+        last_4year_date = get_month_end(last_4year_y, 12)
         last_4year = last_4year_date.strftime(time_format)
         
         last_5year_y = now_year - 5
-        last_5year_date = datetime(last_5year_y, 12, 1) + relativedelta(day=31)
+        last_5year_date = get_month_end(last_5year_y, 12)
         last_5year = last_5year_date.strftime(time_format)
         
         last_6year_y = now_year - 6
-        last_6year_date = datetime(last_6year_y, 12, 1) + relativedelta(day=31)
+        last_6year_date = get_month_end(last_6year_y, 12)
         last_6year = last_6year_date.strftime(time_format)
 
         last_4years_list = [last_4year, last_3year, last_2year, last_year]

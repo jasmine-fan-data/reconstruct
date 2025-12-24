@@ -1,0 +1,95 @@
+operator_name: "指标查询构建算子"
+operator_code: "index_query_builder"
+operator_desc: "根据标准化后的函数参数，构建指标查询接口所需的请求参数，支持MDI和安鲸两种接口类型"
+operator_version: "v1.0.0"
+
+input_params:
+  - param_id: "normalized_params"
+    param_name: "标准化后的参数列表"
+    desc: "参数标准化算子输出的标准化参数，每个元素包含function、arguments、scene字段"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "标准化后的参数列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "function"
+        param_name: "函数名"
+        desc: "调用的函数名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "函数名"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "arguments"
+        param_name: "函数参数"
+        desc: "标准化后的函数参数"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "函数参数"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "场景标识（cwfx/cwfxkq/tj_ty/ncma/jg）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "场景标识"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+output_params:
+  - param_id: "api_requests"
+    param_name: "API接口请求参数列表"
+    desc: "构建好的API接口请求参数列表（包含MDI和安鲸两种类型）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    items:
+      - param_id: "request_type"
+        param_name: "接口类型"
+        desc: "接口类型：mdi 或 ggxx"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "api_params"
+        param_name: "API接口参数"
+        desc: "API接口参数（根据接口类型结构不同）"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "function_info"
+        param_name: "原始函数信息"
+        desc: "原始函数信息（透传，用于后续结果映射）"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "场景标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+

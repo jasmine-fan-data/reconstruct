@@ -19,8 +19,9 @@
 | 2    | 指标映射算子                     | `index_mapper`                    | 指标处理 | 🆕 新增   |
 | 3    | 函数调用算子                     | `function_call_operator`          | 场景查询 | 🆕 新增   |
 | 4    | 参数处理算子                     | `parameter_normalizer`            | 场景查询 | 🆕 新增   |
-| 5    | 接口查询算子                     | `api_query_operator`              | 场景查询 | 🆕 新增   |
-| 6    | 结果格式化算子                   | `result_formatter`                | 场景查询 | 🆕 新增   |
+| 5    | 查询构建算子                     | `index_query_builder`             | 场景查询 | 🆕 新增   |
+| 6    | 查询调用算子                     | `index_query_caller`              | 场景查询 | 🆕 新增   |
+| 7    | 结果格式化算子                   | `result_formatter`                | 场景查询 | 🆕 新增   |
 
 ### 1.2 算子关系图
 
@@ -57,7 +58,10 @@
                               [Parameter Normalizer 参数处理算子]
                                          │
                                          ▼
-                              [API Query Operator 接口查询算子]
+                              [Index Query Builder 查询构建算子]
+                                         │
+                                         ▼
+                              [Index Query Caller 查询调用算子]
                                          │
                                          ▼
                               [Result Formatter 结果格式化算子]
@@ -882,40 +886,31 @@ def format_currency(target_unit: str, value: str, original_unit: str) -> str:
 
 ---
 
-### 3.5 接口查询算子
+### 3.5 查询构建算子
 
-**算子名称：** `api_query_operator`
+**算子名称：** `index_query_builder`
 
-**功能说明：** 封装MDI/ESF接口调用，处理不同场景的业务逻辑（财务分析、财务客群、同业、管会、监管），进行权限判断和错误处理。
+**功能说明：** 根据标准化后的函数参数，构建指标查询接口所需的请求参数，支持MDI和安鲸（管会GGXX）两种接口类型。将业务参数转换为底层API调用所需的格式。
 
 **技术实现：** 
-- 调用ESF接口（企业服务总线）
-- 封装MDI接口（多维指标查询）
-- 处理接口返回码和异常
-- 支持数据降级和重试
+- 根据场景和函数类型识别接口类型（MDI或安鲸）
+- 构建MDI接口参数（mdiId、selectWD、selectDL、whereParam等）
+- 构建安鲸接口参数（indexId、selectFields、queryConditions等）
+- 保留原始函数信息供后续流程使用
 
 **输入参数：**
 
-| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围                  | 说明               |
-| ------------------- | ------ | -------- | ------ | ------------------------- | ------------------ |
-| `normalized_params` | array  | 是       | 无     | -                         | 标准化后的参数     |
-| `scene`             | string | 是       | 无     | cwfx/cwfxkq/tj_ty/ncma/jg | 场景标识           |
-| `emp_id`            | string | 是       | 无     | -                         | 员工ID（权限控制） |
-| `esf_config`        | json   | 是       | 无     | -                         | ESF接口配置        |
+| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明               |
+| ------------------- | ------ | -------- | ------ | -------- | ------------------ |
+| `normalized_params` | array  | 是       | 无     | -        | 标准化后的参数列表 |
 
-**esf_config 示例：**
+**normalized_params 数组元素结构：**
 
-```json
-{
-  "esf_config": {
-    "url_esf": "http://esb.spdbbiz.com:7603/services/S120021484",
-    "sys_code": "03650004",
-    "sys2_code": "05600004",
-    "rule_name": "get_mdi_index",
-    "token": "xxxx"
-  }
-}
-```
+| 字段名      | 类型   | 说明                                        |
+| ----------- | ------ | ------------------------------------------- |
+| `function`  | string | 函数名称                                    |
+| `arguments` | object | 标准化后的函数参数（包含ID映射、日期修正等）|
+| `scene`     | string | 场景标识（cwfx/cwfxkq/tj_ty/ncma/jg）       |
 
 **输入示例：**
 
@@ -932,49 +927,301 @@ def format_currency(target_unit: str, value: str, original_unit: str) -> str:
         "hy_id": "HY001",
         "cust_scale_name": "小型",
         "meter_type": "元"
-      }
+      },
+      "scene": "cwfx"
+    },
+    {
+      "function": "get_index_ncma",
+      "arguments": {
+        "kpi_name": "某管会指标",
+        "kpi_id": "NCMA_001",
+        "statis_dt": "20231231",
+        "branch_name": "深圳分行",
+        "branch_id": "BR001"
+      },
+      "scene": "ncma"
     }
-  ],
-  "scene": "cwfx",
-  "emp_id": "12056243",
-  "esf_config": {
-    "url_esf": "http://esb.spdbbiz.com:7603/services/S120021484",
-    "sys_code": "03650004",
-    "sys2_code": "05600004",
-    "rule_name": "get_mdi_index",
-    "token": "xxxx"
-  }
+  ]
 }
 ```
 
 **输出参数：**
 
-| 参数名     | 类型  | 说明               |
-| ---------- | ----- | ------------------ |
-| `raw_data` | array | 接口返回的原始数据 |
+| 参数名         | 类型  | 说明                                 |
+| -------------- | ----- | ------------------------------------ |
+| `api_requests` | array | 构建好的API接口请求参数列表          |
 
-**raw_data 结构：**
+**api_requests 数组元素结构：**
+
+| 字段名          | 类型   | 说明                                           |
+| --------------- | ------ | ---------------------------------------------- |
+| `request_type`  | string | 接口类型（mdi 或 ggxx）                        |
+| `api_params`    | object | API接口参数（根据接口类型结构不同）            |
+| `function_info` | object | 原始函数信息（透传，用于后续结果映射）         |
+| `scene`         | string | 场景标识                                       |
+
+**输出示例：**
 
 ```json
-[
-  {
-    "msg": "success",
-    "code": "200",
-    "data": [
-      {
-        "idx_name": "流动资产周转率客群均值",
-        "idx_cd": "COCAZ00010013BA1001M_001",
-        "idy_name": "通用设备制造业",
-        "idy_cd": "HY001",
-        "cust_scale_name": "小型",
-        "idx_dt": "2023-12-31",
-        "COCAZ00010013BA1001M": "1.23"
-      }
-    ],
-    "mdiIdGroup": ["COCAZ00010013BA1001M"]
-  }
-]
+{
+  "api_requests": [
+    {
+      "request_type": "mdi",
+      "api_params": {
+        "mdiId": "COCAZ00010013BA1001M",
+        "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
+        "selectDL": "000",
+        "whereParam": "{\"idx_cd\":[\"COCAZ00010013BA1001M_001\"],\"idy_cd\":[\"HY001\"],\"cust_scale_name\":[\"小型\"],\"idx_dt\":[\"2023-12-31\"]}",
+        "orderBy": "",
+        "limit": ""
+      },
+      "function_info": {
+        "function": "get_index_cwfx",
+        "arguments": {
+          "kpi_name": "流动资产周转率客群均值",
+          "kpi_id": "COCAZ00010013BA1001M_001",
+          "statis_dt": "20231231",
+          "hy_name": "通用设备制造业",
+          "meter_type": "元"
+        }
+      },
+      "scene": "cwfx"
+    },
+    {
+      "request_type": "ggxx",
+      "api_params": {
+        "indexId": "NCMA_001",
+        "selectFields": "idx_name,idx_cd,branch_name,branch_cd,idx_dt",
+        "queryConditions": {
+          "idx_cd": "NCMA_001",
+          "branch_cd": "BR001",
+          "idx_dt": "2023-12-31"
+        },
+        "orderBy": "",
+        "limit": 100
+      },
+      "function_info": {
+        "function": "get_index_ncma",
+        "arguments": {
+          "kpi_name": "某管会指标",
+          "kpi_id": "NCMA_001",
+          "statis_dt": "20231231",
+          "branch_name": "深圳分行"
+        }
+      },
+      "scene": "ncma"
+    }
+  ]
+}
 ```
+
+**核心逻辑：**
+
+#### 3.5.1 接口类型识别
+
+```python
+def identify_request_type(scene: str, function: str) -> str:
+    """
+    根据场景和函数名识别接口类型
+    
+    规则：
+    - 管会场景（ncma）使用安鲸接口（ggxx）
+    - 其他场景（cwfx、cwfxkq、tj_ty、jg）使用MDI接口（mdi）
+    
+    返回：
+    "mdi" 或 "ggxx"
+    """
+    if scene == "ncma":
+        return "ggxx"
+    return "mdi"
+```
+
+#### 3.5.2 MDI接口参数构建
+
+```python
+def build_mdi_params(function_args: dict, scene: str) -> dict:
+    """
+    构建MDI接口参数
+    
+    不同场景的参数构建规则：
+    
+    1. 财务分析场景（cwfx）：
+       - mdiId: 从kpi_id中提取（去掉后缀）
+       - selectWD: 'idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt'
+       - selectDL: '000'
+       - whereParam: JSON格式的查询条件
+       - orderBy: 排序条件（可选）
+       - limit: 数量限制（可选）
+    
+    2. 财务客群场景（cwfxkq）：
+       - 类似财务分析，但mdiId不同
+       - selectWD包含客群相关字段
+    
+    3. 同业场景（tj_ty）：
+       - 包含银行对比维度字段
+       - selectWD: 'idx_name,idx_cd,bank_name,bank_cd,idx_dt'
+    
+    4. 监管场景（jg）：
+       - 包含报表类型维度
+       - selectWD: 'idx_name,idx_cd,report_type,idx_dt'
+    
+    返回：
+    {
+        "mdiId": "COCAZ00010013BA1001M",
+        "selectWD": "idx_name,idx_cd,idy_name,idx_dt",
+        "selectDL": "000",
+        "whereParam": "{\"idx_cd\":[\"xxx\"],\"idy_cd\":[\"xxx\"]}",
+        "orderBy": "",
+        "limit": ""
+    }
+    """
+```
+
+#### 3.5.3 安鲸接口参数构建
+
+```python
+def build_ggxx_params(function_args: dict, scene: str) -> dict:
+    """
+    构建安鲸（管会GGXX）接口参数
+    
+    管会场景（ncma）参数构建规则：
+    - indexId: 指标ID（kpi_id）
+    - selectFields: 要查询的字段列表
+    - queryConditions: 查询条件（字典格式）
+    - orderBy: 排序条件（可选）
+    - limit: 数量限制（默认100）
+    
+    返回：
+    {
+        "indexId": "NCMA_001",
+        "selectFields": "idx_name,idx_cd,branch_name,branch_cd,idx_dt",
+        "queryConditions": {
+            "idx_cd": "NCMA_001",
+            "branch_cd": "BR001",
+            "idx_dt": "2023-12-31"
+        },
+        "orderBy": "",
+        "limit": 100
+    }
+    """
+```
+
+---
+
+### 3.6 查询调用算子
+
+**算子名称：** `index_query_caller`
+
+**功能说明：** 调用指标查询接口获取数据，支持MDI和安鲸两种接口，处理接口返回码、异常、权限判断，支持降级重试机制。封装ESF接口调用的底层逻辑。
+
+**技术实现：** 
+- 调用ESF接口（企业服务总线）
+- 支持MDI和安鲸两种接口类型
+- 处理接口返回码和异常
+- 支持数据降级和重试（日期回退）
+- 权限验证和错误处理
+
+**输入参数：**
+
+| 参数名             | 类型    | 是否必填 | 默认值 | 取值范围 | 说明                               |
+| ------------------ | ------- | -------- | ------ | -------- | ---------------------------------- |
+| `api_requests`     | array   | 是       | 无     | -        | API接口请求参数列表                |
+| `emp_id`           | string  | 是       | 无     | -        | 员工ID（权限控制和日志追踪）       |
+| `mdi_service`      | object  | 是       | 无     | -        | MDI ESF API服务配置                |
+| `ggxx_service`     | object  | 是       | 无     | -        | 安鲸 ESF API服务配置               |
+| `call_esf_url`     | string  | 是       | 无     | -        | ESF边车服务地址                    |
+| `max_retry`        | integer | 否       | 3      | 1-5      | 最大重试次数（用于日期降级）       |
+| `enable_fallback`  | boolean | 否       | true   | -        | 是否启用降级策略（日期回退）       |
+
+**mdi_service 结构：**
+
+```json
+{
+  "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+  "source_sys_id": "03650004",
+  "consumer_id": "05600004",
+  "rule_name": "get_mdi_index",
+  "token": "mdi_token_xxxx"
+}
+```
+
+**ggxx_service 结构：**
+
+```json
+{
+  "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+  "source_sys_id": "03650005",
+  "consumer_id": "05600005",
+  "rule_name": "get_ggxx_index",
+  "token": "ggxx_token_yyyy"
+}
+```
+
+**输入示例：**
+
+```json
+{
+  "api_requests": [
+    {
+      "request_type": "mdi",
+      "api_params": {
+        "mdiId": "COCAZ00010013BA1001M",
+        "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
+        "selectDL": "000",
+        "whereParam": "{\"idx_cd\":[\"COCAZ00010013BA1001M_001\"],\"idy_cd\":[\"HY001\"],\"cust_scale_name\":[\"小型\"],\"idx_dt\":[\"2023-12-31\"]}",
+        "orderBy": "",
+        "limit": ""
+      },
+      "function_info": {
+        "function": "get_index_cwfx",
+        "arguments": {
+          "kpi_name": "流动资产周转率客群均值",
+          "kpi_id": "COCAZ00010013BA1001M_001",
+          "statis_dt": "20231231",
+          "hy_name": "通用设备制造业",
+          "meter_type": "元"
+        }
+      },
+      "scene": "cwfx"
+    }
+  ],
+  "emp_id": "12056243",
+  "mdi_service": {
+    "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+    "source_sys_id": "03650004",
+    "consumer_id": "05600004",
+    "rule_name": "get_mdi_index",
+    "token": "mdi_token_xxxx"
+  },
+  "ggxx_service": {
+    "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+    "source_sys_id": "03650005",
+    "consumer_id": "05600005",
+    "rule_name": "get_ggxx_index",
+    "token": "ggxx_token_yyyy"
+  },
+  "call_esf_url": "http://localhost:8080",
+  "max_retry": 3,
+  "enable_fallback": true
+}
+```
+
+**输出参数：**
+
+| 参数名     | 类型  | 说明                   |
+| ---------- | ----- | ---------------------- |
+| `raw_data` | array | 接口返回的原始数据列表 |
+
+**raw_data 数组元素结构：**
+
+| 字段名          | 类型   | 说明                                   |
+| --------------- | ------ | -------------------------------------- |
+| `request_type`  | string | 接口类型（mdi/ggxx）                   |
+| `scene`         | string | 场景标识                               |
+| `function_info` | object | 原始函数信息（透传，用于后续结果映射） |
+| `code`          | string | 状态码（200=成功，其他见状态码说明）   |
+| `msg`           | string | 返回消息（success/失败原因）           |
+| `data`          | array  | 数据数组（成功时有数据）               |
 
 **输出示例：**
 
@@ -982,8 +1229,20 @@ def format_currency(target_unit: str, value: str, original_unit: str) -> str:
 {
   "raw_data": [
     {
-      "msg": "success",
+      "request_type": "mdi",
+      "scene": "cwfx",
+      "function_info": {
+        "function": "get_index_cwfx",
+        "arguments": {
+          "kpi_name": "流动资产周转率客群均值",
+          "kpi_id": "COCAZ00010013BA1001M_001",
+          "statis_dt": "20231231",
+          "hy_name": "通用设备制造业",
+          "meter_type": "元"
+        }
+      },
       "code": "200",
+      "msg": "success",
       "data": [
         {
           "idx_name": "流动资产周转率客群均值",
@@ -994,8 +1253,7 @@ def format_currency(target_unit: str, value: str, original_unit: str) -> str:
           "idx_dt": "2023-12-31",
           "COCAZ00010013BA1001M": "1.23"
         }
-      ],
-      "mdiIdGroup": ["COCAZ00010013BA1001M"]
+      ]
     }
   ]
 }
@@ -1003,25 +1261,26 @@ def format_currency(target_unit: str, value: str, original_unit: str) -> str:
 
 **核心逻辑：**
 
-#### 3.5.1 ESF接口调用封装
+#### 3.6.1 ESF接口调用封装
 
 ```python
-def api_send_esf(function_args_input: dict, token: str, rule_name: str, 
-                 emp_id: str, send_global_seq_no: str) -> tuple:
+def call_esf_api(request_type: str, api_params: dict, service_config: dict,
+                 call_esf_url: str, emp_id: str) -> tuple:
     """
-    发送ESF接口请求
+    调用ESF接口
     
     参数：
-    - function_args_input: 接口参数
-    - token: 接口token
-    - rule_name: 规则名称
+    - request_type: 接口类型（mdi/ggxx）
+    - api_params: API接口参数
+    - service_config: 服务配置（mdi_service或ggxx_service）
+    - call_esf_url: ESF边车地址
     - emp_id: 员工ID
-    - send_global_seq_no: 全局序列号（用于追踪）
     
     返回：
-    (receive_msg, receive_code)
-    - receive_msg: 接口返回的JSON字符串
-    - receive_code: 状态码（200=成功, 其他=失败）
+    (response_data, status_code, message)
+    - response_data: 接口返回的数据
+    - status_code: 状态码
+    - message: 返回消息
     """
 ```
 
@@ -1036,55 +1295,36 @@ def api_send_esf(function_args_input: dict, token: str, rule_name: str,
 - `107`：部分或全部数据缺失
 - `200`：返回正常
 
-#### 3.5.2 MDI接口参数构建
+#### 3.6.2 数据降级与重试
 
 ```python
-def build_mdi_params(function_args: dict, scene: str) -> dict:
-    """
-    构建MDI接口参数
-    
-    不同场景的参数构建规则：
-    
-    1. 财务分析场景（cwfx）：
-       - mdiId: 'COCAZ00010013BA1001M'
-       - selectWD: 'idx_name,idx_cd,idy_name,idx_dt'
-       - selectDL: '000'
-       - whereParam: 拼接查询条件
-       - orderBy: 排序条件
-       - limit: 数量限制
-    
-    2. 财务客群场景（cwfxkq）：
-       类似财务分析，但mdiId不同
-    
-    3. 同业场景（tj_ty）：
-       包含银行对比维度
-    
-    4. 管会场景（ncma）：
-       包含分行、部门维度
-    
-    5. 监管场景（jg）：
-       包含报表类型维度
-    """
-```
-
-#### 3.5.3 数据降级与重试
-
-```python
-def get_index_with_fallback(function_args: dict, emp_id: str, 
-                            max_retry: int = 3) -> tuple:
+def query_with_fallback(api_request: dict, emp_id: str, 
+                        mdi_service: dict, ggxx_service: dict,
+                        call_esf_url: str, max_retry: int = 3,
+                        enable_fallback: bool = True) -> dict:
     """
     带降级策略的接口查询
     
-    降级策略：
+    降级策略（仅当enable_fallback=True时启用）：
     1. 如果查询失败或无数据，尝试调整日期：
        - 先尝试标准化日期（映射到最近的可用日期）
        - 如果仍失败，尝试上一年同期
        - 如果仍失败，尝试下一年同期
-       - 最多重试3次
+       - 最多重试max_retry次
     
-    2. 如果权限不足（code=2），直接返回权限错误
+    2. 如果权限不足（code=105），直接返回权限错误
     
-    3. 如果数据缺失（code=201），返回"数据未引入"提示
+    3. 如果数据缺失（code=107），返回"数据未引入"提示
+    
+    返回：
+    {
+        "request_type": "mdi",
+        "scene": "cwfx",
+        "function_info": {...},
+        "code": "200",
+        "msg": "success",
+        "data": [...]
+    }
     """
 ```
 
@@ -1095,9 +1335,40 @@ def get_index_with_fallback(function_args: dict, emp_id: str,
 - 第2次查询：2023-12-31（最近的可用日期）
 - 返回2023年数据
 
+#### 3.6.3 批量调用处理
+
+```python
+def call_multiple_apis(api_requests: list, emp_id: str,
+                       mdi_service: dict, ggxx_service: dict,
+                       call_esf_url: str, max_retry: int = 3,
+                       enable_fallback: bool = True) -> list:
+    """
+    批量调用多个API请求
+    
+    处理逻辑：
+    1. 遍历api_requests列表
+    2. 对每个请求调用query_with_fallback
+    3. 收集所有返回结果
+    4. 即使部分请求失败，也返回所有结果
+    
+    返回：
+    [
+        {
+            "request_type": "mdi",
+            "scene": "cwfx",
+            "function_info": {...},
+            "code": "200",
+            "msg": "success",
+            "data": [...]
+        },
+        ...
+    ]
+    """
+```
+
 ---
 
-### 3.6 结果格式化算子
+### 3.7 结果格式化算子
 
 **算子名称：** `result_formatter`
 
@@ -1212,7 +1483,7 @@ def get_index_with_fallback(function_args: dict, emp_id: str,
 
 **核心逻辑：**
 
-#### 3.6.1 字段映射
+#### 3.7.1 字段映射
 
 ```python
 FIELD_MAPPING = {
@@ -1236,7 +1507,7 @@ def map_fields(data: list) -> list:
     """
 ```
 
-#### 3.6.2 单位转换展示
+#### 3.7.2 单位转换展示
 
 ```python
 def format_currency_display(value: str, unit: str, original_unit: str) -> str:
@@ -1253,7 +1524,7 @@ def format_currency_display(value: str, unit: str, original_unit: str) -> str:
     """
 ```
 
-#### 3.6.3 表格渲染
+#### 3.7.3 表格渲染
 
 ```python
 def render_table(data: list) -> dict:
@@ -1271,7 +1542,7 @@ def render_table(data: list) -> dict:
     """
 ```
 
-#### 3.6.4 BI链接生成
+#### 3.7.4 BI链接生成
 
 ```python
 def generate_bi_link(data: list, graph_type: str, bi_config: dict, 
@@ -1313,7 +1584,7 @@ def generate_bi_link(data: list, graph_type: str, bi_config: dict,
 }
 ```
 
-#### 3.6.5 错误处理
+#### 3.7.5 错误处理
 
 ```python
 def format_error_message(code: str, msg: str) -> dict:
@@ -1427,7 +1698,7 @@ async def execute_index_qa_pipeline(user_input: dict):
 
 async def execute_scene_workflow(scene: str, query: str, function_params: list,
                                   emp_id: str, config: dict):
-    """执行单个场景的3个算子流程（参数处理、接口查询、结果格式化）"""
+    """执行单个场景的4个算子流程（参数处理、查询构建、查询调用、结果格式化）"""
     
     if not function_params:
         return None
@@ -1445,15 +1716,23 @@ async def execute_scene_workflow(scene: str, query: str, function_params: list,
         "embedding_service": config["embedding_service"]
     })
     
-    # ② 接口查询算子（从normalized_params中提取scene）
-    query_result = await api_query_operator({
-        "normalized_params": normalized_result["normalized_params"],
-        "scene": scene,
-        "emp_id": emp_id,
-        "esf_config": config["esf_config"]
+    # ② 查询构建算子
+    build_result = await index_query_builder({
+        "normalized_params": normalized_result["normalized_params"]
     })
     
-    # ③ 结果格式化算子
+    # ③ 查询调用算子
+    query_result = await index_query_caller({
+        "api_requests": build_result["api_requests"],
+        "emp_id": emp_id,
+        "mdi_service": config["mdi_service"],
+        "ggxx_service": config["ggxx_service"],
+        "call_esf_url": config["call_esf_url"],
+        "max_retry": config.get("max_retry", 3),
+        "enable_fallback": config.get("enable_fallback", True)
+    })
+    
+    # ④ 结果格式化算子
     format_result = await result_formatter({
         "raw_data": query_result["raw_data"],
         "scene": scene,
@@ -1479,9 +1758,10 @@ async def execute_scene_workflow(scene: str, query: str, function_params: list,
 | 指标映射         | 召回为空            | 返回"未找到相关指标"     |
 | 函数调用         | LLM调用失败         | 使用默认参数             |
 | 参数处理         | ID映射失败          | 使用原始名称             |
-| 接口查询         | ESF接口调用失败     | 返回"接口调用失败"       |
-| 接口查询         | 无数据              | 尝试日期降级（最多3次）  |
-| 接口查询         | 无权限              | 返回"当前暂无权限"       |
+| 查询构建         | 参数构建失败        | 返回构建错误提示         |
+| 查询调用         | ESF接口调用失败     | 返回"接口调用失败"       |
+| 查询调用         | 无数据              | 尝试日期降级（最多3次）  |
+| 查询调用         | 无权限              | 返回"当前暂无权限"       |
 | 结果格式化       | 格式化失败          | 返回原始数据             |
 | BI链接生成       | BI接口调用失败      | 不生成BI链接             |
 | 场景并行查询     | 部分场景失败        | 返回成功场景的结果       |
@@ -1532,13 +1812,23 @@ async def execute_scene_workflow(scene: str, query: str, function_params: list,
     "database": "index_qa",
     "charset": "utf8mb4"
   },
-  "esf_config": {
-    "url_esf": "http://esb.spdbbiz.com:7603/services/S120021484",
-    "sys_code": "03650004",
-    "sys2_code": "05600004",
+  "mdi_service": {
+    "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+    "source_sys_id": "03650004",
+    "consumer_id": "05600004",
     "rule_name": "get_mdi_index",
-    "token": "xxxx"
+    "token": "mdi_token_xxxx"
   },
+  "ggxx_service": {
+    "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+    "source_sys_id": "03650005",
+    "consumer_id": "05600005",
+    "rule_name": "get_ggxx_index",
+    "token": "ggxx_token_yyyy"
+  },
+  "call_esf_url": "http://localhost:8080",
+  "max_retry": 3,
+  "enable_fallback": true,
   "bi_config": {
     "work_id": "1",
     "host": "https://bi.example.com",

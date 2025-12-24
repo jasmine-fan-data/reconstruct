@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 
 from typing import List, Dict, Any
-from log import logger
-from normalizers import (
+from .log import logger
+from .normalizers import (
     normalize_date,
     map_kpi_to_id,
     map_industry_to_id,

@@ -1,0 +1,283 @@
+operator_name: "指标查询调用算子"
+operator_code: "index_query_caller"
+operator_desc: "调用指标查询接口获取数据，支持MDI和安鲸两种接口，处理接口返回码、异常、权限判断，支持降级重试机制"
+operator_version: "v1.0.0"
+
+input_params:
+  - param_id: "api_requests"
+    param_name: "API接口请求参数列表"
+    desc: "index_query_builder输出的API请求参数列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "API接口请求参数列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "request_type"
+        param_name: "接口类型"
+        desc: "接口类型：mdi 或 ggxx"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "接口类型"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "api_params"
+        param_name: "API接口参数"
+        desc: "API接口参数（根据接口类型结构不同）"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API接口参数"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "function_info"
+        param_name: "原始函数信息"
+        desc: "原始函数信息（透传，用于后续结果映射）"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "原始函数信息"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "场景标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "场景标识"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "emp_id"
+    param_name: "员工ID"
+    desc: "用于权限控制和日志追踪的员工ID"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入员工ID"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "mdi_service"
+    param_name: "MDI ESF API服务配置"
+    desc: "MDI接口的ESF服务配置信息"
+    data_type: "object"
+    type: "TYPE_INPUT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "MDI服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "api_url"
+        param_name: "API服务地址"
+        desc: "API服务的ESF接口地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        items: []
+      - param_id: "source_sys_id"
+        param_name: "来源系统ID"
+        desc: "来源系统ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        items: []
+      - param_id: "consumer_id"
+        param_name: "消费者ID"
+        desc: "消费者ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        items: []
+      - param_id: "rule_name"
+        param_name: "规则名称"
+        desc: "规则名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        items: []
+      - param_id: "token"
+        param_name: "接口认证token"
+        desc: "接口认证token"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        items: []
+
+  - param_id: "ggxx_service"
+    param_name: "安鲸 ESF API服务配置"
+    desc: "安鲸接口的ESF服务配置信息"
+    data_type: "object"
+    type: "TYPE_INPUT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "安鲸服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "api_url"
+        param_name: "API服务地址"
+        desc: "API服务的ESF接口地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        items: []
+      - param_id: "source_sys_id"
+        param_name: "来源系统ID"
+        desc: "来源系统ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        items: []
+      - param_id: "consumer_id"
+        param_name: "消费者ID"
+        desc: "消费者ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        items: []
+      - param_id: "rule_name"
+        param_name: "规则名称"
+        desc: "规则名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        items: []
+      - param_id: "token"
+        param_name: "接口认证token"
+        desc: "接口认证token"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        items: []
+
+  - param_id: "call_esf_url"
+    param_name: "ESF边车地址"
+    desc: "ESF边车服务地址"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "ESF边车地址"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "max_retry"
+    param_name: "最大重试次数"
+    desc: "最大重试次数（用于日期降级）"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 3
+    number_range:
+      min: 1
+      max: 5
+    options: []
+    multiple: false
+    placeholder: "最大重试次数"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "enable_fallback"
+    param_name: "启用降级策略"
+    desc: "是否启用降级策略（日期回退）"
+    data_type: "boolean"
+    type: "TYPE_CHECKBOX"
+    default_value: true
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "raw_data"
+    param_name: "原始数据"
+    desc: "接口返回的原始数据列表（包含状态信息）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    items:
+      - param_id: "request_type"
+        param_name: "接口类型"
+        desc: "接口类型（mdi/ggxx）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "场景标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "function_info"
+        param_name: "原始函数信息"
+        desc: "原始函数信息（透传，用于后续结果映射）"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "code"
+        param_name: "状态码"
+        desc: "状态码（200=成功，其他见文档说明）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "msg"
+        param_name: "消息"
+        desc: "返回消息（success/失败原因）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "data"
+        param_name: "数据"
+        desc: "数据数组（成功时有数据）"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        items: []
+
