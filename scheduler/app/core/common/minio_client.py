@@ -112,11 +112,19 @@ class MinioClient:
             operators_path = self.minio_config.get('operators_path', 'operators')
 
             if published_path:
-                object_path = self._parse_object_path(published_path, bucket_name, operators_path)
+                if published_path.startswith(f"{bucket_name}/"):
+                    object_path = published_path[len(bucket_name) + 1:]
+                elif operators_path and published_path.startswith(f"{operators_path}/"):
+                    object_path = published_path
+                elif '/' in published_path:
+                    object_path = published_path
+                else:
+                    object_path = f"{operators_path}/{published_path}"
             else:
                 object_path = f"{operators_path}/{zip_name}"
 
             logger.info(f"下载算子: bucket={bucket_name}, object={object_path} -> {local_zip_path}")
+            logger.info(f"原始published_path: {published_path}, operators_path: {operators_path}")
 
             client = self.client
 
@@ -129,17 +137,21 @@ class MinioClient:
             except S3Error as e:
                 logger.warning(f"首次下载失败: {e}")
 
+                # 尝试替代路径：去掉 operators_path 前缀
                 if operators_path and object_path.startswith(f"{operators_path}/"):
                     alternative_path = object_path[len(operators_path) + 1:]
                     logger.info(f"尝试替代路径: {alternative_path}")
 
-                    client.fget_object(
-                        bucket_name=bucket_name,
-                        object_name=alternative_path,
-                        file_path=str(local_zip_path),
-                    )
-                else:
-                    raise
+                    try:
+                        client.fget_object(
+                            bucket_name=bucket_name,
+                            object_name=alternative_path,
+                            file_path=str(local_zip_path),
+                        )
+                    except S3Error as e2:
+                        logger.error(f"替代路径也失败: {e2}")
+                        # 重新抛出原始异常，保持错误信息一致
+                        raise e
 
             self._unzip_without_top_level(local_zip_path, extract_dir)
 
@@ -155,6 +167,8 @@ class MinioClient:
                 logger.error(f"错误代码: {e.code}")
             if hasattr(e, 'message'):
                 logger.error(f"错误消息: {e.message}")
+            # 记录详细信息，帮助调试
+            logger.error(f"详细信息 - bucket: {bucket_name}, object_path: {object_path}, published_path: {published_path}")
             return False
         except Exception as e:
             logger.error(f"下载解压过程失败: {zip_name}, error: {e}")
@@ -166,8 +180,9 @@ class MinioClient:
         """
         解析发布路径，支持多种格式：
         1. "operators/xxx.zip" - 相对路径
-        2. "/bucket/operators/xxx.zip" - 带桶名的路径
-        3. "bucket/operators/xxx.zip" - 带桶名无斜杠
+        2. "operators/1.0.1/xxx.zip" - 带版本的路径
+        3. "/bucket/operators/xxx.zip" - 带桶名的路径
+        4. "bucket/operators/xxx.zip" - 带桶名无斜杠
         """
         if not published_path:
             return published_path

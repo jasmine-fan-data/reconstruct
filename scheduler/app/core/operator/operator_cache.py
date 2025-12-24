@@ -3,8 +3,9 @@
 import time
 import shutil
 import threading
+import re
 from pathlib import Path
-from typing import Optional, Dict, Set
+from typing import Optional, Dict, Set, Tuple
 from loguru import logger
 
 from ..common.config_manager import ConfigManager
@@ -56,13 +57,15 @@ class OperatorCacheManager:
 
         logger.info(f"算子缓存管理器初始化完成，缓存目录: {self.cache_dir}")
 
-    def get_operator_path_by_code(self, operator_code: str, node_published_path: str = None) -> Optional[Path]:
+    def get_operator_path_by_code(self, operator_code: str, node_published_path: str = None,
+                                  operator_version: str = None) -> Optional[Path]:
         """
-        根据算子代码获取算子路径，如果本地不存在则从MinIO下载
+        根据算子代码和版本获取算子路径
 
         Args:
             operator_code: 算子代码，如 "query_rewriter", "intent_classifier"
-            node_published_path: 节点配置中的发布路径，用于下载
+            node_published_path: 节点配置中的发布路径（通常是哈希值）
+            operator_version: 算子版本（通常是完整路径）
 
         Returns:
             算子目录路径，如果获取失败返回None
@@ -71,28 +74,45 @@ class OperatorCacheManager:
             logger.error("operator_code 为空")
             return None
 
+        # 添加调试日志
+        logger.info(
+            f"获取算子路径 - operator_code: {operator_code}, node_published_path: {node_published_path}, operator_version: {operator_version}")
+
+        # 优先使用 operator_version 作为下载路径
+        download_path = None
+        extracted_version = "default"
+
+        if operator_version and ('.zip' in operator_version or '/' in operator_version):
+            download_path = operator_version
+            extracted_version = self._extract_version_from_path(download_path)
+            logger.info(f"使用 operator_version 作为下载路径: {download_path}, 提取版本: {extracted_version}")
+        elif node_published_path:
+            download_path = node_published_path
+            extracted_version = self._extract_version_from_path(download_path)
+            logger.info(f"使用 node_published_path 作为下载路径: {download_path}, 提取版本: {extracted_version}")
+
+        # 生成带版本的缓存键
+        cache_key = self._get_cache_key(operator_code, extracted_version)
+        logger.info(f"生成的缓存键: {cache_key}")
+
         # 首先尝试在缓存目录中查找
-        local_operator_dir = self.cache_dir / operator_code
+        local_operator_dir = self.cache_dir / cache_key
 
         if local_operator_dir.exists() and self._is_valid_operator_dir(local_operator_dir):
-            logger.info(f"使用本地缓存算子: {operator_code}")
+            logger.info(f"使用本地缓存算子: {cache_key}")
             return local_operator_dir
 
-        # 如果缓存目录中找不到，尝试项目根目录下的operators目录
-        project_operators_dir = self.cache_dir.parent / "operators" / operator_code
-        if project_operators_dir.exists() and self._is_valid_operator_dir(project_operators_dir):
-            logger.info(f"使用项目算子目录: {operator_code}")
-            return project_operators_dir
-
         # 本地不存在，需要下载
-        if not node_published_path:
+        if not download_path:
             logger.error(f"算子代码 {operator_code} 本地不存在，且未提供下载路径")
             return None
 
-        # 从published_path中提取zip文件名
-        zip_name = self._extract_zip_name(node_published_path)
+        # 从download_path中提取zip文件名
+        zip_name = self._extract_zip_name(download_path)
+        logger.info(f"从下载路径 '{download_path}' 中提取zip文件名: '{zip_name}'")
+
         if not zip_name:
-            logger.error(f"无法从published_path中提取zip文件名: {node_published_path}")
+            logger.error(f"无法从下载路径中提取zip文件名: {download_path}")
             return None
 
         # 获取或创建该算子的下载锁
@@ -122,11 +142,17 @@ class OperatorCacheManager:
                 self._downloading_operators.add(operator_code)
 
             try:
-                logger.info(f"开始下载算子: {operator_code}, zip: {zip_name}")
-                success = self._download_and_extract_operator(zip_name, operator_code, node_published_path)
+                logger.info(f"开始下载算子: {operator_code}, zip: {zip_name}, 路径: {download_path}")
+                # 使用提取的版本号
+                success = self._download_and_extract_operator(
+                    zip_name=zip_name,
+                    operator_code=operator_code,
+                    version=extracted_version,  # 使用提取的版本号
+                    published_path=download_path  # 传递下载路径
+                )
 
                 if success:
-                    logger.info(f"算子下载成功: {operator_code}")
+                    logger.info(f"算子下载成功: {operator_code}, 版本: {extracted_version}")
                     return local_operator_dir
                 else:
                     logger.error(f"算子下载失败: {operator_code}")
@@ -140,13 +166,103 @@ class OperatorCacheManager:
                 with self._downloading_lock:
                     self._downloading_operators.discard(operator_code)
 
+    def _download_and_extract_operator(self, zip_name: str, operator_code: str,
+                                       version: str, published_path: str = None) -> bool:
+        """下载并解压算子"""
+        max_retries = self.config.cache_config.get('max_retries', 3)
+        retry_interval = self.config.cache_config.get('retry_interval', 1.0)
+
+        # 使用带版本的缓存键
+        cache_key = self._get_cache_key(operator_code, version)
+        extract_dir = self.cache_dir / cache_key
+        temp_dir = self.cache_dir / f"{cache_key}_temp"
+
+        # 添加调试日志
+        logger.info(f"[{cache_key}] 下载算子，zip_name: {zip_name}, published_path: {published_path}")
+
+        for attempt in range(1, max_retries + 1):
+            logger.info(f"[{cache_key}] 下载尝试 {attempt}/{max_retries}")
+
+            try:
+                # 清理临时目录
+                self._safe_delete(temp_dir)
+                self._safe_delete(extract_dir)
+
+                # 从MinIO下载 - 确保传递 published_path
+                success = self.minio_client.download_operator(
+                    zip_name=zip_name,
+                    extract_dir=extract_dir,
+                    temp_dir=temp_dir,
+                    published_path=published_path  # 确保传递完整的 published_path
+                )
+
+                if success:
+                    # 确保算子目录是一个有效的Python包
+                    self._ensure_operator_package(extract_dir)
+
+                    # 验证解压结果
+                    if self._is_valid_operator_dir(extract_dir):
+                        logger.info(f"[{cache_key}] 下载并验证成功")
+                        return True
+                    else:
+                        logger.warning(f"[{cache_key}] 解压结果验证失败")
+
+            except Exception as e:
+                logger.error(f"[{cache_key}] 下载尝试 {attempt} 失败: {e}")
+
+            # 清理失败的文件
+            self._safe_delete(extract_dir)
+            self._safe_delete(temp_dir)
+
+            if attempt < max_retries:
+                logger.info(f"[{cache_key}] 等待 {retry_interval} 秒后重试...")
+                time.sleep(retry_interval)
+
+        logger.error(f"[{cache_key}] 达到最大重试次数，下载失败")
+        return False
+
     def _extract_zip_name(self, published_path: str) -> str:
         """从published_path中提取zip文件名"""
         if not published_path:
             return ""
+
+        # 处理带版本号的路径，如 "operators/intent_classifier/1.0.2.zip"
         if "/" in published_path:
-            return published_path.split("/")[-1]
+            parts = published_path.split("/")
+            return parts[-1]
+
         return published_path
+
+    def _extract_version_from_path(self, published_path: str) -> str:
+        """从published_path中提取版本信息"""
+        if not published_path:
+            return "default"
+
+        # 尝试匹配版本模式
+        version_pattern = r'(\d+\.\d+\.\d+)\.zip$'
+        match = re.search(version_pattern, published_path)
+        if match:
+            return match.group(1)
+
+        # 如果没有明确版本，返回"default"
+        return "default"
+
+    def _get_cache_key(self, operator_code: str, version: str) -> str:
+        """生成缓存键：算子代码_版本"""
+        if version and version != "default":
+            # 尝试从版本中提取纯数字版本号（如从 "1.0.2" 中提取）
+            import re
+            version_pattern = r'(\d+\.\d+\.\d+)'
+            match = re.search(version_pattern, version)
+            if match:
+                # 使用纯数字版本号
+                clean_version = match.group(1).replace('.', '_')
+                return f"{operator_code}_{clean_version}"
+            else:
+                # 如果版本不是数字格式，使用原始版本
+                clean_version = version.replace('.', '_').replace('/', '_').replace('\\', '_')
+                return f"{operator_code}_{clean_version}"
+        return operator_code
 
     def _is_valid_operator_dir(self, operator_dir: Path) -> bool:
         """检查算子目录是否有效"""
@@ -173,55 +289,6 @@ class OperatorCacheManager:
             return False
 
         return True
-
-    def _download_and_extract_operator(self, zip_name: str, operator_code: str, published_path: str = None) -> bool:
-        """下载并解压算子"""
-        max_retries = self.config.cache_config.get('max_retries', 3)
-        retry_interval = self.config.cache_config.get('retry_interval', 1.0)
-
-        extract_dir = self.cache_dir / operator_code
-        temp_dir = self.cache_dir / f"{operator_code}_temp"
-
-        for attempt in range(1, max_retries + 1):
-            logger.info(f"[{operator_code}] 下载尝试 {attempt}/{max_retries}")
-
-            try:
-                # 清理临时目录
-                self._safe_delete(temp_dir)
-                self._safe_delete(extract_dir)
-
-                # 从MinIO下载
-                success = self.minio_client.download_operator(
-                    zip_name=zip_name,
-                    extract_dir=extract_dir,
-                    temp_dir=temp_dir,
-                    published_path=published_path
-                )
-
-                if success:
-                    # 确保算子目录是一个有效的Python包
-                    self._ensure_operator_package(extract_dir)
-
-                    # 验证解压结果
-                    if self._is_valid_operator_dir(extract_dir):
-                        logger.info(f"[{operator_code}] 下载并验证成功")
-                        return True
-                    else:
-                        logger.warning(f"[{operator_code}] 解压结果验证失败")
-
-            except Exception as e:
-                logger.error(f"[{operator_code}] 下载尝试 {attempt} 失败: {e}")
-
-            # 清理失败的文件
-            self._safe_delete(extract_dir)
-            self._safe_delete(temp_dir)
-
-            if attempt < max_retries:
-                logger.info(f"[{operator_code}] 等待 {retry_interval} 秒后重试...")
-                time.sleep(retry_interval)
-
-        logger.error(f"[{operator_code}] 达到最大重试次数，下载失败")
-        return False
 
     def _ensure_operator_package(self, operator_dir: Path):
         """确保算子目录是一个有效的Python包"""
@@ -252,6 +319,15 @@ class OperatorCacheManager:
 
         for item in self.cache_dir.iterdir():
             if item.is_dir() and self._is_valid_operator_dir(item):
+                # 解析算子代码和版本
+                parts = item.name.split('_')
+                if len(parts) > 1 and re.match(r'\d+\.\d+\.\d+', parts[-1]):
+                    operator_code = '_'.join(parts[:-1])
+                    version = parts[-1]
+                else:
+                    operator_code = item.name
+                    version = "default"
+
                 # 尝试从operator.yml中读取算子名称
                 operator_name = item.name
                 operator_yml_path = item / "operator.yml"
@@ -260,7 +336,7 @@ class OperatorCacheManager:
                     with open(operator_yml_path, 'r', encoding='utf-8') as f:
                         config = yaml.safe_load(f)
                         if config and 'operator_name' in config:
-                            operator_name = f"{item.name} ({config['operator_name']})"
+                            operator_name = f"{item.name} ({config['operator_name']}) v{version}"
                 except Exception:
                     pass
 
@@ -279,9 +355,20 @@ class OperatorCacheManager:
                     size = sum(f.stat().st_size for f in op_dir.rglob('*') if f.is_file())
                     total_size += size
 
+                    # 解析算子代码和版本
+                    parts = op_dir.name.split('_')
+                    if len(parts) > 1 and re.match(r'\d+\.\d+\.\d+', parts[-1]):
+                        operator_code = '_'.join(parts[:-1])
+                        version = parts[-1]
+                    else:
+                        operator_code = op_dir.name
+                        version = "default"
+
                     # 获取算子信息
                     operator_info = {
-                        'code': op_dir.name,
+                        'code': operator_code,
+                        'version': version,
+                        'cache_key': op_dir.name,
                         'size_mb': round(size / 1024 / 1024, 2),
                         'valid': self._is_valid_operator_dir(op_dir)
                     }
@@ -297,7 +384,7 @@ class OperatorCacheManager:
                                     operator_info.update({
                                         'name': config.get('operator_name', ''),
                                         'description': config.get('operator_desc', ''),
-                                        'version': config.get('operator_version', '')
+                                        'operator_version': config.get('operator_version', '')
                                     })
                         except Exception as e:
                             logger.debug(f"读取算子信息失败: {op_dir.name}, error: {e}")
