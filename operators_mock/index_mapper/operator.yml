@@ -61,61 +61,59 @@ input_params:
     disabled: false
     preview: true
     items:
-      - param_id: "host"
-        param_name: "主机地址"
-        desc: "向量库主机地址"
+      - param_id: "TRS_DATABASE_IP"
+        param_name: "IP地址"
+        desc: "向量库IP地址"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "主机地址"
+        placeholder: "IP地址"
         required: true
         disabled: false
         preview: true
         items: []
-      - param_id: "port"
+      - param_id: "TRS_DATABASE_PORT"
         param_name: "端口"
         desc: "向量库端口"
         data_type: "integer"
         type: "TYPE_NUMBER"
-        default_value: 9200
-        number_range:
-          min: 1
-          max: 65535
+        default_value: 19530
+        number_range: {}
         options: []
         multiple: false
-        placeholder: "端口号"
+        placeholder: "端口"
         required: true
         disabled: false
         preview: true
         items: []
-      - param_id: "index_name"
-        param_name: "索引名称"
-        desc: "向量库索引名称"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "index_qa_knowledge"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "索引名称"
-        required: false
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "api_key"
-        param_name: "API密钥"
-        desc: "向量库API密钥"
+      - param_id: "TRS_DATABASE_DB"
+        param_name: "Schema名"
+        desc: "向量库Schema名"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "API密钥"
-        required: false
+        placeholder: "Schema名"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_LICENSE"
+        param_name: "许可证"
+        desc: "向量库许可证"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "许可证"
+        required: true
         disabled: false
         preview: true
         items: []

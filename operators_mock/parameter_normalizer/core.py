@@ -15,9 +15,9 @@ from normalizers import (
 def normalize_parameters(function_params: List[Dict[str, Any]], 
                         scene: str,
                         emp_id: str,
+                        kpi_name_to_id_map: Dict[str, Dict] = None,
                         vector_store: Dict = None,
-                        embedding_service: Dict = None,
-                        database: Dict = None) -> List[Dict[str, Any]]:
+                        embedding_service: Dict = None) -> List[Dict[str, Any]]:
     """
     参数标准化处理
     
@@ -25,9 +25,9 @@ def normalize_parameters(function_params: List[Dict[str, Any]],
         function_params: 函数参数列表
         scene: 场景标识（cwfx/cwfxkq/tj_ty/ncma/jg）
         emp_id: 员工ID
+        kpi_name_to_id_map: 指标名称到ID的映射字典（优先使用，避免重复检索）
         vector_store: 向量检索库连接信息（本Mock实现中不使用）
         embedding_service: Embedding服务连接信息（本Mock实现中不使用）
-        database: 数据库连接信息（本Mock实现中不使用）
     
     返回：
         标准化后的参数列表
@@ -48,12 +48,15 @@ def normalize_parameters(function_params: List[Dict[str, Any]],
             statis_dt = arguments.get("statis_dt", "")
             normalized_args["statis_dt"] = normalize_date(statis_dt)
         
-        # 2. 指标ID映射
+        # 2. 指标ID映射（优先使用传入的映射字典）
         if "kpi_name" in arguments:
             kpi_name_str = arguments.get("kpi_name", "")
             if kpi_name_str:
                 kpi_names = [k.strip() for k in kpi_name_str.split(',') if k.strip()]
-                kpi_ids, kpi_name_list, meter_types = map_kpi_to_id(kpi_names)
+                kpi_ids, kpi_name_list, meter_types = map_kpi_to_id(
+                    kpi_names, 
+                    kpi_name_to_id_map=kpi_name_to_id_map
+                )
                 
                 # 添加指标ID字段
                 normalized_args["kpi_id"] = ",".join(kpi_ids)
@@ -77,13 +80,13 @@ def normalize_parameters(function_params: List[Dict[str, Any]],
         
         elif scene == "cwfxkq":
             # 财务客群场景：客群ID映射和行业ID映射
-            if "kq_name" in arguments:
-                kq_name_str = arguments.get("kq_name", "")
-                if kq_name_str:
-                    kq_names = [k.strip() for k in kq_name_str.split(',') if k.strip()]
-                    kq_ids, kq_name_list = map_customer_group_to_id(kq_names)
-                    normalized_args["kq_id"] = ",".join(kq_ids)
-                    normalized_args["kq_name"] = ",".join(kq_name_list)
+            if "cust_scale_name" in arguments:
+                cust_scale_name_str = arguments.get("cust_scale_name", "")
+                if cust_scale_name_str:
+                    cust_scale_names = [k.strip() for k in cust_scale_name_str.split(',') if k.strip()]
+                    cust_scale_ids, cust_scale_name_list = map_customer_group_to_id(cust_scale_names)
+                    normalized_args["cust_scale_id"] = ",".join(cust_scale_ids)
+                    normalized_args["cust_scale_name"] = ",".join(cust_scale_name_list)
             
             if "hy_name" in arguments:
                 hy_name_str = arguments.get("hy_name", "")

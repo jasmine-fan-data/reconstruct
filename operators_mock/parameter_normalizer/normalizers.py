@@ -220,10 +220,10 @@ MOCK_ORG_MAPPING = {
 
 # Mock数据：客群ID映射字典
 MOCK_CUSTOMER_GROUP_MAPPING = {
-    "大型企业": {"kq_id": "KQ001", "kq_name": "大型企业"},
-    "中型企业": {"kq_id": "KQ002", "kq_name": "中型企业"},
-    "小型企业": {"kq_id": "KQ003", "kq_name": "小型企业"},
-    "微型企业": {"kq_id": "KQ004", "kq_name": "微型企业"}
+    "大型企业": {"cust_scale_id": "KQ001", "cust_scale_name": "大型企业"},
+    "中型企业": {"cust_scale_id": "KQ002", "cust_scale_name": "中型企业"},
+    "小型企业": {"cust_scale_id": "KQ003", "cust_scale_name": "小型企业"},
+    "微型企业": {"cust_scale_id": "KQ004", "cust_scale_name": "微型企业"}
 }
 
 
@@ -237,12 +237,14 @@ MOCK_BANK_MAPPING = {
 }
 
 
-def map_kpi_to_id(kpi_names: List[str]) -> Tuple[List[str], List[str], List[str]]:
+def map_kpi_to_id(kpi_names: List[str], 
+                  kpi_name_to_id_map: dict = None) -> Tuple[List[str], List[str], List[str]]:
     """
-    指标ID映射（Mock实现）
+    指标ID映射（优先使用传入的映射字典，避免重复检索）
     
     参数：
         kpi_names: 指标名称列表
+        kpi_name_to_id_map: 从mapped_indices构建的映射字典（优先使用）
     
     返回：
         (kpi_ids, kpi_name_list, meter_types)
@@ -258,16 +260,32 @@ def map_kpi_to_id(kpi_names: List[str]) -> Tuple[List[str], List[str], List[str]
     meter_types = []
     
     for kpi_name in kpi_names:
-        mapping = MOCK_KPI_MAPPING.get(kpi_name.strip())
-        if mapping:
-            kpi_ids.append(mapping["kpi_id"])
-            kpi_name_list.append(mapping["kpi_name"])
-            meter_types.append(mapping["meter_type"])
-            logger.info(f"指标映射: {kpi_name} -> {mapping['kpi_id']}")
+        kpi_name_stripped = kpi_name.strip()
+        mapping = None
+        
+        # 优先从传入的映射字典中查找
+        if kpi_name_to_id_map and kpi_name_stripped in kpi_name_to_id_map:
+            mapped_data = kpi_name_to_id_map[kpi_name_stripped]
+            kpi_id = mapped_data.get("kpi_id", "")
+            metadata = mapped_data.get("metadata", {})
+            meter_type = metadata.get("backup_field1", "元")
+            
+            kpi_ids.append(kpi_id)
+            kpi_name_list.append(kpi_name_stripped)
+            meter_types.append(meter_type)
+            logger.info(f"指标映射（从mapped_indices）: {kpi_name_stripped} -> {kpi_id}")
         else:
-            logger.warning(f"未找到指标映射: {kpi_name}")
-            # 未找到映射时，保留原名称
-            kpi_ids.append(kpi_name)
+            # 降级：从Mock数据中查找
+            mapping = MOCK_KPI_MAPPING.get(kpi_name_stripped)
+            if mapping:
+                kpi_ids.append(mapping["kpi_id"])
+                kpi_name_list.append(mapping["kpi_name"])
+                meter_types.append(mapping["meter_type"])
+                logger.info(f"指标映射（从Mock数据）: {kpi_name_stripped} -> {mapping['kpi_id']}")
+            else:
+                logger.warning(f"未找到指标映射: {kpi_name_stripped}")
+                # 未找到映射时，保留原名称
+                kpi_ids.append(kpi_name_stripped)
             kpi_name_list.append(kpi_name)
             meter_types.append("万元")  # 默认单位
     
@@ -333,31 +351,31 @@ def map_org_to_id(org_names: List[str]) -> Tuple[List[str], List[str]]:
     return org_ids, org_name_list
 
 
-def map_customer_group_to_id(kq_names: List[str]) -> Tuple[List[str], List[str]]:
+def map_customer_group_to_id(cust_scale_names: List[str]) -> Tuple[List[str], List[str]]:
     """
     客群ID映射（Mock实现）
     
     参数：
-        kq_names: 客群名称列表
+        cust_scale_names: 客群名称列表
     
     返回：
-        (kq_ids, kq_names)
+        (cust_scale_ids, cust_scale_names)
     """
-    kq_ids = []
-    kq_name_list = []
+    cust_scale_ids = []
+    cust_scale_name_list = []
     
-    for kq_name in kq_names:
-        mapping = MOCK_CUSTOMER_GROUP_MAPPING.get(kq_name.strip())
+    for cust_scale_name in cust_scale_names:
+        mapping = MOCK_CUSTOMER_GROUP_MAPPING.get(cust_scale_name.strip())
         if mapping:
-            kq_ids.append(mapping["kq_id"])
-            kq_name_list.append(mapping["kq_name"])
-            logger.info(f"客群映射: {kq_name} -> {mapping['kq_id']}")
+            cust_scale_ids.append(mapping["cust_scale_id"])
+            cust_scale_name_list.append(mapping["cust_scale_name"])
+            logger.info(f"客群映射: {cust_scale_name} -> {mapping['cust_scale_id']}")
         else:
-            logger.warning(f"未找到客群映射: {kq_name}")
-            kq_ids.append(kq_name)
-            kq_name_list.append(kq_name)
+            logger.warning(f"未找到客群映射: {cust_scale_name}")
+            cust_scale_ids.append(cust_scale_name)
+            cust_scale_name_list.append(cust_scale_name)
     
-    return kq_ids, kq_name_list
+    return cust_scale_ids, cust_scale_name_list
 
 
 def map_bank_to_id(bank_names: List[str]) -> Tuple[List[str], List[str]]:
