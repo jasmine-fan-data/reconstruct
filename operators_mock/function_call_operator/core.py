@@ -4,7 +4,7 @@ import json
 import importlib
 import requests
 from typing import Dict, Any, List
-from log import logger
+from .log import logger
 
 
 def load_scene_config(scene: str) -> Dict[str, Any]:

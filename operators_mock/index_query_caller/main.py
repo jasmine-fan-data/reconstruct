@@ -18,7 +18,7 @@ def run(inputs: Dict[str, Any]):
         inputs: 输入参数字典
     
     Returns:
-        dict: 包含 raw_data 的字典
+        dict: 包含标准化后的 query_result 的字典
     """
     logger.info("=" * 50)
     logger.info("index_query_caller 算子开始执行")
@@ -26,6 +26,7 @@ def run(inputs: Dict[str, Any]):
     
     # 从输入中提取参数（与 operator.yml 中 param_id 对应）
     api_requests = inputs.get("api_requests", [])
+    entities = inputs.get("entities", {})
     emp_id = inputs.get("emp_id", "")
     mdi_service = inputs.get("mdi_service", {})
     ggxx_service = inputs.get("ggxx_service", {})
@@ -46,9 +47,10 @@ def run(inputs: Dict[str, Any]):
         logger.error("emp_id 参数为空")
         raise ValueError("emp_id 参数不能为空")
     
-    # 调用接口
+    # 调用接口并处理结果
     result = call_index_queries(
         api_requests=api_requests,
+        entities=entities,
         emp_id=emp_id,
         mdi_service=mdi_service,
         ggxx_service=ggxx_service,
@@ -57,10 +59,14 @@ def run(inputs: Dict[str, Any]):
         enable_fallback=enable_fallback
     )
     
-    logger.info(f"调用完成，返回 {len(result.get('raw_data', []))} 个结果")
+    logger.info(f"调用完成，返回 {len(result.get('query_result', []))} 个结果")
     logger.info("=" * 50)
     
-    return result
+    return {
+        "code": 200, 
+        "msg": "success",
+        "data": result
+    }
 
 
 if __name__ == "__main__":
@@ -77,16 +83,6 @@ if __name__ == "__main__":
                 "orderBy": "",
                 "limit": ""
             },
-            "function_info": {
-                "function": "get_index_cwfx",
-                "arguments": {
-                    "kpi_name": "流动资产周转率客群均值",
-                    "kpi_id": "COCAZ00010013BA1001M_001",
-                    "statis_dt": "20231231",
-                    "hy_name": "通用设备制造业",
-                    "meter_type": "元"
-                }
-            },
             "scene": "cwfx"
         },
         {
@@ -102,18 +98,15 @@ if __name__ == "__main__":
                 "orderBy": "",
                 "limit": 100
             },
-            "function_info": {
-                "function": "get_index_ncma",
-                "arguments": {
-                    "kpi_name": "某管会指标",
-                    "kpi_id": "NCMA_001",
-                    "statis_dt": "20231231",
-                    "branch_name": "深圳分行"
-                }
-            },
             "scene": "ncma"
         }
         ],
+        "entities": {
+            "index_dict": {
+                "流动资产周转率客群均值": "COCAZ00010013BA1001M_001",
+                "某管会指标": "NCMA_001"
+            }
+        },
         "emp_id": "12056243",
         "mdi_service": {
             "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",

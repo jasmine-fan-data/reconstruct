@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 
 import json
-from log import logger
-from core import map_kpi_to_index
-from response import ResponseCode, ResponseMessage
+from .log import logger
+from .core import map_kpi_to_index
+from .response import ResponseCode, ResponseMessage
 
 
 def run(inputs):

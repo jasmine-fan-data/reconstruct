@@ -1,56 +1,80 @@
 # -*- coding: utf-8 -*-
 
-"""
-响应数据模型
-"""
-
-from typing import List, Dict, Any, Optional
-from pydantic import BaseModel, Field
-
-
-class RawDataItem(BaseModel):
-    """原始数据项"""
-    msg: str = Field(..., description="返回消息")
-    code: str = Field(..., description="状态码")
-    data: List[Dict[str, Any]] = Field(..., description="数据数组")
-    function_info: Dict[str, Any] = Field(..., description="原始函数信息")
-    scene: str = Field(..., description="场景标识")
-    request_type: str = Field(..., description="接口类型（mdi/ggxx）")
-
-
-class IndexQueryCallerResponse(BaseModel):
-    """指标查询调用算子响应"""
-    raw_data: List[RawDataItem] = Field(..., description="接口返回的原始数据")
-
-
-class ResponseCode:
-    """响应状态码"""
+class ResponseCode(object):
     SUCCESS = 200
     PARAM_FAIL = 400
     BUSINESS_FAIL = 500
 
 
-class ResponseMessage:
-    """响应消息"""
+class ResponseMessage(object):
     SUCCESS = "请求成功"
     PARAM_FAIL = "参数校验失败"
     BUSINESS_FAIL = "业务处理失败"
 
 
-class ESFStatusCode:
+class ResMsg(object):
+    """
+    标准响应结构封装
+    返回结构格式:
+    {
+        "code": 200,
+        "msg": "请求成功",
+        "data": {...},
+        ...  # 可扩展字段
+    }
+    """
+    def __init__(self, data=None, code=ResponseCode.SUCCESS, msg=ResponseMessage.SUCCESS):
+        self._data = data
+        self._msg = msg
+        self._code = code
+
+    def update(self, code=None, data=None, msg=None):
+        """
+        更新响应内容
+        """
+        if code is not None:
+            self._code = code
+        if data is not None:
+            self._data = data
+        if msg is not None:
+            self._msg = msg
+
+    def add_field(self, name=None, value=None):
+        """
+        增加额外字段，方便扩展
+        """
+        if name is not None and value is not None:
+            self.__dict__[name] = value
+
+    @property
+    def data(self):
+        """
+        转换为标准字典结构
+        """
+        body = self.__dict__.copy()
+
+        # 标准输出字段格式
+        body["data"] = body.pop("_data")
+        body["msg"] = body.pop("_msg")
+        body["code"] = body.pop("_code")
+
+        return body
+
+
+class ESFStatusCode(object):
     """ESF接口状态码"""
-    INIT = "100"  # 初始状态
-    CONNECTION_FAIL = "101"  # 接口连接失败
-    ESF_FAIL = "102"  # ESF返回失败
-    EMPTY_RESPONSE = "103"  # 接口返回为空
-    ANJING_FAIL = "104"  # 安鲸接口失败
-    NO_PERMISSION = "105"  # 无权限
-    PARTIAL_PERMISSION = "106"  # 部分权限
-    DATA_MISSING = "107"  # 部分或全部数据缺失
-    SUCCESS = "200"  # 返回正常
+    INIT = "100"
+    CONNECTION_FAIL = "101"
+    ESF_FAIL = "102"
+    EMPTY_RESPONSE = "103"
+    ANJING_FAIL = "104"
+    NO_PERMISSION = "105"
+    PARTIAL_PERMISSION = "106"
+    DATA_MISSING = "107"
+    SUCCESS = "200"
 
 
-class ESFStatusMessage:
+class ESFStatusMessage(object):
     """ESF接口状态信息"""
     INIT = "初始状态"
     CONNECTION_FAIL = "接口连接失败"
