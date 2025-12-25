@@ -401,7 +401,7 @@
 
 **算子名称：** `function_call_operator`
 
-**功能说明：** 使用LLM的Function Call能力，根据用户问题和指标映射结果，自动识别所有涉及的场景，为每个场景规划API调用方案并提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）的自动处理，每个场景选择最合适的一个函数。
+**功能说明：** 使用LLM的Function Call能力，根据用户问题和指标映射结果，自动识别所有涉及的场景，为每个场景规划API调用方案并提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）的自动处理，每个场景选择最合适的一个函数。支持通过 `sense_list` 参数进行用户权限控制，过滤不允许查询的口径。
 
 **输入参数：**
 
@@ -410,6 +410,7 @@
 | `query`             | string | 是       | 无     | -                                             | 改写后的问题       |
 | `mapped_indices`    | array  | 是       | 无     | -                                             | 指标映射结果（包含场景信息） |
 | `emp_id`            | string | 是       | 无     | -                                             | 员工ID             |
+| `sense_list`        | array  | 否       | []     | -                                             | 允许查询的口径列表，如 ['cwfx_index', 'ncma_index']。为空或不传参时代表可以查询所有口径 |
 | `llm_service`       | json   | 是       | 无     | -                                             | LLM服务连接信息    |
 | `messages`          | array  | 否       | []     | -                                             | 历史记录           |
 
@@ -445,6 +446,7 @@
     }
   ],
   "emp_id": "12056243",
+  "sense_list": ["cwfx_index", "ncma_index"],
   "llm_service": {
     "base_url": "https://api.xxx.com/v1",
     "api_key": "sk-xxxx",
@@ -453,6 +455,14 @@
   "messages": []
 }
 ```
+
+**sense_list 参数说明：**
+
+- **不设置或设置为空列表** `[]`：允许查询所有口径（cwfx、cwfxkq、tj_ty、ncma、jg）
+- **设置具体口径**：只允许查询指定口径，其他口径的指标会被过滤
+  - 示例：`["cwfx_index", "ncma_index"]` - 只允许查询财务分析和管会口径
+  - 示例：`["cwfx_index"]` - 只允许查询财务分析口径
+- **口径格式**：支持 `cwfx_index` 或 `cwfx` 两种格式（算子内部会自动标准化）
 
 **输出参数：**
 
