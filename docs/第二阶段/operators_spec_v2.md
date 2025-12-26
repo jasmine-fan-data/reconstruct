@@ -243,7 +243,7 @@ output_params:
 }
 ```
 
-type枚举表（前端使用）：
+type枚举表（前端渲染使用）：
 
 | 序号 | 类型标识       | 显示类型 | 说明           |
 | ---- | :------------- | :------- | :------------- |
@@ -256,6 +256,17 @@ type枚举表（前端使用）：
 | 7    | TYPE_FORM_LIST | 表单组合 | 动态表单列表   |
 
 注：TYPE_FORM_LIST 类型为嵌套结构，内层与外层保持结构一致。
+
+data_type枚举表（实际数据类型）：
+
+| 序号 | data_type 值 | 说明       | 示例字段           |
+| :--- | :----------- | :--------- | :----------------- |
+| 1    | `string`     | 字符串类型 | `rewritten_query`  |
+| 2    | `float`      | 浮点数类型 | `score`            |
+| 3    | `integer`    | 整数类型   | `rewrite_rounds`   |
+| 4    | `array`      | 数组类型   | `expanded_queries` |
+| 5    | `object`     | 对象类型   | `llm_service`      |
+| 6    | `boolean`    | 布尔值类型 | `hit`              |
 
 ## 4. 公共服务接入
 
