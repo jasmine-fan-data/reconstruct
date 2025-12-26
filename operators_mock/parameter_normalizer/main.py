@@ -3,7 +3,7 @@
 import json
 from typing import Dict, Any
 from .log import logger
-from .core import normalize_parameters
+from .core import normalize_parameters_with_entities, build_api_request
 from .response import ResponseCode, ResponseMessage
 
 
@@ -19,7 +19,8 @@ def run(inputs: Dict[str, Any]):
     - embedding_service: json, 可选, Embedding服务连接信息
     
     输出参数：
-    - normalized_params: array, 标准化后的参数列表（每个元素包含scene属性）
+    - api_requests: array, API请求参数列表（包含function, request_type, api_params, scene）
+    - entities: object, 分类的ID-名称映射关系（按实体类型组织）
     """
     try:
         # 参数提取
@@ -36,7 +37,8 @@ def run(inputs: Dict[str, Any]):
                 "code": ResponseCode.PARAM_FAIL,
                 "msg": "参数校验失败：function_params 不能为空",
                 "data": {
-                    "normalized_params": []
+                    "api_requests": [],
+                    "entities": {}
                 }
             }
         
@@ -46,7 +48,8 @@ def run(inputs: Dict[str, Any]):
                 "code": ResponseCode.PARAM_FAIL,
                 "msg": "参数校验失败：mapped_indices 不能为空",
                 "data": {
-                    "normalized_params": []
+                    "api_requests": [],
+                    "entities": {}
                 }
             }
         
@@ -56,7 +59,8 @@ def run(inputs: Dict[str, Any]):
                 "code": ResponseCode.PARAM_FAIL,
                 "msg": "参数校验失败：emp_id 不能为空",
                 "data": {
-                    "normalized_params": []
+                    "api_requests": [],
+                    "entities": {}
                 }
             }
         
@@ -68,7 +72,8 @@ def run(inputs: Dict[str, Any]):
                     "code": ResponseCode.PARAM_FAIL,
                     "msg": f"参数校验失败：function_params[{idx}] 缺少 scene 属性",
                     "data": {
-                        "normalized_params": []
+                        "api_requests": [],
+                        "entities": {}
                     }
                 }
             scene = func_param["scene"]
@@ -78,7 +83,8 @@ def run(inputs: Dict[str, Any]):
                     "code": ResponseCode.PARAM_FAIL,
                     "msg": f"参数校验失败：scene 值无效，必须是 cwfx/cwfxkq/tj_ty/ncma/jg 之一",
                     "data": {
-                        "normalized_params": []
+                        "api_requests": [],
+                        "entities": {}
                     }
                 }
         
@@ -100,15 +106,30 @@ def run(inputs: Dict[str, Any]):
         
         logger.info(f"构建指标映射字典 ===> 共 {len(kpi_name_to_id_map)} 个指标")
         
-        # 对每个函数参数进行标准化处理
+        # 初始化 entities 收集器
+        entities = {
+            "kpi": {},
+            "industry": {},
+            "organization": {},
+            "customer_group": {},
+            "bank": {},
+            "department": {}
+        }
+        
+        # 对每个函数参数进行标准化处理（同时收集entities）
         normalized_params = []
+        api_requests = []
+        
         for func_param in function_params:
             scene = func_param["scene"]
-            normalized_param = normalize_parameters(
+            
+            # 标准化参数并收集实体映射
+            normalized_param = normalize_parameters_with_entities(
                 function_params=[func_param],
                 scene=scene,
                 emp_id=emp_id,
                 kpi_name_to_id_map=kpi_name_to_id_map,
+                entities=entities,
                 vector_store=vector_store,
                 embedding_service=embedding_service
             )
@@ -118,13 +139,30 @@ def run(inputs: Dict[str, Any]):
                 for norm_p in normalized_param:
                     norm_p["scene"] = scene
                     normalized_params.append(norm_p)
+                    
+                    # 构建API请求
+                    try:
+                        api_request = build_api_request(norm_p, scene)
+                        api_requests.append(api_request)
+                        logger.info(f"构建API请求成功: scene={scene}, request_type={api_request['request_type']}")
+                    except Exception as e:
+                        logger.error(f"构建API请求失败: scene={scene}, 错误: {e}")
+        
+        logger.info(f"参数标准化完成 ===> API请求: {len(api_requests)} 个, "
+                   f"实体映射: kpi={len(entities['kpi'])}, "
+                   f"industry={len(entities['industry'])}, "
+                   f"organization={len(entities['organization'])}, "
+                   f"customer_group={len(entities['customer_group'])}, "
+                   f"bank={len(entities['bank'])}, "
+                   f"department={len(entities['department'])}")
         
         # 返回成功结果
         return {
             "code": ResponseCode.SUCCESS,
             "msg": ResponseMessage.SUCCESS,
             "data": {
-                "normalized_params": normalized_params
+                "api_requests": api_requests,
+                "entities": entities
             }
         }
         
@@ -135,7 +173,8 @@ def run(inputs: Dict[str, Any]):
             "code": ResponseCode.BUSINESS_FAIL,
             "msg": f"业务处理失败: {str(e)}",
             "data": {
-                "normalized_params": []
+                "api_requests": [],
+                "entities": {}
             }
         }
 
@@ -181,6 +220,23 @@ if __name__ == '__main__':
     result1 = run(demo_input_cwfx)
     print(json.dumps(result1, ensure_ascii=False, indent=2))
     
+    # 验证输出字段
+    if result1["code"] == ResponseCode.SUCCESS:
+        data = result1["data"]
+        print(f"\n[验证] api_requests 数量: {len(data.get('api_requests', []))}")
+        print(f"[验证] entities 类型数: {len(data.get('entities', {}))}")
+        
+        # 打印 entities 详情
+        entities = data.get('entities', {})
+        for entity_type, mappings in entities.items():
+            if mappings:
+                print(f"  - {entity_type}: {len(mappings)} 个映射")
+        
+        # 打印第一个 api_request 示例
+        if data.get('api_requests'):
+            print(f"\n第一个API请求示例:")
+            print(json.dumps(data['api_requests'][0], ensure_ascii=False, indent=2))
+    
     # 测试用例2：财务客群场景
     demo_input_cwfxkq = {
         "function_params": [
@@ -211,6 +267,12 @@ if __name__ == '__main__':
     print("=" * 80)
     result2 = run(demo_input_cwfxkq)
     print(json.dumps(result2, ensure_ascii=False, indent=2))
+    
+    # 验证输出字段
+    if result2["code"] == ResponseCode.SUCCESS:
+        data = result2["data"]
+        print(f"\n[验证] api_requests 数量: {len(data.get('api_requests', []))}")
+        print(f"[验证] entities 类型数: {len(data.get('entities', {}))}")
     
     # 测试用例3：多场景混合（财务分析 + 同业）
     demo_input_multi = {
@@ -256,4 +318,24 @@ if __name__ == '__main__':
     print("=" * 80)
     result3 = run(demo_input_multi)
     print(json.dumps(result3, ensure_ascii=False, indent=2))
+    
+    # 验证输出字段
+    if result3["code"] == ResponseCode.SUCCESS:
+        data = result3["data"]
+        print(f"\n[验证] api_requests 数量: {len(data.get('api_requests', []))}")
+        print(f"[验证] entities 类型数: {len(data.get('entities', {}))}")
+        
+        # 打印 entities 详情
+        entities = data.get('entities', {})
+        for entity_type, mappings in entities.items():
+            if mappings:
+                print(f"  - {entity_type}: {len(mappings)} 个映射")
+                for entity_id, entity_name in list(mappings.items())[:3]:
+                    print(f"    {entity_id}: {entity_name}")
+        
+        # 打印所有 api_request 的 request_type 和 scene
+        if data.get('api_requests'):
+            print(f"\nAPI请求列表:")
+            for idx, api_req in enumerate(data['api_requests']):
+                print(f"  [{idx+1}] request_type={api_req.get('request_type')}, scene={api_req.get('scene')}")
 

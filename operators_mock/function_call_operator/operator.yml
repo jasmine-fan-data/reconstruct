@@ -189,6 +189,21 @@ input_params:
     preview: false
     items: []
 
+  - param_id: "sense_list"
+    param_name: "允许查询的口径列表"
+    desc: "当前用户允许查询的口径列表，例如：['cwfx_index', 'ncma_index']。为空或不传参时代表可以查询所有口径"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "允许查询的口径列表"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
   - param_id: "llm_service"
     param_name: "LLM服务配置"
     desc: "使用的大模型连接信息"

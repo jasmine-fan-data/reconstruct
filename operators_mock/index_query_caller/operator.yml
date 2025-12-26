@@ -46,20 +46,6 @@ input_params:
         disabled: false
         preview: false
         items: []
-      - param_id: "function_info"
-        param_name: "原始函数信息"
-        desc: "原始函数信息（透传，用于后续结果映射）"
-        data_type: "object"
-        type: "TYPE_INPUT"
-        default_value: {}
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "原始函数信息"
-        required: true
-        disabled: false
-        preview: false
-        items: []
       - param_id: "scene"
         param_name: "场景标识"
         desc: "场景标识"
@@ -74,6 +60,21 @@ input_params:
         disabled: false
         preview: false
         items: []
+
+  - param_id: "entities"
+    param_name: "实体参数字典"
+    desc: "来自parameter_normalizer的标准化实体参数，用于结果反查和名称映射"
+    data_type: "object"
+    type: "TYPE_INPUT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "实体参数字典"
+    required: false
+    disabled: false
+    preview: false
+    items: []
 
   - param_id: "emp_id"
     param_name: "员工ID"
@@ -238,9 +239,9 @@ input_params:
     items: []
 
 output_params:
-  - param_id: "raw_data"
-    param_name: "原始数据"
-    desc: "接口返回的原始数据列表（包含状态信息）"
+  - param_id: "query_result"
+    param_name: "查询结果"
+    desc: "经过指标反查、筛选过滤、名称标准化后的查询结果列表"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     items:
@@ -256,27 +257,9 @@ output_params:
         data_type: "string"
         type: "TYPE_INPUT"
         items: []
-      - param_id: "function_info"
-        param_name: "原始函数信息"
-        desc: "原始函数信息（透传，用于后续结果映射）"
-        data_type: "object"
-        type: "TYPE_INPUT"
-        items: []
-      - param_id: "code"
-        param_name: "状态码"
-        desc: "状态码（200=成功，其他见文档说明）"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        items: []
-      - param_id: "msg"
-        param_name: "消息"
-        desc: "返回消息（success/失败原因）"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        items: []
       - param_id: "data"
-        param_name: "数据"
-        desc: "数据数组（成功时有数据）"
+        param_name: "标准化数据"
+        desc: "标准化后的数据列表，key为中文字段名"
         data_type: "array"
         type: "TYPE_FORM_LIST"
         items: []

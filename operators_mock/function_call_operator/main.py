@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 
 import json
-from log import logger
-from core import extract_function_params, group_indices_by_scene
-from time_utils import calculate_time_context
-from response import ResponseCode, ResponseMessage
+from .log import logger
+from .core import extract_function_params, group_indices_by_scene
+from .time_utils import calculate_time_context
+from .response import ResponseCode, ResponseMessage
 
 
 def run(inputs):
@@ -17,6 +17,7 @@ def run(inputs):
     - mapped_indices: array, 必填, 指标映射结果
     - llm_service: json, 必填, LLM服务连接信息
     - messages: array, 可选, 历史对话记录
+    - sense_list: array, 可选, 允许查询的口径列表
     
     输出参数：
     - function_params: array, 提取的函数参数列表，每个元素包含 function, parameters, scene
@@ -28,6 +29,7 @@ def run(inputs):
         mapped_indices = inputs.get("mapped_indices") or []
         llm_service = inputs.get("llm_service") or {}
         messages = inputs.get("messages") or []
+        sense_list = inputs.get("sense_list") or []
         
         # 参数校验
         if not query:
@@ -64,8 +66,8 @@ def run(inputs):
         time_context = calculate_time_context()
         logger.info(f"计算时间上下文: {time_context}")
         
-        # 将指标按场景分组
-        scene_groups = group_indices_by_scene(mapped_indices)
+        # 将指标按场景分组，并根据 sense_list 过滤
+        scene_groups = group_indices_by_scene(mapped_indices, sense_list)
         if not scene_groups:
             logger.error("无法从 mapped_indices 中检测到场景")
             return {
@@ -77,8 +79,10 @@ def run(inputs):
             }
         
         # 打印输入日志
+        sense_list_info = f"sense_list: {sense_list}" if sense_list else "sense_list: 未设置（允许所有口径）"
         logger.info(f"function_call_operator 输入参数 ===> query: {query}, "
-                   f"场景数量: {len(scene_groups)}, mapped_indices: {len(mapped_indices)} 条, emp_id: {emp_id}")
+                   f"场景数量: {len(scene_groups)}, mapped_indices: {len(mapped_indices)} 条, "
+                   f"emp_id: {emp_id}, {sense_list_info}")
         
         # 串行处理每个场景，收集所有函数调用
         all_function_params = []
@@ -160,7 +164,11 @@ if __name__ == '__main__':
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
             "model_name": "Qwen/Qwen2.5-7B-Instruct"
         },
-        "messages": []
+        "messages": [],
+        # sense_list 示例：
+        # 1. 不设置或设置为空列表 [] - 允许查询所有口径
+        # 2. ["cwfx_index", "ncma_index"] - 只允许查询 cwfx 和 ncma 口径
+        "sense_list": ["cwfx_index", "ncma_index"]  # 只允许查询财务分析和管会口径
     }
     
     result = run(demo_input)

@@ -1,53 +1,54 @@
-operator_name: "result_formatter"
-operator_desc: "结果格式化算子，对查询结果进行格式化，包括字段映射、单位转换展示、表格渲染、生成BI链接等"
-operator_version: "v1.0.0"
+operator_name: "结果格式化算子"
+operator_code: "result_formatter"
+operator_desc: "将指标查询结果转换为Markdown表格格式，为答案聚合提供结构化数据"
+operator_version: "v2.0.0"
 
 input_params:
-  - param_id: "raw_data"
-    param_name: "原始数据"
-    desc: "接口查询返回的原始数据"
+  - param_id: "query_result"
+    param_name: "查询结果"
+    desc: "index_query_caller算子的输出结果（标准格式）"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []
     number_range: {}
     options: []
     multiple: false
-    placeholder: "原始数据列表"
+    placeholder: "查询结果列表"
     required: true
     disabled: false
     preview: false
     items:
-      - param_id: "code"
-        param_name: "状态码"
-        desc: "接口返回状态码"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "200"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "状态码"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "msg"
-        param_name: "消息"
-        desc: "接口返回消息"
+      - param_id: "request_type"
+        param_name: "接口类型"
+        desc: "接口类型（mdi/ggxx）"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "消息"
-        required: false
+        placeholder: "接口类型"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "场景标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "场景标识"
+        required: true
         disabled: false
         preview: false
         items: []
       - param_id: "data"
-        param_name: "数据"
-        desc: "接口返回的数据"
+        param_name: "标准化数据"
+        desc: "标准化后的数据列表"
         data_type: "array"
         type: "TYPE_FORM_LIST"
         default_value: []
@@ -55,225 +56,37 @@ input_params:
         options: []
         multiple: false
         placeholder: "数据列表"
-        required: false
+        required: true
         disabled: false
         preview: false
         items: []
-      - param_id: "mdiIdGroup"
-        param_name: "指标ID组"
-        desc: "指标ID列表"
-        data_type: "array"
-        type: "TYPE_FORM_LIST"
-        default_value: []
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "指标ID列表"
-        required: false
-        disabled: false
-        preview: false
-        items: []
-
-  - param_id: "scene"
-    param_name: "场景标识"
-    desc: "业务场景标识"
-    data_type: "string"
-    type: "TYPE_SELECT"
-    default_value: "cwfx"
-    number_range: {}
-    options:
-      - name: "cwfx"
-        value: "财务分析"
-      - name: "cwfxkq"
-        value: "财务客群"
-      - name: "tj_ty"
-        value: "同业"
-      - name: "ncma"
-        value: "管会"
-      - name: "jg"
-        value: "监管"
-    multiple: false
-    placeholder: "请选择场景"
-    required: true
-    disabled: false
-    preview: true
-    items: []
-
-  - param_id: "query"
-    param_name: "用户问题"
-    desc: "用户输入的原始问题"
-    data_type: "string"
-    type: "TYPE_TEXTAREA"
-    default_value: ""
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入用户问题"
-    required: true
-    disabled: false
-    preview: true
-    items: []
-
-  - param_id: "graph_type"
-    param_name: "图表类型"
-    desc: "数据可视化图表类型"
-    data_type: "string"
-    type: "TYPE_SELECT"
-    default_value: "柱状图"
-    number_range: {}
-    options:
-      - name: "柱状图"
-        value: "柱状图"
-      - name: "折线图"
-        value: "折线图"
-      - name: "饼图"
-        value: "饼图"
-      - name: "条形图"
-        value: "条形图"
-      - name: "散点图"
-        value: "散点图"
-      - name: "表格"
-        value: "表格"
-    multiple: false
-    placeholder: "请选择图表类型"
-    required: false
-    disabled: false
-    preview: true
-    items: []
-
-  - param_id: "bi_config"
-    param_name: "BI配置信息"
-    desc: "BI平台连接配置"
-    data_type: "object"
-    type: "TYPE_SELECT"
-    default_value: null
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入BI配置信息"
-    required: false
-    disabled: false
-    preview: true
-    items:
-      - param_id: "work_id"
-        param_name: "工作空间ID"
-        desc: "BI平台工作空间ID"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "工作空间ID"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "host"
-        param_name: "BI平台地址"
-        desc: "BI平台主机地址"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "https://bi.example.com"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "auth_url"
-        param_name: "鉴权接口地址"
-        desc: "BI平台鉴权接口地址"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "https://bi.example.com/api/auth"
-        required: false
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "key"
-        param_name: "API密钥"
-        desc: "BI平台API密钥"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "API密钥"
-        required: false
-        disabled: false
-        preview: true
-        items: []
-
-  - param_id: "emp_id"
-    param_name: "员工ID"
-    desc: "当前操作员工ID"
-    data_type: "string"
-    type: "TYPE_INPUT"
-    default_value: ""
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入员工ID"
-    required: false
-    disabled: false
-    preview: true
-    items: []
 
 output_params:
-  - param_id: "formatted_result"
-    param_name: "格式化结果"
-    desc: "格式化后的结果数据"
-    data_type: "object"
+  - param_id: "formatted_results"
+    param_name: "格式化结果列表"
+    desc: "格式化后的结果列表，可直接作为answer_aggregator的candidate_docs输入"
+    data_type: "array"
     type: "TYPE_FORM_LIST"
     items:
-      - param_id: "table_data"
-        param_name: "表格数据"
-        desc: "表格化的数据结构"
-        data_type: "object"
-        type: "TYPE_FORM_LIST"
-        items:
-          - param_id: "headers"
-            param_name: "表头"
-            desc: "表格列名"
-            data_type: "array"
-            type: "TYPE_FORM_LIST"
-            items: []
-          - param_id: "rows"
-            param_name: "数据行"
-            desc: "表格数据行"
-            data_type: "array"
-            type: "TYPE_FORM_LIST"
-            items: []
-      - param_id: "summary"
-        param_name: "统计摘要"
-        desc: "数据统计摘要信息"
-        data_type: "object"
-        type: "TYPE_FORM_LIST"
-        items:
-          - param_id: "total_count"
-            param_name: "总数"
-            desc: "数据总行数"
-            data_type: "integer"
-            type: "TYPE_NUMBER"
-            items: []
-          - param_id: "date_range"
-            param_name: "日期范围"
-            desc: "数据日期范围"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            items: []
-      - param_id: "bi_link"
-        param_name: "BI链接"
-        desc: "BI可视化链接"
+      - param_id: "content_no"
+        param_name: "内容编号"
+        desc: "场景标识（scene）"
         data_type: "string"
         type: "TYPE_INPUT"
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "包含场景名称和Markdown表格的完整内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        items: []
+      - param_id: "score"
+        param_name: "评分"
+        desc: "默认为1.0（精确查询结果）"
+        data_type: "number"
+        type: "TYPE_NUMBER"
+        number_range:
+          min: 0.0
+          max: 1.0
         items: []
 

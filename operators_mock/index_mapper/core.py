@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from log import logger
+from .log import logger
 
 
 # Mock数据：预定义的指标映射库（模拟向量库中的实际元数据格式）

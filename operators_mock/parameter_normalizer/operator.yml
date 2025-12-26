@@ -313,28 +313,77 @@ input_params:
         items: []
 
 output_params:
-  - param_id: "normalized_params"
-    param_name: "标准化后的参数列表"
-    desc: "经过标准化处理后的函数参数列表（每个元素包含scene属性）"
+  - param_id: "api_requests"
+    param_name: "API请求参数列表"
+    desc: "构建好的API请求参数列表，包含函数名称、请求类型、接口参数和场景标识"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     items:
       - param_id: "function"
-        param_name: "函数名"
-        desc: "API函数名称"
+        param_name: "函数名称"
+        desc: "调用的API函数名称"
         data_type: "string"
         type: "TYPE_INPUT"
         items: []
-      - param_id: "arguments"
-        param_name: "标准化参数"
-        desc: "标准化后的函数参数（包含ID映射、日期修正等）"
+      - param_id: "request_type"
+        param_name: "请求类型"
+        desc: "接口类型标识（mdi或ggxx）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "api_params"
+        param_name: "接口参数"
+        desc: "具体的接口请求参数"
         data_type: "object"
         type: "TYPE_INPUT"
         items: []
       - param_id: "scene"
         param_name: "场景标识"
-        desc: "该函数所属的场景标识"
+        desc: "该请求所属的场景标识"
         data_type: "string"
+        type: "TYPE_INPUT"
+        items: []
+
+  - param_id: "entities"
+    param_name: "实体映射关系"
+    desc: "按类型分类的实体ID到名称的映射关系（用于结果反查）"
+    data_type: "object"
+    type: "TYPE_INPUT"
+    items:
+      - param_id: "kpi"
+        param_name: "指标映射"
+        desc: "指标ID到指标名称的映射字典"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "industry"
+        param_name: "行业映射"
+        desc: "行业ID到行业名称的映射字典"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "organization"
+        param_name: "机构映射"
+        desc: "机构ID到机构名称的映射字典"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "customer_group"
+        param_name: "客群映射"
+        desc: "客群ID到客群名称的映射字典"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "bank"
+        param_name: "银行映射"
+        desc: "银行ID到银行名称的映射字典"
+        data_type: "object"
+        type: "TYPE_INPUT"
+        items: []
+      - param_id: "department"
+        param_name: "部门映射"
+        desc: "部门ID到部门名称的映射字典"
+        data_type: "object"
         type: "TYPE_INPUT"
         items: []
 

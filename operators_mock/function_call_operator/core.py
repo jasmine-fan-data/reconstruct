@@ -4,7 +4,7 @@ import json
 import importlib
 import requests
 from typing import Dict, Any, List
-from log import logger
+from .log import logger
 
 
 def load_scene_config(scene: str) -> Dict[str, Any]:
@@ -68,12 +68,14 @@ def load_scene_prompt(scene: str) -> Dict[str, str]:
         return {"system": "", "user": ""}
 
 
-def group_indices_by_scene(mapped_indices: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+def group_indices_by_scene(mapped_indices: List[Dict[str, Any]], sense_list: List[str] = None) -> Dict[str, List[Dict[str, Any]]]:
     """
-    将指标按场景分组
+    将指标按场景分组，并根据 sense_list 过滤允许的口径
     
     参数:
     - mapped_indices: 指标映射结果列表
+    - sense_list: 允许查询的口径列表，例如 ['cwfx_index', 'ncma_index']
+                  为空或 None 时代表可以查询所有口径
     
     返回:
     场景到指标列表的字典 {scene: [indices]}
@@ -83,20 +85,32 @@ def group_indices_by_scene(mapped_indices: List[Dict[str, Any]]) -> Dict[str, Li
     
     scene_groups = {}
     
+    allowed_scenes = set()
+    if sense_list:
+        for sense in sense_list:
+            allowed_scenes.add(sense)
+        logger.info(f"允许查询的口径: {list(allowed_scenes)}")
+    else:
+        logger.info("未设置 sense_list，允许查询所有口径")
+    
+    # 分组并过滤
+    filtered_count = 0
     for idx in mapped_indices:
         scene = idx.get("scene", "")
         # 处理场景名称，提取场景前缀
         if scene:
-            # 场景可能是 "cwfx_index", "cwfxkq_index", "tj_ty_index" 等格式
-            # 去掉 "_index" 后缀作为场景标识
-            if scene.endswith("_index"):
-                scene_prefix = scene[:-6]  # 去掉 "_index"
-            else:
-                scene_prefix = scene
+            # 如果设置了 sense_list，则检查是否在允许的口径列表中
+            if allowed_scenes and scene not in allowed_scenes:
+                filtered_count += 1
+                logger.debug(f"过滤场景 {scene}（不在允许的口径列表中）")
+                continue
             
-            if scene_prefix not in scene_groups:
-                scene_groups[scene_prefix] = []
-            scene_groups[scene_prefix].append(idx)
+            if scene not in scene_groups:
+                scene_groups[scene] = []
+            scene_groups[scene].append(idx)
+    
+    if filtered_count > 0:
+        logger.info(f"根据 sense_list 过滤了 {filtered_count} 个指标")
     
     logger.info(f"检测到 {len(scene_groups)} 个场景: {list(scene_groups.keys())}")
     for scene, indices in scene_groups.items():
