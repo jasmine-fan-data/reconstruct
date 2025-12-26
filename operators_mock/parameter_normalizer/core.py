@@ -18,6 +18,7 @@ def normalize_parameters(function_params: List[Dict[str, Any]],
                         emp_id: str,
                         kpi_name_to_id_map: Dict[str, Dict] = None,
                         vector_store: Dict = None,
+                        index_config: List[Dict] = None,
                         embedding_service: Dict = None) -> List[Dict[str, Any]]:
     """
     参数标准化处理
@@ -28,6 +29,7 @@ def normalize_parameters(function_params: List[Dict[str, Any]],
         emp_id: 员工ID
         kpi_name_to_id_map: 指标名称到ID的映射字典（优先使用，避免重复检索）
         vector_store: 向量检索库连接信息（本Mock实现中不使用）
+        index_config: 向量库索引配置（本Mock实现中不使用）
         embedding_service: Embedding服务连接信息（本Mock实现中不使用）
     
     返回：
@@ -156,6 +158,7 @@ def normalize_parameters_with_entities(function_params: List[Dict[str, Any]],
                                        kpi_name_to_id_map: Dict[str, Dict] = None,
                                        entities: Dict[str, Dict[str, str]] = None,
                                        vector_store: Dict = None,
+                                       index_config: List[Dict] = None,
                                        embedding_service: Dict = None) -> List[Dict[str, Any]]:
     """
     参数标准化处理，同时收集实体映射关系
@@ -167,6 +170,7 @@ def normalize_parameters_with_entities(function_params: List[Dict[str, Any]],
         kpi_name_to_id_map: 指标名称到ID的映射字典
         entities: 实体收集器（按类型分类的ID-名称映射）
         vector_store: 向量检索库连接信息
+        index_config: 向量库索引配置
         embedding_service: Embedding服务连接信息
     
     返回：

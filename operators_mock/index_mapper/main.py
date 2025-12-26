@@ -19,7 +19,7 @@ def run(inputs):
             - vector_store: 向量检索库配置 (必填)
             - embedding_service: Embedding服务配置 (必填)
             - rerank_service: Rerank服务配置 (必填)
-            - retrieve_num: 召回数量 (可选，默认15)
+            - index_config: 索引配置列表 (必填)，格式: [{"index_name": "index1", "top_k": 5}, ...]
             - rerank_num: Rerank后取前N条 (可选，默认5)
             - retrieval_score: 召回相似度阈值 (可选，默认0.7)
     
@@ -39,7 +39,7 @@ def run(inputs):
         vector_store = inputs.get("vector_store") or {}
         embedding_service = inputs.get("embedding_service") or {}
         rerank_service = inputs.get("rerank_service") or {}
-        retrieve_num = inputs.get("retrieve_num", 15)
+        index_config = inputs.get("index_config") or []
         rerank_num = inputs.get("rerank_num", 5)
         retrieval_score = inputs.get("retrieval_score", 0.7)
         
@@ -74,7 +74,17 @@ def run(inputs):
                 }
             }
         
-        logger.info(f"开始指标映射，输入指标数量: {len(kpi_names)}")
+        if not index_config:
+            logger.warning("index_config为空")
+            return {
+                "code": ResponseCode.PARAM_FAIL,
+                "msg": "索引配置列表不能为空",
+                "data": {
+                    "mapped_indices": []
+                }
+            }
+        
+        logger.info(f"开始指标映射，输入指标数量: {len(kpi_names)}, 索引数量: {len(index_config)}")
         
         # 对每个指标进行映射
         all_mapped_indices = []
@@ -91,7 +101,7 @@ def run(inputs):
                 vector_store=vector_store,
                 embedding_service=embedding_service,
                 rerank_service=rerank_service,
-                retrieve_num=retrieve_num,
+                index_config=index_config,
                 rerank_num=rerank_num,
                 retrieval_score=retrieval_score
             )
@@ -132,8 +142,7 @@ if __name__ == '__main__':
         "kpi_names": ["营业利润", "营业收入"],
         "emp_id": "12056243",
         "vector_store": {
-            "TRS_DATABASE_IP": "127.0.0.1",
-            "TRS_DATABASE_PORT": 19530,
+            "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
             "TRS_DATABASE_DB": "index_qa_db",
             "TRS_DATABASE_LICENSE": "xxxx"
         },
@@ -151,7 +160,16 @@ if __name__ == '__main__':
             "ServiceAction": "AIIfcCptyGtwStmSvc",
             "ApiName": "bge-rerank-fengxian-new"
         },
-        "retrieve_num": 15,
+        "index_config": [
+            {
+                "index_name": "index1",
+                "top_k": 5
+            },
+            {
+                "index_name": "index2",
+                "top_k": 10
+            }
+        ],
         "rerank_num": 5,
         "retrieval_score": 0.7
     }

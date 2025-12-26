@@ -16,6 +16,7 @@ def run(inputs: Dict[str, Any]):
     - mapped_indices: array, 必填, 指标映射结果（包含kpi_name到kpi_id的映射）
     - emp_id: string, 必填, 员工ID
     - vector_store: json, 可选, 向量检索库连接信息
+    - index_config: json, 必填, 向量库索引（含名称和配置）
     - embedding_service: json, 可选, Embedding服务连接信息
     
     输出参数：
@@ -28,6 +29,7 @@ def run(inputs: Dict[str, Any]):
         mapped_indices = inputs.get("mapped_indices") or []
         emp_id = inputs.get("emp_id", "")
         vector_store = inputs.get("vector_store")
+        index_config = inputs.get("index_config") or []
         embedding_service = inputs.get("embedding_service")
         
         # 参数校验
@@ -64,6 +66,17 @@ def run(inputs: Dict[str, Any]):
                 }
             }
         
+        if not index_config:
+            logger.error("参数校验失败：index_config 不能为空")
+            return {
+                "code": ResponseCode.PARAM_FAIL,
+                "msg": "参数校验失败：index_config 不能为空",
+                "data": {
+                    "api_requests": [],
+                    "entities": {}
+                }
+            }
+        
         # 验证每个函数对象是否包含scene属性
         for idx, func_param in enumerate(function_params):
             if not func_param.get("scene"):
@@ -91,7 +104,8 @@ def run(inputs: Dict[str, Any]):
         # 打印输入日志
         logger.info(f"parameter_normalizer 输入参数 ===> "
                    f"function_params: {len(function_params)} 个, "
-                   f"mapped_indices: {len(mapped_indices)} 个, emp_id: {emp_id}")
+                   f"mapped_indices: {len(mapped_indices)} 个, "
+                   f"index_config: {len(index_config)} 个, emp_id: {emp_id}")
         
         # 构建指标名称到ID的映射字典，用于快速查找
         kpi_name_to_id_map = {}
@@ -131,6 +145,7 @@ def run(inputs: Dict[str, Any]):
                 kpi_name_to_id_map=kpi_name_to_id_map,
                 entities=entities,
                 vector_store=vector_store,
+                index_config=index_config,
                 embedding_service=embedding_service
             )
             
@@ -211,7 +226,17 @@ if __name__ == '__main__':
                 "metadata": {"backup_field1": "万元"}
             }
         ],
-        "emp_id": "12056243"
+        "emp_id": "12056243",
+        "index_config": [
+            {
+                "index_name": "index1",
+                "top_k": 5
+            },
+            {
+                "index_name": "index2",
+                "top_k": 10
+            }
+        ]
     }
     
     print("=" * 80)
@@ -259,7 +284,13 @@ if __name__ == '__main__':
                 "metadata": {"backup_field1": "%"}
             }
         ],
-        "emp_id": "12056243"
+        "emp_id": "12056243",
+        "index_config": [
+            {
+                "index_name": "index1",
+                "top_k": 5
+            }
+        ]
     }
     
     print("\n" + "=" * 80)
@@ -310,7 +341,17 @@ if __name__ == '__main__':
                 "metadata": {"backup_field1": "亿元"}
             }
         ],
-        "emp_id": "12056243"
+        "emp_id": "12056243",
+        "index_config": [
+            {
+                "index_name": "index1",
+                "top_k": 5
+            },
+            {
+                "index_name": "index2",
+                "top_k": 10
+            }
+        ]
     }
     
     print("\n" + "=" * 80)

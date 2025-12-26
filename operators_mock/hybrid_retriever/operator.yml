@@ -148,7 +148,7 @@ input_params:
         preview: true
         items: []
       - param_id: "TRS_DATABASE_DB"
-        param_name: "数据库名"
+        param_name: "向量库名"
         desc: "向量数据库名称"
         data_type: "string"
         type: "TYPE_INPUT"

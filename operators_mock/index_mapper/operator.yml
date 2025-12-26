@@ -62,58 +62,44 @@ input_params:
     disabled: false
     preview: true
     items:
-      - param_id: "TRS_DATABASE_IP"
-        param_name: "IP地址"
-        desc: "向量库IP地址"
+      - param_id: "TRS_DATABASE_HOSTS"
+        param_name: "连接地址"
+        desc: "向量库连接地址，多个地址用分号分隔"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
+        default_value: "http://127.0.0.1:8088"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "IP地址"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "TRS_DATABASE_PORT"
-        param_name: "端口"
-        desc: "向量库端口"
-        data_type: "integer"
-        type: "TYPE_NUMBER"
-        default_value: 19530
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "端口"
+        placeholder: "向量数据库连接地址"
         required: true
         disabled: false
         preview: true
         items: []
       - param_id: "TRS_DATABASE_DB"
-        param_name: "Schema名"
-        desc: "向量库Schema名"
+        param_name: "数据库名"
+        desc: "向量数据库名称"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "Schema名"
+        placeholder: "向量数据库名称"
         required: true
         disabled: false
         preview: true
         items: []
       - param_id: "TRS_DATABASE_LICENSE"
-        param_name: "许可证"
-        desc: "向量库许可证"
+        param_name: "访问令牌"
+        desc: "数据库访问令牌"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "许可证"
+        placeholder: "访问令牌"
         required: true
         disabled: false
         preview: true
@@ -289,22 +275,50 @@ input_params:
         preview: true
         items: []
 
-  - param_id: "retrieve_num"
-    param_name: "召回数量"
-    desc: "向量检索召回的文档数量"
-    data_type: "integer"
-    type: "TYPE_NUMBER"
-    default_value: 15
-    number_range:
-      min: 1
-      max: 100
+  - param_id: "index_config"
+    param_name: "索引配置"
+    desc: "向量库索引配置，包含索引名称和每个索引的召回数量"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
     options: []
     multiple: false
-    placeholder: "召回数量"
-    required: false
+    placeholder: "请配置索引"
+    required: true
     disabled: false
     preview: true
-    items: []
+    items:
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "向量库索引名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "索引名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "top_k"
+        param_name: "召回数量"
+        desc: "该索引召回的文档数量"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 5
+        number_range:
+          min: 1
+          max: 100
+        options: []
+        multiple: false
+        placeholder: "召回数量"
+        required: true
+        disabled: false
+        preview: true
+        items: []
 
   - param_id: "rerank_num"
     param_name: "Rerank数量"

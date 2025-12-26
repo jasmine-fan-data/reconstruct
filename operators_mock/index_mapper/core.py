@@ -248,18 +248,19 @@ MOCK_INDEX_KNOWLEDGE = [
 ]
 
 
-def mock_vector_search(query_text, retrieve_num=15):
+def mock_vector_search(query_text, index_name, top_k=5):
     """
     Mock向量检索 - 使用简单的字符串匹配
     
     参数:
         query_text: 查询文本
-        retrieve_num: 召回数量
+        index_name: 索引名称
+        top_k: 召回数量
     
     返回:
         检索结果列表
     """
-    logger.info(f"[Mock] 向量检索: {query_text}, retrieve_num: {retrieve_num}")
+    logger.info(f"[Mock] 向量检索: {query_text}, index_name: {index_name}, top_k: {top_k}")
     
     results = []
     
@@ -282,16 +283,17 @@ def mock_vector_search(query_text, retrieve_num=15):
         results.append({
             "score": score,
             "content": content,
-            "metadata": item["metadata"]
+            "metadata": item["metadata"],
+            "index_name": index_name
         })
     
     # 按分数排序
     results.sort(key=lambda x: x["score"], reverse=True)
     
     # 限制返回数量
-    results = results[:retrieve_num]
+    results = results[:top_k]
     
-    logger.info(f"[Mock] 向量检索完成，召回 {len(results)} 条结果")
+    logger.info(f"[Mock] 向量检索完成，索引 {index_name} 召回 {len(results)} 条结果")
     return results
 
 
@@ -338,7 +340,7 @@ def mock_rerank(query, candidates):
 
 
 def map_kpi_to_index(kpi_name, emp_id, vector_store, embedding_service, 
-                     rerank_service, retrieve_num=15, rerank_num=5, retrieval_score=0.7):
+                     rerank_service, index_config, rerank_num=5, retrieval_score=0.7):
     """
     将指标名称映射到标准指标ID（Mock实现）
     
@@ -348,7 +350,7 @@ def map_kpi_to_index(kpi_name, emp_id, vector_store, embedding_service,
         vector_store: 向量库配置（Mock中不使用）
         embedding_service: Embedding服务配置（Mock中不使用）
         rerank_service: Rerank服务配置（Mock中不使用）
-        retrieve_num: 召回数量
+        index_config: 索引配置列表，格式: [{"index_name": "index1", "top_k": 5}, ...]
         rerank_num: Rerank后取前N条
         retrieval_score: 召回相似度阈值
     
@@ -356,21 +358,34 @@ def map_kpi_to_index(kpi_name, emp_id, vector_store, embedding_service,
         映射结果列表（最多返回rerank_num条）
     """
     try:
-        logger.info(f"开始映射指标: {kpi_name}")
+        logger.info(f"开始映射指标: {kpi_name}, 索引配置数量: {len(index_config)}")
         
-        # 1. Mock向量召回
-        search_results = mock_vector_search(kpi_name, retrieve_num)
+        # 1. 对所有索引进行向量召回并合并结果
+        all_search_results = []
+        for idx_cfg in index_config:
+            index_name = idx_cfg.get("index_name", "")
+            top_k = idx_cfg.get("top_k", 5)
+            
+            if not index_name:
+                logger.warning(f"跳过空索引名称配置")
+                continue
+            
+            # Mock向量召回
+            search_results = mock_vector_search(kpi_name, index_name, top_k)
+            all_search_results.extend(search_results)
+        
+        logger.info(f"从 {len(index_config)} 个索引召回共 {len(all_search_results)} 条结果")
         
         # 2. 过滤低分结果
         # score范围是[1.0, 2.0]，需要转换为[0, 1]
         filtered_results = []
-        for result in search_results:
+        for result in all_search_results:
             normalized_score = (result["score"] - 1.0) if result["score"] > 1.0 else 0
             if normalized_score >= retrieval_score:
                 result["normalized_score"] = normalized_score
                 filtered_results.append(result)
         
-        logger.info(f"召回 {len(search_results)} 条，过滤后剩余 {len(filtered_results)} 条")
+        logger.info(f"召回 {len(all_search_results)} 条，过滤后剩余 {len(filtered_results)} 条")
         
         if not filtered_results:
             logger.warning(f"指标 {kpi_name} 召回结果为空")

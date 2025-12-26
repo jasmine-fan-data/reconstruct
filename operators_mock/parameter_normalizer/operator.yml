@@ -171,61 +171,92 @@ input_params:
     disabled: false
     preview: true
     items:
-      - param_id: "TRS_DATABASE_IP"
-        param_name: "IP地址"
-        desc: "向量库IP地址"
+      - param_id: "TRS_DATABASE_HOSTS"
+        param_name: "连接地址"
+        desc: "向量库连接地址（多个地址用分号分隔）"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
+        default_value: "http://127.0.0.1:808"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "IP地址"
-        required: false
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "TRS_DATABASE_PORT"
-        param_name: "端口"
-        desc: "向量库端口"
-        data_type: "integer"
-        type: "TYPE_NUMBER"
-        default_value: 19530
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "端口"
+        placeholder: "http://127.0.0.1:8088"
         required: false
         disabled: false
         preview: true
         items: []
       - param_id: "TRS_DATABASE_DB"
-        param_name: "Schema名"
-        desc: "向量库Schema名"
+        param_name: "向量库名"
+        desc: "向量数据库名称"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "Schema名"
+        placeholder: "向量数据库名称"
         required: false
         disabled: false
         preview: true
         items: []
       - param_id: "TRS_DATABASE_LICENSE"
-        param_name: "许可证"
-        desc: "向量库许可证"
+        param_name: "访问令牌"
+        desc: "数据库访问令牌"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "许可证"
+        placeholder: "访问令牌"
         required: false
         disabled: false
         preview: true
+        items: []
+
+  - param_id: "index_config"
+    param_name: "向量库索引配置"
+    desc: "向量库索引（含名称和配置）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "向量库索引配置"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "向量库索引名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "索引名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "top_k"
+        param_name: "返回数量"
+        desc: "返回的文档数量"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 5
+        number_range:
+          min: 1
+          max: 100
+        options: []
+        multiple: false
+        placeholder: "返回数量"
+        required: true
+        disabled: false
+        preview: false
         items: []
 
   - param_id: "embedding_service"
