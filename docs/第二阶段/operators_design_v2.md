@@ -1489,7 +1489,6 @@ data: [DONE]
 
 **功能说明：** 对提取的函数参数进行标准化处理，同时收集实体ID-名称映射关系并构建API请求参数。功能包括：日期格式标准化、行业/机构/客群ID映射、单位转换、实体映射收集、API请求构建（支持MDI和安鲸两种接口）。支持处理多场景的函数参数列表。
 
-
 **输入参数：**
 
 | 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                     |
@@ -1498,6 +1497,7 @@ data: [DONE]
 | `mapped_indices`    | array  | 是       | 无     | -        | 指标映射结果（包含kpi_name到kpi_id的映射，避免重复检索） |
 | `emp_id`            | string | 是       | 无     | -        | 员工ID（用于权限控制）                                   |
 | `vector_store`      | json   | 否       | null   | -        | 向量检索库连接信息（可选，用于其他实体ID映射）           |
+| `index_config`      | json   | 是       | 无     | -        | 向量库索引（含名称和配置）                               |
 | `embedding_service` | json   | 否       | null   | -        | Embedding服务连接信息（可选，用于其他实体ID映射）        |
 
 **function_params 数组元素结构：**
@@ -1550,11 +1550,26 @@ data: [DONE]
   ],
   "emp_id": "12056243",
   "vector_store": {
-    "TRS_DATABASE_IP": "127.0.0.1",
-    "TRS_DATABASE_PORT": 19530
+    "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+    "TRS_DATABASE_DB": "index_qa_db",
+    "TRS_DATABASE_LICENSE": "xxxx"
   },
+  "index_config": [
+    {
+      "index_name": "index1",
+      "top_k": 5
+    },
+    {
+      "index_name": "index2",
+      "top_k": 10
+    }
+  ],
   "embedding_service": {
-    "ApiName": "bge-m3-fengxian-new"
+      "SourceSysId": "05600004",
+      "ConsumerId": "10890001",
+      "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+      "ServiceAction": "sk-xxxx",
+      "ApiName": "bge-m3-fengxian-new",
   }
 }
 ```
