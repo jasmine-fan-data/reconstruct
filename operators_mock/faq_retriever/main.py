@@ -128,9 +128,8 @@ if __name__ == "__main__":
             {"query": "银行卡密码怎么重新设置"}
         ],
         "vector_store": {
-            "TRS_DATABASE_IP": "127.0.0.1",
-            "TRS_DATABASE_PORT": 19530,
-            "TRS_DATABASE_DB": "faq_db",
+            "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+            "TRS_DATABASE_DB": "index_qa_db",
             "TRS_DATABASE_LICENSE": "xxxx"
         },
         "embedding_service": {
