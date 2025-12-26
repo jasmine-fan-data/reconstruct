@@ -81,9 +81,8 @@ if __name__ == '__main__':
             {"query": "信用卡被暂停使用怎么办？"}
         ],
         "vector_store": {
-            "TRS_DATABASE_IP": "127.0.0.1",
-            "TRS_DATABASE_PORT": 19530,
-            "TRS_DATABASE_DB": "document_db",
+            "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+            "TRS_DATABASE_DB": "index_qa_db",
             "TRS_DATABASE_LICENSE": "xxxx"
         },
         "embedding_service": {

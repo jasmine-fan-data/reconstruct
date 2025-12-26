@@ -243,7 +243,7 @@ output_params:
 }
 ```
 
-type枚举表（前端使用）：
+type枚举表（前端渲染使用）：
 
 | 序号 | 类型标识       | 显示类型 | 说明           |
 | ---- | :------------- | :------- | :------------- |
@@ -256,6 +256,17 @@ type枚举表（前端使用）：
 | 7    | TYPE_FORM_LIST | 表单组合 | 动态表单列表   |
 
 注：TYPE_FORM_LIST 类型为嵌套结构，内层与外层保持结构一致。
+
+data_type枚举表（实际数据类型）：
+
+| 序号 | data_type 值 | 说明       | 示例字段           |
+| :--- | :----------- | :--------- | :----------------- |
+| 1    | `string`     | 字符串类型 | `rewritten_query`  |
+| 2    | `float`      | 浮点数类型 | `score`            |
+| 3    | `integer`    | 整数类型   | `rewrite_rounds`   |
+| 4    | `array`      | 数组类型   | `expanded_queries` |
+| 5    | `object`     | 对象类型   | `llm_service`      |
+| 6    | `boolean`    | 布尔值类型 | `hit`              |
 
 ## 4. 公共服务接入
 
@@ -299,21 +310,19 @@ type枚举表（前端使用）：
 
 ```json
 "vector_store": {
-    "TRS_DATABASE_IP": "127.0.0.1",
-    "TRS_DATABASE_PORT": 19530,
-    "TRS_DATABASE_DB": "xxxx",
+    "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+    "TRS_DATABASE_DB": "index_qa_db",
     "TRS_DATABASE_LICENSE": "xxxx"
 }
 ```
 
 含义说明：
 
-| 序号  | 配置项               | 说明     |
-|-----| -------------------- | -------- |
-| 1   | TRS_DATABASE_IP      | IP地址   |
-| 2   | TRS_DATABASE_PORT    | 端口     |
-| 3   | TRS_DATABASE_DB      | schema名 |
-| 4   | TRS_DATABASE_LICENSE | 许可证   |
+| 序号 | 配置项               | 说明     |
+| ---- | -------------------- | -------- |
+| 1    | TRS_DATABASE_HOSTS   | 连接地址 |
+| 2    | TRS_DATABASE_DB      | schema名 |
+| 3    | TRS_DATABASE_LICENSE | 许可证   |
 
 ## 5. 算子开发要求
 

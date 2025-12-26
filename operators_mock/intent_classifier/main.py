@@ -84,7 +84,7 @@ if __name__ == "__main__":
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
             "model_name": "Qwen/Qwen3-14B"
         },
-        "intents": ["open_domain", "knowledge_base"]
+        "intents": ["open_domain", "knowledge_base", "index_base"]
     }
 
     print(json.dumps(run(demo_input_simple_intents), ensure_ascii=False, indent=2))
