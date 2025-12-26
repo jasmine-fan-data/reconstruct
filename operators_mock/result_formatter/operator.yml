@@ -1,7 +1,7 @@
 operator_name: "结果格式化算子"
 operator_code: "result_formatter"
 operator_desc: "根据指标查询结果调用LLM模型生成自然语言回答，并在答案后附带渲染的表格内容"
-operator_version: "v2.0.0"
+operator_version: "1.0.0"
 
 input_params:
   - param_id: "messages"

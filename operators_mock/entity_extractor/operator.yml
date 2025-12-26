@@ -1,6 +1,7 @@
-operator_name: "entity_extractor"
-operator_desc: "实体抽取算子，从用户问题中提取指标名称、时间、机构、行业、客群等实体信息，支持多轮对话的指代消解"
-operator_version: "v1.0.0"
+operator_name: "实体抽取算子"
+operator_code: "entity_extractor"
+operator_desc: "根据用户查询在FAQ知识库中进行匹配，若置信度足够高直接返回标准答案"
+operator_version: "1.0.0"
 
 input_params:
   - param_id: "query"

@@ -1,7 +1,7 @@
 operator_name: "FAQ检索算子"
 operator_code: "faq_retriever"
 operator_desc: "根据用户查询在FAQ知识库中进行匹配，若置信度足够高直接返回标准答案"
-operator_version: "v1.0.0"
+operator_version: "1.0.0"
 
 input_params:
   - param_id: "messages"
@@ -297,7 +297,7 @@ input_params:
   - param_id: "confidence_threshold"
     param_name: "置信度阈值"
     desc: "置信度阈值，最高得分低于此值则视为未命中"
-    data_type: "number"
+    data_type: "float"
     type: "TYPE_NUMBER"
     default_value: 0.9
     number_range:
@@ -354,7 +354,7 @@ output_params:
       - param_id: "score"
         param_name: "相似度得分"
         desc: "相关性得分"
-        data_type: "number"
+        data_type: "float"
         type: "TYPE_NUMBER"
         number_range:
           min: 0.0

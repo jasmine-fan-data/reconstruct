@@ -1,6 +1,7 @@
-operator_name: "parameter_normalizer"
-operator_desc: "参数标准化算子，对函数参数进行标准化处理，包括日期格式标准化、行业/机构/客群ID映射、单位转换等"
-operator_version: "v1.0.0"
+operator_name: "参数标准化算子"
+operator_code: "parameter_normalizer"
+operator_desc: "对函数参数进行标准化处理，包括日期格式标准化、行业/机构/客群ID映射、单位转换等"
+operator_version: "1.0.0"
 
 input_params:
   - param_id: "function_params"

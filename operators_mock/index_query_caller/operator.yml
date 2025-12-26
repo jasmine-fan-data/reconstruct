@@ -1,7 +1,7 @@
 operator_name: "指标查询调用算子"
 operator_code: "index_query_caller"
 operator_desc: "调用指标查询接口获取数据，支持MDI和安鲸两种接口，处理接口返回码、异常、权限判断，支持降级重试机制"
-operator_version: "v1.0.0"
+operator_version: "1.0.0"
 
 input_params:
   - param_id: "api_requests"

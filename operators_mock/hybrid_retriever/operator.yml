@@ -1,7 +1,7 @@
 operator_name: "混合检索算子"
 operator_code: "hybrid_retriever"
 operator_desc: "执行向量检索与全文检索，融合两者结果，返回候选文档列表"
-operator_version: "v1.0.0"
+operator_version: "1.0.0"
 
 input_params:
   - param_id: "messages"
@@ -350,7 +350,7 @@ output_params:
       - param_id: "relevance"
         param_name: "相关性"
         desc: "文档相关性得分"
-        data_type: "number"
+        data_type: "float"
         type: "TYPE_NUMBER"
         number_range:
           min: 0.0

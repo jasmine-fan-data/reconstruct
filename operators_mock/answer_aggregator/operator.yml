@@ -1,7 +1,7 @@
 operator_name: "答案聚合算子"
 operator_code: "answer_aggregator"
 operator_desc: "按照用户的风格需求，生成最终输出答案"
-operator_version: "v1.0.0"
+operator_version: "1.0.0"
 
 input_params:
   - param_id: "messages"
@@ -136,7 +136,7 @@ input_params:
       - param_id: "score"
         param_name: "评分"
         desc: "文档相关度评分"
-        data_type: "number"
+        data_type: "float"
         type: "TYPE_NUMBER"
         default_value: 0.0
         number_range:
@@ -448,7 +448,7 @@ output_params:
               - param_id: "score"
                 param_name: "评分"
                 desc: "文档相关度评分"
-                data_type: "number"
+                data_type: "float"
                 type: "TYPE_NUMBER"
                 number_range:
                   min: 0.0

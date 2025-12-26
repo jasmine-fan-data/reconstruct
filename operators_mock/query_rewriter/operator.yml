@@ -1,7 +1,7 @@
 operator_name: "查询重写算子"
 operator_code: "query_rewriter"
 operator_desc: "对多轮对话进行查询改写和扩展，提升检索效果"
-operator_version: "v1.0.0"
+operator_version: "1.0.0"
 
 input_params:
   - param_id: "messages"

@@ -1,7 +1,7 @@
 operator_name: "重排序算子"
 operator_code: "doc_reranker"
 operator_desc: "通过Rerank模型对候选文档进行相关性排序，得到更精确的排序结果"
-operator_version: "v1.0.0"
+operator_version: "1.0.0"
 
 input_params:
   - param_id: "messages"
@@ -136,7 +136,7 @@ input_params:
       - param_id: "score"
         param_name: "原始得分"
         desc: "原始相关性得分"
-        data_type: "number"
+        data_type: "float"
         type: "TYPE_NUMBER"
         default_value: 0.0
         number_range:
@@ -442,7 +442,7 @@ output_params:
       - param_id: "score"
         param_name: "重排得分"
         desc: "该文档在当前查询下的重排得分"
-        data_type: "number"
+        data_type: "float"
         type: "TYPE_NUMBER"
         number_range:
           min: 0.0
