@@ -105,32 +105,16 @@ input_params:
     disabled: false
     preview: true
     items:
-      - param_id: "TRS_DATABASE_IP"
-        param_name: "数据库IP"
+      - param_id: "TRS_DATABASE_HOSTS"
+        param_name: "向量数据库连接地址"
         desc: "向量数据库地址"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: "127.0.0.1"
+        default_value: "http://127.0.0.1:8088"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "向量数据库IP地址"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "TRS_DATABASE_PORT"
-        param_name: "数据库端口"
-        desc: "向量数据库端口"
-        data_type: "integer"
-        type: "TYPE_NUMBER"
-        default_value: 19530
-        number_range:
-          min: 1
-          max: 65535
-        options: []
-        multiple: false
-        placeholder: "向量数据库端口"
+        placeholder: "向量数据库连接地址"
         required: true
         disabled: false
         preview: true
