@@ -299,21 +299,19 @@ type枚举表（前端使用）：
 
 ```json
 "vector_store": {
-    "TRS_DATABASE_IP": "127.0.0.1",
-    "TRS_DATABASE_PORT": 19530,
-    "TRS_DATABASE_DB": "xxxx",
+    "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+    "TRS_DATABASE_DB": "index_qa_db",
     "TRS_DATABASE_LICENSE": "xxxx"
 }
 ```
 
 含义说明：
 
-| 序号  | 配置项               | 说明     |
-|-----| -------------------- | -------- |
-| 1   | TRS_DATABASE_IP      | IP地址   |
-| 2   | TRS_DATABASE_PORT    | 端口     |
-| 3   | TRS_DATABASE_DB      | schema名 |
-| 4   | TRS_DATABASE_LICENSE | 许可证   |
+| 序号 | 配置项               | 说明     |
+| ---- | -------------------- | -------- |
+| 1    | TRS_DATABASE_HOSTS   | 连接地址 |
+| 2    | TRS_DATABASE_DB      | schema名 |
+| 3    | TRS_DATABASE_LICENSE | 许可证   |
 
 ## 5. 算子开发要求
 
