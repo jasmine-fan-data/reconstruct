@@ -59,13 +59,20 @@ class OperatorRunner:
             raise
 
     def _extract_version_from_path(self, published_path: str) -> str:
-        """从published_path中提取版本信息"""
+        """从published_path中提取版本信息，支持新格式"""
         if not published_path:
             return None
 
-        # 尝试匹配版本模式，如 "1.0.2"（从 "1.0.2.zip" 中提取）
-        version_pattern = r'(\d+\.\d+\.\d+)\.zip$'
-        match = re.search(version_pattern, published_path)
+        # 匹配新格式：operators/answer_aggregator_1_0_1.zip
+        new_pattern = r'(\d+_\d+_\d+)\.zip$'
+        match = re.search(new_pattern, published_path)
+        if match:
+            # 将下划线转换回点号：1_0_1 -> 1.0.1
+            return match.group(1).replace('_', '.')
+
+        # 匹配旧格式：operators/intent_classifier/1.0.2.zip
+        old_pattern = r'(\d+\.\d+\.\d+)\.zip$'
+        match = re.search(old_pattern, published_path)
         if match:
             return match.group(1)
 

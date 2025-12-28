@@ -33,24 +33,22 @@ class OperatorExecutor:
         return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     def _extract_version_from_path(self, published_path: str) -> str:
-        """从published_path中提取版本信息"""
+        """从published_path中提取版本信息，支持新格式"""
         if not published_path:
             return "default"
 
-        # 尝试匹配版本模式，如 "1.0.2"（从 "1.0.2.zip" 中提取）
-        version_pattern = r'(\d+\.\d+\.\d+)\.zip$'
-        match = re.search(version_pattern, published_path)
+        # 匹配新格式：operators/answer_aggregator_1_0_1.zip
+        new_pattern = r'(\d+_\d+_\d+)\.zip$'
+        match = re.search(new_pattern, published_path)
+        if match:
+            # 将下划线转换回点号：1_0_1 -> 1.0.1
+            return match.group(1).replace('_', '.')
+
+        # 匹配旧格式：operators/intent_classifier/1.0.2.zip
+        old_pattern = r'(\d+\.\d+\.\d+)\.zip$'
+        match = re.search(old_pattern, published_path)
         if match:
             return match.group(1)
-
-        # 尝试从路径中提取，如 "operators/intent_classifier/1.0.2.zip"
-        if '/' in published_path:
-            parts = published_path.split('/')
-            for part in parts:
-                if re.match(r'\d+\.\d+\.\d+\.zip$', part):
-                    version_match = re.search(r'(\d+\.\d+\.\d+)\.zip$', part)
-                    if version_match:
-                        return version_match.group(1)
 
         # 如果是哈希值或无法识别的格式，返回"default"
         return "default"
@@ -87,15 +85,18 @@ class OperatorExecutor:
             download_path = None
             extracted_version = "default"
 
-            if operator_version and ('.zip' in operator_version or '/' in operator_version):
-                download_path = operator_version
-                extracted_version = self._extract_version_from_path(download_path)
-                logger.info(f"使用 operator_version 作为下载路径: {download_path}, 提取版本: {extracted_version}")
+            # 优先使用明确的版本号
+            if operator_version:
+                extracted_version = operator_version
+                # 构建新格式的下载路径
+                download_path = f"operators/{self.operator_code}_{extracted_version.replace('.', '_')}.zip"
+                logger.info(f"使用 operator_version 构建下载路径: {download_path}, 版本: {extracted_version}")
             elif published_path:
                 download_path = published_path
                 extracted_version = self._extract_version_from_path(download_path)
                 logger.info(f"使用 published_path 作为下载路径: {download_path}, 提取版本: {extracted_version}")
             else:
+                # 默认路径（无版本）
                 download_path = f"operators/{self.operator_code}.zip"
                 extracted_version = "default"
                 logger.info(f"使用默认路径: {download_path}")

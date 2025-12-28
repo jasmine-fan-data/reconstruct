@@ -64,8 +64,8 @@ class OperatorCacheManager:
 
         Args:
             operator_code: 算子代码，如 "query_rewriter", "intent_classifier"
-            node_published_path: 节点配置中的发布路径（通常是哈希值）
-            operator_version: 算子版本（通常是完整路径）
+            node_published_path: 节点配置中的发布路径
+            operator_version: 算子版本（优先使用）
 
         Returns:
             算子目录路径，如果获取失败返回None
@@ -82,10 +82,11 @@ class OperatorCacheManager:
         download_path = None
         extracted_version = "default"
 
-        if operator_version and ('.zip' in operator_version or '/' in operator_version):
-            download_path = operator_version
-            extracted_version = self._extract_version_from_path(download_path)
-            logger.info(f"使用 operator_version 作为下载路径: {download_path}, 提取版本: {extracted_version}")
+        # 优先使用明确的版本号
+        if operator_version:
+            extracted_version = operator_version
+            download_path = f"operators/{operator_code}_{extracted_version.replace('.', '_')}.zip"
+            logger.info(f"使用 operator_version 构建下载路径: {download_path}, 版本: {extracted_version}")
         elif node_published_path:
             download_path = node_published_path
             extracted_version = self._extract_version_from_path(download_path)
@@ -143,12 +144,11 @@ class OperatorCacheManager:
 
             try:
                 logger.info(f"开始下载算子: {operator_code}, zip: {zip_name}, 路径: {download_path}")
-                # 使用提取的版本号
                 success = self._download_and_extract_operator(
                     zip_name=zip_name,
                     operator_code=operator_code,
-                    version=extracted_version,  # 使用提取的版本号
-                    published_path=download_path  # 传递下载路径
+                    version=extracted_version,
+                    published_path=download_path
                 )
 
                 if success:
@@ -226,7 +226,7 @@ class OperatorCacheManager:
         if not published_path:
             return ""
 
-        # 处理带版本号的路径，如 "operators/intent_classifier/1.0.2.zip"
+        # 处理各种路径格式
         if "/" in published_path:
             parts = published_path.split("/")
             return parts[-1]
@@ -234,13 +234,20 @@ class OperatorCacheManager:
         return published_path
 
     def _extract_version_from_path(self, published_path: str) -> str:
-        """从published_path中提取版本信息"""
+        """从published_path中提取版本信息，支持新格式"""
         if not published_path:
             return "default"
 
-        # 尝试匹配版本模式
-        version_pattern = r'(\d+\.\d+\.\d+)\.zip$'
-        match = re.search(version_pattern, published_path)
+        # 匹配新格式：operators/answer_aggregator_1_0_1.zip
+        new_pattern = r'(\d+_\d+_\d+)\.zip$'
+        match = re.search(new_pattern, published_path)
+        if match:
+            # 将下划线转换回点号：1_0_1 -> 1.0.1
+            return match.group(1).replace('_', '.')
+
+        # 匹配旧格式：operators/intent_classifier/1.0.2.zip
+        old_pattern = r'(\d+\.\d+\.\d+)\.zip$'
+        match = re.search(old_pattern, published_path)
         if match:
             return match.group(1)
 
@@ -248,20 +255,11 @@ class OperatorCacheManager:
         return "default"
 
     def _get_cache_key(self, operator_code: str, version: str) -> str:
-        """生成缓存键：算子代码_版本"""
+        """生成缓存键：算子代码_版本（将点号转换为下划线）"""
         if version and version != "default":
-            # 尝试从版本中提取纯数字版本号（如从 "1.0.2" 中提取）
-            import re
-            version_pattern = r'(\d+\.\d+\.\d+)'
-            match = re.search(version_pattern, version)
-            if match:
-                # 使用纯数字版本号
-                clean_version = match.group(1).replace('.', '_')
-                return f"{operator_code}_{clean_version}"
-            else:
-                # 如果版本不是数字格式，使用原始版本
-                clean_version = version.replace('.', '_').replace('/', '_').replace('\\', '_')
-                return f"{operator_code}_{clean_version}"
+            # 清理版本号：1.0.1 -> 1_0_1
+            clean_version = version.replace('.', '_')
+            return f"{operator_code}_{clean_version}"
         return operator_code
 
     def _is_valid_operator_dir(self, operator_dir: Path) -> bool:
@@ -321,12 +319,27 @@ class OperatorCacheManager:
             if item.is_dir() and self._is_valid_operator_dir(item):
                 # 解析算子代码和版本
                 parts = item.name.split('_')
-                if len(parts) > 1 and re.match(r'\d+\.\d+\.\d+', parts[-1]):
-                    operator_code = '_'.join(parts[:-1])
-                    version = parts[-1]
+
+                # 尝试匹配版本号模式（如 query_rewriter_1_0_2）
+                version_match = None
+                if len(parts) >= 3:
+                    # 检查最后一部分是否是版本号（数字_数字_数字）
+                    last_part = parts[-1]
+                    if re.match(r'^\d+_\d+_\d+$', last_part):
+                        version_match = last_part.replace('_', '.')
+                        operator_code = '_'.join(parts[:-1])
+                    else:
+                        # 检查是否有更长的版本号格式
+                        potential_version = '_'.join(parts[-3:])
+                        if re.match(r'^\d+_\d+_\d+$', potential_version):
+                            version_match = potential_version.replace('_', '.')
+                            operator_code = '_'.join(parts[:-3])
+                        else:
+                            operator_code = item.name
+                            version_match = "default"
                 else:
                     operator_code = item.name
-                    version = "default"
+                    version_match = "default"
 
                 # 尝试从operator.yml中读取算子名称
                 operator_name = item.name
@@ -336,7 +349,7 @@ class OperatorCacheManager:
                     with open(operator_yml_path, 'r', encoding='utf-8') as f:
                         config = yaml.safe_load(f)
                         if config and 'operator_name' in config:
-                            operator_name = f"{item.name} ({config['operator_name']}) v{version}"
+                            operator_name = f"{item.name} ({config['operator_name']}) v{version_match}"
                 except Exception:
                     pass
 
@@ -357,17 +370,25 @@ class OperatorCacheManager:
 
                     # 解析算子代码和版本
                     parts = op_dir.name.split('_')
-                    if len(parts) > 1 and re.match(r'\d+\.\d+\.\d+', parts[-1]):
-                        operator_code = '_'.join(parts[:-1])
-                        version = parts[-1]
-                    else:
-                        operator_code = op_dir.name
-                        version = "default"
+                    version_match = "default"
+                    operator_code = op_dir.name
+
+                    # 尝试匹配版本号模式
+                    if len(parts) >= 3:
+                        last_part = parts[-1]
+                        if re.match(r'^\d+_\d+_\d+$', last_part):
+                            version_match = last_part.replace('_', '.')
+                            operator_code = '_'.join(parts[:-1])
+                        else:
+                            potential_version = '_'.join(parts[-3:])
+                            if re.match(r'^\d+_\d+_\d+$', potential_version):
+                                version_match = potential_version.replace('_', '.')
+                                operator_code = '_'.join(parts[:-3])
 
                     # 获取算子信息
                     operator_info = {
                         'code': operator_code,
-                        'version': version,
+                        'version': version_match,
                         'cache_key': op_dir.name,
                         'size_mb': round(size / 1024 / 1024, 2),
                         'valid': self._is_valid_operator_dir(op_dir)

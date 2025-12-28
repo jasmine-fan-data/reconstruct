@@ -119,7 +119,10 @@ class MinioClient:
                 elif '/' in published_path:
                     object_path = published_path
                 else:
-                    object_path = f"{operators_path}/{published_path}"
+                    # 新格式：operators/{operator_code}_{version}.zip
+                    object_path = published_path
+                    if not object_path.startswith(f"{operators_path}/"):
+                        object_path = f"{operators_path}/{object_path}"
             else:
                 object_path = f"{operators_path}/{zip_name}"
 
@@ -179,10 +182,11 @@ class MinioClient:
     def _parse_object_path(self, published_path: str, default_bucket: str, operators_path: str) -> str:
         """
         解析发布路径，支持多种格式：
-        1. "operators/xxx.zip" - 相对路径
-        2. "operators/1.0.1/xxx.zip" - 带版本的路径
-        3. "/bucket/operators/xxx.zip" - 带桶名的路径
-        4. "bucket/operators/xxx.zip" - 带桶名无斜杠
+        1. "operators/answer_aggregator_1_0_1.zip" - 新扁平化格式
+        2. "operators/xxx.zip" - 旧相对路径
+        3. "operators/1.0.1/xxx.zip" - 旧带版本的路径
+        4. "/bucket/operators/xxx.zip" - 带桶名的路径
+        5. "bucket/operators/xxx.zip" - 带桶名无斜杠
         """
         if not published_path:
             return published_path
