@@ -9,7 +9,7 @@ from scheduler.main import run
 if __name__ == "__main__":
 
     # 1. 读取配置文件
-    config_file = Path("engine_tests/test_template.json")
+    config_file = Path("engine_tests/test_template_v2.json")
     with open(config_file, 'r', encoding='utf-8') as f:
         config_data = json.load(f)
 
