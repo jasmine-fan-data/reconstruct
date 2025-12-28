@@ -67,17 +67,30 @@ def run(inputs: Dict[str, Any]):
 
 
 if __name__ == "__main__":
-
-    demo_input_simple_intents = {
+    # 测试用例1：指标查询测试
+    demo_input_index_test = {
         "messages": [
-            {"role": "user", "content": "我银行卡密码忘了怎么办？"},
-            {"role": "assistant", "content": "请问您银行卡属于哪个银行？"},
-            {"role": "user", "content": "建设银行"}
+            {"role": "user", "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"}
+        ],
+        "rewritten_query": "",
+        "expanded_queries": [],
+        "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+        },
+        "intents": ["open_domain", "knowledge_base", "index_base"]
+    }
+
+    # 测试用例2：知识库查询测试
+    demo_input_knowledge_test = {
+        "messages": [
+            {"role": "user", "content": "我银行卡密码忘了怎么办？"}
         ],
         "rewritten_query": "银行卡密码忘了怎么办？",
         "expanded_queries": [
-            {"query": "信用卡为什么会被冻结？如何解冻？"},
-            {"query": "信用卡被暂停使用怎么办？"}
+            {"query": "如何重置银行卡密码"},
+            {"query": "想不起来银行卡密码了"}
         ],
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
@@ -87,4 +100,35 @@ if __name__ == "__main__":
         "intents": ["open_domain", "knowledge_base", "index_base"]
     }
 
-    print(json.dumps(run(demo_input_simple_intents), ensure_ascii=False, indent=2))
+    # 测试用例3：开放问答测试
+    demo_input_open_domain_test = {
+        "messages": [
+            {"role": "user", "content": "今天的天气怎么样？"}
+        ],
+        "rewritten_query": "",
+        "expanded_queries": [],
+        "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+        },
+        "intents": ["open_domain", "knowledge_base", "index_base"]
+    }
+
+    print("=" * 50)
+    print("测试用例1：指标查询")
+    print("输入:", json.dumps(demo_input_index_test["messages"], ensure_ascii=False))
+    result1 = run(demo_input_index_test)
+    print("输出:", json.dumps(result1, ensure_ascii=False, indent=2))
+
+    print("\n" + "=" * 50)
+    print("测试用例2：知识库查询")
+    print("输入:", json.dumps(demo_input_knowledge_test["messages"], ensure_ascii=False))
+    result2 = run(demo_input_knowledge_test)
+    print("输出:", json.dumps(result2, ensure_ascii=False, indent=2))
+
+    print("\n" + "=" * 50)
+    print("测试用例3：开放问答")
+    print("输入:", json.dumps(demo_input_open_domain_test["messages"], ensure_ascii=False))
+    result3 = run(demo_input_open_domain_test)
+    print("输出:", json.dumps(result3, ensure_ascii=False, indent=2))
