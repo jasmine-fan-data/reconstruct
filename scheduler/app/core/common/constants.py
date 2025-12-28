@@ -1,0 +1,39 @@
+# -*- coding: utf-8 -*-
+
+from enum import Enum
+
+
+class NodeStatus(str, Enum):
+    """节点状态"""
+    SUCCESS = "success"
+    FAIL = "fail"
+    SKIPPED = "skipped"
+
+
+class ExecutionStatus(str, Enum):
+    """执行状态"""
+    SUCCESS = "success"
+    FAIL = "fail"
+
+
+class OperatorPathFormat(str, Enum):
+    """算子路径格式"""
+    FLAT = "flat"
+    VERSIONED = "versioned"
+
+
+class LogLevel(str, Enum):
+    """日志级别"""
+    DEBUG = "debug"
+    INFO = "info"
+    WARNING = "warning"
+    ERROR = "error"
+    CRITICAL = "critical"
+
+
+class CacheStatus(str, Enum):
+    """缓存状态"""
+    HIT = "hit"
+    MISS = "miss"
+    DOWNLOADING = "downloading"
+    ERROR = "error"

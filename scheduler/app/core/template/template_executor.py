@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 
 from loguru import logger
-from datetime import datetime
-import time
 
-from ..common.state_manager import gen_run_id, gen_trace_id
 from ..common.context_manager import ContextManager
+from ..common.constants import NodeStatus, ExecutionStatus
+from ...models.base import NodeExecutionLog
+from ..common.utils import ExecutionTimer, gen_run_id, gen_trace_id
 from .template_builder import TemplateBuilder
 from .template_result_collector import TemplateResultCollector
 
@@ -18,10 +18,7 @@ class TemplateExecutor:
         self.trace_id = gen_trace_id(trace_id)
         self.template = template
         self.operators = operators or []
-        self.start_time = None
-        self.end_time = None
-        self.start_timestamp = None
-        self.end_timestamp = None
+        self.timer = ExecutionTimer()
         self.original_messages = messages
 
         # 处理entry_node和output_nodes的不同格式
@@ -32,50 +29,41 @@ class TemplateExecutor:
         for n in flow.nodes:
             operator_code = n.operator_code or n.operator_id or "unknown"
             operator_type = getattr(n, 'operators_type_name', None) or "unknown"
+            operator_version = getattr(n, 'operator_version', None) or "default"
 
-            self.logs.append({
-                "node": n.name,
-                "node_id": n.id,
-                "operator_id": n.operator_id,
-                "operator_code": operator_code,
-                "operator_type": operator_type,
-                "status": "skipped",
-                "latency_ms": 0,
-                "error": None,
-                "inputs": None,
-                "output": None,
-                "start_time": None,
-                "end_time": None
-            })
+            self.logs.append(NodeExecutionLog(
+                node=n.name,
+                node_id=n.id,
+                operator_id=n.operator_id,
+                operator_code=operator_code,
+                operator_type=operator_type,
+                operator_version=operator_version,
+                status=NodeStatus.SKIPPED,
+                latency_ms=0,
+                error=None,
+                inputs=None,
+                output=None,
+                start_time=None,
+                end_time=None,
+                is_final_output=False
+            ))
 
         logger.info(f"TemplateExecutor初始化 - 传入trace_id: {trace_id}, 最终使用trace_id: {self.trace_id}")
 
     async def execute(self):
-        """执行流程：完整跑完所有节点，并收集最终输出。"""
-
-        self.start_time = self._get_formatted_time()
-        self.start_timestamp = time.time()
+        """执行流程"""
+        self.timer.start()
 
         try:
             # 运行流程
             await self._run_graph()
 
-            # 收集所有输出节点的结果
-            all_outputs = {}
-            for output_node_id in self.flow.output_nodes:
-                node_output = self.ctx.get_node_output(output_node_id)
-                if node_output:
-                    all_outputs[output_node_id] = node_output
-
             # 记录结束时间
-            self.end_time = self._get_formatted_time()
-            self.end_timestamp = time.time()
-
-            # 计算总耗时（毫秒）
-            total_duration_ms = self._calculate_total_duration_ms()
+            self.timer.end()
 
             # 判断整体执行状态
-            execution_status = "success" if all(l["status"] != "fail" for l in self.logs) else "fail"
+            execution_status = ExecutionStatus.SUCCESS if all(
+                l.status != NodeStatus.FAIL for l in self.logs) else ExecutionStatus.FAIL
 
             # 获取模板信息
             template_info = self._get_template_info()
@@ -87,39 +75,24 @@ class TemplateExecutor:
                 self.flow.output_nodes,
                 self.ctx,
                 self.logs,
-                self.start_time,
-                self.end_time,
+                self.timer.start_time,
+                self.timer.end_time,
                 self.original_messages,
                 execution_status,
-                total_duration_ms,
+                self.timer.get_latency_ms(),
                 template_info
             )
 
-            logger.info("===== 流程结束 =====")
-            if self.template:
-                template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
-                                                                                                          'name',
-                                                                                                          'Unknown')
-                logger.info(f"模板: {template_name}")
-            logger.info(f"执行状态: {execution_status}")
-            logger.info(f"开始时间: {self.start_time}")
-            logger.info(f"结束时间: {self.end_time}")
-            logger.info(f"总耗时: {total_duration_ms}ms")
-            logger.info(f"使用的Trace ID: {self.trace_id}")
-
-            for log in self.logs:
-                logger.info(f"[节点日志] {log}")
+            self._log_execution_summary(execution_status)
 
             return result
 
         except Exception as e:
-            self.end_time = self._get_formatted_time()
-            self.end_timestamp = time.time()
-            total_duration_ms = self._calculate_total_duration_ms()
+            self.timer.end()
 
             logger.error(f"流程执行失败: {e}")
 
-            execution_status = "error"
+            execution_status = ExecutionStatus.FAIL
 
             template_info = self._get_template_info()
 
@@ -129,11 +102,11 @@ class TemplateExecutor:
                 self.flow.output_nodes,
                 self.ctx,
                 self.logs,
-                self.start_time,
-                self.end_time,
+                self.timer.start_time,
+                self.timer.end_time,
                 self.original_messages,
                 execution_status,
-                total_duration_ms,
+                self.timer.get_latency_ms(),
                 template_info
             )
 
@@ -142,7 +115,7 @@ class TemplateExecutor:
                 default_output = {
                     "data": {
                         "content": f"流程执行失败: {str(e)}",
-                        "status": "error",
+                        "status": "fail",
                         "details": {
                             "error_message": str(e),
                             "trace_id": self.trace_id,
@@ -161,15 +134,16 @@ class TemplateExecutor:
                                                                                                           'Unknown')
                 logger.error(f"模板: {template_name}")
             logger.error(f"错误信息: {e}")
-            logger.error(f"开始时间: {self.start_time}")
-            logger.error(f"结束时间: {self.end_time}")
-            logger.error(f"总耗时: {total_duration_ms}ms")
+            logger.error(f"开始时间: {self.timer.start_time}")
+            logger.error(f"结束时间: {self.timer.end_time}")
+            logger.error(f"总耗时: {self.timer.get_formatted_duration()}")
             logger.error(f"使用的Trace ID: {self.trace_id}")
 
             return result
 
     def _process_flow_structure(self):
         """处理流程结构，确保entry_node和output_nodes格式正确"""
+
         # 处理entry_node
         processed_entry_nodes = []
         for entry in self.flow.entry_node:
@@ -198,18 +172,7 @@ class TemplateExecutor:
 
         logger.info(f"处理后entry_node: {self.flow.entry_node}")
         logger.info(f"处理后output_nodes: {self.flow.output_nodes}")
-
         logger.info(f"TemplateExecutor初始化 - 使用的trace_id: {self.trace_id}")
-
-    def _get_formatted_time(self):
-        """获取格式化的时间字符串，格式：YYYY-MM-DD HH:MM:SS"""
-        return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-    def _calculate_total_duration_ms(self):
-        """计算总耗时（毫秒）"""
-        if self.start_timestamp and self.end_timestamp:
-            return int((self.end_timestamp - self.start_timestamp) * 1000)
-        return 0
 
     def _get_template_info(self):
         """获取模板信息"""
@@ -233,9 +196,28 @@ class TemplateExecutor:
 
         return template_info
 
-    async def _run_graph(self):
-        """内部通用的流程执行入口。"""
+    def _log_execution_summary(self, execution_status):
+        """记录执行摘要"""
+        logger.info("===== 流程结束 =====")
+        if self.template:
+            template_name = self.template.get('name') if isinstance(self.template, dict) else getattr(self.template,
+                                                                                                      'name',
+                                                                                                      'Unknown')
+            logger.info(f"模板: {template_name}")
+        logger.info(f"执行状态: {execution_status}")
+        logger.info(f"开始时间: {self.timer.start_time}")
+        logger.info(f"结束时间: {self.timer.end_time}")
+        logger.info(f"总耗时: {self.timer.get_formatted_duration()}")
+        logger.info(f"使用的Trace ID: {self.trace_id}")
 
+        success_count = sum(1 for log in self.logs if log.status == NodeStatus.SUCCESS)
+        fail_count = sum(1 for log in self.logs if log.status == NodeStatus.FAIL)
+        skipped_count = sum(1 for log in self.logs if log.status == NodeStatus.SKIPPED)
+
+        logger.info(f"节点统计 - 总数: {len(self.logs)}, 成功: {success_count}, 失败: {fail_count}, 跳过: {skipped_count}")
+
+    async def _run_graph(self):
+        """内部通用的流程执行入口"""
         logger.info("===== 流程开始 =====")
         logger.info(f"Run ID: {self.run_id}")
         logger.info(f"Trace ID: {self.trace_id}")

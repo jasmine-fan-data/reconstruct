@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from loguru import logger
 
-from ..models.flow_schema import ExecuteRequest, APIResponse, ExecuteResponseData
+from ..models.schemas import ExecuteRequest, APIResponse, ExecuteResponseData
 from ..core.template.template_executor import TemplateExecutor
 
 router = APIRouter(prefix="/runtime/graph", tags=["runtime"])

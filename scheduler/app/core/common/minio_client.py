@@ -1,6 +1,8 @@
+# -*- coding: utf-8 -*-
+
+import re
 import zipfile
 import shutil
-import re
 from pathlib import Path
 from urllib.parse import urlparse
 from loguru import logger
@@ -8,6 +10,7 @@ from minio import Minio
 from minio.error import S3Error
 
 from .config_manager import ConfigManager
+from .utils import parse_endpoint_url
 
 
 class MinioClient:
@@ -30,7 +33,7 @@ class MinioClient:
             logger.info(f"  - bucket: {self.minio_config.get('bucket_name')}")
             logger.info(f"  - secure: {secure}")
 
-            clean_endpoint, clean_bucket = self._parse_endpoint_for_s3(endpoint, self.minio_config.get('bucket_name'))
+            clean_endpoint, clean_bucket = parse_endpoint_url(endpoint)
 
             if clean_bucket and clean_bucket != self.minio_config.get('bucket_name'):
                 logger.info(f"从端点解析出存储桶名: {clean_bucket}")
@@ -153,7 +156,6 @@ class MinioClient:
                         )
                     except S3Error as e2:
                         logger.error(f"替代路径也失败: {e2}")
-                        # 重新抛出原始异常，保持错误信息一致
                         raise e
 
             self._unzip_without_top_level(local_zip_path, extract_dir)
@@ -170,7 +172,6 @@ class MinioClient:
                 logger.error(f"错误代码: {e.code}")
             if hasattr(e, 'message'):
                 logger.error(f"错误消息: {e.message}")
-            # 记录详细信息，帮助调试
             logger.error(f"详细信息 - bucket: {bucket_name}, object_path: {object_path}, published_path: {published_path}")
             return False
         except Exception as e:

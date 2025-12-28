@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Optional, Dict, Any
 
-from .app.models.flow_schema import ExecuteRequest, FlowJson, TemplateInfo, OperatorInfo
+from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, OperatorInfo
 from .app.api.runtime import execute_flow
 
 
