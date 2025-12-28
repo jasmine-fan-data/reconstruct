@@ -1,6 +1,6 @@
 operator_name: "指标映射算子"
 operator_code: "index_mapper"
-operator_desc: "指标映射算子，将用户提到的指标名称映射到标准指标ID，支持向量召回+Rerank精排，判断所属场景"
+operator_desc: "将用户提到的指标名称映射到标准指标ID，支持向量召回+Rerank精排，判断所属场景"
 operator_version: "1.0.0"
 
 input_params:
