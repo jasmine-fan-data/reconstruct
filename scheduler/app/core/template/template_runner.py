@@ -98,6 +98,12 @@ class TemplateRunner:
 
             logger.info(f"算子执行完成，输出：{json.dumps(r, ensure_ascii=False, indent=2)}")
 
+            # 检查算子返回结果中的状态码
+            if isinstance(r, dict):
+                if r.get('code') not in [200, None]:
+                    error_msg = r.get('msg', '算子执行失败')
+                    raise RuntimeError(f"算子执行失败: {error_msg}")
+
             # 输出结构检测
             if isinstance(r, dict) and "data" in r:
                 try:
@@ -109,6 +115,7 @@ class TemplateRunner:
             # 存储节点输出到上下文，供后续节点引用
             self.ctx.set_node_output(node.id, r)
 
+            # 只有在没有异常且没有错误码时才标记为成功
             if hasattr(log, 'status'):
                 log.status = NodeStatus.SUCCESS
                 log.error = None
@@ -123,6 +130,7 @@ class TemplateRunner:
             logger.error(f"异常类型: {type(e).__name__}")
             logger.error(f"异常信息: {e}")
 
+            # 记录节点上下文输出（调试用）
             logger.error("节点上下文输出：")
             for k, v in self.ctx.node_outputs.items():
                 try:
@@ -130,12 +138,18 @@ class TemplateRunner:
                 except TypeError:
                     logger.error(f" {k}: {v}")
 
+            # 修复：无论日志对象是NodeExecutionLog实例还是字典，都正确设置失败状态
             if hasattr(log, 'status'):
                 log.status = NodeStatus.FAIL
                 log.error = str(e)
+                # 如果算子有输出，也需要记录
+                if 'r' in locals() and r is not None:
+                    log.output = r
             else:
                 log["status"] = NodeStatus.FAIL
                 log["error"] = str(e)
+                if 'r' in locals() and r is not None:
+                    log["output"] = r
 
         finally:
             duration = int((time.time() - start) * 1000)
@@ -152,6 +166,7 @@ class TemplateRunner:
                 log["end_time"] = end_time_str
 
             logger.info(f"节点执行耗时：{duration} ms")
+            logger.info(f"节点状态：{log.status if hasattr(log, 'status') else log.get('status', 'unknown')}")
             logger.info(f"===== 节点结束：{node.name} ({node.id}) =====")
 
         return {"current_node": node.id}
