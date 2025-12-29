@@ -9,7 +9,7 @@ def request_llm(llm, messages, stream=False, temperature=None, extra=None):
     if not base or not api_key or not model:
         raise ValueError("缺少 llm_service 配置项（base_url、api_key、model_name）")
 
-    url = base.rstrip("/") + "/chat/completions"
+    url = base.rstrip("/")
 
     payload = {
         "model": model,

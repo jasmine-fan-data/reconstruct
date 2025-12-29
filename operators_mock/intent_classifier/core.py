@@ -173,7 +173,7 @@ def _call_llm(llm_service: Dict[str, Any], messages: List[Dict[str, Any]]) -> st
     if not (api_key and base_url and model_name):
         raise ValueError("llm_service 缺少必要字段")
 
-    url = base_url.rstrip("/") + "/chat/completions"
+    url = base_url.rstrip("/")
     payload = {
         "model": model_name,
         "messages": messages,

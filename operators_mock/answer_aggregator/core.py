@@ -144,7 +144,7 @@ def call_llm_for_answer(
     if not base_url:
         raise LLMServiceError("llm_service.base_url missing")
 
-    url = base_url.rstrip("/") + "/chat/completions"
+    url = base_url.rstrip("/")
 
     headers = {
         "Authorization": "Bearer " + llm_cfg["api_key"],
