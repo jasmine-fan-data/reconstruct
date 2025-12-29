@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import json
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple, Union
 from .log import logger
 from .normalizers import (
     normalize_date,
@@ -11,6 +11,33 @@ from .normalizers import (
     map_customer_group_to_id,
     map_bank_to_id
 )
+
+
+def _parse_list_or_str(value: Union[str, List[str], None]) -> List[str]:
+    """
+    将输入值解析为字符串列表，兼容字符串（逗号分隔）和列表格式
+
+    参数：
+        value: 字符串、字符串列表或 None
+
+    返回：
+        字符串列表
+
+    示例：
+        "A,B,C" -> ["A", "B", "C"]
+        ["A", "B", "C"] -> ["A", "B", "C"]
+        None -> []
+    """
+    if not value:
+        return []
+
+    if isinstance(value, list):
+        return [str(item).strip() for item in value if str(item).strip()]
+
+    if isinstance(value, str):
+        return [item.strip() for item in value.split(',') if item.strip()]
+
+    return []
 
 
 def normalize_parameters(function_params: List[Dict[str, Any]], 
@@ -39,7 +66,7 @@ def normalize_parameters(function_params: List[Dict[str, Any]],
     
     for param in function_params:
         function_name = param.get("function", "")
-        arguments = param.get("arguments", {})
+        arguments = param.get("parameters", {}) or param.get("arguments", {})
         
         logger.info(f"开始标准化参数: function={function_name}, scene={scene}")
         
@@ -53,11 +80,10 @@ def normalize_parameters(function_params: List[Dict[str, Any]],
         
         # 2. 指标ID映射（优先使用传入的映射字典）
         if "kpi_name" in arguments:
-            kpi_name_str = arguments.get("kpi_name", "")
-            if kpi_name_str:
-                kpi_names = [k.strip() for k in kpi_name_str.split(',') if k.strip()]
+            kpi_names = _parse_list_or_str(arguments.get("kpi_name"))
+            if kpi_names:
                 kpi_ids, kpi_name_list, meter_types = map_kpi_to_id(
-                    kpi_names, 
+                    kpi_names,
                     kpi_name_to_id_map=kpi_name_to_id_map
                 )
                 
@@ -71,71 +97,64 @@ def normalize_parameters(function_params: List[Dict[str, Any]],
                     normalized_args["meter"] = meter_types[0]
         
         # 3. 场景特定的ID映射
-        if scene == "cwfx":
+        if scene == "cwfx_index":
             # 财务分析场景：行业ID映射
             if "hy_name" in arguments:
-                hy_name_str = arguments.get("hy_name", "")
-                if hy_name_str:
-                    hy_names = [h.strip() for h in hy_name_str.split(',') if h.strip()]
+                hy_names = _parse_list_or_str(arguments.get("hy_name"))
+                if hy_names:
                     hy_ids, hy_name_list = map_industry_to_id(hy_names)
                     normalized_args["hy_id"] = ",".join(hy_ids)
                     normalized_args["hy_name"] = ",".join(hy_name_list)
-        
-        elif scene == "cwfxkq":
+
+        elif scene == "cwfxkq_index":
             # 财务客群场景：客群ID映射和行业ID映射
             if "cust_scale_name" in arguments:
-                cust_scale_name_str = arguments.get("cust_scale_name", "")
-                if cust_scale_name_str:
-                    cust_scale_names = [k.strip() for k in cust_scale_name_str.split(',') if k.strip()]
+                cust_scale_names = _parse_list_or_str(arguments.get("cust_scale_name"))
+                if cust_scale_names:
                     cust_scale_ids, cust_scale_name_list = map_customer_group_to_id(cust_scale_names)
                     normalized_args["cust_scale_id"] = ",".join(cust_scale_ids)
                     normalized_args["cust_scale_name"] = ",".join(cust_scale_name_list)
-            
+
             if "hy_name" in arguments:
-                hy_name_str = arguments.get("hy_name", "")
-                if hy_name_str:
-                    hy_names = [h.strip() for h in hy_name_str.split(',') if h.strip()]
+                hy_names = _parse_list_or_str(arguments.get("hy_name"))
+                if hy_names:
                     hy_ids, hy_name_list = map_industry_to_id(hy_names)
                     normalized_args["hy_id"] = ",".join(hy_ids)
                     normalized_args["hy_name"] = ",".join(hy_name_list)
-        
-        elif scene == "tj_ty":
+
+        elif scene == "tj_ty_index":
             # 同业场景：银行ID映射
             if "bank_name" in arguments:
-                bank_name_str = arguments.get("bank_name", "")
-                if bank_name_str:
-                    bank_names = [b.strip() for b in bank_name_str.split(',') if b.strip()]
+                bank_names = _parse_list_or_str(arguments.get("bank_name"))
+                if bank_names:
                     bank_ids, bank_name_list = map_bank_to_id(bank_names)
                     normalized_args["bank_id"] = ",".join(bank_ids)
                     normalized_args["bank_name"] = ",".join(bank_name_list)
-            
+
             if "branch_name" in arguments:
-                branch_name_str = arguments.get("branch_name", "")
-                if branch_name_str:
-                    branch_names = [b.strip() for b in branch_name_str.split(',') if b.strip()]
+                branch_names = _parse_list_or_str(arguments.get("branch_name"))
+                if branch_names:
                     branch_ids, branch_name_list = map_org_to_id(branch_names)
                     normalized_args["branch_id"] = ",".join(branch_ids)
                     normalized_args["branch_name"] = ",".join(branch_name_list)
-        
-        elif scene == "ncma":
+
+        elif scene == "ncma_index":
             # 管会场景：机构ID映射
             if "branch_name" in arguments:
-                branch_name_str = arguments.get("branch_name", "")
-                if branch_name_str:
-                    branch_names = [b.strip() for b in branch_name_str.split(',') if b.strip()]
+                branch_names = _parse_list_or_str(arguments.get("branch_name"))
+                if branch_names:
                     branch_ids, branch_name_list = map_org_to_id(branch_names)
                     normalized_args["branch_id"] = ",".join(branch_ids)
                     normalized_args["branch_name"] = ",".join(branch_name_list)
-            
+
             if "department" in arguments:
-                dept_name_str = arguments.get("department", "")
-                if dept_name_str:
-                    dept_names = [d.strip() for d in dept_name_str.split(',') if d.strip()]
+                dept_names = _parse_list_or_str(arguments.get("department"))
+                if dept_names:
                     dept_ids, dept_name_list = map_org_to_id(dept_names)
                     normalized_args["department_id"] = ",".join(dept_ids)
                     normalized_args["department"] = ",".join(dept_name_list)
         
-        elif scene == "jg":
+        elif scene == "jg_index":
             # 监管场景：暂无特殊映射需求
             pass
         
@@ -189,7 +208,7 @@ def normalize_parameters_with_entities(function_params: List[Dict[str, Any]],
     
     for param in function_params:
         function_name = param.get("function", "")
-        arguments = param.get("arguments", {})
+        arguments = param.get("parameters", {}) or param.get("arguments", {})
         
         logger.info(f"开始标准化参数（带实体收集）: function={function_name}, scene={scene}")
         
@@ -203,11 +222,15 @@ def normalize_parameters_with_entities(function_params: List[Dict[str, Any]],
         
         # 2. 指标ID映射（同时收集实体映射）
         if "kpi_name" in arguments:
-            kpi_name_str = arguments.get("kpi_name", "")
-            if kpi_name_str:
-                kpi_names = [k.strip() for k in kpi_name_str.split(',') if k.strip()]
+            kpi_name_value = arguments.get("kpi_name", "")
+            if kpi_name_value:
+                # 兼容列表和字符串两种格式
+                if isinstance(kpi_name_value, list):
+                    kpi_names = [str(k).strip() for k in kpi_name_value if str(k).strip()]
+                else:
+                    kpi_names = [k.strip() for k in kpi_name_value.split(',') if k.strip()]
                 kpi_ids, kpi_name_list, meter_types = map_kpi_to_id(
-                    kpi_names, 
+                    kpi_names,
                     kpi_name_to_id_map=kpi_name_to_id_map
                 )
                 
@@ -226,106 +249,99 @@ def normalize_parameters_with_entities(function_params: List[Dict[str, Any]],
                     normalized_args["meter"] = meter_types[0]
         
         # 3. 场景特定的ID映射（同时收集实体映射）
-        if scene == "cwfx":
+        if scene == "cwfx_index":
             # 财务分析场景：行业ID映射
             if "hy_name" in arguments:
-                hy_name_str = arguments.get("hy_name", "")
-                if hy_name_str:
-                    hy_names = [h.strip() for h in hy_name_str.split(',') if h.strip()]
+                hy_names = _parse_list_or_str(arguments.get("hy_name"))
+                if hy_names:
                     hy_ids, hy_name_list = map_industry_to_id(hy_names)
                     normalized_args["hy_id"] = ",".join(hy_ids)
                     normalized_args["hy_name"] = ",".join(hy_name_list)
-                    
+
                     # 收集行业实体映射
                     for hy_id, hy_name in zip(hy_ids, hy_name_list):
                         if hy_id and hy_name:
                             entities["industry"][hy_id] = hy_name
-        
-        elif scene == "cwfxkq":
+
+        elif scene == "cwfxkq_index":
             # 财务客群场景：客群ID映射和行业ID映射
             if "cust_scale_name" in arguments:
-                cust_scale_name_str = arguments.get("cust_scale_name", "")
-                if cust_scale_name_str:
-                    cust_scale_names = [k.strip() for k in cust_scale_name_str.split(',') if k.strip()]
+                cust_scale_names = _parse_list_or_str(arguments.get("cust_scale_name"))
+                if cust_scale_names:
                     cust_scale_ids, cust_scale_name_list = map_customer_group_to_id(cust_scale_names)
                     normalized_args["cust_scale_id"] = ",".join(cust_scale_ids)
                     normalized_args["cust_scale_name"] = ",".join(cust_scale_name_list)
-                    
+
                     # 收集客群实体映射
                     for cust_scale_id, cust_scale_name in zip(cust_scale_ids, cust_scale_name_list):
                         if cust_scale_id and cust_scale_name:
                             entities["customer_group"][cust_scale_id] = cust_scale_name
-            
+
             if "hy_name" in arguments:
-                hy_name_str = arguments.get("hy_name", "")
-                if hy_name_str:
-                    hy_names = [h.strip() for h in hy_name_str.split(',') if h.strip()]
+                hy_names = _parse_list_or_str(arguments.get("hy_name"))
+                if hy_names:
                     hy_ids, hy_name_list = map_industry_to_id(hy_names)
                     normalized_args["hy_id"] = ",".join(hy_ids)
                     normalized_args["hy_name"] = ",".join(hy_name_list)
-                    
+
                     # 收集行业实体映射
                     for hy_id, hy_name in zip(hy_ids, hy_name_list):
                         if hy_id and hy_name:
                             entities["industry"][hy_id] = hy_name
-        
-        elif scene == "tj_ty":
+
+        elif scene == "tj_ty_index":
             # 同业场景：银行ID映射
             if "bank_name" in arguments:
-                bank_name_str = arguments.get("bank_name", "")
-                if bank_name_str:
-                    bank_names = [b.strip() for b in bank_name_str.split(',') if b.strip()]
+                bank_names = _parse_list_or_str(arguments.get("bank_name"))
+                if bank_names:
                     bank_ids, bank_name_list = map_bank_to_id(bank_names)
                     normalized_args["bank_id"] = ",".join(bank_ids)
                     normalized_args["bank_name"] = ",".join(bank_name_list)
-                    
+
                     # 收集银行实体映射
                     for bank_id, bank_name in zip(bank_ids, bank_name_list):
                         if bank_id and bank_name:
                             entities["bank"][bank_id] = bank_name
-            
+
             if "branch_name" in arguments:
-                branch_name_str = arguments.get("branch_name", "")
-                if branch_name_str:
-                    branch_names = [b.strip() for b in branch_name_str.split(',') if b.strip()]
+                branch_names = _parse_list_or_str(arguments.get("branch_name"))
+                if branch_names:
                     branch_ids, branch_name_list = map_org_to_id(branch_names)
                     normalized_args["branch_id"] = ",".join(branch_ids)
                     normalized_args["branch_name"] = ",".join(branch_name_list)
-                    
+
                     # 收集机构实体映射
                     for branch_id, branch_name in zip(branch_ids, branch_name_list):
                         if branch_id and branch_name:
                             entities["organization"][branch_id] = branch_name
-        
-        elif scene == "ncma":
+
+        elif scene == "ncma_index":
             # 管会场景：机构ID映射
             if "branch_name" in arguments:
-                branch_name_str = arguments.get("branch_name", "")
-                if branch_name_str:
-                    branch_names = [b.strip() for b in branch_name_str.split(',') if b.strip()]
+                branch_names = _parse_list_or_str(arguments.get("branch_name"))
+                if branch_names:
                     branch_ids, branch_name_list = map_org_to_id(branch_names)
                     normalized_args["branch_id"] = ",".join(branch_ids)
                     normalized_args["branch_name"] = ",".join(branch_name_list)
-                    
+
                     # 收集机构实体映射
                     for branch_id, branch_name in zip(branch_ids, branch_name_list):
                         if branch_id and branch_name:
                             entities["organization"][branch_id] = branch_name
-            
+
             if "department" in arguments:
-                dept_name_str = arguments.get("department", "")
-                if dept_name_str:
-                    dept_names = [d.strip() for d in dept_name_str.split(',') if d.strip()]
+                dept_names = _parse_list_or_str(arguments.get("department"))
+                if dept_names:
                     dept_ids, dept_name_list = map_org_to_id(dept_names)
                     normalized_args["department_id"] = ",".join(dept_ids)
                     normalized_args["department"] = ",".join(dept_name_list)
-                    
+
                     # 收集部门实体映射
                     for dept_id, dept_name in zip(dept_ids, dept_name_list):
                         if dept_id and dept_name:
                             entities["department"][dept_id] = dept_name
         
-        elif scene == "jg":
+        elif scene == "jg_index":
             # 监管场景：暂无特殊映射需求
             pass
         
@@ -357,7 +373,7 @@ def build_api_request(normalized_param: Dict[str, Any], scene: str) -> Dict[str,
     function_name = normalized_param.get("function", "")
     
     # 根据场景选择接口类型
-    if scene == "ncma":
+    if scene == "ncma_index":
         # 构建安鲸接口参数
         return {
             "function": function_name,
@@ -415,22 +431,24 @@ def _build_mdi_params(arguments: Dict[str, Any], scene: str) -> Dict[str, Any]:
         where_conditions["idx_dt"] = [formatted_date]
     
     # 根据场景添加特定维度条件
-    if scene == "cwfx":
+    if scene == "cwfx_index":
         # 财务分析场景
         if arguments.get("hy_id"):
             where_conditions["idy_cd"] = [arguments.get("hy_id")]
         if arguments.get("cust_scale_id"):
             where_conditions["cust_scale_name"] = [arguments.get("cust_scale_name", "")]
-    elif scene == "cwfxkq":
+    elif scene == "cwfxkq_index":
         # 财务客群场景
-        if arguments.get("kq_id"):
-            where_conditions["kq_cd"] = [arguments.get("kq_id")]
-    elif scene == "tj_ty":
+        if arguments.get("cust_scale_id"):
+            where_conditions["kq_cd"] = [arguments.get("cust_scale_id")]
+        if arguments.get("hy_id"):
+            where_conditions["idy_cd"] = [arguments.get("hy_id")]
+    elif scene == "tj_ty_index":
         # 同业场景
         if arguments.get("bank_id"):
             bank_ids = arguments.get("bank_id").split(",") if "," in arguments.get("bank_id", "") else [arguments.get("bank_id")]
             where_conditions["bank_cd"] = [b.strip() for b in bank_ids]
-    elif scene == "jg":
+    elif scene == "jg_index":
         # 监管场景
         if arguments.get("report_type"):
             where_conditions["report_type"] = [arguments.get("report_type")]
@@ -514,8 +532,8 @@ def _get_select_wd_by_scene(scene: str) -> str:
         "cwfx": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
         "cwfxkq": "idx_name,idx_cd,kq_name,kq_cd,idx_dt",
         "tj_ty": "idx_name,idx_cd,bank_name,bank_cd,idx_dt",
-        "ncma": "idx_name,idx_cd,branch_name,branch_cd,idx_dt",
-        "jg": "idx_name,idx_cd,report_type,idx_dt"
+        "ncma_index": "idx_name,idx_cd,branch_name,branch_cd,idx_dt",
+        "jg_index": "idx_name,idx_cd,report_type,idx_dt"
     }
     
     return scene_select_wd.get(scene, "idx_name,idx_cd,idx_dt")

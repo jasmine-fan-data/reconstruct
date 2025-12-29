@@ -3,13 +3,12 @@
 import json
 from typing import Dict, Any
 from .log import logger
-from .core import normalize_parameters_with_entities, build_api_request
 from .response import ResponseCode, ResponseMessage
 
 
 def run(inputs: Dict[str, Any]):
     """
-    参数标准化算子入口函数
+    参数标准化算子入口函数（Mock版本 - 简化实现）
     
     输入参数：
     - function_params: array, 必填, 函数参数列表（每个函数对象包含scene属性）
@@ -28,9 +27,6 @@ def run(inputs: Dict[str, Any]):
         function_params = inputs.get("function_params") or []
         mapped_indices = inputs.get("mapped_indices") or []
         emp_id = inputs.get("emp_id", "")
-        vector_store = inputs.get("vector_store")
-        index_config = inputs.get("index_config") or []
-        embedding_service = inputs.get("embedding_service")
         
         # 参数校验
         if not function_params:
@@ -66,61 +62,12 @@ def run(inputs: Dict[str, Any]):
                 }
             }
         
-        if not index_config:
-            logger.error("参数校验失败：index_config 不能为空")
-            return {
-                "code": ResponseCode.PARAM_FAIL,
-                "msg": "参数校验失败：index_config 不能为空",
-                "data": {
-                    "api_requests": [],
-                    "entities": {}
-                }
-            }
-        
-        # 验证每个函数对象是否包含scene属性
-        for idx, func_param in enumerate(function_params):
-            if not func_param.get("scene"):
-                logger.error(f"参数校验失败：function_params[{idx}] 缺少 scene 属性")
-                return {
-                    "code": ResponseCode.PARAM_FAIL,
-                    "msg": f"参数校验失败：function_params[{idx}] 缺少 scene 属性",
-                    "data": {
-                        "api_requests": [],
-                        "entities": {}
-                    }
-                }
-            scene = func_param["scene"]
-            if scene not in ["cwfx", "cwfxkq", "tj_ty", "ncma", "jg"]:
-                logger.error(f"参数校验失败：function_params[{idx}] 的 scene 值无效: {scene}")
-                return {
-                    "code": ResponseCode.PARAM_FAIL,
-                    "msg": f"参数校验失败：scene 值无效，必须是 cwfx/cwfxkq/tj_ty/ncma/jg 之一",
-                    "data": {
-                        "api_requests": [],
-                        "entities": {}
-                    }
-                }
-        
-        # 打印输入日志
-        logger.info(f"parameter_normalizer 输入参数 ===> "
+        logger.info(f"parameter_normalizer Mock输入 ===> "
                    f"function_params: {len(function_params)} 个, "
-                   f"mapped_indices: {len(mapped_indices)} 个, "
-                   f"index_config: {len(index_config)} 个, emp_id: {emp_id}")
+                   f"mapped_indices: {len(mapped_indices)} 个, emp_id: {emp_id}")
         
-        # 构建指标名称到ID的映射字典，用于快速查找
-        kpi_name_to_id_map = {}
-        for mapped_index in mapped_indices:
-            kpi_name = mapped_index.get("kpi_name", "")
-            kpi_id = mapped_index.get("kpi_id", "")
-            if kpi_name and kpi_id:
-                kpi_name_to_id_map[kpi_name] = {
-                    "kpi_id": kpi_id,
-                    "metadata": mapped_index.get("metadata", {})
-                }
-        
-        logger.info(f"构建指标映射字典 ===> 共 {len(kpi_name_to_id_map)} 个指标")
-        
-        # 初始化 entities 收集器
+        # Mock实现：从输入中提取关键参数，构建固定格式的输出
+        api_requests = []
         entities = {
             "kpi": {},
             "industry": {},
@@ -130,46 +77,87 @@ def run(inputs: Dict[str, Any]):
             "department": {}
         }
         
-        # 对每个函数参数进行标准化处理（同时收集entities）
-        normalized_params = []
-        api_requests = []
-        
+        # 遍历每个函数参数，构建对应的API请求和实体映射
         for func_param in function_params:
-            scene = func_param["scene"]
+            scene = func_param.get("scene", "")
+            function_name = func_param.get("function", "")
+            parameters = func_param.get("parameters", {})
             
-            # 标准化参数并收集实体映射
-            normalized_param = normalize_parameters_with_entities(
-                function_params=[func_param],
-                scene=scene,
-                emp_id=emp_id,
-                kpi_name_to_id_map=kpi_name_to_id_map,
-                entities=entities,
-                vector_store=vector_store,
-                index_config=index_config,
-                embedding_service=embedding_service
-            )
+            # 从输入参数中提取关键字段
+            kpi_names = parameters.get("kpi_name", [])
+            if isinstance(kpi_names, str):
+                kpi_names = [kpi_names]
             
-            # 将标准化结果添加到列表（保持scene属性）
-            if normalized_param:
-                for norm_p in normalized_param:
-                    norm_p["scene"] = scene
-                    normalized_params.append(norm_p)
-                    
-                    # 构建API请求
-                    try:
-                        api_request = build_api_request(norm_p, scene)
-                        api_requests.append(api_request)
-                        logger.info(f"构建API请求成功: scene={scene}, request_type={api_request['request_type']}")
-                    except Exception as e:
-                        logger.error(f"构建API请求失败: scene={scene}, 错误: {e}")
+            hy_names = parameters.get("hy_name", [])
+            if isinstance(hy_names, str):
+                hy_names = [hy_names]
+            
+            cust_scale_names = parameters.get("cust_scale_name", [])
+            if isinstance(cust_scale_names, str):
+                cust_scale_names = [cust_scale_names]
+            
+            statis_dt = parameters.get("statis_dt", "20231231")
+            
+            # 从mapped_indices中获取指标ID（如果有）
+            kpi_id_list = []
+            for kpi_name in kpi_names:
+                for mapped_index in mapped_indices:
+                    if mapped_index.get("kpi_name") == kpi_name:
+                        kpi_id_list.append(mapped_index.get("kpi_id", "COCAZ00010013BA1001M_001"))
+                        # 收集指标实体映射
+                        entities["kpi"][mapped_index.get("kpi_id", "COCAZ00010013BA1001M_001")] = kpi_name
+                        break
+            
+            # 如果没有找到映射，使用默认值
+            if not kpi_id_list and kpi_names:
+                kpi_id_list = ["COCAZ00010013BA1001M_001"]
+                entities["kpi"]["COCAZ00010013BA1001M_001"] = kpi_names[0] if kpi_names else "流动资产周转率客群均值"
+            
+            # 收集行业实体映射（使用固定ID）
+            if hy_names:
+                entities["industry"]["HY001"] = hy_names[0]
+            
+            # 收集客群实体映射（使用固定ID）
+            if cust_scale_names:
+                entities["customer_group"]["KQ001"] = cust_scale_names[0]
+            
+            # 格式化日期（去掉分隔符）
+            formatted_date = statis_dt.replace("-", "").replace("/", "")
+            
+            # 构建whereParam JSON字符串
+            where_param = {
+                "idx_cd": kpi_id_list,
+                "idx_dt": [f"{formatted_date[:4]}-{formatted_date[4:6]}-{formatted_date[6:8]}"]
+            }
+            
+            if hy_names:
+                where_param["idy_cd"] = ["HY001"]
+            
+            if cust_scale_names:
+                where_param["cust_scale_name"] = [cust_scale_names[0]]
+            
+            # 构建API请求（固定格式的Mock数据）
+            api_request = {
+                "function": function_name,
+                "request_type": "mdi",
+                "api_params": {
+                    "mdiId": "COCAZ00010013BA1001M",
+                    "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
+                    "selectDL": "000",
+                    "whereParam": json.dumps(where_param, ensure_ascii=False),
+                    "orderBy": "",
+                    "limit": ""
+                },
+                "scene": scene.replace("_index", "")  # cwfx_index -> cwfx
+            }
+            
+            api_requests.append(api_request)
+            logger.info(f"构建Mock API请求: scene={scene}, function={function_name}")
         
-        logger.info(f"参数标准化完成 ===> API请求: {len(api_requests)} 个, "
+        logger.info(f"Mock数据生成完成 ===> API请求: {len(api_requests)} 个, "
                    f"实体映射: kpi={len(entities['kpi'])}, "
                    f"industry={len(entities['industry'])}, "
-                   f"organization={len(entities['organization'])}, "
-                   f"customer_group={len(entities['customer_group'])}, "
-                   f"bank={len(entities['bank'])}, "
-                   f"department={len(entities['department'])}")
+                   f"customer_group={len(entities['customer_group'])}")
         
         # 返回成功结果
         return {
@@ -182,7 +170,7 @@ def run(inputs: Dict[str, Any]):
         }
         
     except Exception as e:
-        logger.exception("parameter_normalizer 执行异常")
+        logger.exception("parameter_normalizer Mock执行异常")
         
         return {
             "code": ResponseCode.BUSINESS_FAIL,
@@ -196,51 +184,89 @@ def run(inputs: Dict[str, Any]):
 
 if __name__ == '__main__':
     # 测试用例1：财务分析场景
-    demo_input_cwfx = {
-        "function_params": [
+    demo_input_cwfx ={
+          "function_params": [
             {
-                "function": "get_index_cwfx",
-                "arguments": {
-                    "kpi_name": "营业利润,营业收入",
-                    "statis_dt": "20231231,20230931",
-                    "hy_name": "零售业",
-                    "idx_val": "",
-                    "orderBy": "",
-                    "limit": "",
-                    "meter": ""
-                },
-                "scene": "cwfx"
+              "function": "get_index_cwfxkq",
+              "parameters": {
+                "kpi_name": [
+                  "流动资产周转率客群均值"
+                ],
+                "hy_name": [
+                  "通用设备制造业"
+                ],
+                "cust_scale_name": [
+                  "中型",
+                  "小型"
+                ],
+                "statis_dt": "20231231",
+                "index_value_n": "",
+                "orderBy": "",
+                "limit": "",
+                "meter": "无"
+              },
+              "scene": "cwfxkq_index"
             }
-        ],
-        "mapped_indices": [
+          ],
+          "mapped_indices": [
             {
-                "kpi_name": "营业利润行业均值",
-                "kpi_id": "COCAZ00010013BA1001M_001",
-                "scene": "cwfx_index",
-                "metadata": {"backup_field1": "万元"}
-            },
-            {
-                "kpi_name": "营业收入行业均值",
-                "kpi_id": "COCAZ00010013BA1001M_002",
-                "scene": "cwfx_index",
-                "metadata": {"backup_field1": "万元"}
+              "kpi_name": "流动资产周转率客群均值",
+              "kpi_id": "gd3c1762d0",
+              "scene": "cwfxkq_index",
+              "scene_name": "行内客户标准值口径",
+              "score": 0.98,
+              "metadata": {
+                "statis_dt": "20250711",
+                "knowledge_type": "INDEX",
+                "doc_id": "CWFXKQ_INDEX_METADATA",
+                "doc_name": "财务分析客群指标元数据",
+                "is_valid": "1",
+                "label_1_name": "财务分析客群指标查询",
+                "label_1_id": "cwfxkq_index",
+                "label_2_name": "客群指标",
+                "label_2_id": "KQZB",
+                "label_3_name": "None",
+                "label_3_id": "None",
+                "label_4_name": "None",
+                "label_4_id": "None",
+                "knowledge_id": "gd3c1762d0",
+                "knowledge_content": "流动资产周转率客群均值",
+                "knowledge_sup": "流动资产周转率客群均值",
+                "knowledge_scope": "None",
+                "search_method": "MDI",
+                "data_source": "财报分析",
+                "dep_name": "总行数管",
+                "backup_field1": "元",
+                "backup_field2": "None",
+                "backup_field3": "None",
+                "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+                "backup_field5": "None"
+              }
             }
-        ],
-        "emp_id": "12056243",
-        "index_config": [
+          ],
+          "emp_id": "12056243",
+          "vector_store": {
+            "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+            "TRS_DATABASE_DB": "index_qa_db",
+            "TRS_DATABASE_LICENSE": "xxxx"
+          },
+          "index_config": [
             {
-                "index_name": "index1",
-                "top_k": 5
-            },
-            {
-                "index_name": "index2",
-                "top_k": 10
+              "index_name": "entity_mapping",
+              "top_k": 5
             }
-        ]
-    }
+          ],
+          "embedding_service": {
+            "SourceSysId": "05600004",
+            "ConsumerId": "10890001",
+            "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+            "ServiceAction": "AIIfcCptyGtwStmSvc",
+            "ApiName": "bge-m3-fengxian-new"
+          }
+        }
     
     print("=" * 80)
-    print("测试用例1：财务分析场景（cwfx）")
+    print("测试用例1：财务分析客群场景（cwfx）")
     print("=" * 80)
     result1 = run(demo_input_cwfx)
     print(json.dumps(result1, ensure_ascii=False, indent=2))
@@ -261,122 +287,4 @@ if __name__ == '__main__':
         if data.get('api_requests'):
             print(f"\n第一个API请求示例:")
             print(json.dumps(data['api_requests'][0], ensure_ascii=False, indent=2))
-    
-    # 测试用例2：财务客群场景
-    demo_input_cwfxkq = {
-        "function_params": [
-            {
-                "function": "get_index_cwfxkq",
-                "arguments": {
-                    "kpi_name": "资产收益率",
-                    "statis_dt": "20231231",
-                    "cust_scale_name": "大型企业",
-                    "hy_name": "制造业"
-                },
-                "scene": "cwfxkq"
-            }
-        ],
-        "mapped_indices": [
-            {
-                "kpi_name": "资产收益率客群均值",
-                "kpi_id": "COCAZ00010013BA1001M_003",
-                "scene": "cwfxkq_index",
-                "metadata": {"backup_field1": "%"}
-            }
-        ],
-        "emp_id": "12056243",
-        "index_config": [
-            {
-                "index_name": "index1",
-                "top_k": 5
-            }
-        ]
-    }
-    
-    print("\n" + "=" * 80)
-    print("测试用例2：财务客群场景（cwfxkq）")
-    print("=" * 80)
-    result2 = run(demo_input_cwfxkq)
-    print(json.dumps(result2, ensure_ascii=False, indent=2))
-    
-    # 验证输出字段
-    if result2["code"] == ResponseCode.SUCCESS:
-        data = result2["data"]
-        print(f"\n[验证] api_requests 数量: {len(data.get('api_requests', []))}")
-        print(f"[验证] entities 类型数: {len(data.get('entities', {}))}")
-    
-    # 测试用例3：多场景混合（财务分析 + 同业）
-    demo_input_multi = {
-        "function_params": [
-            {
-                "function": "get_index_cwfx",
-                "arguments": {
-                    "kpi_name": "营业利润",
-                    "statis_dt": "20231231",
-                    "hy_name": "零售业"
-                },
-                "scene": "cwfx"
-            },
-            {
-                "function": "get_index_tj_ty",
-                "arguments": {
-                    "kpi_name": "存贷款规模",
-                    "statis_dt": "20231231",
-                    "bank_name": "工商银行,建设银行"
-                },
-                "scene": "tj_ty"
-            }
-        ],
-        "mapped_indices": [
-            {
-                "kpi_name": "营业利润行业均值",
-                "kpi_id": "COCAZ00010013BA1001M_001",
-                "scene": "cwfx_index",
-                "metadata": {"backup_field1": "万元"}
-            },
-            {
-                "kpi_name": "存贷款规模",
-                "kpi_id": "TJ_TY_001",
-                "scene": "tj_ty_index",
-                "metadata": {"backup_field1": "亿元"}
-            }
-        ],
-        "emp_id": "12056243",
-        "index_config": [
-            {
-                "index_name": "index1",
-                "top_k": 5
-            },
-            {
-                "index_name": "index2",
-                "top_k": 10
-            }
-        ]
-    }
-    
-    print("\n" + "=" * 80)
-    print("测试用例3：多场景混合（cwfx + tj_ty）")
-    print("=" * 80)
-    result3 = run(demo_input_multi)
-    print(json.dumps(result3, ensure_ascii=False, indent=2))
-    
-    # 验证输出字段
-    if result3["code"] == ResponseCode.SUCCESS:
-        data = result3["data"]
-        print(f"\n[验证] api_requests 数量: {len(data.get('api_requests', []))}")
-        print(f"[验证] entities 类型数: {len(data.get('entities', {}))}")
-        
-        # 打印 entities 详情
-        entities = data.get('entities', {})
-        for entity_type, mappings in entities.items():
-            if mappings:
-                print(f"  - {entity_type}: {len(mappings)} 个映射")
-                for entity_id, entity_name in list(mappings.items())[:3]:
-                    print(f"    {entity_id}: {entity_name}")
-        
-        # 打印所有 api_request 的 request_type 和 scene
-        if data.get('api_requests'):
-            print(f"\nAPI请求列表:")
-            for idx, api_req in enumerate(data['api_requests']):
-                print(f"  [{idx+1}] request_type={api_req.get('request_type')}, scene={api_req.get('scene')}")
-
+   

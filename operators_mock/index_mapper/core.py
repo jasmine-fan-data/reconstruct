@@ -1,6 +1,69 @@
 # -*- coding: utf-8 -*-
 
+import hashlib
 from .log import logger
+
+
+def generate_mock_index_data(kpi_name, scene="cwfxkq_index"):
+    """
+    动态生成指标的Mock数据
+    
+    参数:
+        kpi_name: 指标名称
+        scene: 场景标识，默认为 cwfxkq_index
+    
+    返回:
+        Mock指标数据字典
+    """
+    # 根据指标名称生成唯一ID（使用简单哈希）
+    hash_obj = hashlib.md5(kpi_name.encode('utf-8'))
+    hash_hex = hash_obj.hexdigest()[:8]
+    knowledge_id = f"gd{hash_hex}"
+    
+    # cwfxkq_index 场景配置
+    scene_config = {
+        "cwfxkq_index": {
+            "doc_id": "CWFXKQ_INDEX_METADATA",
+            "doc_name": "财务分析客群指标元数据",
+            "label_1_name": "财务分析客群指标查询",
+            "label_1_id": "cwfxkq_index",
+            "label_2_name": "客群指标",
+            "label_2_id": "KQZB"
+        }
+    }
+    
+    config = scene_config.get(scene, scene_config["cwfxkq_index"])
+    
+    return {
+        "content": kpi_name,
+        "metadata": {
+            "statis_dt": "20250711",
+            "knowledge_type": "INDEX",
+            "doc_id": config["doc_id"],
+            "doc_name": config["doc_name"],
+            "is_valid": "1",
+            "label_1_name": config["label_1_name"],
+            "label_1_id": config["label_1_id"],
+            "label_2_name": config["label_2_name"],
+            "label_2_id": config["label_2_id"],
+            "label_3_name": "None",
+            "label_3_id": "None",
+            "label_4_name": "None",
+            "label_4_id": "None",
+            "knowledge_id": knowledge_id,
+            "knowledge_content": kpi_name,
+            "knowledge_sup": kpi_name,
+            "knowledge_scope": "None",
+            "search_method": "MDI",
+            "data_source": "财报分析",
+            "dep_name": "总行数管",
+            "backup_field1": "元",
+            "backup_field2": "None",
+            "backup_field3": "None",
+            "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+            "backup_field5": "None"
+        }
+    }
 
 
 # Mock数据：预定义的指标映射库（模拟向量库中的实际元数据格式）
@@ -250,7 +313,7 @@ MOCK_INDEX_KNOWLEDGE = [
 
 def mock_vector_search(query_text, index_name, top_k=5):
     """
-    Mock向量检索 - 使用简单的字符串匹配
+    Mock向量检索 - 使用简单的字符串匹配，未匹配到时动态生成cwfxkq_index数据
     
     参数:
         query_text: 查询文本
@@ -289,6 +352,17 @@ def mock_vector_search(query_text, index_name, top_k=5):
     
     # 按分数排序
     results.sort(key=lambda x: x["score"], reverse=True)
+    
+    # 如果没有高质量匹配（最高分<1.5），动态生成cwfxkq_index数据
+    if not results or results[0]["score"] < 1.5:
+        logger.info(f"[Mock] 未找到高质量匹配，为指标 '{query_text}' 动态生成cwfxkq_index数据")
+        mock_data = generate_mock_index_data(query_text, scene="cwfxkq_index")
+        results.insert(0, {
+            "score": 1.95,  # 给动态生成的数据高分
+            "content": mock_data["content"],
+            "metadata": mock_data["metadata"],
+            "index_name": index_name
+        })
     
     # 限制返回数量
     results = results[:top_k]

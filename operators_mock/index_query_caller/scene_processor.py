@@ -72,7 +72,7 @@ def process_query_result(receive_msg: Dict, receive_code: int, request_type: str
 def _process_cwfx(raw_data: List[Dict], entities: Dict) -> List[Dict]:
     """
     处理财务分析场景数据
-    字段映射：idx_name -> 指标名, COCAZ00010013BA1001M -> 指标值, idy_name -> 行业名
+    字段映射：idx_name -> kpi_name, COCAZ00010013BA1001M -> kpi_value, idy_name -> industry_name
     """
     result = []
     index_dict = entities.get("index_dict", {})
@@ -82,9 +82,9 @@ def _process_cwfx(raw_data: List[Dict], entities: Dict) -> List[Dict]:
         
         for key, value in item.items():
             if key == "idx_name":
-                new_item["指标名"] = value
+                new_item["kpi_name"] = value
             elif key == "COCAZ00010013BA1001M":
-                new_item["指标值"] = value
+                new_item["kpi_value"] = value
             elif key == "idx_cd":
                 # 跳过指标编码
                 continue
@@ -92,19 +92,19 @@ def _process_cwfx(raw_data: List[Dict], entities: Dict) -> List[Dict]:
                 # 跳过行业编码
                 continue
             elif key == "idy_name":
-                new_item["行业名"] = value
+                new_item["industry_name"] = value
             elif key == "cust_scale_name":
-                new_item["客群规模"] = value
+                new_item["cust_scale_name"] = value
             elif key == "idx_dt":
-                new_item["数据日期"] = value
+                new_item["statis_dt"] = value
             elif key == "RANK":
-                new_item["排名"] = value
+                new_item["rank"] = value
             else:
                 # 保持原字段
                 new_item[key] = value
         
         # 过滤：必须有指标名且指标值不为null
-        if "指标名" in new_item and "指标值" in new_item and new_item["指标值"] != "null":
+        if "kpi_name" in new_item and "kpi_value" in new_item and new_item["kpi_value"] != "null":
             result.append(new_item)
     
     return result
@@ -113,7 +113,7 @@ def _process_cwfx(raw_data: List[Dict], entities: Dict) -> List[Dict]:
 def _process_cwfxkq(raw_data: List[Dict], entities: Dict) -> List[Dict]:
     """
     处理财务分析客群场景数据
-    字段映射：index_name -> 指标名, COCAZ00010856BA1001D -> 指标值
+    字段映射：index_name -> kpi_name, COCAZ00010856BA1001D -> kpi_value
     """
     result = []
     
@@ -122,26 +122,26 @@ def _process_cwfxkq(raw_data: List[Dict], entities: Dict) -> List[Dict]:
         
         for key, value in item.items():
             if key == "index_name":
-                new_item["指标名"] = value
+                new_item["kpi_name"] = value
             elif key == "COCAZ00010856BA1001D":
-                new_item["指标值"] = value
+                new_item["kpi_value"] = value
             elif key == "index_id":
                 # 跳过指标ID
                 continue
             elif key == "indus_type" or key == "indus_type_name":
                 if key == "indus_type_name":
-                    new_item["行业名"] = value
+                    new_item["industry_name"] = value
             elif key == "cust_scale_name":
-                new_item["客群规模"] = value
+                new_item["cust_scale_name"] = value
             elif key == "idx_dt":
-                new_item["数据日期"] = value
+                new_item["statis_dt"] = value
             elif key == "RANK":
-                new_item["排名"] = value
+                new_item["rank"] = value
             else:
                 new_item[key] = value
         
         # 过滤：必须有指标名且指标值不为null
-        if "指标名" in new_item and "指标值" in new_item and new_item["指标值"] != "null":
+        if "kpi_name" in new_item and "kpi_value" in new_item and new_item["kpi_value"] != "null":
             result.append(new_item)
     
     return result
@@ -165,29 +165,30 @@ def _process_tj_ty(raw_data: List[Dict], entities: Dict) -> List[Dict]:
                 # 找到指标名
                 for index_name, index_id in index_dict.items():
                     if index_id == key:
-                        new_item[index_name] = value
+                        new_item["kpi_name"] = index_name
+                        new_item["kpi_value"] = value
                         has_kpi_value = True
                         break
             elif key == "ORG":
-                new_item["机构名称"] = value
+                new_item["org_name"] = value
             elif key == "AREA":
-                new_item["区域名称"] = value
+                new_item["area_name"] = value
             elif key == "PROVINCE":
-                new_item["省份"] = value
+                new_item["province_name"] = value
             elif key == "BRANCH":
-                new_item["分行"] = value
+                new_item["branch"] = value
             elif key in ["DATE_DT", "DATA_DT"]:
-                new_item["统计日期"] = value[:10] if len(value) >= 10 else value
+                new_item["statis_dt"] = value[:10] if len(value) >= 10 else value
             elif key == "RANK":
-                new_item["排名"] = value
+                new_item["rank"] = value
             elif key == "kpi_value":
-                new_item["指标值"] = value
+                new_item["kpi_value"] = value
                 has_kpi_value = True
             elif key == "kpi_id":
                 # 通过kpi_id反查指标名
                 for index_name, index_id in index_dict.items():
                     if index_id == value:
-                        new_item["指标名"] = index_name
+                        new_item["kpi_name"] = index_name
                         has_kpi_value = True
                         break
             else:
@@ -216,37 +217,37 @@ def _process_ncma(raw_data: List[Dict], entities: Dict) -> List[Dict]:
             if value in index_dict.values():
                 for index_name, index_id in index_dict.items():
                     if index_id == value:
-                        new_item["指标名"] = index_name
+                        new_item["kpi_name"] = index_name
                         break
             elif key == "kpi_value":
-                new_item["指标值"] = value
+                new_item["kpi_value"] = value
             elif key == "subtract":
-                new_item["指标差值"] = value
+                new_item["index_substract"] = value
             elif key == "increase":
-                new_item["指标增幅"] = f"{float(value) * 100:.2f}" if value else value
+                new_item["index_increase"] = f"{float(value) * 100:.2f}%" if value else value
             elif key == "org_id":
-                new_item["机构号"] = value
+                new_item["org_id"] = value
             elif key == "org_name":
-                new_item["机构名"] = value
+                new_item["org_name"] = value
             elif key == "index_name":
-                new_item["指标名"] = value
+                new_item["kpi_name"] = value
             elif key == "statis_dt":
-                new_item["数据日期"] = value
+                new_item["statis_dt"] = value
             elif key == "org_lev_cd":
-                new_item["机构层级"] = value
+                new_item["org_level"] = value
             elif key == "area_name":
-                new_item["区域名"] = value
+                new_item["area_name"] = value
             elif key == "area_id":
-                new_item["区域编号"] = value
+                new_item["area_id"] = value
             elif key == "rank":
-                new_item["排名"] = value
+                new_item["rank"] = value
             elif key == "rate_increase":
-                new_item["增长率"] = f"{float(value) * 100:.2f}" if value else value
+                new_item["rate_increase"] = f"{float(value) * 100:.2f}%" if value else value
             else:
                 new_item[key] = value
         
         # 过滤：必须有指标名且指标值不为null
-        if "指标名" in new_item and "指标值" in new_item and new_item["指标值"] != "null":
+        if "kpi_name" in new_item and "kpi_value" in new_item and new_item["kpi_value"] != "null":
             result.append(new_item)
     
     return result
@@ -254,7 +255,7 @@ def _process_ncma(raw_data: List[Dict], entities: Dict) -> List[Dict]:
 
 def _process_jg(raw_data: List[Dict], entities: Dict) -> List[Dict]:
     """
-    处理机构场景数据
+    处理监管场景数据
     """
     result = []
     index_dict = entities.get("index_dict", {})
@@ -268,21 +269,22 @@ def _process_jg(raw_data: List[Dict], entities: Dict) -> List[Dict]:
             if key in index_dict.values():
                 for index_name, index_id in index_dict.items():
                     if index_id == key:
-                        new_item[index_name] = value
+                        new_item["kpi_name"] = index_name
+                        new_item["kpi_value"] = value
                         has_kpi_value = True
                         break
             elif key == "BRANCH":
-                new_item["分行"] = value
+                new_item["branch"] = value
             elif key in ["DATE_DT", "DATA_DT"]:
-                new_item["统计日期"] = value[:10] if len(value) >= 10 else value
+                new_item["statis_dt"] = value[:10] if len(value) >= 10 else value
             elif key == "kpi_value":
-                new_item["指标值"] = value
+                new_item["kpi_value"] = value
                 has_kpi_value = True
             elif key == "kpi_id":
                 # 通过kpi_id反查指标名
                 for index_name, index_id in index_dict.items():
                     if index_id == value:
-                        new_item["指标名"] = index_name
+                        new_item["kpi_name"] = index_name
                         has_kpi_value = True
                         break
             else:

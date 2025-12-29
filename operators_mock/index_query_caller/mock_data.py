@@ -12,22 +12,20 @@ MOCK_MDI_CWFX_RESPONSE = {
         {
             "idx_name": "流动资产周转率客群均值",
             "idx_cd": "COCAZ00010013BA1001M_001",
-            "COCAZ00010013BA1001M": "1.23",
+            "COCAZ00010013BA1001M": "2.35%",
             "idy_name": "通用设备制造业",
             "idy_cd": "HY001",
-            "cust_scale_name": "小型",
-            "idx_dt": "2023-12-31",
-            "RANK": "5"
+            "cust_scale_name": "中型",
+            "idx_dt": "2024-12-31"
         },
         {
             "idx_name": "流动资产周转率客群均值",
             "idx_cd": "COCAZ00010013BA1001M_001",
-            "COCAZ00010013BA1001M": "1.45",
+            "COCAZ00010013BA1001M": "2.78%",
             "idy_name": "通用设备制造业",
             "idy_cd": "HY001",
             "cust_scale_name": "中型",
-            "idx_dt": "2023-12-31",
-            "RANK": "3"
+            "idx_dt": "2023-12-31"
         }
     ]
 }
@@ -39,19 +37,17 @@ MOCK_MDI_CWFXKQ_RESPONSE = {
     "data": [
         {
             "index_name": "总资产周转率",
-            "index_id": "COCAZ00010856BA1001D_001",
             "COCAZ00010856BA1001D": "2.35",
+            "index_id": "COCAZ00010856BA1001D",
             "indus_type_name": "制造业",
-            "indus_type": "IT001",
             "cust_scale_name": "小型",
             "idx_dt": "2023-12-31"
         },
         {
             "index_name": "总资产周转率",
-            "index_id": "COCAZ00010856BA1001D_001",
             "COCAZ00010856BA1001D": "2.78",
+            "index_id": "COCAZ00010856BA1001D",
             "indus_type_name": "制造业",
-            "indus_type": "IT001",
             "cust_scale_name": "大型",
             "idx_dt": "2023-12-31"
         }
@@ -66,22 +62,14 @@ MOCK_GGXX_NCMA_RESPONSE = {
         {
             "kpi_id": "NCMA_001",
             "kpi_value": "12500000",
-            "org_id": "00001001",
             "org_name": "深圳分行",
-            "statis_dt": "2023-12-31",
-            "org_lev_cd": "2",
-            "area_name": "华南区",
-            "rank": "2"
+            "statis_dt": "2023-12-31"
         },
         {
             "kpi_id": "NCMA_001",
             "kpi_value": "15800000",
-            "org_id": "00001002",
             "org_name": "上海分行",
-            "statis_dt": "2023-12-31",
-            "org_lev_cd": "2",
-            "area_name": "华东区",
-            "rank": "1"
+            "statis_dt": "2023-12-31"
         }
     ]
 }
@@ -95,26 +83,18 @@ MOCK_GGXX_TJ_TY_RESPONSE = {
             "kpi_id": "TJ_KPI_001",
             "kpi_value": "8500000",
             "ORG": "浦发银行",
-            "AREA": "华东",
-            "PROVINCE": "上海",
-            "BRANCH": "上海分行",
-            "DATE_DT": "2023-12-31 00:00:00",
-            "RANK": "1"
+            "DATE_DT": "2023-12-31 00:00:00"
         },
         {
             "kpi_id": "TJ_KPI_001",
             "kpi_value": "7200000",
             "ORG": "浦发银行",
-            "AREA": "华南",
-            "PROVINCE": "广东",
-            "BRANCH": "深圳分行",
-            "DATE_DT": "2023-12-31 00:00:00",
-            "RANK": "2"
+            "DATE_DT": "2023-12-31 00:00:00"
         }
     ]
 }
 
-# 安鲸接口 - 机构场景 mock 数据
+# 安鲸接口 - 监管场景 mock 数据
 MOCK_GGXX_JG_RESPONSE = {
     "code": "0",
     "msg": "查询成功",
@@ -122,13 +102,11 @@ MOCK_GGXX_JG_RESPONSE = {
         {
             "kpi_id": "JG_KPI_001",
             "kpi_value": "5.5",
-            "BRANCH": "北京分行",
             "DATE_DT": "2023-12-31 00:00:00"
         },
         {
             "kpi_id": "JG_KPI_001",
             "kpi_value": "6.2",
-            "BRANCH": "上海分行",
             "DATE_DT": "2023-12-31 00:00:00"
         }
     ]

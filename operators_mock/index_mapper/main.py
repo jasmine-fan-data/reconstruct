@@ -139,40 +139,38 @@ if __name__ == '__main__':
     print("=" * 60)
     
     demo_input = {
-        "kpi_names": ["营业利润", "营业收入"],
-        "emp_id": "12056243",
-        "vector_store": {
+          "kpi_names": [
+            "流动资产周转率客群均值"
+          ],
+          "emp_id": "12056243",
+          "vector_store": {
             "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
             "TRS_DATABASE_DB": "index_qa_db",
             "TRS_DATABASE_LICENSE": "xxxx"
-        },
-        "embedding_service": {
+          },
+          "embedding_service": {
             "SourceSysId": "05600004",
             "ConsumerId": "10890001",
             "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
             "ServiceAction": "AIIfcCptyGtwStmSvc",
             "ApiName": "bge-m3-fengxian-new"
-        },
-        "rerank_service": {
+          },
+          "rerank_service": {
             "SourceSysId": "05600004",
             "ConsumerId": "10890001",
             "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
             "ServiceAction": "AIIfcCptyGtwStmSvc",
             "ApiName": "bge-rerank-fengxian-new"
-        },
-        "index_config": [
+          },
+          "index_config": [
             {
-                "index_name": "index1",
-                "top_k": 5
-            },
-            {
-                "index_name": "index2",
-                "top_k": 10
+              "index_name": "index_metadata",
+              "top_k": 5
             }
-        ],
-        "rerank_num": 5,
-        "retrieval_score": 0.7
-    }
+          ],
+          "rerank_num": 3,
+          "retrieval_score": 0.7
+        }
     
     print("\n输入指标:", demo_input["kpi_names"])
     result = run(demo_input)
