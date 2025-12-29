@@ -108,7 +108,7 @@ if __name__ == "__main__":
         "rewritten_query": "",
         "expanded_queries": [],
         "llm_service": {
-            "base_url": "https://api.siliconflow.cn/v1",
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
             "model_name": "Qwen/Qwen3-14B"
         },
