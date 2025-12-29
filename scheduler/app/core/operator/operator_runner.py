@@ -3,7 +3,6 @@
 import sys
 import io
 import yaml
-import re
 from pathlib import Path
 from loguru import logger
 
@@ -22,54 +21,30 @@ class OperatorRunner:
         self.skip_operator_ids = set(skip_ids) if skip_ids else set()
 
     def load_operator(self, node):
-        """动态加载算子函数 - 根据 operator_code 和版本查找"""
+        """动态加载算子函数"""
         try:
             if not node.operator_code:
                 raise RuntimeError(f"节点 {node.id} 缺少 operator_code 字段")
 
             cache_manager = OperatorCacheManager()
 
-            # 获取节点的 published_path 用于下载
-            node_published_path = getattr(node, 'published_path', None)
-
-            # 获取算子版本
-            operator_version = getattr(node, 'operator_version', None)
-
-            # 如果没有明确版本，尝试从published_path中提取
-            if not operator_version and node_published_path:
-                operator_version = self._extract_version_from_path(node_published_path)
-
             logger.info(
-                f"Loading operator - operator_code: {node.operator_code}, published_path: {node_published_path}, version: {operator_version}")
+                f"Loading operator - operator_code: {node.operator_code}, version: {node.operator_version}")
 
-            operator_dir = cache_manager.get_operator_path_by_code(
-                node.operator_code,
-                node_published_path,
-                operator_version
+            operator_dir = cache_manager.get_operator_path(
+                operator_code=node.operator_code,
+                operator_version=node.operator_version
             )
 
             if not operator_dir:
-                raise RuntimeError(f"未找到算子代码对应的本地算子: {node.operator_code}, 版本: {operator_version}")
+                raise RuntimeError(f"未找到算子代码对应的本地算子: {node.operator_code}, 版本: {node.operator_version or 'default'}")
 
-            logger.info(f"通过算子代码找到本地算子: {node.operator_code}, 版本: {operator_version}")
+            logger.info(f"通过算子代码找到本地算子: {node.operator_code}, 版本: {node.operator_version or 'default'}")
             return self._import_operator_from_dir(operator_dir)
 
         except Exception as e:
             logger.error(f"加载算子失败: {node.operator_id}, operator_code: {node.operator_code}, error: {e}")
             raise
-
-    def _extract_version_from_path(self, published_path: str) -> str:
-        """从published_path中提取版本信息"""
-        if not published_path:
-            return None
-
-        # 尝试匹配版本模式，如 "1.0.2"（从 "1.0.2.zip" 中提取）
-        version_pattern = r'(\d+\.\d+\.\d+)\.zip$'
-        match = re.search(version_pattern, published_path)
-        if match:
-            return match.group(1)
-
-        return None
 
     def _import_operator_from_dir(self, operator_dir: Path):
         """从算子目录导入算子"""

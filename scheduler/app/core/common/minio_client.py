@@ -1,6 +1,8 @@
+# -*- coding: utf-8 -*-
+
+import re
 import zipfile
 import shutil
-import re
 from pathlib import Path
 from urllib.parse import urlparse
 from loguru import logger
@@ -8,6 +10,7 @@ from minio import Minio
 from minio.error import S3Error
 
 from .config_manager import ConfigManager
+from .utils import parse_endpoint_url
 
 
 class MinioClient:
@@ -30,7 +33,7 @@ class MinioClient:
             logger.info(f"  - bucket: {self.minio_config.get('bucket_name')}")
             logger.info(f"  - secure: {secure}")
 
-            clean_endpoint, clean_bucket = self._parse_endpoint_for_s3(endpoint, self.minio_config.get('bucket_name'))
+            clean_endpoint, clean_bucket = parse_endpoint_url(endpoint)
 
             if clean_bucket and clean_bucket != self.minio_config.get('bucket_name'):
                 logger.info(f"从端点解析出存储桶名: {clean_bucket}")
@@ -119,7 +122,10 @@ class MinioClient:
                 elif '/' in published_path:
                     object_path = published_path
                 else:
-                    object_path = f"{operators_path}/{published_path}"
+                    # 新格式：operators/{operator_code}_{version}.zip
+                    object_path = published_path
+                    if not object_path.startswith(f"{operators_path}/"):
+                        object_path = f"{operators_path}/{object_path}"
             else:
                 object_path = f"{operators_path}/{zip_name}"
 
@@ -150,7 +156,6 @@ class MinioClient:
                         )
                     except S3Error as e2:
                         logger.error(f"替代路径也失败: {e2}")
-                        # 重新抛出原始异常，保持错误信息一致
                         raise e
 
             self._unzip_without_top_level(local_zip_path, extract_dir)
@@ -167,7 +172,6 @@ class MinioClient:
                 logger.error(f"错误代码: {e.code}")
             if hasattr(e, 'message'):
                 logger.error(f"错误消息: {e.message}")
-            # 记录详细信息，帮助调试
             logger.error(f"详细信息 - bucket: {bucket_name}, object_path: {object_path}, published_path: {published_path}")
             return False
         except Exception as e:
@@ -179,10 +183,11 @@ class MinioClient:
     def _parse_object_path(self, published_path: str, default_bucket: str, operators_path: str) -> str:
         """
         解析发布路径，支持多种格式：
-        1. "operators/xxx.zip" - 相对路径
-        2. "operators/1.0.1/xxx.zip" - 带版本的路径
-        3. "/bucket/operators/xxx.zip" - 带桶名的路径
-        4. "bucket/operators/xxx.zip" - 带桶名无斜杠
+        1. "operators/answer_aggregator_1_0_1.zip" - 新扁平化格式
+        2. "operators/xxx.zip" - 旧相对路径
+        3. "operators/1.0.1/xxx.zip" - 旧带版本的路径
+        4. "/bucket/operators/xxx.zip" - 带桶名的路径
+        5. "bucket/operators/xxx.zip" - 带桶名无斜杠
         """
         if not published_path:
             return published_path

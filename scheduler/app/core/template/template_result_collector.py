@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 
+from ...models.base import NodeExecutionLog
+
+
 class TemplateResultCollector:
     @staticmethod
     def collect(rid, tid, output_nodes, ctx, logs, start_time, end_time, original_messages, execution_status,
@@ -10,8 +13,8 @@ class TemplateResultCollector:
         else:
             from datetime import datetime
             try:
-                start_dt = datetime.strptime(start_time, "%Y-%m-%d %H:%M:%S")
-                end_dt = datetime.strptime(end_time, "%Y-%m-%d %H:%M:%S")
+                start_dt = datetime.strptime(start_time, "%Y-%m-d %H:%M:%S")
+                end_dt = datetime.strptime(end_time, "%Y-%m-d %H:%M:%S")
                 total_latency_ms = int((end_dt - start_dt).total_seconds() * 1000)
             except Exception:
                 total_latency_ms = 0
@@ -42,8 +45,12 @@ class TemplateResultCollector:
 
                 # 添加节点信息到日志，便于调试
                 for log in logs:
-                    if log.get("node_id") == last_output_node:
-                        log["is_final_output"] = True
+                    if isinstance(log, NodeExecutionLog) and log.node_id == last_output_node:
+                        log.is_final_output = True
+                        break
+                    elif isinstance(log, dict) and log.get("node_id") == last_output_node:
+                        if isinstance(log, dict):
+                            log["is_final_output"] = True
                         break
 
         # 如果没有找到输出节点，尝试从所有节点中查找答案
@@ -56,7 +63,10 @@ class TemplateResultCollector:
                     if node_output.get("data") or node_output.get("skipped") is not True:
                         # 查找节点名称包含"answer"的
                         for log in logs:
-                            if log.get("node_id") == node_id and "answer" in log.get("node", "").lower():
+                            if isinstance(log, NodeExecutionLog) and log.node_id == node_id and "answer" in log.node.lower():
+                                answer_nodes.append((node_id, node_output))
+                                break
+                            elif isinstance(log, dict) and log.get("node_id") == node_id and "answer" in log.get("node", "").lower():
                                 answer_nodes.append((node_id, node_output))
                                 break
 
@@ -70,9 +80,21 @@ class TemplateResultCollector:
 
                 # 标记为最终输出
                 for log in logs:
-                    if log.get("node_id") == last_node_id:
-                        log["is_final_output"] = True
+                    if isinstance(log, NodeExecutionLog) and log.node_id == last_node_id:
+                        log.is_final_output = True
                         break
+                    elif isinstance(log, dict) and log.get("node_id") == last_node_id:
+                        if isinstance(log, dict):
+                            log["is_final_output"] = True
+                        break
+
+        # 转换日志为字典格式
+        logs_dict = []
+        for log in logs:
+            if isinstance(log, NodeExecutionLog):
+                logs_dict.append(log.dict())
+            else:
+                logs_dict.append(log)
 
         # 构建基础结果
         result = {
@@ -84,7 +106,7 @@ class TemplateResultCollector:
             "latency_ms": total_latency_ms,
             "messages": original_messages,
             "output": output,
-            "logs": logs
+            "logs": logs_dict
         }
 
         # 添加模板信息

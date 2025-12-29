@@ -1,68 +1,9 @@
 # -*- coding: utf-8 -*-
 
-import time
 from loguru import logger
-from types import SimpleNamespace
 
-
-def _dict_to_ns(d):
-    """
-    把 dict 转成支持点号访问的对象。
-    例如 data.intent_label 等价于 data['intent_label']。
-    """
-    if not isinstance(d, dict):
-        return d
-    return SimpleNamespace(**{k: _dict_to_ns(v) for k, v in d.items()})
-
-
-def _safe_getattr(obj, attr_path, default=None):
-    """
-    安全地获取嵌套属性，支持点号路径
-    """
-    if not attr_path:
-        return default
-
-    parts = attr_path.split('.')
-    current = obj
-
-    for part in parts:
-        if hasattr(current, part):
-            current = getattr(current, part)
-        elif isinstance(current, dict) and part in current:
-            current = current[part]
-        else:
-            return default
-
-    return current
-
-
-def eval_condition(cond, ctx, node_id):
-    output = ctx.get_node_output(node_id)
-    if not output:
-        logger.warning(f"节点 {node_id} 没有输出")
-        return False
-
-    raw_data = output.get("data", {})
-
-    # 确保 data 是字典类型
-    if not isinstance(raw_data, dict):
-        logger.warning(f"节点 {node_id} 的输出 data 不是字典类型: {type(raw_data)}")
-        return False
-
-    data = _dict_to_ns(raw_data)
-
-    try:
-        # 使用安全的属性访问
-        result = eval(cond, {}, {"data": data})
-        logger.info(f"[路由判断] condition={cond} → {result}")
-        return result
-    except AttributeError as e:
-        # 处理属性不存在的情况
-        logger.warning(f"路由条件属性不存在: {cond}, 错误: {e}")
-        return False
-    except Exception as e:
-        logger.warning(f"路由条件解析失败: {cond}, 错误: {e}")
-        return False
+from ..common.constants import NodeStatus
+from ..common.utils import dict_to_simplenamespace, get_formatted_time
 
 
 class TemplateRouter:
@@ -81,9 +22,14 @@ class TemplateRouter:
             # 获取节点日志并更新状态
             if hasattr(self.ctx, 'node_logs'):
                 for log in self.ctx.node_logs:
-                    if log.get("node_id") == current and log.get("status") not in ["success", "fail"]:
-                        log["status"] = "skipped"
-                        log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+                    if isinstance(log, dict):
+                        if log.get("node_id") == current and log.get("status") not in [NodeStatus.SUCCESS, NodeStatus.FAIL]:
+                            log["status"] = NodeStatus.SKIPPED
+                            log["end_time"] = get_formatted_time()
+                    elif hasattr(log, 'node_id'):
+                        if log.node_id == current and log.status not in [NodeStatus.SUCCESS, NodeStatus.FAIL]:
+                            log.status = NodeStatus.SKIPPED
+                            log.end_time = get_formatted_time()
 
             return "flow_end"
 
@@ -95,7 +41,7 @@ class TemplateRouter:
 
         # 然后检查有条件边
         for e in edges:
-            if e.condition and eval_condition(e.condition, self.ctx, current):
+            if e.condition and self._eval_condition(e.condition, current):
                 logger.info(f"[路由] 条件满足 → 选择 {e.target}")
                 return e.target
 
@@ -104,8 +50,42 @@ class TemplateRouter:
         # 获取节点日志并更新状态
         if hasattr(self.ctx, 'node_logs'):
             for log in self.ctx.node_logs:
-                if log.get("node_id") == current and log.get("status") not in ["success", "fail"]:
-                    log["status"] = "skipped"
-                    log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+                if isinstance(log, dict):
+                    if log.get("node_id") == current and log.get("status") not in [NodeStatus.SUCCESS, NodeStatus.FAIL]:
+                        log["status"] = NodeStatus.SKIPPED
+                        log["end_time"] = get_formatted_time()
+                elif hasattr(log, 'node_id'):
+                    if log.node_id == current and log.status not in [NodeStatus.SUCCESS, NodeStatus.FAIL]:
+                        log.status = NodeStatus.SKIPPED
+                        log.end_time = get_formatted_time()
 
         return "flow_end"
+
+    def _eval_condition(self, cond, node_id):
+        """评估条件表达式"""
+        output = self.ctx.get_node_output(node_id)
+        if not output:
+            logger.warning(f"节点 {node_id} 没有输出")
+            return False
+
+        raw_data = output.get("data", {})
+
+        # 确保 data 是字典类型
+        if not isinstance(raw_data, dict):
+            logger.warning(f"节点 {node_id} 的输出 data 不是字典类型: {type(raw_data)}")
+            return False
+
+        data = dict_to_simplenamespace(raw_data)
+
+        try:
+            # 使用安全的属性访问
+            result = eval(cond, {}, {"data": data})
+            logger.info(f"[路由判断] condition={cond} → {result}")
+            return result
+        except AttributeError as e:
+            # 处理属性不存在的情况
+            logger.warning(f"路由条件属性不存在: {cond}, 错误: {e}")
+            return False
+        except Exception as e:
+            logger.warning(f"路由条件解析失败: {cond}, 错误: {e}")
+            return False

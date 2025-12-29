@@ -4,6 +4,8 @@ import time
 import json
 from loguru import logger
 
+from ..common.constants import NodeStatus
+from ...models.base import NodeExecutionLog
 from ..operator.operator_runner import OperatorRunner
 
 
@@ -17,43 +19,63 @@ class TemplateRunner:
 
     async def run(self, node):
         """执行模板节点"""
-        log = next((l for l in self.node_logs if l["node_id"] == node.id), None)
+        log = None
+        for l in self.node_logs:
+            if isinstance(l, dict) and l.get("node_id") == node.id:
+                log = l
+                break
+            elif hasattr(l, 'node_id') and l.node_id == node.id:
+                log = l
+                break
+
         if not log:
             operator_type = getattr(node, 'operators_type_name', None) or "unknown"
-            log = {
-                "node": node.name,
-                "node_id": node.id,
-                "operator_id": node.operator_id,
-                "operator_code": node.operator_code,
-                "operator_type": operator_type,
-                "status": "skipped",
-                "latency_ms": 0,
-                "error": None,
-                "inputs": None,
-                "output": None,
-                "start_time": None,
-                "end_time": None
-            }
+            operator_version = getattr(node, 'operator_version', None) or "default"
+            log = NodeExecutionLog(
+                node=node.name,
+                node_id=node.id,
+                operator_id=node.operator_id,
+                operator_code=node.operator_code,
+                operator_type=operator_type,
+                operator_version=operator_version,
+                status=NodeStatus.SKIPPED,
+                latency_ms=0,
+                error=None,
+                inputs=None,
+                output=None,
+                start_time=None,
+                end_time=None,
+                is_final_output=False
+            )
             self.node_logs.append(log)
 
         # 如果当前节点在跳过执行的节点ID集合中，则跳过执行
         if node.id in self.operator_runner.skip_operator_ids:
             logger.info(f"跳过执行节点：{node.name} ({node.id})，节点ID在skip_operator_ids集合中")
-            log["status"] = "skipped"
-            log["output"] = {"skipped": True, "message": "node_skipped_by_config"}
-            log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+            if hasattr(log, 'status'):
+                log.status = NodeStatus.SKIPPED
+                log.output = {"skipped": True, "message": "node_skipped_by_config"}
+                log.end_time = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+            else:
+                log["status"] = NodeStatus.SKIPPED
+                log["output"] = {"skipped": True, "message": "node_skipped_by_config"}
+                log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
             return {"current_node": node.id}
 
         logger.info(f"===== 执行节点：{node.name} ({node.id}) =====")
         logger.info(f"算子 ID: {node.operator_id}")
         logger.info(f"算子代码: {node.operator_code}")
-        logger.info(f"算子类型: {node.operators_type}")
+        logger.info(f"算子版本: {node.operator_version or 'default'}")
         logger.info(f"发布路径: {node.published_path}")
         logger.info(f"原始输入配置: {json.dumps(node.inputs, ensure_ascii=False, indent=2)}")
 
         # ===== 执行起止时间 =====
-        log["start_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
-        log["end_time"] = None
+        start_time_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        if hasattr(log, 'start_time'):
+            log.start_time = start_time_str
+        else:
+            log["start_time"] = start_time_str
+
         start = time.time()
 
         try:
@@ -62,7 +84,10 @@ class TemplateRunner:
             logger.info(f"解析后实际入参: {json.dumps(resolved, ensure_ascii=False, indent=2)}")
 
             # 日志里的 inputs 字段，记录的就是"算子真正收到的完整入参"
-            log["inputs"] = resolved
+            if hasattr(log, 'inputs'):
+                log.inputs = resolved
+            else:
+                log["inputs"] = resolved
 
             # 加载算子
             operator = self.operator_runner.load_operator(node)
@@ -84,9 +109,14 @@ class TemplateRunner:
             # 存储节点输出到上下文，供后续节点引用
             self.ctx.set_node_output(node.id, r)
 
-            log["status"] = "success"
-            log["error"] = None
-            log["output"] = r
+            if hasattr(log, 'status'):
+                log.status = NodeStatus.SUCCESS
+                log.error = None
+                log.output = r
+            else:
+                log["status"] = NodeStatus.SUCCESS
+                log["error"] = None
+                log["output"] = r
 
         except Exception as e:
             logger.error(f"节点执行失败：{node.name} ({node.id})")
@@ -100,15 +130,26 @@ class TemplateRunner:
                 except TypeError:
                     logger.error(f" {k}: {v}")
 
-            log["status"] = "fail"
-            log["error"] = str(e)
+            if hasattr(log, 'status'):
+                log.status = NodeStatus.FAIL
+                log.error = str(e)
+            else:
+                log["status"] = NodeStatus.FAIL
+                log["error"] = str(e)
 
         finally:
             duration = int((time.time() - start) * 1000)
-            log["latency_ms"] = duration
+            if hasattr(log, 'latency_ms'):
+                log.latency_ms = duration
+            else:
+                log["latency_ms"] = duration
 
             # ===== 设置 end_time =====
-            log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+            end_time_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+            if hasattr(log, 'end_time'):
+                log.end_time = end_time_str
+            else:
+                log["end_time"] = end_time_str
 
             logger.info(f"节点执行耗时：{duration} ms")
             logger.info(f"===== 节点结束：{node.name} ({node.id}) =====")

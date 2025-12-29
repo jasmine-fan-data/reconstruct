@@ -3,7 +3,7 @@
 from typing import Dict, Any, Optional, List
 from loguru import logger
 
-from ...models.flow_schema import OperatorInfo
+from ...models.schemas import OperatorInfo
 
 
 class DynamicOperatorRegistry:

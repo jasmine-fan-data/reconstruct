@@ -37,17 +37,14 @@ class FlowNode(BaseModel):
     id: str
     operator_id: str
     name: str
-    operator_code: Optional[str] = None
-    operators_type: Optional[str] = None
+    operator_code: str
     operator_version: Optional[str] = None
-    published_path: str
+    operators_type: Optional[str] = None
+    published_path: Optional[str] = None
     inputs: Dict[str, Any] = {}
     operator_name: Optional[str] = None
     operators_type_id: Optional[str] = None
     operators_type_name: Optional[str] = None
-
-    class Config:
-        extra = "allow"  # 允许额外字段
 
 
 class FlowEdge(BaseModel):
@@ -56,13 +53,11 @@ class FlowEdge(BaseModel):
     condition: Optional[str] = None
 
 
-# 定义输出节点的对象模型
 class OutputNodeItem(BaseModel):
     node_id: str
     operator_code: str
 
 
-# 定义入口节点的对象模型
 class EntryNodeItem(BaseModel):
     node_id: str
     operator_code: str
@@ -123,16 +118,11 @@ class OperatorExecuteRequest(BaseModel):
     operator_type: Optional[str] = None
     operator_id: Optional[str] = None
     operator_name: Optional[str] = None
-    operator_version_id: Optional[str] = None
     operator_version: Optional[str] = None
     published_path: Optional[str] = None
     operators_type_id: Optional[str] = None
     operators_type_name: Optional[str] = None
     inputs: Dict[str, Any] = Field(default_factory=dict)
-    operator_config: Optional[Dict[str, Any]] = Field(default_factory=dict)
-
-    class Config:
-        extra = "allow"  # 允许额外字段
 
 
 class OperatorExecuteResponseData(BaseModel):
@@ -145,5 +135,7 @@ class OperatorExecuteResponseData(BaseModel):
     latency_ms: int
     operator_code: str
     operator_type: Optional[str] = None
+    operator_version: Optional[str] = None
     output: Dict[str, Any]
     inputs: Dict[str, Any]
+    logs: Optional[List[Dict[str, Any]]] = None

@@ -4,24 +4,9 @@ operator_desc: "根据用户查询在FAQ知识库中进行匹配，若置信度�
 operator_version: "1.0.0"
 
 input_params:
-  - param_id: "query"
-    param_name: "用户问题"
-    desc: "改写后的用户问题"
-    data_type: "string"
-    type: "TYPE_TEXTAREA"
-    default_value: ""
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入用户问题"
-    required: true
-    disabled: false
-    preview: false
-    items: []
-
   - param_id: "messages"
-    param_name: "多轮对话历史"
-    desc: "用户输入消息历史，用于指代消解"
+    param_name: "用户消息历史"
+    desc: "用户输入消息历史，含上下文对话"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []
@@ -29,7 +14,7 @@ input_params:
     options: []
     multiple: false
     placeholder: "请输入对话消息列表"
-    required: false
+    required: true
     disabled: false
     preview: false
     items:
@@ -57,6 +42,50 @@ input_params:
         options: []
         multiple: false
         placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "rewritten_query"
+    param_name: "重写后的问题"
+    desc: "问题重写后的输入"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "重写后的问题"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "expanded_queries"
+    param_name: "扩展后的问题"
+    desc: "问题扩展后的输入"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入扩展问题列表"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "query"
+        param_name: "扩展查询"
+        desc: "扩展查询内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "扩展查询内容"
         required: true
         disabled: false
         preview: false
