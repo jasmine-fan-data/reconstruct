@@ -27,7 +27,7 @@
                 "operators_type_name": "知识问答类别",
                 "inputs": {
                     "messages": "${messages}",
-                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}",
+                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1/chat/completions\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}",
                     "rewrite_rounds": 2,
                     "expand_size": 3
                 }
@@ -47,7 +47,7 @@
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}",
+                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1/chat/completions\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}",
                     "intents": [
                         "open_domain",
                         "knowledge_base",
@@ -71,7 +71,7 @@
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "candidate_docs": [],
-                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}"
+                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1/chat/completions\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}"
                 }
             },
             {
@@ -116,7 +116,7 @@
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "candidate_docs": "${n4_faq_retriever.data.candidates}",
-                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}"
+                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1/chat/completions\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}"
                 }
             },
             {
@@ -202,7 +202,7 @@
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "candidate_docs": "${n8_data_filter.data.candidate_docs}",
-                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}"
+                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1/chat/completions\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}"
                 }
             },
             {
@@ -220,7 +220,7 @@
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-72B\"}"
+                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1/chat/completions\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-72B\"}"
                 }
             },
             {
@@ -268,7 +268,7 @@
                     "mapped_indices": "${n11_index_mapper.data.mapped_indices}",
                     "emp_id": "12056243",
                     "sense_list": [],
-                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-72B\"}"
+                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1/chat/completions\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-72B\"}"
                 }
             },
             {
@@ -334,7 +334,7 @@
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "index_query_result": "${n14_index_query_caller.data.query_result}",
-                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-72B\"}"
+                    "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1/chat/completions\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-72B\"}"
                 }
             }
         ],

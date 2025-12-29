@@ -15,7 +15,7 @@
                 "content": "我想办理大额存单，有什么利率优惠吗？"
             }
         ],
-        "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}",
+        "llm_service": "{\"base_url\":\"https://api.siliconflow.cn/v1/chat/completions\",\"api_key\":\"sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm\",\"model_name\":\"Qwen/Qwen3-14B\"}",
         "rewrite_rounds": 2,
         "expand_size": 3
     }
