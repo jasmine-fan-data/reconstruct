@@ -174,7 +174,11 @@ def call_llm_for_answer(
     if not api_key:
         raise LLMServiceError("llm_service.api_key 不能为空")
     
-    url = base_url.rstrip("/") + "/chat/completions"
+    base_url = base_url.rstrip("/")
+    if base_url.endswith("/chat/completions"):
+        url = base_url
+    else:
+        url = base_url + "/chat/completions"
     
     headers = {
         "Authorization": f"Bearer {api_key}",

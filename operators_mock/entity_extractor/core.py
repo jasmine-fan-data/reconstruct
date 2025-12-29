@@ -145,7 +145,11 @@ def request_llm(llm: Dict[str, Any], messages: List[Dict[str, str]],
     if not base_url or not api_key or not model:
         raise ValueError("缺少 llm_service 配置项（base_url、api_key、model_name）")
     
-    url = base_url.rstrip("/") + "/chat/completions"
+    base_url = base_url.rstrip("/")
+    if base_url.endswith("/chat/completions"):
+        url = base_url
+    else:
+        url = base_url + "/chat/completions"
     
     payload = {
         "model": model,
