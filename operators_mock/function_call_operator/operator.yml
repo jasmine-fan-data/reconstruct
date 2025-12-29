@@ -1,105 +1,92 @@
 operator_name: "函数调用算子"
 operator_code: "function_call_operator"
-operator_desc: "使用LLM的Function Call能力，根据用户问题和指标映射结果，自动识别所有涉及的场景，为每个场景规划API调用方案并提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）的并行处理，每个场景选择最合适的一个函数。"
+operator_desc: "使用LLM的Function Call能力，根据用户问题和指标映射结果，自动识别所有涉及的场景，为每个场景规划API调用方案并提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）的自动处理，每个场景选择最合适的一个函数。支持通过sense_list参数进行用户权限控制，过滤不允许查询的口径。"
 operator_version: "1.0.0"
 
 input_params:
-  - param_id: "query"
-    param_name: "用户问题"
-    desc: "改写后的用户问题"
+  - param_id: "rewritten_query"
+    param_name: "重写后的问题"
+    desc: "问题重写后的输入"
     data_type: "string"
     type: "TYPE_TEXTAREA"
     default_value: ""
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请输入用户问题"
-    required: true
+    placeholder: "重写后的问题"
+    required: false
     disabled: false
     preview: false
     items: []
 
-  - param_id: "entities"
-    param_name: "实体信息"
-    desc: "从问题中提取的实体信息"
-    data_type: "object"
-    type: "TYPE_SELECT"
-    default_value: {}
+  - param_id: "expanded_queries"
+    param_name: "扩展后的问题"
+    desc: "问题扩展后的输入"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
     number_range: {}
     options: []
     multiple: false
-    placeholder: "实体抽取结果"
+    placeholder: "请输入扩展问题列表"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "query"
+        param_name: "扩展查询"
+        desc: "扩展查询内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "扩展查询内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "messages"
+    param_name: "用户消息历史"
+    desc: "用户的原始输入"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话消息列表"
     required: true
     disabled: false
     preview: false
     items:
-      - param_id: "kpi_names"
-        param_name: "指标名称列表"
-        desc: "提取的指标名称"
-        data_type: "array"
-        type: "TYPE_FORM_LIST"
-        default_value: []
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息角色（user/assistant）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: ""
-        required: false
+        placeholder: "user 或 assistant"
+        required: true
         disabled: false
         preview: false
         items: []
-      - param_id: "time_range"
-        param_name: "时间范围"
-        desc: "查询的时间范围"
-        data_type: "object"
-        type: "TYPE_SELECT"
-        default_value: {}
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: ""
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "organization"
-        param_name: "机构列表"
-        desc: "提取的机构名称"
-        data_type: "array"
-        type: "TYPE_FORM_LIST"
-        default_value: []
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: ""
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "industry"
-        param_name: "行业列表"
-        desc: "提取的行业名称"
-        data_type: "array"
-        type: "TYPE_FORM_LIST"
-        default_value: []
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: ""
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "customer_group"
-        param_name: "客群列表"
-        desc: "提取的客群名称"
-        data_type: "array"
-        type: "TYPE_FORM_LIST"
-        default_value: []
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: ""
-        required: false
+        placeholder: "消息内容"
+        required: true
         disabled: false
         preview: false
         items: []
@@ -207,7 +194,7 @@ input_params:
 
   - param_id: "llm_service"
     param_name: "LLM服务配置"
-    desc: "使用的大模型连接信息"
+    desc: "LLM服务连接信息"
     data_type: "object"
     type: "TYPE_SELECT"
     default_value: {}
@@ -260,106 +247,6 @@ input_params:
         required: true
         disabled: false
         preview: true
-        items: []
-
-  - param_id: "messages"
-    param_name: "历史对话记录"
-    desc: "多轮对话历史，可选"
-    data_type: "array"
-    type: "TYPE_FORM_LIST"
-    default_value: []
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "历史对话记录"
-    required: false
-    disabled: false
-    preview: false
-    items:
-      - param_id: "role"
-        param_name: "角色"
-        desc: "消息角色（user/assistant）"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "user 或 assistant"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "content"
-        param_name: "内容"
-        desc: "消息内容"
-        data_type: "string"
-        type: "TYPE_TEXTAREA"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "消息内容"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-
-  - param_id: "time_context"
-    param_name: "时间上下文"
-    desc: "时间参考信息，用于相对时间转换"
-    data_type: "object"
-    type: "TYPE_SELECT"
-    default_value: {}
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "时间上下文"
-    required: false
-    disabled: false
-    preview: false
-    items:
-      - param_id: "today"
-        param_name: "今天"
-        desc: "今天的日期"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: ""
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "yesterday"
-        param_name: "昨天"
-        desc: "昨天的日期"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: ""
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "last_year_end"
-        param_name: "去年末"
-        desc: "去年末的日期"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: ""
-        required: false
-        disabled: false
-        preview: false
         items: []
 
 output_params:

@@ -12,31 +12,33 @@ def run(inputs):
     函数调用算子入口函数
     
     输入参数：
+    - rewritten_query: string, 非必填, 问题重写后的输入
+    - expanded_queries: array, 非必填, 问题扩展后的输入
+    - messages: array, 必填, 用户的原始输入
+    - mapped_indices: array, 必填, 指标映射结果（包含场景信息）
     - emp_id: string, 必填, 员工ID
-    - query: string, 必填, 改写后的问题
-    - mapped_indices: array, 必填, 指标映射结果
+    - sense_list: array, 非必填, 允许查询的口径列表
     - llm_service: json, 必填, LLM服务连接信息
-    - messages: array, 可选, 历史对话记录
-    - sense_list: array, 可选, 允许查询的口径列表
     
     输出参数：
     - function_params: array, 提取的函数参数列表，每个元素包含 function, parameters, scene
     """
     try:
         # 参数提取
-        emp_id = inputs.get("emp_id", "")
-        query = inputs.get("query", "")
-        mapped_indices = inputs.get("mapped_indices") or []
-        llm_service = inputs.get("llm_service") or {}
+        rewritten_query = inputs.get("rewritten_query", "")
+        expanded_queries = inputs.get("expanded_queries") or []
         messages = inputs.get("messages") or []
+        mapped_indices = inputs.get("mapped_indices") or []
+        emp_id = inputs.get("emp_id", "")
         sense_list = inputs.get("sense_list") or []
+        llm_service = inputs.get("llm_service") or {}
         
         # 参数校验
-        if not query:
-            logger.error("参数校验失败：query 不能为空")
+        if not messages:
+            logger.error("参数校验失败：messages 不能为空")
             return {
                 "code": ResponseCode.PARAM_FAIL,
-                "msg": "参数校验失败：query 不能为空",
+                "msg": "参数校验失败：messages 不能为空",
                 "data": {
                     "function_params": []
                 }
@@ -62,6 +64,25 @@ def run(inputs):
                 }
             }
         
+        # 确定实际使用的查询文本：优先使用 rewritten_query，否则使用 messages 中的最后一条用户消息
+        query = rewritten_query
+        if not query:
+            # 从 messages 中提取最后一条用户消息
+            for msg in reversed(messages):
+                if msg.get("role") == "user":
+                    query = msg.get("content", "")
+                    break
+        
+        if not query:
+            logger.error("参数校验失败：无法从 rewritten_query 或 messages 中提取有效的查询内容")
+            return {
+                "code": ResponseCode.PARAM_FAIL,
+                "msg": "参数校验失败：无法提取有效的查询内容",
+                "data": {
+                    "function_params": []
+                }
+            }
+        
         # 在算子内计算时间上下文
         time_context = calculate_time_context()
         logger.info(f"计算时间上下文: {time_context}")
@@ -80,8 +101,10 @@ def run(inputs):
         
         # 打印输入日志
         sense_list_info = f"sense_list: {sense_list}" if sense_list else "sense_list: 未设置（允许所有口径）"
-        logger.info(f"function_call_operator 输入参数 ===> query: {query}, "
+        query_source = "rewritten_query" if rewritten_query else "messages"
+        logger.info(f"function_call_operator 输入参数 ===> query: {query} (来源: {query_source}), "
                    f"场景数量: {len(scene_groups)}, mapped_indices: {len(mapped_indices)} 条, "
+                   f"expanded_queries: {len(expanded_queries)} 条, "
                    f"emp_id: {emp_id}, {sense_list_info}")
         
         # 串行处理每个场景，收集所有函数调用
@@ -131,8 +154,14 @@ def run(inputs):
 if __name__ == '__main__':
     # 测试用例 - 财务分析场景
     demo_input = {
-        "emp_id": "12056243",
-        "query": "2023年零售业的营业利润和营业收入怎么样？",
+        "rewritten_query": "2023年零售业的营业利润和营业收入怎么样？",
+        "expanded_queries": [],
+        "messages": [
+            {
+                "role": "user",
+                "content": "今年零售业的营业利润和营业收入"
+            }
+        ],
         "mapped_indices": [
             {
                 "kpi_name": "营业利润行业均值",
@@ -159,16 +188,13 @@ if __name__ == '__main__':
                 }
             }
         ],
+        "emp_id": "12056243",
+        "sense_list": ["cwfx_index", "ncma_index"],  # 只允许查询财务分析和管会口径
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
             "model_name": "Qwen/Qwen2.5-7B-Instruct"
-        },
-        "messages": [],
-        # sense_list 示例：
-        # 1. 不设置或设置为空列表 [] - 允许查询所有口径
-        # 2. ["cwfx_index", "ncma_index"] - 只允许查询 cwfx 和 ncma 口径
-        "sense_list": ["cwfx_index", "ncma_index"]  # 只允许查询财务分析和管会口径
+        }
     }
     
     result = run(demo_input)

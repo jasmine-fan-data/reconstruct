@@ -6,7 +6,7 @@ operator_version: "1.0.0"
 input_params:
   - param_id: "api_requests"
     param_name: "API接口请求参数列表"
-    desc: "index_query_builder输出的API请求参数列表"
+    desc: "API请求参数列表"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []
@@ -16,7 +16,7 @@ input_params:
     placeholder: "API接口请求参数列表"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items:
       - param_id: "request_type"
         param_name: "接口类型"
