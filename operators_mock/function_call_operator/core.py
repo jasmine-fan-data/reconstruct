@@ -1,70 +1,94 @@
 # -*- coding: utf-8 -*-
 
 import json
-import importlib
 import requests
 from typing import Dict, Any, List
 from .log import logger
 
+# 直接导入所有场景配置
+from .few_shots.cwfx_func_shots import cwfx_function_list, cwfx_few_shots
+from .few_shots.cwfxkq_func_shots import cwfxkq_function_list, cwfxkq_few_shots
+from .few_shots.tj_ty_func_shots import tj_ty_function_list, tj_ty_few_shots
+from .few_shots.ncma_func_shots import ncma_function_list, ncma_few_shots
+from .few_shots.jg_func_shots import jg_function_list, jg_few_shots
+
+# 直接导入所有场景提示词
+from .prompts.cwfx_prompt import prompt_cwfx_system, prompt_cwfx_user
+from .prompts.cwfxkq_prompt import prompt_cwfxkq_system, prompt_cwfxkq_user
+from .prompts.tj_ty_prompt import prompt_tj_ty_system, prompt_tj_ty_user
+from .prompts.ncma_prompt import prompt_ncma_system, prompt_ncma_user
+from .prompts.jg_prompt import prompt_jg_system, prompt_jg_user
+
 
 def load_scene_config(scene: str) -> Dict[str, Any]:
     """
-    动态加载场景配置（函数列表和few_shots）
+    加载场景配置（函数列表和few_shots）
     
     参数:
-    - scene: 场景标识 (cwfx/cwfxkq/tj_ty/ncma/jg)
+    - scene: 场景标识，支持：
+      - cwfx_index/cwfx -> 财务分析
+      - cwfxkq_index/cwfxkq -> 财务分析扩区
+      - tj_ty_index/tj_ty -> 统计投研
+      - ncma_index/ncma -> 农村
+      - jg_index/jg -> 监管
     
     返回:
     配置字典 {function_list: dict, few_shots: dict}
     """
-    try:
-        # 根据场景名称动态导入模块
-        func_shots_module = importlib.import_module(f"few_shots.{scene}_func_shots")
-        
-        function_list = getattr(func_shots_module, f"{scene}_function_list", {})
-        few_shots = getattr(func_shots_module, f"{scene}_few_shots", {})
-        
-        logger.info(f"成功加载场景 {scene} 的配置: {len(function_list)} 个函数")
-        
-        return {
-            "function_list": function_list,
-            "few_shots": few_shots
-        }
-    except Exception as e:
-        logger.error(f"加载场景 {scene} 配置失败: {str(e)}")
+    # 场景名称映射（支持 _index 后缀）
+    scene_key = scene.replace("_index", "")
+    
+    # 场景配置映射表
+    scene_configs = {
+        "cwfx": {"function_list": cwfx_function_list, "few_shots": cwfx_few_shots},
+        "cwfxkq": {"function_list": cwfxkq_function_list, "few_shots": cwfxkq_few_shots},
+        "tj_ty": {"function_list": tj_ty_function_list, "few_shots": tj_ty_few_shots},
+        "ncma": {"function_list": ncma_function_list, "few_shots": ncma_few_shots},
+        "jg": {"function_list": jg_function_list, "few_shots": jg_few_shots},
+    }
+    
+    config = scene_configs.get(scene_key)
+    if config:
+        logger.info(f"成功加载场景 {scene} 的配置: {len(config['function_list'])} 个函数")
+        return config
+    else:
+        logger.warning(f"未找到场景 {scene} 的配置，支持的场景: {list(scene_configs.keys())}")
         return {"function_list": {}, "few_shots": {}}
 
 
 def load_scene_prompt(scene: str) -> Dict[str, str]:
     """
-    动态加载场景提示词
+    加载场景提示词
     
     参数:
-    - scene: 场景标识 (cwfx/cwfxkq/tj_ty/ncma/jg)
+    - scene: 场景标识，支持：
+      - cwfx_index/cwfx -> 财务分析
+      - cwfxkq_index/cwfxkq -> 财务分析扩区
+      - tj_ty_index/tj_ty -> 统计投研
+      - ncma_index/ncma -> 农村
+      - jg_index/jg -> 监管
     
     返回:
     提示词字典 {system: str, user: str}
     """
-    try:
-        # 根据场景名称动态导入模块
-        prompt_module = importlib.import_module(f"prompts.{scene}_prompt")
-        
-        system_prompt = getattr(prompt_module, f"prompt_{scene}_system", "")
-        user_prompt = getattr(prompt_module, f"prompt_{scene}_user", "")
-        
-        # 处理特殊场景的提示词名称
-        if not system_prompt:
-            # jg 场景的 system prompt 可能叫 prompt_cwfx_system
-            system_prompt = getattr(prompt_module, "prompt_cwfx_system", "")
-        
+    # 场景名称映射（支持 _index 后缀）
+    scene_key = scene.replace("_index", "")
+    
+    # 场景提示词映射表
+    scene_prompts = {
+        "cwfx": {"system": prompt_cwfx_system, "user": prompt_cwfx_user},
+        "cwfxkq": {"system": prompt_cwfxkq_system, "user": prompt_cwfxkq_user},
+        "tj_ty": {"system": prompt_tj_ty_system, "user": prompt_tj_ty_user},
+        "ncma": {"system": prompt_ncma_system, "user": prompt_ncma_user},
+        "jg": {"system": prompt_jg_system, "user": prompt_jg_user},
+    }
+    
+    prompt = scene_prompts.get(scene_key)
+    if prompt:
         logger.info(f"成功加载场景 {scene} 的提示词")
-        
-        return {
-            "system": system_prompt,
-            "user": user_prompt
-        }
-    except Exception as e:
-        logger.error(f"加载场景 {scene} 提示词失败: {str(e)}")
+        return prompt
+    else:
+        logger.warning(f"未找到场景 {scene} 的提示词，支持的场景: {list(scene_prompts.keys())}")
         return {"system": "", "user": ""}
 
 
