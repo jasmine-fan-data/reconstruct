@@ -21,7 +21,7 @@ ALLOWED_TYPES = {
 }
 
 # 允许的 data_type 值
-ALLOWED_DATA_TYPES = {"integer", "string", "number", "boolean", "array", "object"}
+ALLOWED_DATA_TYPES = {"integer", "string", "float", "boolean", "array", "object"}
 
 
 def load_yaml(file_path: str) -> Optional[Dict[str, Any]]:
