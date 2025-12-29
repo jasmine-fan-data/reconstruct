@@ -84,6 +84,10 @@ class OperatorRunner:
             if hasattr(result, "__await__"):
                 result = await result
 
+            if isinstance(result, dict) and result.get('code') not in [200, None]:
+                error_msg = result.get('msg', '算子执行失败')
+                raise RuntimeError(f"算子执行失败: {error_msg}")
+
         finally:
             sys.stdout = original_stdout
             sys.stderr = original_stderr
