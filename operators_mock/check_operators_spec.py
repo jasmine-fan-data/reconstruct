@@ -250,19 +250,19 @@ if __name__ == "__main__":
     # 指定要检测的算子包目录
     BASE_DIR = "./"
     operator_packages = [
-        f"{BASE_DIR}/query_rewriter",
-        f"{BASE_DIR}/intent_classifier",
-        f"{BASE_DIR}/hybrid_retriever",
-        f"{BASE_DIR}/faq_retriever",
-        f"{BASE_DIR}/doc_reranker",
-        f"{BASE_DIR}/data_filter",
-        f"{BASE_DIR}/answer_aggregator",
-        f"{BASE_DIR}/index_query_caller",
-        f"{BASE_DIR}/entity_extractor",
-        f"{BASE_DIR}/index_mapper",
-        f"{BASE_DIR}/function_call_operator",
-        f"{BASE_DIR}/parameter_normalizer",
-        f"{BASE_DIR}/result_formatter"
+        f"{BASE_DIR}/query_rewriter_1_0_0",
+        f"{BASE_DIR}/intent_classifier_1_0_0",
+        f"{BASE_DIR}/hybrid_retriever_1_0_0",
+        f"{BASE_DIR}/faq_retriever_1_0_0",
+        f"{BASE_DIR}/doc_reranker_1_0_0",
+        f"{BASE_DIR}/data_filter_1_0_0",
+        f"{BASE_DIR}/answer_aggregator_1_0_0",
+        f"{BASE_DIR}/index_query_caller_1_0_0",
+        f"{BASE_DIR}/entity_extractor_1_0_0",
+        f"{BASE_DIR}/index_mapper_1_0_0",
+        f"{BASE_DIR}/function_call_operator_1_0_0",
+        f"{BASE_DIR}/parameter_normalizer_1_0_0",
+        f"{BASE_DIR}/result_formatter_1_0_0"
     ]
 
     if not operator_packages:
