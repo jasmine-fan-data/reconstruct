@@ -5,8 +5,10 @@ from loguru import logger
 
 from ..common.context_manager import ContextManager
 from ..common.constants import NodeStatus, ExecutionStatus
+from ..common.utils import get_formatted_time, get_timestamp, calculate_latency_ms, build_zip_name
+from ..common.config_manager import ConfigManager
 from ...models.base import NodeExecutionLog, OperatorConfig
-from ..common.utils import get_formatted_time, get_timestamp, calculate_latency_ms
+from ...models.schemas import OperatorExecuteResponseData
 from ...models.schemas import FlowNode
 from .operator_runner import OperatorRunner
 from .operator_cache import OperatorCacheManager
@@ -26,28 +28,26 @@ class OperatorExecutor:
 
         logger.info(f"OperatorExecutor初始化 - operator_code: {operator_config.operator_code}, trace_id: {self.trace_id}")
 
-    async def execute(self, inputs: Dict[str, Any]):
+    async def execute(self, inputs: Dict[str, Any]) -> OperatorExecuteResponseData:
         """执行算子"""
         self.start_time = get_formatted_time()
         self.start_timestamp = get_timestamp()
 
         original_inputs = inputs.copy()
+        node_logs = []
 
         try:
             # 1. 创建上下文管理器
             messages = inputs.get('messages', [])
             ctx = ContextManager(messages)
 
-            # 2. 创建节点日志
-            node_logs = []
-
-            # 3. 创建算子运行器
+            # 2. 创建算子运行器
             runner = OperatorRunner(ctx, node_logs)
 
-            # 4. 创建临时FlowNode
+            # 3. 创建临时FlowNode
             temp_node = self._create_temp_flow_node(inputs)
 
-            # 5. 获取算子目录
+            # 4. 获取算子目录
             cache_manager = OperatorCacheManager()
             operator_dir = cache_manager.get_operator_path(
                 operator_code=self.operator_config.operator_code,
@@ -62,7 +62,7 @@ class OperatorExecutor:
 
             logger.info(f"算子路径获取成功: {operator_dir}")
 
-            # 6. 创建节点日志条目
+            # 5. 创建节点日志条目
             node_log = NodeExecutionLog(
                 node=temp_node.name,
                 node_id=temp_node.id,
@@ -80,45 +80,46 @@ class OperatorExecutor:
             )
             node_logs.append(node_log)
 
-            # 7. 渲染输入
+            # 6. 渲染输入
             resolved_inputs = ctx.render_value(temp_node.inputs)
             logger.info(f"渲染后的输入: {resolved_inputs}")
             node_log.inputs = resolved_inputs
 
-            # 8. 加载算子
+            # 7. 加载算子
             operator_func = runner.load_operator(temp_node)
 
-            # 9. 执行算子
+            # 8. 执行算子
             result = await runner.run_operator(operator_func, resolved_inputs)
 
-            # 10. 存储输出到上下文
+            # 9. 存储输出到上下文
             ctx.set_node_output(temp_node.id, result)
 
-            # 11. 更新结束时间
+            # 10. 更新结束时间
             self.end_time = get_formatted_time()
             self.end_timestamp = get_timestamp()
 
-            # 12. 更新日志状态为成功
+            # 11. 更新日志状态为成功
             node_log.status = NodeStatus.SUCCESS
             node_log.end_time = self.end_time
             node_log.latency_ms = calculate_latency_ms(self.start_timestamp, self.end_timestamp)
             node_log.output = result
 
-            # 13. 构建响应
-            response_data = {
-                "run_id": self.run_id,
-                "trace_id": self.trace_id,
-                "status": ExecutionStatus.SUCCESS,
-                "start_time": self.start_time,
-                "end_time": self.end_time,
-                "latency_ms": node_log.latency_ms,
-                "operator_code": self.operator_config.operator_code,
-                "operator_version": self.operator_config.operator_version or "default",
-                "operator_type": self.operator_config.operators_type_name,
-                "output": result,
-                "inputs": original_inputs,
-                "logs": [log.dict() for log in node_logs]
-            }
+            # 12. 构建响应 - 使用统一的数据模型
+            response_data = OperatorExecuteResponseData(
+                run_id=self.run_id,
+                trace_id=self.trace_id,
+                status=ExecutionStatus.SUCCESS,
+                start_time=self.start_time,
+                end_time=self.end_time,
+                latency_ms=node_log.latency_ms,
+                operator_code=self.operator_config.operator_code,
+                operator_version=self.operator_config.operator_version or "default",
+                operator_type=self.operator_config.operators_type_name,
+                output=result,
+                inputs=original_inputs,
+                logs=[log.dict() for log in node_logs],
+                error=None
+            )
 
             logger.info(
                 f"算子执行完成 - operator_code: {self.operator_config.operator_code}, "
@@ -135,28 +136,27 @@ class OperatorExecutor:
             logger.error(f"算子执行失败: {e}")
 
             # 构建错误响应
-            error_response = {
-                "run_id": self.run_id,
-                "trace_id": self.trace_id,
-                "status": ExecutionStatus.FAIL,
-                "start_time": self.start_time,
-                "end_time": self.end_time,
-                "latency_ms": calculate_latency_ms(self.start_timestamp, self.end_timestamp),
-                "operator_code": self.operator_config.operator_code,
-                "operator_version": self.operator_config.operator_version or "default",
-                "operator_type": self.operator_config.operators_type_name,
-                "output": {
-                    "error": str(e),
-                    "message": "operator_execution_failed"
-                },
-                "inputs": original_inputs,
-                "logs": [log.dict() for log in node_logs] if 'node_logs' in locals() else []
-            }
+            error_response = OperatorExecuteResponseData(
+                run_id=self.run_id,
+                trace_id=self.trace_id,
+                status=ExecutionStatus.FAIL,
+                start_time=self.start_time,
+                end_time=self.end_time,
+                latency_ms=calculate_latency_ms(self.start_timestamp, self.end_timestamp),
+                operator_code=self.operator_config.operator_code,
+                operator_version=self.operator_config.operator_version or "default",
+                operator_type=self.operator_config.operators_type_name,
+                output={},
+                inputs=original_inputs,
+                logs=[log.dict() for log in node_logs] if node_logs else [],
+                error=str(e)
+            )
 
-            if 'node_log' in locals():
-                node_log.status = NodeStatus.FAIL
-                node_log.end_time = self.end_time
-                node_log.error = str(e)
+            if node_logs:
+                node_logs[-1].status = NodeStatus.FAIL
+                node_logs[-1].end_time = self.end_time
+                node_logs[-1].error = str(e)
+                node_logs[-1].latency_ms = calculate_latency_ms(self.start_timestamp, self.end_timestamp)
 
             return error_response
 
@@ -165,9 +165,9 @@ class OperatorExecutor:
         timestamp = int(get_timestamp())
 
         return FlowNode(
-            id=f"direct_{self.operator_config.operator_code}_{timestamp}",
+            id=f"{self.operator_config.operator_code}_{timestamp}",
             operator_id=self.operator_config.operator_id or self.operator_config.operator_code,
-            name=f"Direct_{self.operator_config.operator_code}",
+            name=self.operator_config.operator_code,
             operator_code=self.operator_config.operator_code,
             operator_version=self.operator_config.operator_version,
             operators_type=self.operator_config.operator_code,
@@ -180,11 +180,9 @@ class OperatorExecutor:
         if self.operator_config.published_path:
             return self.operator_config.published_path
 
-        from ..common.config_manager import ConfigManager
         config = ConfigManager()
         operators_path = config.minio_config.get('operators_path', 'operators')
 
-        from ..common.utils import build_zip_name
         zip_name = build_zip_name(self.operator_config.operator_code, self.operator_config.operator_version)
 
         return f"{operators_path}/{zip_name}"

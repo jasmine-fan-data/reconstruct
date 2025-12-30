@@ -2,7 +2,7 @@ import json
 from fastapi import APIRouter
 from loguru import logger
 
-from ..models.schemas import OperatorExecuteRequest, APIResponse, OperatorExecuteResponseData
+from ..models.schemas import OperatorExecuteRequest, APIResponse
 from ..models.base import OperatorConfig
 from ..core.operator.operator_executor import OperatorExecutor
 
@@ -10,7 +10,7 @@ router = APIRouter(prefix="/runtime/operator", tags=["operator"])
 
 
 @router.post("/execute", response_model=APIResponse)
-async def execute_operator(req: OperatorExecuteRequest):
+async def execute_operator(req: OperatorExecuteRequest) -> APIResponse:
     """
     单独执行算子
     """
@@ -37,11 +37,9 @@ async def execute_operator(req: OperatorExecuteRequest):
     # 执行算子
     result = await executor.execute(req.inputs)
 
-    # 构建响应数据
-    response_data = OperatorExecuteResponseData(**result)
-
+    # 返回结果
     return APIResponse(
         code=200,
         message="ok",
-        data=response_data,
+        data=result,
     )

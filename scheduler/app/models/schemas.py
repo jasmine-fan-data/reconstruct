@@ -139,3 +139,4 @@ class OperatorExecuteResponseData(BaseModel):
     output: Dict[str, Any]
     inputs: Dict[str, Any]
     logs: Optional[List[Dict[str, Any]]] = None
+    error: Optional[str] = None
