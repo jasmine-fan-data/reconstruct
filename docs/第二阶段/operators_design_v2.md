@@ -224,12 +224,12 @@
 
 **输入参数：**
 
-| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明          |
-| ---------------- | ---- | ---- | --- | ---- | ----------- |
-| `messages`       | json | 是    | 无   | -    | 多轮对话消息      |
-| `llm_service`    | json | 是    | 无   | -    | 使用的大模型连接信息  |
-| `rewrite_rounds` | int  | 否    | 1   | ≥1   | 问题重写使用的消息轮数 |
-| `expand_size`    | int  | 否    | 3   | ≥1   | 生成的扩展查询数量   |
+| 参数名           | 类型 | 是否必填 | 默认值 | 取值范围 | 说明                     | 来源                         |
+| ---------------- | ---- | -------- | ------ | -------- | ------------------------ | ---------------------------- |
+| `messages`       | json | 是       | 无     | -        | 原始输入（支持多轮会话） | 上游传入（来自用户原始对话） |
+| `llm_service`    | json | 是       | 无     | -        | 使用的大模型连接信息     | 本轮配置                     |
+| `rewrite_rounds` | int  | 否       | 1      | ≥1       | 问题重写使用的消息轮数   | 本轮配置                     |
+| `expand_size`    | int  | 否       | 3      | ≥1       | 生成的扩展查询数量       | 本轮配置                     |
 
 **输入示例：**
 
@@ -286,13 +286,13 @@
 
 **输入参数：**
 
-| 参数名                | 类型     | 是否必填 | 默认值 | 取值范围 | 说明             |
-| ------------------ | ------ | ---- | --- | ---- | -------------- |
-| `rewritten_query`  | string | 否    | 无   | -    | 问题重写后的输入       |
-| `expanded_queries` | array  | 否    | 无   | -    | 问题扩展后的输入       |
-| `messages`         | array  | 是    | 无 | - |    用户的原始输入        |
-| `llm_service`      | json   | 是    | 无   | -    | LLM 服务连接信息     |
-| `intents`    | array | 否    | 固定值 | -    | 意图类别集合 |
+| 参数名                | 类型     | 是否必填 | 默认值 | 取值范围 | 说明             | 来源           |
+| ------------------ | ------ | ---- | --- | ---- | -------------- | -------------- |
+| `rewritten_query`  | string | 否    | 无   | -    | 问题重写后的输入       | 上游传入（来自重写扩展算子） |
+| `expanded_queries` | array  | 否    | 无   | -    | 问题扩展后的输入       | 上游传入（来自重写扩展算子） |
+| `messages`         | array  | 是    | 无 | - | 原始输入（支持多轮会话） |    上游传入（来自用户原始对话）    |
+| `llm_service`      | json   | 是    | 无   | -    | LLM 服务连接信息     | 本轮配置 |
+| `intents`    | array | 否    | 固定值 | -    | 意图类别集合 | 本轮配置 |
 
 intents默认值：
 
@@ -366,15 +366,15 @@ intents默认值：
 
 **输入参数：**
 
-| 参数名                 | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                     |
-| ---------------------- | ------ | -------- | ------ | -------- | ---------------------------------------- |
-| `rewritten_query`      | string | 否       | 无     | -        | 问题重写后的输入                         |
-| `expanded_queries`     | array  | 否       | 无     | -        | 问题扩展后的输入                         |
-| `messages`             | array  | 是       | 无     | -        | 用户的原始输入                           |
-| `vector_store`         | json   | 是       | 无     | -        | 向量检索库连接信息                       |
-| `index_config`         | json   | 是       | 无     | -        | FAQ向量库索引（含名称和配置）            |
-| `confidence_threshold` | float  | 否       | 0.9    | 0–1      | 置信度阈值，最高得分低于此值则视为未命中 |
-| `embedding_service`    | json   | 是       | 无     | -        | Embedding服务连接信息                    |
+| 参数名                 | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                     | 来源                         |
+| ---------------------- | ------ | -------- | ------ | -------- | ---------------------------------------- | ---------------------------- |
+| `rewritten_query`      | string | 否       | 无     | -        | 问题重写后的输入                         | 上游传入（来自重写扩展算子） |
+| `expanded_queries`     | array  | 否       | 无     | -        | 问题扩展后的输入                         | 上游传入（来自重写扩展算子） |
+| `messages`             | array  | 是       | 无     | -        | 原始输入（支持多轮会话）                 | 上游传入（来自用户原始对话） |
+| `vector_store`         | json   | 是       | 无     | -        | 向量检索库连接信息                       | 本轮配置                     |
+| `index_config`         | json   | 是       | 无     | -        | FAQ向量库索引（含名称和配置）            | 本轮配置                     |
+| `confidence_threshold` | float  | 否       | 0.9    | 0–1      | 置信度阈值，最高得分低于此值则视为未命中 | 本轮配置                     |
+| `embedding_service`    | json   | 是       | 无     | -        | Embedding服务连接信息                    | 本轮配置                     |
 
 **index_config示例：**
 
@@ -460,6 +460,7 @@ intents默认值：
   "faq_answer": "请携带身份证前往任意营业网点办理密码重置。",
   "candidates": [
         {  
+            "retriever_from":"faq_res",
             "content_no": "doc_3422",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.86,
@@ -479,6 +480,7 @@ intents默认值：
             }
         },
         {
+            "retriever_from":"faq_res",
             "content_no": "doc_3421",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.704,
@@ -509,14 +511,14 @@ intents默认值：
 
 **输入参数：**
 
-| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                           |
-| ------------------- | ------ | -------- | ------ | -------- | ------------------------------ |
-| `rewritten_query`   | string | 否       | 无     | -        | 问题重写后的输入               |
-| `expanded_queries`  | array  | 否       | 无     | -        | 问题扩展后的输入               |
-| `messages`          | array  | 是       | 无     | -        | 用户的原始输入                 |
-| `vector_store`      | json   | 是       | 无     | -        | 向量检索库连接信息             |
-| `embedding_service` | json   | 是       | 无     | -        | Embedding服务连接信息          |
-| `index_config`      | json   | 是       | 无     | -        | 文档向量库索引（含名称和配置） |
+| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                           | 来源                         |
+| ------------------- | ------ | -------- | ------ | -------- | ------------------------------ | ---------------------------- |
+| `rewritten_query`   | string | 否       | 无     | -        | 问题重写后的输入               | 上游传入（来自重写扩展算子） |
+| `expanded_queries`  | array  | 否       | 无     | -        | 问题扩展后的输入               | 上游传入（来自重写扩展算子） |
+| `messages`          | array  | 是       | 无     | -        | 原始输入（支持多轮会话）       | 上游传入（来自用户原始对话） |
+| `vector_store`      | json   | 是       | 无     | -        | 向量检索库连接信息             | 本轮配置                     |
+| `embedding_service` | json   | 是       | 无     | -        | Embedding服务连接信息          | 本轮配置                     |
+| `index_config`      | json   | 是       | 无     | -        | 文档向量库索引（含名称和配置） | 本轮配置                     |
 
 index_config示例：
 
@@ -598,7 +600,7 @@ index_config示例：
             "retriever_from":"emb_res",
             "content_no": "doc_3422",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "relevance": 0.86,
+            "score": 0.86,
             "metadata":
             {
                 "doc_id":"xxxx",
@@ -618,7 +620,7 @@ index_config示例：
             "retriever_from":"text_res",
             "content_no": "doc_3421",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "relevance": 0.704,
+            "score": 0.704,
             "metadata":
             {
                 "doc_id":"xxxx",
@@ -648,14 +650,14 @@ index_config示例：
 
 **输入参数：**
 
-| 参数名             | 类型        | 是否必填 | 默认值 | 取值范围 | 说明                       |
-| ------------------ | ----------- | -------- | ------ | -------- | -------------------------- |
-| `rewritten_query`  | string      | 否       | 无     | -        | 问题重写后的输入           |
-| `expanded_queries` | array       | 否       | 无     | -        | 问题扩展后的输入           |
-| `messages`         | array       | 是       | 无     | -        | 用户的原始输入             |
-| `candidate_docs`   | array[json] | 是       | 无     | -        | 候选文档列表               |
-| `rerank_service`   | json        | 是       | 无     | -        | Rerank 服务连接信息        |
-| `top_k`            | int         | 否       | 5      | ≥1       | 重排序后返回的最终文档数量 |
+| 参数名             | 类型        | 是否必填 | 默认值 | 取值范围 | 说明                       | 来源                                 |
+| ------------------ | ----------- | -------- | ------ | -------- | -------------------------- | ------------------------------------ |
+| `rewritten_query`  | string      | 否       | 无     | -        | 问题重写后的输入           | 上游传入（来自重写扩展算子）         |
+| `expanded_queries` | array       | 否       | 无     | -        | 问题扩展后的输入           | 上游传入（来自重写扩展算子）         |
+| `messages`         | array       | 是       | 无     | -        | 原始输入（支持多轮会话）   | 上游传入（来自用户原始对话）         |
+| `candidate_docs`   | array[json] | 是       | 无     | -        | 候选文档列表               | 上游传入（来自FAQ检索/混合检索算子） |
+| `rerank_service`   | json        | 是       | 无     | -        | Rerank 服务连接信息        | 本轮配置                             |
+| `top_k`            | int         | 否       | 5      | ≥1       | 重排序后返回的最终文档数量 | 本轮配置                             |
 
 **输入示例：**
 
@@ -677,7 +679,7 @@ index_config示例：
             "retriever_from":"emb_res",
             "content_no": "doc_3422",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "relevance": 0.86,
+            "score": 0.86,
             "metadata":
             {
                 "doc_id":"xxxx",
@@ -697,7 +699,7 @@ index_config示例：
             "retriever_from":"text_res",
             "content_no": "doc_3421",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "relevance": 0.704,
+            "score": 0.704,
             "metadata":
             {
                 "doc_id":"xxxx",
@@ -739,6 +741,7 @@ index_config示例：
 {
     "candidate_docs": [
         {  
+            "retriever_from":"emb_res",
             "content_no": "doc_3422",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.86,
@@ -758,6 +761,7 @@ index_config示例：
             }
         },
         {
+            "retriever_from":"text_res",
             "content_no": "doc_3421",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.704,
@@ -788,13 +792,13 @@ index_config示例：
 
 **输入参数：**
 
-| 参数名             | 类型        | 是否必填 | 默认值 | 说明                                            |
-| ------------------ | ----------- | -------- | ------ | ----------------------------------------------- |
-| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                                    |
-| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                                    |
-| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）                        |
-| `candidate_docs`   | array[json] | 是       | 无     | 上游传入的候选文档列表                          |
-| `filter_types`     | array       | 是       | 无     | 过滤类型（可多选，例如：relevance、compliance） |
+| 参数名             | 类型        | 是否必填 | 默认值 | 说明                                            | 来源                                 |
+| ------------------ | ----------- | -------- | ------ | ----------------------------------------------- | ------------------------------------ |
+| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                                    | 上游传入（来自重写扩展算子）         |
+| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                                    | 上游传入（来自重写扩展算子）         |
+| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）                        | 上游传入（来自用户原始对话）         |
+| `candidate_docs`   | array[json] | 是       | 无     | 候选文档列表                                    | 上游传入（来自FAQ检索/混合检索算子） |
+| `filter_types`     | array       | 是       | 无     | 过滤类型（可多选，例如：relevance、compliance） | 本轮配置                             |
 
 过滤类型可选值（复选）：
 
@@ -818,6 +822,7 @@ index_config示例：
     ],
     "candidate_docs": [
         {  
+            "retriever_from":"emb_res",
             "content_no": "doc_3422",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.86,
@@ -837,6 +842,7 @@ index_config示例：
             }
         },
         {
+            "retriever_from":"text_res",
             "content_no": "doc_3421",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.704,
@@ -875,6 +881,7 @@ index_config示例：
 {
     "candidate_docs": [
         {  
+            "retriever_from":"emb_res",
             "content_no": "doc_3422",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.86,
@@ -894,6 +901,7 @@ index_config示例：
             }
         },
         {
+            "retriever_from":"text_res",
             "content_no": "doc_3421",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.704,
@@ -924,19 +932,19 @@ index_config示例：
 
 **输入参数：**
 
-| 参数名             | 类型        | 是否必填 | 默认值 | 说明                               |
-| ------------------ | ----------- | -------- | ------ | ---------------------------------- |
-| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                       |
-| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                       |
-| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）           |
-| `candidate_docs`   | array[json] | 是       | 无     | 筛选后的候选文档，用于最终答案生成 |
-| `llm_service`      | json        | 是       | 无     | LLM 调用配置，用于生成最终答案     |
+| 参数名             | 类型        | 是否必填 | 默认值 | 说明                               | 来源                                 |
+| ------------------ | ----------- | -------- | ------ | ---------------------------------- | ------------------------------------ |
+| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                       | 上游传入（来自重写扩展算子）         |
+| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                       | 上游传入（来自重写扩展算子）         |
+| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）           | 上游传入（来自用户原始对话）         |
+| `candidate_docs`   | array[json] | 是       | 无     | 筛选后的候选文档，用于最终答案生成 | 上游传入（来自FAQ检索/混合检索算子） |
+| `llm_service`      | json        | 是       | 无     | LLM 调用配置，用于生成最终答案     | 本轮配置                             |
 
 注：llm_service 的结构如下，会包含 stream、temperature、is_think、system_prompt 等参数。
 
 ```json
 "llm_service": {
-    "base_url": "https://api.xxx.com/v1",
+    "base_url": "https://api.xxx.com/v1/chat/completions",
     "api_key": "sk-xxxx",
     "model_name": "qwen2.5-7b"
 }
@@ -969,6 +977,7 @@ index_config示例：
     ],
     "candidate_docs": [
         {  
+            "retriever_from":"emb_res",
             "content_no": "doc_3422",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.86,
@@ -988,6 +997,7 @@ index_config示例：
             }
         },
         {
+            "retriever_from":"text_res",
             "content_no": "doc_3421",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.704,
@@ -1008,46 +1018,20 @@ index_config示例：
         }   
     ],
     "llm_service": {
-        "base_url": "https://api.xxx.com/v1",
+        "base_url": "https://api.xxx.com/v1/chat/completions",
         "api_key": "sk-xxxx",
         "model_name": "qwen2.5-7b"
     }
 }
 ```
 
-**流式输出示例：** 整体遵循OpenAI输出格式，数据流里附加上reference即可。
-
-```shell
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"","message":"","reference":[{  "content_no": "doc_3422","content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。","score": 0.86,"metadata":{"doc_id":"xxxx","name": "信用卡风险管理办法.pdf","corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。","sharing_scope":"面向员工知识","department":"xxx","knowledge_field":"xxx", "knowledge_type":"xxx","knowledge_column":"xxx","type":"xxx","is_valid":"xxx","datetime":"xxx",}},{"content_no": "doc_3421", "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。","score": 0.704,"metadata":{"doc_id":"xxxx","name": "信用卡风险管理办法.pdf","corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。","sharing_scope":"面向员工知识","department":"xxx","knowledge_field":"xxx","knowledge_type":"xxx", "knowledge_column":"xxx","type":"xxx","is_valid":"xxx","datetime":"xxx",}}]},"finish_reason":null}]}
-
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"<think>","message":"正在总结...","reference":[]},"finish_reason":null}]}
-
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"思考过程（省略）","message":"正在总结...","reference":[]},"finish_reason":null}]}
-
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"</think>","message":"正在总结...","reference":[]},"finish_reason":null}]}
-
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"\n\n","message":"正在总结...","reference":[]},"finish_reason":null}]}
-
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"您的信用卡被冻结通常是由于风险监控触发，或长时间未激活造成。","message":"正在总结...","reference":[]},"finish_reason":null}]}
-
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"您可以尝试：","message":"正在总结...","reference":[]},"finish_reason":null}]}
-
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"1. 拨打客服热线或前往营业网点进行身份核验以解除冻结；","message":"正在总结...","reference":[]},"finish_reason":null}]}
-
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":"2. 若因未激活导致冻结，可通过手机银行进行在线解冻。","message":"正在总结...","reference":[]},"finish_reason":null}]}
-
-data: {"id":"0d19d5f1-88aa-4eaa-8b46-5685c602c345","model":"qwq-32b","choices":[{"index":0,"delta":{"role": "assistant","content":null,"message":"回答完成","reference":[]},"finish_reason":"stop"}]}
-
-data: [DONE]
-```
-
-**非流式输出示例：** 整体遵循OpenAI输出格式，附加上reference即可。
+整体遵循OpenAI输出格式，附加上reference即可。
 
 ```json
 {
   "id": "resp-3b7df8c2",
   "object": "chat.completion",
-  "model": "qwq-32b",
+  "model": "qwen2.5-7b",
   "choices": [
     {
       "index": 0,
@@ -1056,6 +1040,7 @@ data: [DONE]
         "content": "您的信用卡被冻结可能由于风险监控触发或长期未激活。您可以采取以下方式解除冻结：\n\n1. 拨打客服热线或携带身份证前往银行营业网点进行身份核验；\n2. 若因未激活导致冻结，可登录手机银行进行在线申请解冻。",
         "reference": [
         {  
+            "retriever_from":"emb_res",
             "content_no": "doc_3422",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.86,
@@ -1075,6 +1060,7 @@ data: [DONE]
             }
         },
         {
+             "retriever_from":"text_res",
             "content_no": "doc_3421",
             "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
             "score": 0.704,
@@ -1116,12 +1102,12 @@ data: [DONE]
 
 **输入参数：**
 
-| 参数名             | 类型   | 是否必填 | 默认值 | 取值范围 | 说明             |
-| ------------------ | ------ | -------- | ------ | -------- | ---------------- |
-| `rewritten_query`  | string | 否       | 无     | -        | 问题重写后的输入 |
-| `expanded_queries` | array  | 否       | 无     | -        | 问题扩展后的输入 |
-| `messages`         | array  | 是       | 无     | -        | 用户的原始输入   |
-| `llm_service`      | json   | 是       | 无     | -        | LLM服务连接信息  |
+| 参数名             | 类型   | 是否必填 | 默认值 | 取值范围 | 说明             | 来源                         |
+| ------------------ | ------ | -------- | ------ | -------- | ---------------- | ---------------------------- |
+| `rewritten_query`  | string | 否       | 无     | -        | 问题重写后的输入 | 上游传入（来自重写扩展算子） |
+| `expanded_queries` | array  | 否       | 无     | -        | 问题扩展后的输入 | 上游传入（来自重写扩展算子） |
+| `messages`         | array  | 是       | 无     | -        | 用户的原始输入   | 上游传入（来自用户原始对话） |
+| `llm_service`      | json   | 是       | 无     | -        | LLM服务连接信息  | 本轮配置                     |
 
 **输入示例：**
 
@@ -1136,20 +1122,14 @@ data: [DONE]
     }
   ],
   "llm_service": {
-    "base_url": "https://api.xxx.com/v1",
+    "base_url": "https://api.xxx.com/v1/chat/completions",
     "api_key": "sk-xxxx",
-    "model_name": "qwen2.5-72b"
+    "model_name": "qwen2.5-7b"
   }
 }
 ```
 
 **输出参数：**
-
-| 参数名     | 类型 | 说明           |
-| ---------- | ---- | -------------- |
-| `entities` | json | 提取的实体信息 |
-
-**entities字段说明：**
 
 | 字段名            | 类型   | 说明                                                         |
 | ----------------- | ------ | ------------------------------------------------------------ |
@@ -1167,7 +1147,6 @@ data: [DONE]
 
 ```json
 {
-  "entities": {
     "kpi_name": ["流动资产周转率客群均值"],
     "statis_dt": ["20231231"],
     "hy_name": ["通用设备制造业"],
@@ -1177,7 +1156,6 @@ data: [DONE]
     "province_name": [],
     "area_name": ["长三角地区"],
     "branch_name": []
-  }
 }
 ```
 
@@ -1189,22 +1167,22 @@ data: [DONE]
 
 **输入参数：**
 
-| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                       |
-| ------------------- | ------ | -------- | ------ | -------- | -------------------------- |
-| `kpi_names`         | array  | 是       | 无     | -        | 提取的指标名称列表         |
-| `emp_id`            | string | 是       | 无     | -        | 员工ID（用于权限控制）     |
-| `vector_store`      | json   | 是       | 无     | -        | 向量检索库连接信息         |
-| `embedding_service` | json   | 是       | 无     | -        | Embedding服务连接信息      |
-| `rerank_service`    | json   | 是       | 无     | -        | Rerank服务连接信息         |
-| `index_config`      | json   | 是       | 无     | -        | 向量库索引（含名称和配置） |
-| `rerank_num`        | int    | 否       | 5      | ≥1       | Rerank后取前N条            |
-| `retrieval_score`   | float  | 否       | 0.7    | 0-1      | 召回相似度阈值             |
+| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                       | 来源                         |
+| ------------------- | ------ | -------- | ------ | -------- | -------------------------- | ---------------------------- |
+| `kpi_name`          | array  | 是       | 无     | -        | 提取的指标名称列表         | 上游传入（来自实体抽取算子） |
+| `emp_id`            | string | 是       | 无     | -        | 员工ID（用于权限控制）     | 本轮配置                     |
+| `vector_store`      | json   | 是       | 无     | -        | 向量检索库连接信息         | 本轮配置                     |
+| `embedding_service` | json   | 是       | 无     | -        | Embedding服务连接信息      | 本轮配置                     |
+| `rerank_service`    | json   | 是       | 无     | -        | Rerank服务连接信息         | 本轮配置                     |
+| `index_config`      | json   | 是       | 无     | -        | 向量库索引（含名称和配置） | 本轮配置                     |
+| `rerank_num`        | int    | 否       | 5      | ≥1       | Rerank后取前N条            | 本轮配置                     |
+| `retrieval_score`   | float  | 否       | 0.7    | 0-1      | 召回相似度阈值             | 本轮配置                     |
 
 **输入示例：**
 
 ```json
 {
-  "kpi_names": ["营业利润", "营业收入"],
+  "kpi_name": ["营业利润", "营业收入"],
   "emp_id": "12056243",
   "vector_store": {
     "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
@@ -1359,15 +1337,15 @@ data: [DONE]
 
 **输入参数：**
 
-| 参数名             | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                         |
-| ------------------ | ------ | -------- | ------ | -------- | ------------------------------------------------------------ |
-| `rewritten_query`  | string | 否       | 无     | -        | 问题重写后的输入                                             |
-| `expanded_queries` | array  | 否       | 无     | -        | 问题扩展后的输入                                             |
-| `messages`         | array  | 是       | 无     | -        | 用户的原始输入                                               |
-| `mapped_indices`   | array  | 是       | 无     | -        | 指标映射结果（包含场景信息）                                 |
-| `emp_id`           | string | 是       | 无     | -        | 员工ID                                                       |
-| `sense_list`       | array  | 否       | []     | -        | 允许查询的口径列表，如 ['cwfx_index', 'ncma_index']。为空或不传参时代表可以查询所有口径 |
-| `llm_service`      | json   | 是       | 无     | -        | LLM服务连接信息                                              |
+| 参数名             | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                         | 来源                         |
+| ------------------ | ------ | -------- | ------ | -------- | ------------------------------------------------------------ | ---------------------------- |
+| `rewritten_query`  | string | 否       | 无     | -        | 问题重写后的输入                                             | 上游传入（来自重写扩展算子） |
+| `expanded_queries` | array  | 否       | 无     | -        | 问题扩展后的输入                                             | 上游传入（来自重写扩展算子） |
+| `messages`         | array  | 是       | 无     | -        | 用户的原始输入                                               | 上游传入（来自用户原始对话） |
+| `mapped_indices`   | array  | 是       | 无     | -        | 指标映射结果（包含场景信息）                                 | 上游传入（来自指标映射算子） |
+| `emp_id`           | string | 是       | 无     | -        | 员工ID                                                       | 本轮配置                     |
+| `sense_list`       | array  | 否       | []     | -        | 允许查询的口径列表，如 ['cwfx_index', 'ncma_index']。为空或不传参时代表可以查询所有口径 | 本轮配置                     |
+| `llm_service`      | json   | 是       | 无     | -        | LLM服务连接信息                                              | 本轮配置                     |
 
 **输入示例：**
 
@@ -1410,7 +1388,7 @@ data: [DONE]
   "emp_id": "12056243",
   "sense_list": ["cwfx_index", "ncma_index"],
   "llm_service": {
-    "base_url": "https://api.xxx.com/v1",
+    "base_url": "https://api.xxx.com/v1/chat/completions",
     "api_key": "sk-xxxx",
     "model_name": "qwen2.5-72b"
   }
@@ -1491,14 +1469,14 @@ data: [DONE]
 
 **输入参数：**
 
-| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                     |
-| ------------------- | ------ | -------- | ------ | -------- | -------------------------------------------------------- |
-| `function_params`   | array  | 是       | 无     | -        | 函数参数列表（每个函数对象包含scene属性）                |
-| `mapped_indices`    | array  | 是       | 无     | -        | 指标映射结果（包含kpi_name到kpi_id的映射，避免重复检索） |
-| `emp_id`            | string | 是       | 无     | -        | 员工ID（用于权限控制）                                   |
-| `vector_store`      | json   | 否       | null   | -        | 向量检索库连接信息（可选，用于其他实体ID映射）           |
-| `index_config`      | json   | 是       | 无     | -        | 向量库索引（含名称和配置）                               |
-| `embedding_service` | json   | 否       | null   | -        | Embedding服务连接信息（可选，用于其他实体ID映射）        |
+| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                     | 来源                         |
+| ------------------- | ------ | -------- | ------ | -------- | -------------------------------------------------------- | ---------------------------- |
+| `function_params`   | array  | 是       | 无     | -        | 函数参数列表（每个函数对象包含scene属性）                | 上游传入（来自函数调用算子） |
+| `mapped_indices`    | array  | 是       | 无     | -        | 指标映射结果（包含kpi_name到kpi_id的映射，避免重复检索） | 上游传入（来自指标映射算子） |
+| `emp_id`            | string | 是       | 无     | -        | 员工ID（用于权限控制）                                   | 本轮配置                     |
+| `vector_store`      | json   | 否       | null   | -        | 向量检索库连接信息（可选，用于其他实体ID映射）           | 本轮配置                     |
+| `index_config`      | json   | 是       | 无     | -        | 向量库索引（含名称和配置）                               | 本轮配置                     |
+| `embedding_service` | json   | 否       | null   | -        | Embedding服务连接信息（可选，用于其他实体ID映射）        | 本轮配置                     |
 
 **function_params 数组元素结构：**
 
@@ -1638,16 +1616,16 @@ data: [DONE]
 
 **输入参数：**
 
-| 参数名            | 类型    | 是否必填 | 默认值 | 取值范围 | 说明                                                         |
-| ----------------- | ------- | -------- | ------ | -------- | ------------------------------------------------------------ |
-| `api_requests`    | array   | 是       | 无     | -        | API接口请求参数列表                                          |
-| `entities`        | object  | 否       | {}     | -        | 实体参数字典（来自parameter_normalizer的标准化实体参数，用于结果反查和名称映射） |
-| `emp_id`          | string  | 是       | 无     | -        | 员工ID（权限控制和日志追踪）                                 |
-| `mdi_service`     | object  | 是       | 无     | -        | MDI ESF API服务配置                                          |
-| `ggxx_service`    | object  | 是       | 无     | -        | 安鲸 ESF API服务配置                                         |
-| `call_esf_url`    | string  | 是       | 无     | -        | ESF边车服务地址                                              |
-| `max_retry`       | integer | 否       | 3      | 1-5      | 最大重试次数（用于日期降级）                                 |
-| `enable_fallback` | boolean | 否       | true   | -        | 是否启用降级策略（日期回退）                                 |
+| 参数名            | 类型    | 是否必填 | 默认值 | 取值范围 | 说明                                   | 来源                           |
+| ----------------- | ------- | -------- | ------ | -------- | -------------------------------------- | ------------------------------ |
+| `api_requests`    | array   | 是       | 无     | -        | API接口请求参数列表                    | 上游传入（来自参数标准化算子） |
+| `entities`        | object  | 否       | {}     | -        | 实体参数字典（用于结果反查和名称映射） | 上游传入（来自参数标准化算子） |
+| `emp_id`          | string  | 是       | 无     | -        | 员工ID（权限控制和日志追踪）           | 本轮配置                       |
+| `mdi_service`     | object  | 是       | 无     | -        | MDI ESF API服务配置                    | 本轮配置                       |
+| `ggxx_service`    | object  | 是       | 无     | -        | 安鲸 ESF API服务配置                   | 本轮配置                       |
+| `call_esf_url`    | string  | 是       | 无     | -        | ESF边车服务地址                        | 本轮配置                       |
+| `max_retry`       | integer | 否       | 3      | 1-5      | 最大重试次数（用于日期降级）           | 本轮配置                       |
+| `enable_fallback` | boolean | 否       | true   | -        | 是否启用降级策略（日期回退）           | 本轮配置                       |
 
 **mdi_service 结构：**
 
@@ -1785,13 +1763,13 @@ data: [DONE]
 
 **输入参数：**
 
-| 参数名               | 类型        | 是否必填 | 默认值 | 说明                           |
-| -------------------- | ----------- | -------- | ------ | ------------------------------ |
-| `rewritten_query`    | string      | 否       | 无     | 重写后的问题                   |
-| `expanded_queries`   | array       | 否       | 无     | 扩展后的问题                   |
-| `messages`           | array       | 是       | 无     | 原始输入（支持多轮会话）       |
-| `index_query_result` | array[json] | 是       | 无     | 指标检索结果，用于最终答案生成 |
-| `llm_service`        | json        | 是       | 无     | LLM 调用配置，用于生成最终答案 |
+| 参数名             | 类型        | 是否必填 | 默认值 | 说明                           | 来源                         |
+| ------------------ | ----------- | -------- | ------ | ------------------------------ | ---------------------------- |
+| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                   | 上游传入（来自重写扩展算子） |
+| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                   | 上游传入（来自重写扩展算子） |
+| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）       | 上游传入（来自用户原始对话） |
+| `query_result`     | array[json] | 是       | 无     | 指标检索结果，用于最终答案生成 | 上游传入（来自查询调用算子） |
+| `llm_service`      | json        | 是       | 无     | LLM 调用配置，用于生成最终答案 | 本轮配置                     |
 
 **index_query_result 数组元素结构：**
 
@@ -1813,7 +1791,7 @@ data: [DONE]
       "content": "2024年设备制造业大型企业流动资产客群均值是多少？"
     }
   ],
-  "index_query_result": [
+  "query_result": [
     {
       "request_type": "mdi",
       "scene": "cwfx",
@@ -1829,7 +1807,7 @@ data: [DONE]
     }
   ],
   "llm_service": {
-    "base_url": "https://api.xxx.com/v1",
+    "base_url": "https://api.xxx.com/v1/chat/completions",
     "api_key": "sk-xxxx",
     "model_name": "qwen2.5-72b"
   }
