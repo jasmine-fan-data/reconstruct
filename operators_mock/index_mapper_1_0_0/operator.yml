@@ -340,7 +340,7 @@ input_params:
   - param_id: "retrieval_score"
     param_name: "召回相似度阈值"
     desc: "向量检索的相似度阈值，低于此值的结果将被过滤"
-    data_type: "number"
+    data_type: "float"
     type: "TYPE_NUMBER"
     default_value: 0.7
     number_range:
@@ -388,7 +388,7 @@ output_params:
       - param_id: "score"
         param_name: "匹配分数"
         desc: "指标匹配的相似度分数"
-        data_type: "number"
+        data_type: "float"
         type: "TYPE_NUMBER"
         items: []
       - param_id: "metadata"
