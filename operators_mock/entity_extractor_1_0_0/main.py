@@ -15,9 +15,6 @@ def run(inputs):
     - rewritten_query: string, 可选, 重写后的问题
     - expanded_queries: array, 可选, 问题扩展后的输入
     - llm_service: json, 必填, LLM服务连接信息
-
-    输出参数：
-    - entities: json, 提取的实体信息
     """
     try:
         # 参数提取
@@ -33,17 +30,15 @@ def run(inputs):
                 "code": ResponseCode.PARAM_FAIL,
                 "msg": "参数校验失败：messages 不能为空",
                 "data": {
-                    "entities": {
-                        "kpi_name": [],
-                        "statis_dt": [],
-                        "hy_name": [],
-                        "cust_scale_name": [],
-                        "org_name": [],
-                        "meter": "元",
-                        "province_name": [],
-                        "area_name": [],
-                        "branch_name": []
-                    }
+                    "kpi_name": [],
+                    "statis_dt": [],
+                    "hy_name": [],
+                    "cust_scale_name": [],
+                    "org_name": [],
+                    "meter": "元",
+                    "province_name": [],
+                    "area_name": [],
+                    "branch_name": []
                 }
             }
 
@@ -53,17 +48,15 @@ def run(inputs):
                 "code": ResponseCode.PARAM_FAIL,
                 "msg": "参数校验失败：llm_service 不能为空",
                 "data": {
-                    "entities": {
-                        "kpi_name": [],
-                        "statis_dt": [],
-                        "hy_name": [],
-                        "cust_scale_name": [],
-                        "org_name": [],
-                        "meter": "元",
-                        "province_name": [],
-                        "area_name": [],
-                        "branch_name": []
-                    }
+                    "kpi_name": [],
+                    "statis_dt": [],
+                    "hy_name": [],
+                    "cust_scale_name": [],
+                    "org_name": [],
+                    "meter": "元",
+                    "province_name": [],
+                    "area_name": [],
+                    "branch_name": []
                 }
             }
 
@@ -88,17 +81,15 @@ def run(inputs):
                 "code": ResponseCode.PARAM_FAIL,
                 "msg": "参数校验失败：无法获取有效的查询内容",
                 "data": {
-                    "entities": {
-                        "kpi_name": [],
-                        "statis_dt": [],
-                        "hy_name": [],
-                        "cust_scale_name": [],
-                        "org_name": [],
-                        "meter": "元",
-                        "province_name": [],
-                        "area_name": [],
-                        "branch_name": []
-                    }
+                    "kpi_name": [],
+                    "statis_dt": [],
+                    "hy_name": [],
+                    "cust_scale_name": [],
+                    "org_name": [],
+                    "meter": "元",
+                    "province_name": [],
+                    "area_name": [],
+                    "branch_name": []
                 }
             }
 
@@ -116,9 +107,7 @@ def run(inputs):
         return {
             "code": ResponseCode.SUCCESS,
             "msg": ResponseMessage.SUCCESS,
-            "data": {
-                "entities": entities
-            }
+            "data": entities
         }
 
     except Exception as e:
@@ -128,17 +117,15 @@ def run(inputs):
             "code": ResponseCode.BUSINESS_FAIL,
             "msg": f"业务处理失败: {str(e)}",
             "data": {
-                "entities": {
-                    "kpi_name": [],
-                    "statis_dt": [],
-                    "hy_name": [],
-                    "cust_scale_name": [],
-                    "org_name": [],
-                    "meter": "元",
-                    "province_name": [],
-                    "area_name": [],
-                    "branch_name": []
-                }
+                "kpi_name": [],
+                "statis_dt": [],
+                "hy_name": [],
+                "cust_scale_name": [],
+                "org_name": [],
+                "meter": "元",
+                "province_name": [],
+                "area_name": [],
+                "branch_name": []
             }
         }
 

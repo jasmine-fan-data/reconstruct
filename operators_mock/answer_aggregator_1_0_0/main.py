@@ -214,6 +214,7 @@ if __name__ == "__main__":
         ],
         "candidate_docs": [
             {
+                "retriever_from": "emb_res",
                 "content_no": "doc_3422",
                 "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
                 "score": 0.86,
@@ -232,6 +233,7 @@ if __name__ == "__main__":
                 }
             },
             {
+                "retriever_from": "text_res",
                 "content_no": "doc_3421",
                 "content": "当信用卡出现异常交易或长时间未激活时，会被冻结。可通过手机银行进行在线申请解冻。",
                 "score": 0.704,
@@ -258,13 +260,4 @@ if __name__ == "__main__":
     }
 
     result = run(demo_input)
-
-    if hasattr(result, "__iter__") and not isinstance(result, dict):
-        # 流式 => generator
-        print(">>> 流式输出开始")
-        for part in result:
-            print(part, end="")
-        print(">>> 流式输出结束")
-    else:
-        # 非流式
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(json.dumps(result, ensure_ascii=False, indent=2))

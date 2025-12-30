@@ -154,7 +154,7 @@ input_params:
     placeholder: "请输入员工ID"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "vector_store"
@@ -226,7 +226,7 @@ input_params:
     placeholder: "向量库索引配置"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items:
       - param_id: "index_name"
         param_name: "索引名称"

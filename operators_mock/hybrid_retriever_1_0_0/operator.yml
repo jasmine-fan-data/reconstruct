@@ -331,9 +331,9 @@ output_params:
         data_type: "string"
         type: "TYPE_TEXTAREA"
         items: []
-      - param_id: "relevance"
-        param_name: "相关性"
-        desc: "文档相关性得分"
+      - param_id: "score"
+        param_name: "相似度得分"
+        desc: "相关性得分"
         data_type: "float"
         type: "TYPE_NUMBER"
         number_range:

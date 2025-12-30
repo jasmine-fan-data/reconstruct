@@ -84,15 +84,15 @@ def hybrid_search(query: str, expanded_queries: List[str],
             for source in retrieval_sources:
                 # 模拟不同检索来源的得分
                 if source == "emb_res":
-                    relevance = round(random.uniform(0.8, 1.0), 4)
+                    score = round(random.uniform(0.8, 1.0), 4)
                 else:
-                    relevance = round(random.uniform(0.6, 0.9), 4)
+                    score = round(random.uniform(0.6, 0.9), 4)
 
                 candidate = {
                     "retriever_from": source,
                     "content_no": doc["chunk_id"],
                     "content": doc["content"],
-                    "relevance": relevance,
+                    "score": score,
                     "metadata": {
                         "doc_id": doc["doc_id"],
                         "name": doc["source_file"],
@@ -110,7 +110,7 @@ def hybrid_search(query: str, expanded_queries: List[str],
                 candidates.append(candidate)
 
         # 按相关性得分排序
-        sorted_candidates = sorted(candidates, key=lambda x: x["relevance"], reverse=True)
+        sorted_candidates = sorted(candidates, key=lambda x: x["score"], reverse=True)
 
         # 截取 top_k 个结果
         result = sorted_candidates[:top_k]

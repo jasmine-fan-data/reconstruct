@@ -81,6 +81,7 @@ def rerank_documents(
 
             # 构造重排序后的文档（保持原有结构，添加/更新得分）
             reranked_doc = {
+                "retriever_from":doc.get("retriever_from", ""),
                 "content_no": doc.get("content_no", ""),
                 "content": doc_content,
                 "score": rerank_score,  # 使用重排得分

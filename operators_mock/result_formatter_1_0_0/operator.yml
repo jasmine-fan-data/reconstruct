@@ -91,7 +91,7 @@ input_params:
         preview: false
         items: []
 
-  - param_id: "index_query_result"
+  - param_id: "query_result"
     param_name: "指标查询结果"
     desc: "index_query_caller算子的输出结果（标准格式）"
     data_type: "array"

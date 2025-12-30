@@ -13,7 +13,7 @@ def run(inputs):
     
     输入参数：
     - messages: array, 必填, 用户对话历史
-    - index_query_result: array, 必填, index_query_caller算子的输出结果（标准格式）
+    - query_result: array, 必填, index_query_caller算子的输出结果（标准格式）
     - llm_service: object, 必填, LLM服务配置
     - rewritten_query: string, 可选, 重写后的问题
     - expanded_queries: array, 可选, 扩展后的问题列表
@@ -24,7 +24,7 @@ def run(inputs):
     try:
         # 参数提取
         messages = inputs.get("messages", [])
-        index_query_result = inputs.get("index_query_result", [])
+        query_result = inputs.get("query_result", [])
         llm_service = inputs.get("llm_service", {})
         rewritten_query = inputs.get("rewritten_query", "")
         expanded_queries = inputs.get("expanded_queries", [])
@@ -46,19 +46,19 @@ def run(inputs):
                 "data": {}
             }
         
-        if not index_query_result:
-            logger.error("参数校验失败：index_query_result 不能为空")
+        if not query_result:
+            logger.error("参数校验失败：query_result 不能为空")
             return {
                 "code": ResponseCode.PARAM_FAIL,
-                "msg": "参数校验失败：index_query_result 不能为空",
+                "msg": "参数校验失败：query_result 不能为空",
                 "data": {}
             }
         
-        if not isinstance(index_query_result, list):
-            logger.error("参数校验失败：index_query_result 必须是数组类型")
+        if not isinstance(query_result, list):
+            logger.error("参数校验失败：query_result 必须是数组类型")
             return {
                 "code": ResponseCode.PARAM_FAIL,
-                "msg": "参数校验失败：index_query_result 必须是数组类型",
+                "msg": "参数校验失败：query_result 必须是数组类型",
                 "data": {}
             }
         
@@ -71,12 +71,12 @@ def run(inputs):
             }
         
         # 打印输入日志
-        logger.info(f"result_formatter 输入参数 ===> 对话轮数: {len(messages)}, 数据场景数: {len(index_query_result)}")
+        logger.info(f"result_formatter 输入参数 ===> 对话轮数: {len(messages)}, 数据场景数: {len(query_result)}")
         if rewritten_query:
             logger.info(f"重写后的问题: {rewritten_query}")
         
         # 执行结果格式化和LLM回答生成
-        result = generate_answer_with_tables(messages, index_query_result, llm_service)
+        result = generate_answer_with_tables(messages, query_result, llm_service)
         
         # 返回成功结果（直接返回OpenAI格式，外层不再包装）
         return {
@@ -125,7 +125,7 @@ if __name__ == '__main__':
         ],
         "rewritten_query": "2023年上海分行和北京分行的营业收入和营业利润是多少？",
         "expanded_queries": [],
-        "index_query_result": [
+        "query_result": [
             {
                 "request_type": "mdi",
                 "scene": "ncma_index",
@@ -185,7 +185,7 @@ if __name__ == '__main__':
                 "content": "帮我看一下2023年零售业和制造业的资产收益率，以及浦发银行的监管指标"
             }
         ],
-        "index_query_result": [
+        "query_result": [
             {
                 "request_type": "mdi",
                 "scene": "cwfx_index",
@@ -257,7 +257,7 @@ if __name__ == '__main__':
     # 测试用例3：错误处理（参数为空）
     demo_input_3 = {
         "messages": [],
-        "index_query_result": []
+        "query_result": []
     }
     
     print("\n" + "=" * 80)

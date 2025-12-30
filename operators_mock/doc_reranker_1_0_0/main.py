@@ -125,6 +125,7 @@ if __name__ == "__main__":
         ],
         "candidate_docs": [
             {
+                "retriever_from": "emb_res",
                 "content_no": "doc_3422",
                 "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
                 "score": 0.86,
@@ -143,6 +144,7 @@ if __name__ == "__main__":
                 }
             },
             {
+                "retriever_from": "text_res",
                 "content_no": "doc_3421",
                 "content": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
                 "score": 0.704,

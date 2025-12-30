@@ -4,7 +4,7 @@ operator_desc: "将用户提到的指标名称映射到标准指标ID，支持�
 operator_version: "1.0.0"
 
 input_params:
-  - param_id: "kpi_names"
+  - param_id: "kpi_name"
     param_name: "指标名称列表"
     desc: "提取的指标名称列表"
     data_type: "array"
@@ -45,7 +45,7 @@ input_params:
     placeholder: "请输入员工ID"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "vector_store"

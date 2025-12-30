@@ -14,7 +14,7 @@ def run(inputs):
     
     参数:
         inputs: 输入参数字典
-            - kpi_names: 指标名称列表 (必填)
+            - kpi_name: 指标名称列表 (必填)
             - emp_id: 员工ID (必填)
             - vector_store: 向量检索库配置 (必填)
             - embedding_service: Embedding服务配置 (必填)
@@ -34,7 +34,7 @@ def run(inputs):
     """
     try:
         # 获取输入参数
-        kpi_names = inputs.get("kpi_names") or []
+        kpi_name = inputs.get("kpi_name") or []
         emp_id = inputs.get("emp_id") or ""
         vector_store = inputs.get("vector_store") or {}
         embedding_service = inputs.get("embedding_service") or {}
@@ -44,8 +44,8 @@ def run(inputs):
         retrieval_score = inputs.get("retrieval_score", 0.7)
         
         # 参数校验
-        if not kpi_names:
-            logger.warning("kpi_names为空")
+        if not kpi_name:
+            logger.warning("kpi_name为空")
             return {
                 "code": ResponseCode.PARAM_FAIL,
                 "msg": "指标名称列表不能为空",
@@ -84,19 +84,19 @@ def run(inputs):
                 }
             }
         
-        logger.info(f"开始指标映射，输入指标数量: {len(kpi_names)}, 索引数量: {len(index_config)}")
+        logger.info(f"开始指标映射，输入指标数量: {len(kpi_name)}, 索引数量: {len(index_config)}")
         
         # 对每个指标进行映射
         all_mapped_indices = []
         
-        for kpi_name in kpi_names:
-            if not kpi_name or not kpi_name.strip():
+        for kpi_name_item in kpi_name:
+            if not kpi_name_item or not kpi_name_item.strip():
                 logger.warning(f"跳过空指标名称")
                 continue
             
             # 调用核心映射函数
             mapped_results = map_kpi_to_index(
-                kpi_name=kpi_name.strip(),
+                kpi_name=kpi_name_item.strip(),
                 emp_id=emp_id,
                 vector_store=vector_store,
                 embedding_service=embedding_service,
@@ -139,7 +139,7 @@ if __name__ == '__main__':
     print("=" * 60)
     
     demo_input = {
-          "kpi_names": [
+          "kpi_name": [
             "流动资产周转率客群均值"
           ],
           "emp_id": "12056243",
@@ -172,7 +172,7 @@ if __name__ == '__main__':
           "retrieval_score": 0.7
         }
     
-    print("\n输入指标:", demo_input["kpi_names"])
+    print("\n输入指标:", demo_input["kpi_name"])
     result = run(demo_input)
     print("\n输出结果:")
     print(json.dumps(result, ensure_ascii=False, indent=2))

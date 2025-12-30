@@ -175,6 +175,7 @@ def call_llm_for_answer(
     # 统一构造 reference 对象列表
     reference_list = [
         {
+            "retriever_from": doc.get("retriever_from"),
             "content_no": doc.get("content_no"),
             "content": doc.get("content", ""),
             "score": doc.get("score"),

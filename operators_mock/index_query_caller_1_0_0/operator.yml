@@ -16,7 +16,7 @@ input_params:
     placeholder: "API接口请求参数列表"
     required: true
     disabled: false
-    preview: true
+    preview: false
     items:
       - param_id: "request_type"
         param_name: "接口类型"
@@ -88,7 +88,7 @@ input_params:
     placeholder: "请输入员工ID"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "mdi_service"
@@ -203,7 +203,7 @@ input_params:
     placeholder: "ESF边车地址"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "max_retry"

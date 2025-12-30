@@ -2,7 +2,6 @@
 
 import pandas as pd
 import requests
-import json
 import uuid
 from typing import List, Dict, Any
 from .log import logger

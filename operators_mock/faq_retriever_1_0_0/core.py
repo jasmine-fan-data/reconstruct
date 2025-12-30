@@ -8,6 +8,7 @@ from .log import logger
 # 模拟 FAQ 数据 - 更新数据结构以匹配规范
 _FAQ_DATA = [
     {
+        "retriever_from":"faq_res",
         "doc_id": "doc_3421",
         "question": "银行卡密码忘了怎么办？",
         "answer": "请携带身份证前往任意营业网点办理密码重置。",
@@ -25,6 +26,7 @@ _FAQ_DATA = [
         }
     },
     {
+        "retriever_from": "faq_res",
         "doc_id": "doc_1187",
         "question": "银行卡密码记不清了怎么办？",
         "answer": "银行卡密码可通过手机银行安全中心进行重置。",
@@ -42,6 +44,7 @@ _FAQ_DATA = [
         }
     },
     {
+        "retriever_from": "faq_res",
         "doc_id": "doc_2095",
         "question": "银行卡密码忘了咋办？",
         "answer": "忘记银行卡密码时，可前往柜台办理重置手续。",
@@ -208,6 +211,7 @@ def match_faq(
 
             # 构造候选结果（符合规范格式）
             candidate = {
+                "retriever_from": item["retriever_from"],
                 "content_no": item["doc_id"],  # 使用doc_id作为内容编号
                 "content": f"问题：{item['question']}\n答案：{item['answer']}",
                 "score": round(score, 4),  # 四舍五入保留4位小数

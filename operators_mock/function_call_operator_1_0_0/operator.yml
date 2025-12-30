@@ -174,7 +174,7 @@ input_params:
     placeholder: "请输入员工ID"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "sense_list"
@@ -189,7 +189,7 @@ input_params:
     placeholder: "允许查询的口径列表"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "llm_service"

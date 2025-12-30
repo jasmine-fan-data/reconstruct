@@ -105,6 +105,20 @@ input_params:
     disabled: false
     preview: false
     items:
+      - param_id: "retriever_from"
+        param_name: "检索来源"
+        desc: "文档检索来源"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "内容编号"
+        required: true
+        disabled: false
+        preview: false
+        items: []
       - param_id: "content_no"
         param_name: "内容编号"
         desc: "文档内容编号"
@@ -433,6 +447,12 @@ output_params:
             data_type: "array"
             type: "TYPE_FORM_LIST"
             items:
+              - param_id: "retriever_from"
+                param_name: "检索来源"
+                desc: "文档检索来源"
+                data_type: "string"
+                type: "TYPE_INPUT"
+                items: []
               - param_id: "content_no"
                 param_name: "内容编号"
                 desc: "文档内容编号"

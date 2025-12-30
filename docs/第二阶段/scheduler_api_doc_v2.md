@@ -709,12 +709,12 @@ test_template_v2.json的内容：
   "code": 200,
   "message": "ok",
   "data": {
-    "run_id": "run-1767072531980-a8f5b41c",
+    "run_id": "run-1767085601762-c805b27a",
     "trace_id": "trace_1763913018290_4451dda2",
     "status": "success",
-    "start_time": "2025-12-30 13:28:51",
-    "end_time": "2025-12-30 13:29:13",
-    "latency_ms": 21871,
+    "start_time": "2025-12-30 17:06:41",
+    "end_time": "2025-12-30 17:07:10",
+    "latency_ms": 28826,
     "messages": [
       {
         "role": "user",
@@ -722,28 +722,27 @@ test_template_v2.json的内容：
       }
     ],
     "output": {
-      "id": "019b6dbb3ef2a47032ad6338542b5dfd",
+      "id": "019b6e82c237d27241eb547a5f7709c4",
       "object": "chat.completion",
-      "created": 1767072546,
+      "created": 1767085622,
       "model": "Qwen/Qwen3-14B",
       "choices": [
         {
           "index": 0,
           "message": {
             "role": "assistant",
-            "content": "\n\n根据您提供的查询结果，未找到**通用设备制造业**小型企业的流动资产周转率数据。但可提供以下相关数据供参考：\n\n**制造业小型企业总资产周转率（2023年）**  \n- 客群均值为 **2.35**（单位：次/年）\中仅包含“总资产周转率”，而非“流动资产周转率”。两者计算口径不同（总资产 vs 流动资产），需注意区分。\n2. **行业范围**：数据标注为“制造业”整体，未进一步细分至“通用设备制造业”。\n3. **企业规模**：小型企业数据已提供，大型企cale_name | statis_dt   |\n|------------------|-----------|---------------|----------------|-------------|\n| 总资产周转率     | 2.35      | 制造业        | 小型           | 2023-12-31  |\n| 总资产周转率     | 2.78    大型           | 2023-12-31  |\n\n**未知场景(cwfxkq)**\n\n| kpi_name | kpi_value | industry_name | cust_scale_name | statis_dt |\n| --- | --- | --- | --- | --- |\n| 总资产周转率 | 2.35 | 制造业 | 小型 | 2023-12-31 |\| 制造业 | 大型 | 2023-12-31 |",
-            "reasoning_content": "\n好的，用户的问题是关于2023年通用设备制造业小型企业的流动资产周转率客群均值。不过，我看到提供的查询结果里并没有直接提到“流动资产周转率”，而是有“总资产周转率”的数据，分大型和小型企业，户可能把“流动资产周转率”和“总资产周转率”混淆了，或者数据源中没有流动资产周转率的细分数据。另外，行业名称是否匹配？用户提到的是通用设备制造业，但数据里是制造业，可能数据没有细分到具体的子行业，比如通用设备制造。\n\n接下产周转率”在数据库中被标记为其他名称？但根据提供的表格，只有总资产周转率，所以可能用户需要的数据不存在于当前结果中。\n\n然后，我需要考虑如何回应用户。应该明确指出查询结果中没有找到流动资产周转率的数据，但提供了总资产周准确，并附上表格数据，让用户了解现有数据的情况。可能需要建议用户进一步确认需求或检查数据来源是否有更详细的分类。",
+            "content": "根据查询结果，2023年通用设备制造业小型企业的流动资产周转率客群均值为 **2.35**。\n\n以下是完整的查询数据表格供参考：\n\n| kpi_name       | kpi_value | industry_name | cust_scale_name | statis_dt--|-----------------|-------------|\n| 总资产周转率   | 2.35      | 制造业        | 小型            | 2023-12-31  |\n| 总资产周转率   | 2.78      | 制造业        | 大型            | 2023-12-31  |\n\n**未知场景(cwfxkq)ue | industry_name | cust_scale_name | statis_dt |\n| --- | --- | --- | --- | --- |\n| 总资产周转率 | 2.35 | 制造业 | 小型 | 2023-12-31 |\n| 总资产周转率 | 2.78 | 制造业 | 大型 | 2023-12-31 |",
             "reference": []
           },
           "finish_reason": "stop"
         }
       ],
       "usage": {
-        "prompt_tokens": 233,
-        "completion_tokens": 615,
-        "total_tokens": 848,
+        "prompt_tokens": 237,
+        "completion_tokens": 150,
+        "total_tokens": 387,
         "completion_tokens_details": {
-          "reasoning_tokens": 334
+          "reasoning_tokens": 0
         }
       },
       "system_fingerprint": ""
@@ -757,7 +756,7 @@ test_template_v2.json的内容：
         "operator_version": "1.0.0",
         "operator_type": "知识问答类别",
         "status": "success",
-        "latency_ms": 5434,
+        "latency_ms": 4140,
         "error": null,
         "inputs": {
           "messages": [
@@ -778,22 +777,22 @@ test_template_v2.json的内容：
           "code": 200,
           "msg": "请求成功",
           "data": {
-            "rewritten_query": "查询2023年通用设备制造业中小型企业的流动资产周转率的客群均值",
+            "rewritten_query": "查询2023年通用设备制造业中小型企业群体的流动资产周转率平均值",
             "expanded_queries": [
               {
-                "query": "2023年通用设备制造业中小型企业的平均流动资产周转率是多少？"
+                "query": "2023年通用设备制造业中小企业流动资产周转率平均水平是多少？"
               },
               {
-                "query": "寻找2023年通用设备制造业中型公司流动资产周转率的行业平均水平数据"
+                "query": "查找2023年通用设备制造行业中型企业的平均流动资产周转率数据"
               },
               {
-                "query": "2023年通用设备制造业小型和中型企业流动资产周转率的平均值是多少？"
+                "query": "通用设备制造业在2023年的中小型企业流动资产周转率统计结果"
               }
             ]
           }
         },
-        "start_time": "2025-12-30 13:28:51",
-        "end_time": "2025-12-30 13:28:57",
+        "start_time": "2025-12-30 17:06:41",
+        "end_time": "2025-12-30 17:06:45",
         "is_final_output": false
       },
       {
@@ -804,7 +803,7 @@ test_template_v2.json的内容：
         "operator_version": "1.0.0",
         "operator_type": "知识问答类别",
         "status": "success",
-        "latency_ms": 30,
+        "latency_ms": 27,
         "error": null,
         "inputs": {
           "messages": [
@@ -813,16 +812,16 @@ test_template_v2.json的内容：
               "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
             }
           ],
-          "rewritten_query": "查询2023年通用设备制造业中小型企业的流动资产周转率的客群均值",
+          "rewritten_query": "查询2023年通用设备制造业中小型企业群体的流动资产周转率平均值",
           "expanded_queries": [
             {
-              "query": "2023年通用设备制造业中小型企业的平均流动资产周转率是多少？"
+              "query": "2023年通用设备制造业中小企业流动资产周转率平均水平是多少？"
             },
             {
-              "query": "寻找2023年通用设备制造业中型公司流动资产周转率的行业平均水平数据"
+              "query": "查找2023年通用设备制造行业中型企业的平均流动资产周转率数据"
             },
             {
-              "query": "2023年通用设备制造业小型和中型企业流动资产周转率的平均值是多少？"
+              "query": "通用设备制造业在2023年的中小型企业流动资产周转率统计结果"
             }
           ],
           "llm_service": {
@@ -844,8 +843,8 @@ test_template_v2.json的内容：
             "confidence": 0.95
           }
         },
-        "start_time": "2025-12-30 13:28:57",
-        "end_time": "2025-12-30 13:28:57",
+        "start_time": "2025-12-30 17:06:45",
+        "end_time": "2025-12-30 17:06:45",
         "is_final_output": false
       },
       {
@@ -968,7 +967,7 @@ test_template_v2.json的内容：
         "operator_version": "1.0.0",
         "operator_type": "指标问答类别",
         "status": "success",
-        "latency_ms": 4006,
+        "latency_ms": 6395,
         "error": null,
         "inputs": {
           "messages": [
@@ -977,16 +976,16 @@ test_template_v2.json的内容：
               "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
             }
           ],
-          "rewritten_query": "查询2023年通用设备制造业中小型企业的流动资产周转率的客群均值",
+          "rewritten_query": "查询2023年通用设备制造业中小型企业群体的流动资产周转率平均值",
           "expanded_queries": [
             {
-              "query": "2023年通用设备制造业中小型企业的平均流动资产周转率是多少？"
+              "query": "2023年通用设备制造业中小企业流动资产周转率平均水平是多少？"
             },
             {
-              "query": "寻找2023年通用设备制造业中型公司流动资产周转率的行业平均水平数据"
+              "query": "查找2023年通用设备制造行业中型企业的平均流动资产周转率数据"
             },
             {
-              "query": "2023年通用设备制造业小型和中型企业流动资产周转率的平均值是多少？"
+              "query": "通用设备制造业在2023年的中小型企业流动资产周转率统计结果"
             }
           ],
           "llm_service": {
@@ -999,30 +998,28 @@ test_template_v2.json的内容：
           "code": 200,
           "msg": "请求成功",
           "data": {
-            "entities": {
-              "kpi_name": [
-                "流动资产周转率客群均值"
-              ],
-              "statis_dt": [
-                "20231231"
-              ],
-              "hy_name": [
-                "通用设备制造业"
-              ],
-              "cust_scale_name": [
-                "中型",
-                "小型"
-              ],
-              "org_name": [],
-              "meter": "元",
-              "province_name": [],
-              "area_name": [],
-              "branch_name": []
-            }
+            "kpi_name": [
+              "流动资产周转率客群均值"
+            ],
+            "statis_dt": [
+              "20231231"
+            ],
+            "hy_name": [
+              "通用设备制造业"
+            ],
+            "cust_scale_name": [
+              "小型",
+              "中型"
+            ],
+            "org_name": [],
+            "meter": "元",
+            "province_name": [],
+            "area_name": [],
+            "branch_name": []
           }
         },
-        "start_time": "2025-12-30 13:28:57",
-        "end_time": "2025-12-30 13:29:01",
+        "start_time": "2025-12-30 17:06:45",
+        "end_time": "2025-12-30 17:06:52",
         "is_final_output": false
       },
       {
@@ -1033,10 +1030,10 @@ test_template_v2.json的内容：
         "operator_version": "1.0.0",
         "operator_type": "指标问答类别",
         "status": "success",
-        "latency_ms": 45,
+        "latency_ms": 47,
         "error": null,
         "inputs": {
-          "kpi_names": [
+          "kpi_name": [
             "流动资产周转率客群均值"
           ],
           "emp_id": "12056243",
@@ -1110,8 +1107,8 @@ test_template_v2.json的内容：
             ]
           }
         },
-        "start_time": "2025-12-30 13:29:01",
-        "end_time": "2025-12-30 13:29:01",
+        "start_time": "2025-12-30 17:06:52",
+        "end_time": "2025-12-30 17:06:52",
         "is_final_output": false
       },
       {
@@ -1122,7 +1119,7 @@ test_template_v2.json的内容：
         "operator_version": "1.0.0",
         "operator_type": "指标问答类别",
         "status": "success",
-        "latency_ms": 4166,
+        "latency_ms": 8873,
         "error": null,
         "inputs": {
           "messages": [
@@ -1131,16 +1128,16 @@ test_template_v2.json的内容：
               "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
             }
           ],
-          "rewritten_query": "查询2023年通用设备制造业中小型企业的流动资产周转率的客群均值",
+          "rewritten_query": "查询2023年通用设备制造业中小型企业群体的流动资产周转率平均值",
           "expanded_queries": [
             {
-              "query": "2023年通用设备制造业中小型企业的平均流动资产周转率是多少？"
+              "query": "2023年通用设备制造业中小企业流动资产周转率平均水平是多少？"
             },
             {
-              "query": "寻找2023年通用设备制造业中型公司流动资产周转率的行业平均水平数据"
+              "query": "查找2023年通用设备制造行业中型企业的平均流动资产周转率数据"
             },
             {
-              "query": "2023年通用设备制造业小型和中型企业流动资产周转率的平均值是多少？"
+              "query": "通用设备制造业在2023年的中小型企业流动资产周转率统计结果"
             }
           ],
           "mapped_indices": [
@@ -1216,8 +1213,8 @@ test_template_v2.json的内容：
             ]
           }
         },
-        "start_time": "2025-12-30 13:29:01",
-        "end_time": "2025-12-30 13:29:05",
+        "start_time": "2025-12-30 17:06:52",
+        "end_time": "2025-12-30 17:07:01",
         "is_final_output": false
       },
       {
@@ -1228,7 +1225,7 @@ test_template_v2.json的内容：
         "operator_version": "1.0.0",
         "operator_type": "指标问答类别",
         "status": "success",
-        "latency_ms": 53,
+        "latency_ms": 38,
         "error": null,
         "inputs": {
           "function_params": [
@@ -1345,8 +1342,8 @@ test_template_v2.json的内容：
             }
           }
         },
-        "start_time": "2025-12-30 13:29:05",
-        "end_time": "2025-12-30 13:29:05",
+        "start_time": "2025-12-30 17:07:01",
+        "end_time": "2025-12-30 17:07:01",
         "is_final_output": false
       },
       {
@@ -1357,7 +1354,7 @@ test_template_v2.json的内容：
         "operator_version": "1.0.0",
         "operator_type": "指标问答类别",
         "status": "success",
-        "latency_ms": 24,
+        "latency_ms": 25,
         "error": null,
         "inputs": {
           "api_requests": [
@@ -1436,8 +1433,8 @@ test_template_v2.json的内容：
             ]
           }
         },
-        "start_time": "2025-12-30 13:29:05",
-        "end_time": "2025-12-30 13:29:05",
+        "start_time": "2025-12-30 17:07:01",
+        "end_time": "2025-12-30 17:07:01",
         "is_final_output": false
       },
       {
@@ -1448,7 +1445,7 @@ test_template_v2.json的内容：
         "operator_version": "1.0.0",
         "operator_type": "指标问答类别",
         "status": "success",
-        "latency_ms": 8069,
+        "latency_ms": 9204,
         "error": null,
         "inputs": {
           "messages": [
@@ -1457,19 +1454,19 @@ test_template_v2.json的内容：
               "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
             }
           ],
-          "rewritten_query": "查询2023年通用设备制造业中小型企业的流动资产周转率的客群均值",
+          "rewritten_query": "查询2023年通用设备制造业中小型企业群体的流动资产周转率平均值",
           "expanded_queries": [
             {
-              "query": "2023年通用设备制造业中小型企业的平均流动资产周转率是多少？"
+              "query": "2023年通用设备制造业中小企业流动资产周转率平均水平是多少？"
             },
             {
-              "query": "寻找2023年通用设备制造业中型公司流动资产周转率的行业平均水平数据"
+              "query": "查找2023年通用设备制造行业中型企业的平均流动资产周转率数据"
             },
             {
-              "query": "2023年通用设备制造业小型和中型企业流动资产周转率的平均值是多少？"
+              "query": "通用设备制造业在2023年的中小型企业流动资产周转率统计结果"
             }
           ],
-          "index_query_result": [
+          "query_result": [
             {
               "request_type": "mdi",
               "scene": "cwfxkq",
@@ -1501,35 +1498,34 @@ test_template_v2.json的内容：
           "code": 200,
           "msg": "请求成功",
           "data": {
-            "id": "019b6dbb3ef2a47032ad6338542b5dfd",
+            "id": "019b6e82c237d27241eb547a5f7709c4",
             "object": "chat.completion",
-            "created": 1767072546,
+            "created": 1767085622,
             "model": "Qwen/Qwen3-14B",
             "choices": [
               {
                 "index": 0,
                 "message": {
                   "role": "assistant",
-                  "content": "\n\n根据您提供的查询结果，未找到**通用设备制造业**小型企业的流动资产周转率数据。但可提供以下相关数据供参考：\n\n**制造业小型企业总资产周转率（2023年）**  \n- 客群均值为 **2.35**（单位：次说明：\n1. **指标差异**：查询结果中仅包含“总资产周转率”，而非“流动资产周转率”。两者计算口径不同（总资产 vs 流动资产），需注意区分。\n2. **行业范围**：数据标注为“制造业”整体，未进一步细分至“通用设备制造业”。\n3. **企业ndustry_name | cust_scale_name | statis_dt   |\n|------------------|-----------|---------------|----------------|-------------|\n| 总资产周转率     | 2.35      | 制造业        | 小型           | 2023-12-31  |\n| 总资产8      | 制造业        | 大型           | 2023-12-31  |\n\n**未知场景(cwfxkq)**\n\n| kpi_name | kpi_value | industry_name | cust_scale_name | statis_dt |\n| --- | --- | --- | --- | --- |\n| 总资产周转率 | 2.35 | 制造业2023-12-31 |\n| 总资产周转率 | 2.78 | 制造业 | 大型 | 2023-12-31 |",
-                  "reasoning_content": "\n好的，用户的问题是关于2023年通用设备制造业小型企业的流动资产周转率客群均值。不过，我看到提供的查询结果里并没有直接提到“流动资产周转率”，而是有“总资产周转率”的数据，分大型和小型是否准确。用户可能把“流动资产周转率”和“总资产周转率”混淆了，或者数据源中没有流动资产周转率的细分数据。另外，行业名称是否匹配？用户提到的是通用设备制造业，但数据里是制造业，可能数据没有细分到具体的子行业，比如通用设备制应该检查是否有其他可能的指标名称。比如，是否有可能“流动资产周转率”在数据库中被标记为其他名称？但根据提供的表格，只有总资产周转率，所以可能用户需要的数据不存在于当前结果中。\n\n然后，我需要考虑如何回应用户。应该明确指出源可以获取更详细的子行业信息。\n\n最后，确保回答清晰、准确，并附上表格数据，让用户了解现有数据的情况。可能需要建议用户进一步确认需求或检查数据来源是否有更详细的分类。",
+                  "content": "根据查询结果，2023年通用设备制造业小型企业的流动资产周转率客群均值为 **2.35**。\n\n以下是完整的查询数据表格供参考：\n\n| kpi_name       | kpi_value | industry_name | cust_scale_name | sta--------|-----------------|-------------|\n| 总资产周转率   | 2.35      | 制造业        | 小型            | 2023-12-31  |\n| 总资产周转率   | 2.78      | 制造业        | 大型            | 2023-12-31  |\n\n**未知场景(cname | kpi_value | industry_name | cust_scale_name | statis_dt |\n| --- | --- | --- | --- | --- |\n| 总资产周转率 | 2.35 | 制造业 | 小型 | 2023-12-31 |\n| 总资产周转率 | 2.78 | 制造业 | 大型 | 2023-12-31 |",
                   "reference": []
                 },
                 "finish_reason": "stop"
               }
             ],
             "usage": {
-              "prompt_tokens": 233,
-              "completion_tokens": 615,
-              "total_tokens": 848,
+              "prompt_tokens": 237,
+              "completion_tokens": 150,
+              "total_tokens": 387,
               "completion_tokens_details": {
-                "reasoning_tokens": 334
+                "reasoning_tokens": 0
               }
             },
             "system_fingerprint": ""
           }
         },
-        "start_time": "2025-12-30 13:29:05",
-        "end_time": "2025-12-30 13:29:13",
+        "start_time": "2025-12-30 17:07:01",
+        "end_time": "2025-12-30 17:07:10",
         "is_final_output": true
       }
     ],
@@ -1803,7 +1799,7 @@ test_template_v2.json的内容：
           "operators_type": null,
           "published_path": "operators/index_mapper_1_0_0.zip",
           "inputs": {
-            "kpi_names": "${n10_entity_extractor.data.entities.kpi_name}",
+            "kpi_name": "${n10_entity_extractor.data.kpi_name}",
             "emp_id": "12056243",
             "vector_store": {
               "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
@@ -1943,7 +1939,7 @@ test_template_v2.json的内容：
             "messages": "${messages}",
             "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
             "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-            "index_query_result": "${n14_index_query_caller.data.query_result}",
+            "query_result": "${n14_index_query_caller.data.query_result}",
             "llm_service": {
               "base_url": "https://api.siliconflow.cn/v1/chat/completions",
               "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",

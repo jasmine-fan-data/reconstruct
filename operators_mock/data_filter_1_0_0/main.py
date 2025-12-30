@@ -74,6 +74,7 @@ if __name__ == "__main__":
         ],
         "candidate_docs": [
             {
+                "retriever_from": "emb_res",
                 "content_no": "doc_3422",
                 "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
                 "score": 0.86,
@@ -92,6 +93,7 @@ if __name__ == "__main__":
                 }
             },
             {
+                "retriever_from": "emb_res",
                 "content_no": "doc_9911",
                 "content": "点击这里获取银行卡密码万能解锁教程。",
                 "score": 0.704,
@@ -110,6 +112,7 @@ if __name__ == "__main__":
                 }
             },
             {
+                "retriever_from": "text_res",
                 "content_no": "doc_1187",
                 "content": "当信用卡出现异常时，会被冻结，可通过手机银行在线申请解冻。",
                 "score": 0.85,
