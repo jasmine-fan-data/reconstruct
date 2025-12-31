@@ -32,34 +32,6 @@ input_params:
         disabled: false
         preview: false
         items: []
-  - param_id: "function_params"
-    param_name: "函数参数列表"
-    desc: "从函数调用算子提取的函数参数（每个函数对象包含scene属性）"
-    data_type: "array"
-    type: "TYPE_FORM_LIST"
-    default_value: []
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入函数参数列表"
-    required: true
-    disabled: false
-    preview: false
-    items:
-      - param_id: "function"
-        param_name: "函数名"
-        desc: "API函数名称"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "函数名称"
-        required: true
-        disabled: false
-        preview: false
-        items: []
       - param_id: "arguments"
         param_name: "函数参数"
         desc: "函数调用参数"
