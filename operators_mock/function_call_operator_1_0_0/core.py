@@ -92,35 +92,39 @@ def load_scene_prompt(scene: str) -> Dict[str, str]:
         return {"system": "", "user": ""}
 
 
-def group_indices_by_scene(mapped_indices: List[Dict[str, Any]], sense_list: List[str] = None) -> Dict[str, List[Dict[str, Any]]]:
+def group_indices_by_scene(mapped_indices: List[Dict[str, Any]], sense_list: List[Dict[str, str]] = None) -> Dict[
+    str, List[Dict[str, Any]]]:
     """
     将指标按场景分组，并根据 sense_list 过滤允许的口径
-    
+
     参数:
     - mapped_indices: 指标映射结果列表
-    - sense_list: 允许查询的口径列表，例如 ['cwfx', 'cwfxkq', 'tj_ty', 'ncma', 'jg']
+    - sense_list: 允许查询的口径列表，例如 [{"sense": "cwfx"}, {"sense": "cwfxkq"}, {"sense": "tj_ty"}, {"sense": "ncma"}, {"sense": "jg"}]
                   为空或 None 时代表可以查询所有口径
                   支持前缀匹配，例如 'cwfx' 可以匹配 'cwfx_index'、'cwfx_xxx' 等
-    
+
     返回:
     场景到指标列表的字典 {scene: [indices]}
     """
     if not mapped_indices:
         return {}
-    
+
     scene_groups = {}
-    
+
     allowed_prefixes = []
     if sense_list:
-        for sense in sense_list:
-            # 提取场景前缀（去除 _index 等后缀，但保留下划线分隔的前缀）
-            # 例如 'cwfx_index' -> 'cwfx', 'cwfxkq_index' -> 'cwfxkq', 'tj_ty_index' -> 'tj_ty'
-            prefix = sense.replace("_index", "")
-            allowed_prefixes.append(prefix)
+        for sense_item in sense_list:
+            # 从字典中提取 sense 字段
+            sense = sense_item.get("sense", "")
+            if sense:
+                # 提取场景前缀（去除 _index 等后缀，但保留下划线分隔的前缀）
+                # 例如 'cwfx_index' -> 'cwfx', 'cwfxkq_index' -> 'cwfxkq', 'tj_ty_index' -> 'tj_ty'
+                prefix = sense.replace("_index", "")
+                allowed_prefixes.append(prefix)
         logger.info(f"允许查询的口径前缀: {allowed_prefixes}")
     else:
         logger.info("未设置 sense_list，允许查询所有口径")
-    
+
     # 分组并过滤
     filtered_count = 0
     for idx in mapped_indices:
@@ -133,25 +137,24 @@ def group_indices_by_scene(mapped_indices: List[Dict[str, Any]], sense_list: Lis
                     if scene.startswith(prefix):
                         is_allowed = True
                         break
-                
+
                 if not is_allowed:
                     filtered_count += 1
                     logger.debug(f"过滤场景 {scene}（不以允许的口径前缀开头）")
                     continue
-            
+
             if scene not in scene_groups:
                 scene_groups[scene] = []
             scene_groups[scene].append(idx)
-    
+
     if filtered_count > 0:
         logger.info(f"根据 sense_list 过滤了 {filtered_count} 个指标")
-    
+
     logger.info(f"检测到 {len(scene_groups)} 个场景: {list(scene_groups.keys())}")
     for scene, indices in scene_groups.items():
         logger.info(f"  场景 {scene}: {len(indices)} 个指标")
-    
-    return scene_groups
 
+    return scene_groups
 
 def request_llm(llm_service: Dict[str, Any], messages: List[Dict[str, str]], 
                 temperature: float = 0.1, tools: List[Dict] = None) -> Dict[str, Any]:

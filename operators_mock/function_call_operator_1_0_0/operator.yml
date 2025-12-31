@@ -182,7 +182,7 @@ input_params:
 
   - param_id: "sense_list"
     param_name: "允许查询的口径列表"
-    desc: "当前用户允许查询的口径列表，例如：['cwfx_index', 'ncma_index']。为空或不传参时代表可以查询所有口径"
+    desc: "当前用户允许查询的口径列表，格式为对象数组，每个对象包含 sense 字段"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []
@@ -193,7 +193,27 @@ input_params:
     required: false
     disabled: false
     preview: true
-    items: []
+    items:
+      - param_id: "sense"
+        param_name: "口径标识"
+        desc: "允许查询的口径标识"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: ""
+        number_range: {}
+        options: [
+          {"name": "财务分析口径", "value": "cwfx_index"},
+          {"name": "财务客群口径", "value": "cwfxkq_index"},
+          {"name": "统计同业口径", "value": "tj_ty_index"},
+          {"name": "管理会计口径", "value": "ncma_index"},
+          {"name": "监管口径", "value": "jg_index"},
+        ]
+        multiple: false
+        placeholder: "请选择口径标识"
+        required: true
+        disabled: false
+        preview: true
+        items: []
 
   - param_id: "llm_service"
     param_name: "LLM服务配置"

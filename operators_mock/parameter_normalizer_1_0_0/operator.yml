@@ -32,11 +32,39 @@ input_params:
         disabled: false
         preview: false
         items: []
+  - param_id: "function_params"
+    param_name: "函数参数列表"
+    desc: "从函数调用算子提取的函数参数（每个函数对象包含scene属性）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入函数参数列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "function"
+        param_name: "函数名"
+        desc: "API函数名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "函数名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
       - param_id: "arguments"
         param_name: "函数参数"
         desc: "函数调用参数"
         data_type: "object"
-        type: "TYPE_INPUT"
+        type: "TYPE_FORM_LIST"
         default_value: {}
         number_range: {}
         options: []
@@ -45,7 +73,77 @@ input_params:
         required: true
         disabled: false
         preview: false
-        items: []
+        items:
+          - param_id: "kpi_name"
+            param_name: "指标名称"
+            desc: "指标名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "指标名称"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "statis_dt"
+            param_name: "统计日期"
+            desc: "统计日期，格式：yyyyMMdd"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "统计日期"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "hy_name"
+            param_name: "行业名称"
+            desc: "行业名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "行业名称"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "cust_scale_name"
+            param_name: "客群规模"
+            desc: "客群规模名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "客群规模"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "meter"
+            param_name: "单位"
+            desc: "单位，如：元、万元等"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "单位"
+            required: false
+            disabled: false
+            preview: false
+            items: []
       - param_id: "scene"
         param_name: "场景标识"
         desc: "该函数所属的场景标识"
@@ -53,17 +151,7 @@ input_params:
         type: "TYPE_SELECT"
         default_value: ""
         number_range: {}
-        options:
-          - name: "cwfx"
-            value: "财务分析"
-          - name: "cwfxkq"
-            value: "财务客群"
-          - name: "tj_ty"
-            value: "同业"
-          - name: "ncma"
-            value: "管会"
-          - name: "jg"
-            value: "监管"
+        options: [{"name": "财务分析", "value": "cwfx"},{"name": "财务客群", "value": "cwfxkq"},{"name": "同业", "value": "tj_ty"},{"name": "管会", "value": "ncma"},{"name": "监管", "value": "jg"}]
         multiple: false
         placeholder: "场景标识"
         required: true

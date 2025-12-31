@@ -342,3 +342,5 @@ print(os.path.join(current_dir, '../config/config.py'))    # 基于当前代码�
 ```
 
 4、接入的模型服务、知识库等信息，不要写死在代码里，应该暴露为输入传参，按统一规定，动态获取连接信息。
+
+5、输入参数如果是数组类型，需要用 [{"key":"value"},{"key":"value"}] 格式来写，不要直接用 ["value","value"] 形式。

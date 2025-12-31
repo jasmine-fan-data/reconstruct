@@ -10,7 +10,7 @@ from .response import ResponseCode, ResponseMessage
 def run(inputs):
     """
     函数调用算子入口函数
-    
+
     输入参数：
     - rewritten_query: string, 非必填, 问题重写后的输入
     - expanded_queries: array, 非必填, 问题扩展后的输入
@@ -19,7 +19,7 @@ def run(inputs):
     - emp_id: string, 必填, 员工ID
     - sense_list: array, 非必填, 允许查询的口径列表
     - llm_service: json, 必填, LLM服务连接信息
-    
+
     输出参数：
     - function_params: array, 提取的函数参数列表，每个元素包含 function, parameters, scene
     """
@@ -32,7 +32,7 @@ def run(inputs):
         emp_id = inputs.get("emp_id", "")
         sense_list = inputs.get("sense_list") or []
         llm_service = inputs.get("llm_service") or {}
-        
+
         # 参数校验
         if not messages:
             logger.error("参数校验失败：messages 不能为空")
@@ -43,7 +43,7 @@ def run(inputs):
                     "function_params": []
                 }
             }
-        
+
         if not llm_service:
             logger.error("参数校验失败：llm_service 不能为空")
             return {
@@ -53,7 +53,7 @@ def run(inputs):
                     "function_params": []
                 }
             }
-        
+
         if not mapped_indices:
             logger.warning("mapped_indices 为空，无法提取函数参数")
             return {
@@ -63,7 +63,7 @@ def run(inputs):
                     "function_params": []
                 }
             }
-        
+
         # 确定实际使用的查询文本：优先使用 rewritten_query，否则使用 messages 中的最后一条用户消息
         query = rewritten_query
         if not query:
@@ -72,7 +72,7 @@ def run(inputs):
                 if msg.get("role") == "user":
                     query = msg.get("content", "")
                     break
-        
+
         if not query:
             logger.error("参数校验失败：无法从 rewritten_query 或 messages 中提取有效的查询内容")
             return {
@@ -82,11 +82,11 @@ def run(inputs):
                     "function_params": []
                 }
             }
-        
+
         # 在算子内计算时间上下文
         time_context = calculate_time_context()
         logger.info(f"计算时间上下文: {time_context}")
-        
+
         # 将指标按场景分组，并根据 sense_list 过滤
         scene_groups = group_indices_by_scene(mapped_indices, sense_list)
         if not scene_groups:
@@ -98,21 +98,21 @@ def run(inputs):
                     "function_params": []
                 }
             }
-        
+
         # 打印输入日志
         sense_list_info = f"sense_list: {sense_list}" if sense_list else "sense_list: 未设置（允许所有口径）"
         query_source = "rewritten_query" if rewritten_query else "messages"
         logger.info(f"function_call_operator 输入参数 ===> query: {query} (来源: {query_source}), "
-                   f"场景数量: {len(scene_groups)}, mapped_indices: {len(mapped_indices)} 条, "
-                   f"expanded_queries: {len(expanded_queries)} 条, "
-                   f"emp_id: {emp_id}, {sense_list_info}")
-        
+                    f"场景数量: {len(scene_groups)}, mapped_indices: {len(mapped_indices)} 条, "
+                    f"expanded_queries: {len(expanded_queries)} 条, "
+                    f"emp_id: {emp_id}, {sense_list_info}")
+
         # 串行处理每个场景，收集所有函数调用
         all_function_params = []
-        
+
         for scene, scene_indices in scene_groups.items():
             logger.info(f"处理场景: {scene}, 指标数量: {len(scene_indices)}")
-            
+
             # 执行函数参数提取（每个场景只选择最合适的一个函数）
             scene_function_params = extract_function_params(
                 llm_service=llm_service,
@@ -121,16 +121,16 @@ def run(inputs):
                 scene=scene,
                 time_context=time_context
             )
-            
+
             if scene_function_params:
                 logger.info(f"场景 {scene} 提取到 {len(scene_function_params)} 个函数调用")
                 all_function_params.extend(scene_function_params)
             else:
                 logger.warning(f"场景 {scene} 未提取到函数调用")
-        
+
         # 返回成功结果
         logger.info(f"function_call_operator 总共提取到 {len(all_function_params)} 个函数调用")
-        
+
         return {
             "code": ResponseCode.SUCCESS,
             "msg": ResponseMessage.SUCCESS,
@@ -138,10 +138,10 @@ def run(inputs):
                 "function_params": all_function_params
             }
         }
-        
+
     except Exception as e:
         logger.exception("function_call_operator 执行异常")
-        
+
         return {
             "code": ResponseCode.BUSINESS_FAIL,
             "msg": f"业务处理失败: {str(e)}",
@@ -152,7 +152,7 @@ def run(inputs):
 
 
 if __name__ == '__main__':
-    # 测试用例 - 财务分析场景
+    # 测试用例 - 财务分析场景（使用新的 sense_list 格式）
     demo_input = {
         "rewritten_query": "2023年零售业的营业利润和营业收入怎么样？",
         "expanded_queries": [],
@@ -189,14 +189,16 @@ if __name__ == '__main__':
             }
         ],
         "emp_id": "12056243",
-        "sense_list": ["cwfx_index", "ncma_index"],  # 只允许查询财务分析和管会口径
+        "sense_list": [
+            {"sense": "cwfx_index"},
+            {"sense": "ncma_index"}
+        ],  # 只允许查询财务分析和管会口径（新格式）
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
             "model_name": "Qwen/Qwen2.5-7B-Instruct"
         }
     }
-    
+
     result = run(demo_input)
     print(json.dumps(result, ensure_ascii=False, indent=2))
-

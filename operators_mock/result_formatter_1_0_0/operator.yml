@@ -113,26 +113,26 @@ input_params:
         param_name: "接口类型"
         desc: "接口类型（mdi/ggxx）"
         data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
+        type: "TYPE_SELECT"
+        default_value: "mdi"
         number_range: {}
-        options: []
+        options: [{"name": "MDI接口", "value": "mdi"}, {"name": "安鲸接口", "value": "ggxx"}]
         multiple: false
-        placeholder: "接口类型"
+        placeholder: "请选择接口类型"
         required: true
         disabled: false
         preview: false
         items: []
       - param_id: "scene"
         param_name: "场景标识"
-        desc: "场景标识（ncma_index/cwfx_index/cwfxkq_index/jg_index/tj_ty_index）"
+        desc: "指标查询场景标识"
         data_type: "string"
-        type: "TYPE_INPUT"
+        type: "TYPE_SELECT"
         default_value: ""
         number_range: {}
-        options: []
+        options: [{"name": "财务分析", "value": "ncma_index"}, {"name": "财务分析指标查询", "value": "cwfx_index"}, {"name": "财务客群", "value": "cwfxkq_index"}, {"name": "监管指标", "value": "jg_index"}, {"name": "同业指标", "value": "tj_ty_index"}]
         multiple: false
-        placeholder: "场景标识"
+        placeholder: "请选择场景标识"
         required: true
         disabled: false
         preview: false
