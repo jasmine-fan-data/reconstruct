@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from ...models.base import NodeExecutionLog
-
+from datetime import datetime
 
 class TemplateResultCollector:
     @staticmethod
@@ -11,7 +11,6 @@ class TemplateResultCollector:
         if latency_ms is not None:
             total_latency_ms = latency_ms
         else:
-            from datetime import datetime
             try:
                 start_dt = datetime.strptime(start_time, "%Y-%m-d %H:%M:%S")
                 end_dt = datetime.strptime(end_time, "%Y-%m-d %H:%M:%S")

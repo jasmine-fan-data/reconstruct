@@ -5,8 +5,8 @@ class ContextManager:
     """
 
     def __init__(self, messages):
-        self.initial_messages = messages  # 全局 messages 列表
-        self.node_outputs = {}  # 各节点运行结果 {"n1": {...}, "n2": {...}}
+        self.initial_messages = messages
+        self.node_outputs = {}
 
     def get_initial_inputs(self):
         """兼容性方法，返回包含messages的字典"""

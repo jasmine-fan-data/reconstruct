@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import Optional, Dict, Set
 from loguru import logger
+import yaml
 
 from ..common.config_manager import ConfigManager
 from ..common.minio_client import MinioClient
@@ -173,7 +174,7 @@ class OperatorCacheManager:
                 self._safe_delete(temp_dir)
                 self._safe_delete(extract_dir)
 
-                # 从MinIO下载
+                # 从OBS下载
                 success = self.minio_client.download_operator(
                     zip_name=zip_name,
                     extract_dir=extract_dir,
@@ -223,7 +224,6 @@ class OperatorCacheManager:
         # 验证operator.yml是否可解析
         operator_yml_path = operator_dir / "operator.yml"
         try:
-            import yaml
             with open(operator_yml_path, 'r', encoding='utf-8') as f:
                 config = yaml.safe_load(f)
                 if not config:

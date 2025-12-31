@@ -130,7 +130,7 @@ class TemplateRunner:
             logger.error(f"异常类型: {type(e).__name__}")
             logger.error(f"异常信息: {e}")
 
-            # 记录节点上下文输出（调试用）
+            # 记录节点上下文输出
             logger.error("节点上下文输出：")
             for k, v in self.ctx.node_outputs.items():
                 try:
@@ -138,11 +138,10 @@ class TemplateRunner:
                 except TypeError:
                     logger.error(f" {k}: {v}")
 
-            # 修复：无论日志对象是NodeExecutionLog实例还是字典，都正确设置失败状态
+            # 无论日志对象是NodeExecutionLog实例还是字典，都正确设置失败状态
             if hasattr(log, 'status'):
                 log.status = NodeStatus.FAIL
                 log.error = str(e)
-                # 如果算子有输出，也需要记录
                 if 'r' in locals() and r is not None:
                     log.output = r
             else:

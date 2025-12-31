@@ -104,7 +104,7 @@ class OperatorExecutor:
             node_log.latency_ms = calculate_latency_ms(self.start_timestamp, self.end_timestamp)
             node_log.output = result
 
-            # 12. 构建响应 - 使用统一的数据模型
+            # 12. 构建响应
             response_data = OperatorExecuteResponseData(
                 run_id=self.run_id,
                 trace_id=self.trace_id,

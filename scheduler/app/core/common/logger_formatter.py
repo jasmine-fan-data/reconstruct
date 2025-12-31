@@ -36,7 +36,6 @@ class LogFormatter:
             log_data["inputs"] = inputs
 
         if output:
-            # 只记录输出元数据，避免记录大量数据
             if isinstance(output, dict) and "data" in output:
                 log_data["output_type"] = "data_object"
                 log_data["output_keys"] = list(output["data"].keys()) if isinstance(output["data"], dict) else []

@@ -47,7 +47,6 @@ class OperatorImporter:
         # 检查是否有__init__.py，如果没有则创建一个临时文件
         init_file = operator_dir / "__init__.py"
         if not init_file.exists():
-            # 创建临时__init__.py文件
             with open(init_file, 'w', encoding='utf-8') as f:
                 f.write("# Auto-generated for package import\n")
                 f.write("from .main import run\n")
@@ -127,14 +126,10 @@ class OperatorImporter:
         # 设置sys.path以支持相对导入
         original_sys_path = sys.path.copy()
         try:
-            # 添加算子目录到sys.path
             if str(operator_dir) not in sys.path:
                 sys.path.insert(0, str(operator_dir))
-
-            # 执行代码
             exec(code, module.__dict__)
         finally:
-            # 恢复sys.path
             sys.path = original_sys_path
 
         # 查找run函数

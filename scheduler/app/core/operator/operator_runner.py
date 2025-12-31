@@ -16,7 +16,6 @@ class OperatorRunner:
     def __init__(self, ctx, node_logs):
         self.ctx = ctx
         self.node_logs = node_logs
-        # 从 ctx 中读取需要跳过执行的算子 ID（用于流式等特殊模式）
         skip_ids = getattr(ctx, "skip_operator_ids", None)
         self.skip_operator_ids = set(skip_ids) if skip_ids else set()
 
