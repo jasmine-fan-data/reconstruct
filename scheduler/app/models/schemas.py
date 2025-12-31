@@ -73,7 +73,7 @@ class FlowJson(BaseModel):
 class TemplateInfo(BaseModel):
     id: str
     name: str
-    description: str
+    description: Optional[str] = None
     version: str
 
 

@@ -5,9 +5,11 @@ import uuid
 import time
 from pathlib import Path
 from typing import Optional, Dict, Any
+import traceback
 
 from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, OperatorInfo
 from .app.api.runtime import execute_flow
+from .app.core.common.utils import gen_run_id
 
 
 def generate_direct_trace_id():
@@ -75,18 +77,11 @@ async def execute_flow_directly(
         # 从JSON中提取messages
         messages_data = flow_data.get("messages", [])
 
-        # 从JSON中提取operators
-        operators_data = flow_data.get("operators", [])
-
-        # 构建 OperatorInfo 列表
-        operators = [OperatorInfo(**op) for op in operators_data]
-
         request = ExecuteRequest(
             messages=messages_data,
             flow_json=FlowJson(**flow_json_data),
             trace_id=trace_id,
             template=TemplateInfo(**template_data),
-            operators=operators
         )
 
         logger.info(f"请求构建完成，Trace ID: {trace_id}，开始执行流程...")
@@ -127,11 +122,9 @@ async def execute_flow_directly(
 
     except Exception as e:
         logger.error(f"执行过程中发生错误: {e}")
-        import traceback
         logger.error(f"错误详情: {traceback.format_exc()}")
 
         # 构建错误响应
-        from app.core.common.state_manager import gen_run_id
         error_run_id = gen_run_id()
         error_trace_id = generate_direct_trace_id()
 
