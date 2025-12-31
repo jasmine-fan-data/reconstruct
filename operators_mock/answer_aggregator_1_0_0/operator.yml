@@ -22,12 +22,16 @@ input_params:
         param_name: "角色"
         desc: "消息发送者角色"
         data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
+        type: "TYPE_SELECT"
+        default_value: "user"
         number_range: {}
-        options: []
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
         multiple: false
-        placeholder: "角色"
+        placeholder: "请选择角色"
         required: true
         disabled: false
         preview: false
@@ -101,7 +105,7 @@ input_params:
     options: []
     multiple: false
     placeholder: "请输入候选文档列表"
-    required: true
+    required: false
     disabled: false
     preview: false
     items:

@@ -4,6 +4,52 @@ operator_desc: "使用LLM的Function Call能力，根据用户问题和指标映
 operator_version: "1.0.0"
 
 input_params:
+  - param_id: "messages"
+    param_name: "用户消息历史"
+    desc: "用户的原始输入"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话消息列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
   - param_id: "rewritten_query"
     param_name: "重写后的问题"
     desc: "问题重写后的输入"
@@ -43,49 +89,6 @@ input_params:
         options: []
         multiple: false
         placeholder: "扩展查询内容"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-
-  - param_id: "messages"
-    param_name: "用户消息历史"
-    desc: "用户的原始输入"
-    data_type: "array"
-    type: "TYPE_FORM_LIST"
-    default_value: []
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入对话消息列表"
-    required: true
-    disabled: false
-    preview: false
-    items:
-      - param_id: "role"
-        param_name: "角色"
-        desc: "消息角色（user/assistant）"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "user 或 assistant"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "content"
-        param_name: "内容"
-        desc: "消息内容"
-        data_type: "string"
-        type: "TYPE_TEXTAREA"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "消息内容"
         required: true
         disabled: false
         preview: false

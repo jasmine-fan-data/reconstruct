@@ -20,14 +20,18 @@ input_params:
     items:
       - param_id: "role"
         param_name: "角色"
-        desc: "消息角色（user/assistant）"
+        desc: "消息发送者角色"
         data_type: "string"
-        type: "TYPE_INPUT"
+        type: "TYPE_SELECT"
         default_value: "user"
         number_range: {}
-        options: []
+        options: [
+          {"name": "system", "value": "system"},
+          {"name": "user", "value": "user"},
+          {"name": "assistant", "value": "assistant"}
+        ]
         multiple: false
-        placeholder: "user 或 assistant"
+        placeholder: "请选择角色"
         required: true
         disabled: false
         preview: false

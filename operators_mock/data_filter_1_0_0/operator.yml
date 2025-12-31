@@ -22,12 +22,16 @@ input_params:
         param_name: "角色"
         desc: "消息发送者角色"
         data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
+        type: "TYPE_SELECT"
+        default_value: "user"
         number_range: {}
-        options: []
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
         multiple: false
-        placeholder: "角色"
+        placeholder: "请选择角色"
         required: true
         disabled: false
         preview: false
@@ -339,7 +343,7 @@ input_params:
     type: "TYPE_SELECT"
     default_value: []
     number_range: {}
-    options: [{"name":"relevance","value":"相关性过滤"},{"name":"compliance","value":"合规性过滤"}]
+    options: [{"name":"相关性过滤","value":"relevance"},{"name":"合规性过滤","value":"compliance"}]
     multiple: true
     placeholder: "请选择过滤类型"
     required: true
