@@ -1,54 +1,56 @@
 import json
 import sys
 import logging
-import uuid
 import time
 from pathlib import Path
 from typing import Optional, Dict, Any
 import traceback
 
-from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, OperatorInfo
+from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, APIResponse, ExecuteResponseData
 from .app.api.runtime import execute_flow
-from .app.core.common.utils import gen_run_id
+from .app.core.common.utils import gen_run_id, gen_trace_id
 
 
-def generate_direct_trace_id():
-    """为直接执行生成唯一的trace_id"""
-    timestamp = int(time.time() * 1000)
-    short_uuid = uuid.uuid4().hex[:8]
-    return f"direct-{timestamp}-{short_uuid}"
-
-
-def setup_logging():
-    """设置日志配置，只输出到控制台"""
-    log_format = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    logging.basicConfig(
-        level=logging.INFO,
-        format=log_format,
-        handlers=[logging.StreamHandler(sys.stdout)]
-    )
-
-
-def save_execution_result(result, run_id, output_dir="logs"):
+def save_execution_result(result: Dict[str, Any], run_id: str, output_dir: Path) -> str:
     """保存执行结果到JSON文件，使用run_id作为文件名"""
-    result_dir = Path(output_dir)
+    result_dir = output_dir / "logs"
     result_dir.mkdir(exist_ok=True)
+
+    if not run_id or run_id == "unknown":
+        run_id = f"run-{int(time.time() * 1000)}"
+
     result_file = result_dir / f"{run_id}.json"
     with open(result_file, 'w', encoding='utf-8') as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
+
     return str(result_file)
 
 
-def _convert_to_dict(obj):
-    """将Pydantic对象转换为字典"""
-    if hasattr(obj, 'model_dump'):
-        return obj.model_dump()
-    elif hasattr(obj, 'dict'):
-        return obj.dict()
-    elif isinstance(obj, dict):
-        return obj
-    else:
-        return obj
+def create_error_response(
+        code: int,
+        message: str,
+        messages: list = None,
+        template: Dict[str, Any] = None,
+        flow_json: Dict[str, Any] = None
+) -> APIResponse:
+    """创建统一的错误响应"""
+    return APIResponse(
+        code=code,
+        message=message,
+        data=ExecuteResponseData(
+            run_id=gen_run_id(),
+            trace_id=gen_trace_id(),
+            status="error",
+            start_time=None,
+            end_time=None,
+            latency_ms=0,
+            messages=messages or [],
+            output={},
+            logs=[],
+            template=template,
+            flow_json=flow_json
+        )
+    )
 
 
 async def execute_flow_directly(
@@ -58,7 +60,13 @@ async def execute_flow_directly(
     """
     直接执行流程的核心逻辑
     """
-    setup_logging()
+    # 设置日志
+    log_format = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    logging.basicConfig(
+        level=logging.INFO,
+        format=log_format,
+        handlers=[logging.StreamHandler(sys.stdout)]
+    )
     logger = logging.getLogger(__name__)
 
     if project_root is None:
@@ -67,14 +75,16 @@ async def execute_flow_directly(
     logger.info("开始执行流程...")
 
     try:
-        trace_id = generate_direct_trace_id()
+        # 使用统一的 trace_id 生成函数
+        trace_id = flow_data.get("trace_id")
+        if not trace_id:
+            trace_id = gen_trace_id()
+
         logger.info(f"本次执行Trace ID: {trace_id}")
 
         # 1. 直接从传入的JSON对象中获取数据
         template_data = flow_data.get("template", {})
         flow_json_data = flow_data.get("flow_json", {})
-
-        # 从JSON中提取messages
         messages_data = flow_data.get("messages", [])
 
         request = ExecuteRequest(
@@ -89,10 +99,11 @@ async def execute_flow_directly(
 
         # 2. 直接调用接口的执行函数
         result = await execute_flow(request)
-        result_dict = _convert_to_dict(result)
+        result_dict = result.dict()
 
+        # 保存执行结果到日志文件
         run_id = result_dict.get('data', {}).get('run_id', 'unknown')
-        result_file = save_execution_result(result_dict, run_id, project_root / "logs")
+        result_file = save_execution_result(result_dict, run_id, project_root)
         logger.info(f"执行结果已保存: {result_file}")
 
         # 3. 记录执行摘要
@@ -124,33 +135,23 @@ async def execute_flow_directly(
         logger.error(f"执行过程中发生错误: {e}")
         logger.error(f"错误详情: {traceback.format_exc()}")
 
-        # 构建错误响应
-        error_run_id = gen_run_id()
-        error_trace_id = generate_direct_trace_id()
+        # 构建统一的错误响应
+        error_response = create_error_response(
+            code=500,
+            message=str(e),
+            messages=flow_data.get("messages", []),
+            template=flow_data.get("template"),
+            flow_json=flow_data.get("flow_json")
+        )
 
-        error_result = {
-            "code": 500,
-            "message": str(e),
-            "data": {
-                "run_id": error_run_id,
-                "trace_id": error_trace_id,
-                "status": "error",
-                "start_time": None,
-                "end_time": None,
-                "latency_ms": 0,
-                "messages": {},
-                "output": {},
-                "logs": [],
-                "template": None,
-                "flow_json": None
-            }
-        }
+        error_dict = error_response.dict()
 
-        # 保存错误信息
-        error_file = save_execution_result(error_result, error_run_id, project_root / "logs")
+        # 保存错误日志
+        run_id = error_dict.get('data', {}).get('run_id', 'unknown')
+        error_file = save_execution_result(error_dict, run_id, project_root)
         logger.error(f"执行结果已保存: {error_file}")
 
-        return error_result
+        return error_dict
 
 
 async def run(flow_data: Dict[str, Any], project_root: Optional[str] = None):
@@ -164,11 +165,12 @@ async def run(flow_data: Dict[str, Any], project_root: Optional[str] = None):
     Returns:
         执行结果
     """
-    if not isinstance(flow_data, dict):
-        raise ValueError("flow_data 必须是字典类型")
-
     if not flow_data:
-        raise ValueError("flow_data 不能为空")
+        error_response = create_error_response(
+            code=400,
+            message="flow_data 不能为空"
+        )
+        return error_response.dict()
 
     root_path = Path(project_root) if project_root else Path.cwd()
 
