@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import Any, Dict, List, Optional, Union
 
 
@@ -45,6 +45,12 @@ class FlowNode(BaseModel):
     operator_name: Optional[str] = None
     operators_type_id: Optional[str] = None
     operators_type_name: Optional[str] = None
+
+    @model_validator(mode='after')
+    def fill_operators_type(self):
+        if not self.operators_type and self.operators_type_name:
+            self.operators_type = self.operators_type_name
+        return self
 
 
 class FlowEdge(BaseModel):
