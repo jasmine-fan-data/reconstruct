@@ -36,8 +36,8 @@ input_params:
         param_name: "API接口参数"
         desc: "API接口参数（根据接口类型结构不同）"
         data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: {}
+        type: "TYPE_TEXTAREA"
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
@@ -61,11 +61,11 @@ input_params:
         preview: false
         items: []
 
-  - param_id: "entities"
+  - param_id: "entities_mapping"
     param_name: "实体参数字典"
     desc: "来自标准化实体参数，用于结果反查和名称映射"
-    data_type: "object"
-    type: "TYPE_FORM_LIST"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
     default_value: []
     number_range: {}
     options: []
@@ -74,35 +74,7 @@ input_params:
     required: false
     disabled: false
     preview: false
-    items:
-      - param_id: "entity_type"
-        param_name: "实体类型"
-        desc: "实体类型：kpi/industry/organization/customer_group/bank/department等"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "实体类型"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "id_mapping"
-        param_name: "ID映射字典"
-        desc: "该类型下ID到名称的映射关系"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: {}
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "ID映射字典"
-        required: true
-        disabled: false
-        preview: false
-        items: []
+    items: []
 
   - param_id: "emp_id"
     param_name: "员工ID"
@@ -287,8 +259,8 @@ output_params:
         items: []
       - param_id: "data"
         param_name: "标准化数据"
-        desc: "标准化后的数据列表，key为中文字段名"
-        data_type: "array"
-        type: "TYPE_FORM_LIST"
+        desc: "标准化后的数据"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
         items: []
 

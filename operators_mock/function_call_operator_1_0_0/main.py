@@ -21,7 +21,7 @@ def run(inputs):
     - llm_service: json, 必填, LLM服务连接信息
 
     输出参数：
-    - function_params: array, 提取的函数参数列表，每个元素包含 function, parameters, scene
+    - function_params: array, 提取的函数参数列表，每个元素包含 function, arguments, scene
     """
     try:
         # 参数提取

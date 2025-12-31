@@ -26,7 +26,8 @@ def run(inputs: Dict[str, Any]):
     
     # 从输入中提取参数（与 operator.yml 中 param_id 对应）
     api_requests = inputs.get("api_requests", [])
-    entities = inputs.get("entities", {})
+    entities_mapping_str = inputs.get("entities_mapping", "")
+    entities_mapping = json.loads(entities_mapping_str)
     emp_id = inputs.get("emp_id", "")
     mdi_service = inputs.get("mdi_service", {})
     ggxx_service = inputs.get("ggxx_service", {})
@@ -50,7 +51,7 @@ def run(inputs: Dict[str, Any]):
     # 调用接口并处理结果
     result = call_index_queries(
         api_requests=api_requests,
-        entities=entities,
+        entities=entities_mapping,
         emp_id=emp_id,
         mdi_service=mdi_service,
         ggxx_service=ggxx_service,
@@ -75,38 +76,16 @@ if __name__ == "__main__":
         "api_requests": [
         {
             "request_type": "mdi",
-            "api_params": {
-                "mdiId": "COCAZ00010013BA1001M",
-                "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
-                "selectDL": "000",
-                "whereParam": "{\"idx_cd\":[\"COCAZ00010013BA1001M_001\"],\"idy_cd\":[\"HY001\"],\"cust_scale_name\":[\"小型\"],\"idx_dt\":[\"2023-12-31\"]}",
-                "orderBy": "",
-                "limit": ""
-            },
+            "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"selectWD\": \"idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt\", \"selectDL\": \"000\", \"whereParam\": {\"idx_cd\":[\"COCAZ00010013BA1001M_001\"],\"idy_cd\":[\"HY001\"],\"cust_scale_name\":[\"小型\"],\"idx_dt\":[\"2023-12-31\"]}, \"orderBy\": \"\", \"limit\": \"\"}}",
             "scene": "cwfx"
         },
         {
             "request_type": "ggxx",
-            "api_params": {
-                "indexId": "NCMA_001",
-                "selectFields": "idx_name,idx_cd,branch_name,branch_cd,idx_dt",
-                "queryConditions": {
-                    "idx_cd": "NCMA_001",
-                    "branch_cd": "BR001",
-                    "idx_dt": "2023-12-31"
-                },
-                "orderBy": "",
-                "limit": 100
-            },
+            "api_params": "{\"indexId\": \"NCMA_001\", \"selectFields\": \"idx_name,idx_cd,branch_name,branch_cd,idx_dt\", \"queryConditions\": {\"idx_cd\": \"NCMA_001\", \"branch_cd\": \"BR001\", \"idx_dt\": \"2023-12-31\"}, \"orderBy\": \"\", \"limit\": 100}}",
             "scene": "ncma"
         }
         ],
-        "entities": {
-            "index_dict": {
-                "流动资产周转率客群均值": "COCAZ00010013BA1001M_001",
-                "某管会指标": "NCMA_001"
-            }
-        },
+        "entities_mapping": "{\"entities_mapping\": {\"index_dict\": {\"流动资产周转率客群均值\": \"COCAZ00010013BA1001M_001\", \"某管会指标\": \"NCMA_001\"}}}",
         "emp_id": "12056243",
         "mdi_service": {
             "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",

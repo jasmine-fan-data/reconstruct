@@ -11,7 +11,6 @@ from datetime import datetime
 from typing import Dict, List, Any, Tuple
 from .log import logger
 from .esf_client import ESFClient
-from .response import ESFStatusCode
 from .scene_processor import process_query_result
 from .mock_data import get_mock_response
 
@@ -19,11 +18,11 @@ from .mock_data import get_mock_response
 USE_MOCK = os.getenv("USE_MOCK", "true").lower() == "true"
 
 
-def call_index_queries(api_requests, entities, emp_id, mdi_service, ggxx_service, 
+def call_index_queries(api_requests, entities, emp_id, mdi_service, ggxx_service,
                        call_esf_url, max_retry=3, enable_fallback=True):
     """
     批量调用指标查询接口，并对结果进行标准化处理
-    
+
     Args:
         api_requests: API请求列表
         entities: 实体参数字典（用于结果反查）
@@ -33,26 +32,26 @@ def call_index_queries(api_requests, entities, emp_id, mdi_service, ggxx_service
         call_esf_url: ESF边车地址
         max_retry: 最大重试次数
         enable_fallback: 是否启用降级策略
-    
+
     Returns:
         dict: 包含标准化后的 query_result 列表的字典
     """
     logger.info(f"开始批量调用接口，共 {len(api_requests)} 个请求")
-    
+
     if USE_MOCK:
         logger.warning("⚠️  当前运行在 MOCK 模式，使用模拟数据")
-    
+
     # 初始化ESF客户端
     esf_client = ESFClient(call_esf_url) if not USE_MOCK else None
-    
+
     processed_results = []
-    
+
     for api_request in api_requests:
         request_type = api_request.get("request_type", "")
         scene = api_request.get("scene", "")
-        
+
         logger.info(f"处理请求类型: {request_type}, 场景: {scene}")
-        
+
         # Mock 模式：直接返回 mock 数据
         if USE_MOCK:
             logger.info(f"使用 MOCK 数据，场景: {scene}")
@@ -82,7 +81,7 @@ def call_index_queries(api_requests, entities, emp_id, mdi_service, ggxx_service
                 # 未知接口类型
                 receive_msg = {"error": f"未知的接口类型: {request_type}"}
                 receive_code = 500
-        
+
         # 对查询结果进行标准化处理
         processed_result = process_query_result(
             receive_msg=receive_msg,
@@ -91,12 +90,17 @@ def call_index_queries(api_requests, entities, emp_id, mdi_service, ggxx_service
             scene=scene,
             entities=entities
         )
-        
+
+        # 将整个 data 数组转义为单行 JSON 字符串
+        if processed_result and "data" in processed_result:
+            # 将 data 列表转换为单行 JSON 字符串
+            json_str = json.dumps(processed_result["data"], ensure_ascii=False, separators=(',', ':'))
+            processed_result["data"] = json_str
+
         processed_results.append(processed_result)
-    
+
     logger.info(f"批量调用完成，返回 {len(processed_results)} 个标准化结果")
     return {"query_result": processed_results}
-
 
 def _call_mdi_with_fallback(esf_client, api_request, emp_id, mdi_service, 
                              max_retry=3, enable_fallback=True):

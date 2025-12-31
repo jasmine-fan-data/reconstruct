@@ -139,14 +139,14 @@ input_params:
         items: []
       - param_id: "data"
         param_name: "标准化数据"
-        desc: "标准化后的数据列表"
-        data_type: "array"
-        type: "TYPE_FORM_LIST"
+        desc: "标准化后的数据"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
         default_value: []
         number_range: {}
         options: []
         multiple: false
-        placeholder: "数据列表"
+        placeholder: "标准化数据"
         required: true
         disabled: false
         preview: false

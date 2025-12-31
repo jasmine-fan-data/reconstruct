@@ -1417,7 +1417,7 @@ index_config示例：
 每个元素包含：
 
 - `function`: 函数名称（如 get_index_cwfx）
-- `parameters`: 函数参数字典
+- `arguments`: 函数参数字典（结构不固定，转字符串）
 - `scene`: 该函数所属的场景标识（如 cwfx、cwfxkq等）
 
 **function_params 结构（财务分析场景示例）：**
@@ -1426,16 +1426,7 @@ index_config示例：
 [
   {
     "function": "get_index_cwfx",
-    "parameters": {
-      "kpi_name": "营业利润行业均值",
-      "statis_dt": "20231231",
-      "hy_name": "零售业",
-      "cust_scale_name": "",
-      "idx_val": "",
-      "orderBy": "",
-      "limit": "",
-      "meter": "万元"
-    },
+    "arguments": "{\"kpi_name\": \"营业利润行业均值\", \"statis_dt\": \"20231231\", \"hy_name\": \"零售业\", \"cust_scale_name\": \"\", \"idx_val\": \"\", \"orderBy\": \"\", \"limit\": \"\", \"meter\": \"万元\"}",
     "scene": "cwfx"
   }
 ]
@@ -1448,16 +1439,7 @@ index_config示例：
   "function_params": [
     {
       "function": "get_index_cwfx",
-      "parameters": {
-        "kpi_name": "营业利润行业均值",
-        "statis_dt": "20231231",
-        "hy_name": "零售业",
-        "cust_scale_name": "",
-        "idx_val": "",
-        "orderBy": "",
-        "limit": "",
-        "meter": "万元"
-      },
+      "arguments": "{\"kpi_name\": \"营业利润行业均值\", \"statis_dt\": \"20231231\", \"hy_name\": \"零售业\", \"cust_scale_name\": \"\", \"idx_val\": \"\", \"orderBy\": \"\", \"limit\": \"\", \"meter\": \"万元\"}",
       "scene": "cwfx"
     }
   ]
@@ -1483,11 +1465,11 @@ index_config示例：
 
 **function_params 数组元素结构：**
 
-| 字段名      | 类型   | 说明                                  |
-| ----------- | ------ | ------------------------------------- |
-| `function`  | string | 函数名称                              |
-| `arguments` | object | 函数参数                              |
-| `scene`     | string | 场景标识（cwfx/cwfxkq/tj_ty/ncma/jg） |
+| 字段名      | 类型   | 说明                                                 |
+| ----------- | ------ | ---------------------------------------------------- |
+| `function`  | string | 函数名称                                             |
+| `arguments` | string | 函数参数（因为结构不固定，因此是将object转成string） |
+| `scene`     | string | 场景标识（cwfx/cwfxkq/tj_ty/ncma/jg）                |
 
 **mapped_indices 数组元素结构：**
 
@@ -1502,76 +1484,88 @@ index_config示例：
 
 ```json
 {
-  "function_params": [
-    {
-      "function": "get_index_cwfx",
-      "arguments": {
-        "kpi_name": "流动资产周转率客群均值",
-        "statis_dt": "20231231",
-        "hy_name": "通用设备制造业",
-        "cust_scale_name": "小型",
-        "idx_val": "",
-        "orderBy": "",
-        "limit": "",
-        "meter": "元"
-      },
-      "scene": "cwfx"
-    }
-  ],
-  "mapped_indices": [
-    {
-      "kpi_name": "流动资产周转率客群均值",
-      "kpi_id": "COCAZ00010013BA1001M_001",
-      "scene": "cwfx_index",
-      "metadata": {
-        "backup_field1": "元",
-        "knowledge_content": "流动资产周转率客群均值"
-      }
-    }
-  ],
-  "emp_id": "12056243",
-  "vector_store": {
-    "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-    "TRS_DATABASE_DB": "index_qa_db",
-    "TRS_DATABASE_LICENSE": "xxxx"
-  },
-  "index_config": [
-    {
-      "index_name": "index1",
-      "top_k": 5
+    "function_params": [
+        {
+            "function": "get_index_cwfxkq",
+            "arguments": "{\"kpi_name\": [\"流动资产周转率客群均值\"], \"hy_name\": [\"通用设备制造业\"], \"cust_scale_name\": [\"中型\", \"小型\"], \"statis_dt\": \"20231231\", \"index_value_n\": \"\", \"orderBy\": \"\", \"limit\": \"\", \"meter\": \"无\"}",
+            "scene": "cwfxkq_index"
+        }
+    ],
+    "mapped_indices": [
+        {
+            "kpi_name": "流动资产周转率客群均值",
+            "kpi_id": "gd3c1762d0",
+            "scene": "cwfxkq_index",
+            "scene_name": "行内客户标准值口径",
+            "score": 0.98,
+            "metadata": {
+                "statis_dt": "20250711",
+                "knowledge_type": "INDEX",
+                "doc_id": "CWFXKQ_INDEX_METADATA",
+                "doc_name": "财务分析客群指标元数据",
+                "is_valid": "1",
+                "label_1_name": "财务分析客群指标查询",
+                "label_1_id": "cwfxkq_index",
+                "label_2_name": "客群指标",
+                "label_2_id": "KQZB",
+                "label_3_name": "None",
+                "label_3_id": "None",
+                "label_4_name": "None",
+                "label_4_id": "None",
+                "knowledge_id": "gd3c1762d0",
+                "knowledge_content": "流动资产周转率客群均值",
+                "knowledge_sup": "流动资产周转率客群均值",
+                "knowledge_scope": "None",
+                "search_method": "MDI",
+                "data_source": "财报分析",
+                "dep_name": "总行数管",
+                "backup_field1": "元",
+                "backup_field2": "None",
+                "backup_field3": "None",
+                "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
+                "backup_field5": "None"
+            }
+        }
+    ],
+    "emp_id": "12056243",
+    "vector_store": {
+        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+        "TRS_DATABASE_DB": "index_qa_db",
+        "TRS_DATABASE_LICENSE": "xxxx"
     },
-    {
-      "index_name": "index2",
-      "top_k": 10
+    "index_config": [
+        {
+            "index_name": "entity_mapping",
+            "top_k": 5
+        }
+    ],
+    "embedding_service": {
+        "SourceSysId": "05600004",
+        "ConsumerId": "10890001",
+        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "ServiceAction": "AIIfcCptyGtwStmSvc",
+        "ApiName": "bge-m3-fengxian-new"
     }
-  ],
-  "embedding_service": {
-      "SourceSysId": "05600004",
-      "ConsumerId": "10890001",
-      "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-      "ServiceAction": "sk-xxxx",
-      "ApiName": "bge-m3-fengxian-new",
-  }
 }
 ```
 
 **输出参数：**
 
-| 参数名         | 类型   | 说明                                                    |
-| -------------- | ------ | ------------------------------------------------------- |
-| `api_requests` | array  | API请求参数列表（每个请求包含函数名称，便于追踪和调试） |
-| `entities`     | object | 分类的ID-名称映射关系（按实体类型组织，用于结果反查）   |
+| 参数名             | 类型   | 说明                                                         |
+| ------------------ | ------ | ------------------------------------------------------------ |
+| `api_requests`     | array  | API请求参数列表（每个请求包含函数名称，便于追踪和调试）      |
+| `entities_mapping` | string | 分类的ID-名称映射关系（按实体类型组织，用于结果反查。因为结构不固定，因此是将object转成string） |
 
 **api_requests 数组元素结构：**
 
-| 字段名         | 类型   | 说明                                  |
-| -------------- | ------ | ------------------------------------- |
-| `function`     | string | 函数名称（如 get_index_cwfx）         |
-| `request_type` | string | 接口类型（mdi 或 ggxx）               |
-| `api_params`   | object | API接口参数（根据接口类型结构不同）   |
-| `scene`        | string | 场景标识（cwfx/cwfxkq/tj_ty/ncma/jg） |
+| 字段名         | 类型   | 说明                                                    |
+| -------------- | ------ | ------------------------------------------------------- |
+| `function`     | string | 函数名称（如 get_index_cwfx）                           |
+| `request_type` | string | 接口类型（mdi 或 ggxx）                                 |
+| `api_params`   | string | API接口参数（因为结构不固定，因此是将object转成string） |
+| `scene`        | string | 场景标识（cwfx/cwfxkq/tj_ty/ncma/jg）                   |
 
-**entities 结构：**
+**entities_mapping 结构：**
 
 按实体类型分类的ID到名称的映射字典
 
@@ -1579,36 +1573,23 @@ index_config示例：
 
 ```json
 {
-  "api_requests": [
-    {
-      "function": "get_index_cwfx",
-      "request_type": "mdi",
-      "api_params": {
-        "mdiId": "COCAZ00010013BA1001M",
-        "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
-        "selectDL": "000",
-        "whereParam": "{\"idx_cd\":[\"COCAZ00010013BA1001M_001\"],\"idy_cd\":[\"HY001\"],\"idx_dt\":[\"2023-12-31\"]}",
-        "orderBy": "",
-        "limit": ""
-      },
-      "scene": "cwfx"
-    }
-  ],
-  "entities": {
-    "kpi": {
-      "COCAZ00010013BA1001M_001": "流动资产周转率客群均值"
-    },
-    "industry": {
-      "HY001": "通用设备制造业"
-    },
-    "organization": {},
-    "customer_group": {
-      "KQ001": "小型"
-    },
-    "bank": {},
-    "department": {}
+    "api_requests": [
+      {
+        "function": "get_index_cwfxkq",
+        "request_type": "mdi",
+        "api_params": {
+          "mdiId": "COCAZ00010013BA1001M",
+          "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
+          "selectDL": "000",
+          "whereParam": "{\"idx_cd\": [\"gd3c1762d0\"], \"idx_dt\": [\"2023-12-31\"], \"idy_cd\": [\"HY001\"], \"cust_scale_name\": [\"中型\"]}",
+          "orderBy": "",
+          "limit": ""
+        },
+        "scene": "cwfxkq"
+      }
+    ],
+    "entities_mapping": "{\"kpi\": {\"gd3c1762d0\": \"流动资产周转率客群均值\"}, \"industry\": {\"HY001\": \"通用设备制造业\"}, \"organization\": {}, \"customer_group\": {\"KQ001\": \"中型\"}, \"bank\": {}, \"department\": {}}"
   }
-}
 ```
 
 #### 3.2.5 查询调用算子
@@ -1619,16 +1600,16 @@ index_config示例：
 
 **输入参数：**
 
-| 参数名            | 类型    | 是否必填 | 默认值 | 取值范围 | 说明                                   | 来源                           |
-| ----------------- | ------- | -------- | ------ | -------- | -------------------------------------- | ------------------------------ |
-| `api_requests`    | array   | 是       | 无     | -        | API接口请求参数列表                    | 上游传入（来自参数标准化算子） |
-| `entities`        | object  | 否       | {}     | -        | 实体参数字典（用于结果反查和名称映射） | 上游传入（来自参数标准化算子） |
-| `emp_id`          | string  | 是       | 无     | -        | 员工ID（权限控制和日志追踪）           | 本轮配置                       |
-| `mdi_service`     | object  | 是       | 无     | -        | MDI ESF API服务配置                    | 本轮配置                       |
-| `ggxx_service`    | object  | 是       | 无     | -        | 安鲸 ESF API服务配置                   | 本轮配置                       |
-| `call_esf_url`    | string  | 是       | 无     | -        | ESF边车服务地址                        | 本轮配置                       |
-| `max_retry`       | integer | 否       | 3      | 1-5      | 最大重试次数（用于日期降级）           | 本轮配置                       |
-| `enable_fallback` | boolean | 否       | true   | -        | 是否启用降级策略（日期回退）           | 本轮配置                       |
+| 参数名             | 类型    | 是否必填 | 默认值 | 取值范围 | 说明                                   | 来源                           |
+| ------------------ | ------- | -------- | ------ | -------- | -------------------------------------- | ------------------------------ |
+| `api_requests`     | array   | 是       | 无     | -        | API接口请求参数列表                    | 上游传入（来自参数标准化算子） |
+| `entities_mapping` | string  | 否       | {}     | -        | 实体参数字典（用于结果反查和名称映射） | 上游传入（来自参数标准化算子） |
+| `emp_id`           | string  | 是       | 无     | -        | 员工ID（权限控制和日志追踪）           | 本轮配置                       |
+| `mdi_service`      | object  | 是       | 无     | -        | MDI ESF API服务配置                    | 本轮配置                       |
+| `ggxx_service`     | object  | 是       | 无     | -        | 安鲸 ESF API服务配置                   | 本轮配置                       |
+| `call_esf_url`     | string  | 是       | 无     | -        | ESF边车服务地址                        | 本轮配置                       |
+| `max_retry`        | integer | 否       | 3      | 1-5      | 最大重试次数（用于日期降级）           | 本轮配置                       |
+| `enable_fallback`  | boolean | 否       | true   | -        | 是否启用降级策略（日期回退）           | 本轮配置                       |
 
 **mdi_service 结构：**
 
@@ -1658,51 +1639,38 @@ index_config示例：
 
 ```json
 {
-  "api_requests": [
-    {
-      "function": "get_index_cwfx",
-      "request_type": "mdi",
-      "api_params": {
-        "mdiId": "COCAZ00010013BA1001M",
-        "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
-        "selectDL": "000",
-        "whereParam": "{\"idx_cd\":[\"COCAZ00010013BA1001M_001\"],\"idy_cd\":[\"HY001\"],\"cust_scale_name\":[\"小型\"],\"idx_dt\":[\"2023-12-31\"]}",
-        "orderBy": "",
-        "limit": ""
-      },
-      "scene": "cwfx"
+        "api_requests": [
+        {
+            "request_type": "mdi",
+            "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"selectWD\": \"idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt\", \"selectDL\": \"000\", \"whereParam\": {\"idx_cd\":[\"COCAZ00010013BA1001M_001\"],\"idy_cd\":[\"HY001\"],\"cust_scale_name\":[\"小型\"],\"idx_dt\":[\"2023-12-31\"]}, \"orderBy\": \"\", \"limit\": \"\"}}",
+            "scene": "cwfx"
+        },
+        {
+            "request_type": "ggxx",
+            "api_params": "{\"indexId\": \"NCMA_001\", \"selectFields\": \"idx_name,idx_cd,branch_name,branch_cd,idx_dt\", \"queryConditions\": {\"idx_cd\": \"NCMA_001\", \"branch_cd\": \"BR001\", \"idx_dt\": \"2023-12-31\"}, \"orderBy\": \"\", \"limit\": 100}}",
+            "scene": "ncma"
+        }
+        ],
+        "entities_mapping": "{\"entities_mapping\": {\"index_dict\": {\"流动资产周转率客群均值\": \"COCAZ00010013BA1001M_001\", \"某管会指标\": \"NCMA_001\"}}}",
+        "emp_id": "12056243",
+        "mdi_service": {
+            "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+            "source_sys_id": "03650004",
+            "consumer_id": "05600004",
+            "rule_name": "get_mdi_index",
+            "token": "mdi_token_xxxx"
+        },
+        "ggxx_service": {
+            "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+            "source_sys_id": "03650005",
+            "consumer_id": "05600005",
+            "rule_name": "get_ggxx_index",
+            "token": "ggxx_token_yyyy"
+        },
+        "call_esf_url": "http://localhost:8080",
+        "max_retry": 3,
+        "enable_fallback": True
     }
-  ],
-  "entities": {
-    "index_dict": {
-      "流动资产周转率客群均值": "COCAZ00010013BA1001M_001"
-    },
-    "industry_dict": {
-      "通用设备制造业": "HY001"
-    },
-    "customer_group_dict": {
-      "小型": "KQ001"
-    }
-  },
-  "emp_id": "12056243",
-  "mdi_service": {
-    "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
-    "source_sys_id": "03650004",
-    "consumer_id": "05600004",
-    "rule_name": "get_mdi_index",
-    "token": "mdi_token_xxxx"
-  },
-  "ggxx_service": {
-    "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
-    "source_sys_id": "03650005",
-    "consumer_id": "05600005",
-    "rule_name": "get_ggxx_index",
-    "token": "ggxx_token_yyyy"
-  },
-  "call_esf_url": "http://localhost:8080",
-  "max_retry": 3,
-  "enable_fallback": true
-}
 ```
 
 **输出参数：**
@@ -1717,11 +1685,11 @@ index_config示例：
 | -------------- | ------ | ------------------------------------------------------------ |
 | `request_type` | string | 接口类型（mdi/ggxx）                                         |
 | `scene`        | string | 场景标识（cwfx/cwfxkq/tj_ty/ncma/jg）                        |
-| `data`         | array  | 标准化后的数据列表，字段名已映射为中文（如"指标名"、"指标值"等） |
+| `data`         | array  | 标准化后的数据列表，字段名已映射为中文（如"指标名"、"指标值"等），（因为结构不固定，因此是将object转成string） |
 
 **说明：**
 
-- 算子内部会根据 `entities` 参数进行指标反查，将指标ID映射回指标名称
+- 算子内部会根据 `entities_mapping` 参数进行指标反查，将指标ID映射回指标名称
 - 根据不同场景对字段进行标准化映射（如 `idx_name` → `指标名`，`COCAZ00010013BA1001M` → `指标值`）
 - 自动过滤无效数据（如指标值为 null 的记录）
 - 支持 Mock 模式，通过环境变量 `USE_MOCK=true` 启用（默认启用，方便测试）
@@ -1730,31 +1698,22 @@ index_config示例：
 
 ```json
 {
-  "query_result": [
-    {
-      "request_type": "mdi",
-      "scene": "cwfx",
-      "data": [
-        {
-          "kpi_name": "流动资产周转率客群均值",
-          "kpi_value": "100万元",
-          "industry_name": "通用设备制造业",
-          "cust_scale_name": "小型",
-          "statis_dt": "2023-12-31",
-          "rank": "1",
-          "branch": "上海分行",
-          "index_substract": "1.23",
-          "index_increase": "1.23%",
-          "org_id": "310001",
-          "org_name": "上海分行",
-          "rate_increase": "1.23%",
-          "area_name": "华东地区",
-          "area_id": "310",
-          "org_level": "2"
-        }
-      ]
-    }
-  ]
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "query_result": [
+      {
+        "request_type": "mdi",
+        "scene": "cwfx",
+        "data": "[{\"kpi_name\":\"流动资产周转率客群均值\",\"kpi_value\":\"2.35%\",\"industry_name\":\"通用设备制造业\",\"cust_scale_name\":\"中型\",\"statis_dt\":\"2024-12-31\"},{\"kpi_name\":\"流动资产周转率客群均值\",\"kpi_value\":\"2.78%\",\"industry_name\":\"通用设备制造业\",\"cust_scale_name\":\"中型\",\"statis_dt\":\"2023-12-31\"}]"
+      },
+      {
+        "request_type": "ggxx",
+        "scene": "ncma",
+        "data": "[]"
+      }
+    ]
+  }
 }
 ```
 
@@ -1766,13 +1725,13 @@ index_config示例：
 
 **输入参数：**
 
-| 参数名             | 类型        | 是否必填 | 默认值 | 说明                           | 来源                         |
-| ------------------ | ----------- | -------- | ------ | ------------------------------ | ---------------------------- |
-| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                   | 上游传入（来自重写扩展算子） |
-| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                   | 上游传入（来自重写扩展算子） |
-| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）       | 上游传入（来自用户原始对话） |
-| `query_result`     | array[json] | 是       | 无     | 指标检索结果，用于最终答案生成 | 上游传入（来自查询调用算子） |
-| `llm_service`      | json        | 是       | 无     | LLM 调用配置，用于生成最终答案 | 本轮配置                     |
+| 参数名             | 类型   | 是否必填 | 默认值 | 说明                           | 来源                         |
+| ------------------ | ------ | -------- | ------ | ------------------------------ | ---------------------------- |
+| `rewritten_query`  | string | 否       | 无     | 重写后的问题                   | 上游传入（来自重写扩展算子） |
+| `expanded_queries` | array  | 否       | 无     | 扩展后的问题                   | 上游传入（来自重写扩展算子） |
+| `messages`         | array  | 是       | 无     | 原始输入（支持多轮会话）       | 上游传入（来自用户原始对话） |
+| `query_result`     | array  | 是       | 无     | 指标检索结果，用于最终答案生成 | 上游传入（来自查询调用算子） |
+| `llm_service`      | json   | 是       | 无     | LLM 调用配置，用于生成最终答案 | 本轮配置                     |
 
 **index_query_result 数组元素结构：**
 
@@ -1780,7 +1739,7 @@ index_config示例：
 | -------------- | ------ | ------------------------------------------------------------ |
 | `request_type` | string | 接口类型（mdi/ggxx）                                         |
 | `scene`        | string | 场景标识（ncma_index/cwfx_index/cwfxkq_index/jg_index/tj_ty_index） |
-| `data`         | array  | 标准化后的数据列表，字段名已映射为中文                       |
+| `data`         | string | 标准化后的数据                                               |
 
 **输入示例：**
 
@@ -1798,15 +1757,7 @@ index_config示例：
     {
       "request_type": "mdi",
       "scene": "cwfx",
-      "data": [
-        {
-          "kpi_name": "流动资产周转率客群均值",
-          "kpi_value": "100万元",
-          "industry_name": "通用设备制造业",
-          "cust_scale_name": "小型",
-          "statis_dt": "2023-12-31"
-        }
-      ]
+      "data": "[{\"kpi_name\":\"流动资产周转率客群均值\",\"kpi_value\":\"100万元\",\"industry_name\":\"通用设备制造业\",\"cust_scale_name\":\"小型\",\"statis_dt\":\"2023-12-31\"}]"
     }
   ],
   "llm_service": {

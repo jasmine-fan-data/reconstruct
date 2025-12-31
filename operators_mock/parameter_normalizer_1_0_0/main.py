@@ -20,7 +20,7 @@ def run(inputs: Dict[str, Any]):
     
     输出参数：
     - api_requests: array, API请求参数列表（包含function, request_type, api_params, scene）
-    - entities: object, 分类的ID-名称映射关系（按实体类型组织）
+    - entities_mapping: string, 分类的ID-名称映射关系（按实体类型组织）
     """
     try:
         # 参数提取
@@ -36,7 +36,7 @@ def run(inputs: Dict[str, Any]):
                 "msg": "参数校验失败：function_params 不能为空",
                 "data": {
                     "api_requests": [],
-                    "entities": {}
+                    "entities_mapping": ""
                 }
             }
         
@@ -47,7 +47,7 @@ def run(inputs: Dict[str, Any]):
                 "msg": "参数校验失败：mapped_indices 不能为空",
                 "data": {
                     "api_requests": [],
-                    "entities": {}
+                    "entities_mapping": ""
                 }
             }
         
@@ -58,7 +58,7 @@ def run(inputs: Dict[str, Any]):
                 "msg": "参数校验失败：emp_id 不能为空",
                 "data": {
                     "api_requests": [],
-                    "entities": {}
+                    "entities_mapping": ""
                 }
             }
         
@@ -81,8 +81,9 @@ def run(inputs: Dict[str, Any]):
         for func_param in function_params:
             scene = func_param.get("scene", "")
             function_name = func_param.get("function", "")
-            parameters = func_param.get("parameters", {})
-            
+            arguments = func_param.get("arguments", "")
+            parameters = json.loads(arguments)
+
             # 从输入参数中提取关键字段
             kpi_names = parameters.get("kpi_name", [])
             if isinstance(kpi_names, str):
@@ -165,7 +166,7 @@ def run(inputs: Dict[str, Any]):
             "msg": ResponseMessage.SUCCESS,
             "data": {
                 "api_requests": api_requests,
-                "entities": entities
+                "entities_mapping": json.dumps(entities, ensure_ascii=False)
             }
         }
         
@@ -188,23 +189,7 @@ if __name__ == '__main__':
           "function_params": [
             {
               "function": "get_index_cwfxkq",
-              "parameters": {
-                "kpi_name": [
-                  "流动资产周转率客群均值"
-                ],
-                "hy_name": [
-                  "通用设备制造业"
-                ],
-                "cust_scale_name": [
-                  "中型",
-                  "小型"
-                ],
-                "statis_dt": "20231231",
-                "index_value_n": "",
-                "orderBy": "",
-                "limit": "",
-                "meter": "无"
-              },
+              "arguments": "{\"kpi_name\": [\"流动资产周转率客群均值\"], \"hy_name\": [\"通用设备制造业\"], \"cust_scale_name\": [\"中型\", \"小型\"], \"statis_dt\": \"20231231\", \"index_value_n\": \"\", \"orderBy\": \"\", \"limit\": \"\", \"meter\": \"无\"}",
               "scene": "cwfxkq_index"
             }
           ],
@@ -275,7 +260,7 @@ if __name__ == '__main__':
     if result1["code"] == ResponseCode.SUCCESS:
         data = result1["data"]
         print(f"\n[验证] api_requests 数量: {len(data.get('api_requests', []))}")
-        print(f"[验证] entities 类型数: {len(data.get('entities', {}))}")
+        print(f"[验证] entities_mapping 类型数: {len(data.get('entities_mapping', {}))}")
         
         # 打印 entities 详情
         entities = data.get('entities', {})

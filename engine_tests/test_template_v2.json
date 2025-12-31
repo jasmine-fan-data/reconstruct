@@ -389,7 +389,7 @@
                 "operators_type_name": "指标问答类别",
                 "inputs": {
                     "api_requests": "${n13_parameter_normalizer.data.api_requests}",
-                    "entities": "${n13_parameter_normalizer.data.entities}",
+                    "entities_mapping": "${n13_parameter_normalizer.data.entities_mapping}",
                     "emp_id": "12056243",
                     "mdi_service": {
                         "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",

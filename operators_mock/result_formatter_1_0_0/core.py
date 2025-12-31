@@ -25,127 +25,157 @@ class LLMServiceError(Exception):
 def convert_to_markdown(data_list: List[Dict[str, Any]]) -> str:
     """
     将数据列表转换为Markdown表格
-    
+
     参数：
         data_list: 数据列表，每个元素是一个字典
-    
+
     返回：
         str: Markdown格式的表格字符串
     """
     if not data_list:
         return ""
-    
+
     try:
+        # 如果 data_list 是字符串，先解析为列表
+        if isinstance(data_list, str):
+            import json
+            data_list = json.loads(data_list)
+
         # 转换为DataFrame
         df = pd.DataFrame(data_list)
-        
+
         # 手动生成Markdown表格（不依赖tabulate）
         # 获取列名
         columns = df.columns.tolist()
-        
+
         # 构建表头行
         header = "| " + " | ".join(str(col) for col in columns) + " |"
-        
+
         # 构建分隔行
         separator = "| " + " | ".join("---" for _ in columns) + " |"
-        
+
         # 构建数据行
         rows = []
         for _, row in df.iterrows():
             row_str = "| " + " | ".join(str(val) if val is not None else "" for val in row) + " |"
             rows.append(row_str)
-        
+
         # 组合成完整的Markdown表格
         markdown_table = "\n".join([header, separator] + rows)
-        
+
         return markdown_table
-    
+
     except Exception as e:
         logger.error(f"转换Markdown表格失败: {e}")
         return ""
 
 
+def build_tables_content(index_query_result: List[Dict[str, Any]]) -> str:
+    """
+    构建所有场景的表格内容
+
+    参数：
+        index_query_result: index_query_caller的输出结果列表
+
+    返回：
+        str: 合并的Markdown表格内容
+    """
+    import json
+    table_parts = []
+
+    logger.info(f"开始构建表格内容，共 {len(index_query_result)} 个场景")
+
+    for idx, item in enumerate(index_query_result):
+        scene = item.get("scene", "")
+        data = item.get("data", [])
+        request_type = item.get("request_type", "")
+
+        # 数据验证
+        if not scene:
+            logger.warning(f"第 {idx + 1} 项数据缺少 scene 字段，跳过")
+            continue
+
+        if not data:
+            logger.warning(f"场景 [{scene}] 的 data 为空，跳过")
+            continue
+
+        # 解析 JSON 字符串为列表
+        try:
+            if isinstance(data, str):
+                data_list = json.loads(data)
+            else:
+                data_list = data
+        except Exception as e:
+            logger.error(f"场景 [{scene}] 的 data 解析失败: {e}")
+            continue
+
+        if not isinstance(data_list, list) or len(data_list) == 0:
+            logger.warning(f"场景 [{scene}] 解析后的 data_list 为空，跳过")
+            continue
+
+        logger.debug(f"处理场景 [{scene}]，接口类型: {request_type}，数据行数: {len(data_list)}")
+
+        # 获取场景名称
+        scene_name = SCENE_NAME_MAPPING.get(scene, f"未知场景({scene})")
+
+        # 转换为Markdown表格
+        markdown_table = convert_to_markdown(data_list)
+
+        if markdown_table:
+            # 组合：场景名称 + 表格
+            table_parts.append(f"**{scene_name}**\n\n{markdown_table}")
+            logger.info(f"场景 [{scene}] 表格构建成功，数据行数: {len(data_list)}")
+
+    # 用双换行分隔不同场景的表格
+    full_content = "\n\n".join(table_parts)
+
+    logger.info(f"表格内容构建完成，共 {len(table_parts)} 个有效场景")
+
+    return full_content
+
+
 def format_scene_result(scene: str, data: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
     格式化单个场景的查询结果
-    
+
     参数：
         scene: 场景标识
-        data: 数据列表
-    
+        data: 数据列表或JSON字符串
+
     返回：
         dict: 格式化后的结果，包含 content_no, content, score
     """
+    import json
     # 获取场景中文名称
     scene_name = SCENE_NAME_MAPPING.get(scene, f"未知场景({scene})")
-    
+
+    # 解析数据
+    try:
+        if isinstance(data, str):
+            data_list = json.loads(data)
+        else:
+            data_list = data
+    except Exception as e:
+        logger.error(f"场景 [{scene}] 的数据解析失败: {e}")
+        return None
+
     # 转换数据为Markdown表格
-    markdown_table = convert_to_markdown(data)
-    
+    markdown_table = convert_to_markdown(data_list)
+
     if not markdown_table:
         logger.warning(f"场景 [{scene}] 的数据转换为Markdown失败")
         return None
-    
+
     # 组合内容：场景名称（加粗）+ 换行 + Markdown表格
     content = f"**{scene_name}**\n\n{markdown_table}"
-    
-    logger.info(f"场景 [{scene}] 格式化成功，数据行数: {len(data)}")
-    
+
+    logger.info(f"场景 [{scene}] 格式化成功，数据行数: {len(data_list)}")
+
     return {
         "content_no": scene,
         "content": content,
         "score": 1.0  # 精确查询结果，默认评分为1.0
     }
-
-
-def build_tables_content(index_query_result: List[Dict[str, Any]]) -> str:
-    """
-    构建所有场景的表格内容
-    
-    参数：
-        index_query_result: index_query_caller的输出结果列表
-    
-    返回：
-        str: 合并的Markdown表格内容
-    """
-    table_parts = []
-    
-    logger.info(f"开始构建表格内容，共 {len(index_query_result)} 个场景")
-    
-    for idx, item in enumerate(index_query_result):
-        scene = item.get("scene", "")
-        data = item.get("data", [])
-        request_type = item.get("request_type", "")
-        
-        # 数据验证
-        if not scene:
-            logger.warning(f"第 {idx+1} 项数据缺少 scene 字段，跳过")
-            continue
-        
-        if not data or not isinstance(data, list) or len(data) == 0:
-            logger.warning(f"场景 [{scene}] 的 data 为空，跳过")
-            continue
-        
-        logger.debug(f"处理场景 [{scene}]，接口类型: {request_type}，数据行数: {len(data)}")
-        
-        # 获取场景名称
-        scene_name = SCENE_NAME_MAPPING.get(scene, f"未知场景({scene})")
-        
-        # 转换为Markdown表格
-        markdown_table = convert_to_markdown(data)
-        
-        if markdown_table:
-            # 组合：场景名称 + 表格
-            table_parts.append(f"**{scene_name}**\n\n{markdown_table}")
-            logger.info(f"场景 [{scene}] 表格构建成功，数据行数: {len(data)}")
-    
-    # 用双换行分隔不同场景的表格
-    full_content = "\n\n".join(table_parts)
-    
-    logger.info(f"表格内容构建完成，共 {len(table_parts)} 个有效场景")
-    
-    return full_content
-
 
 def call_llm_for_answer(
     llm_service: Dict[str, Any],

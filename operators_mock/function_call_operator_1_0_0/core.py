@@ -243,10 +243,10 @@ def parse_function_call_response(response: Dict[str, Any]) -> List[Dict[str, Any
                 except json.JSONDecodeError:
                     logger.warning(f"无法解析函数参数: {arguments_str}")
                     arguments = {}
-                
+
                 function_params.append({
                     "function": func_name,
-                    "parameters": arguments
+                    "arguments": json.dumps(arguments, ensure_ascii=False)
                 })
         else:
             # 如果没有 tool_calls，尝试从 content 中解析
@@ -353,7 +353,7 @@ def extract_function_params(
     - time_context: 时间上下文
     
     返回:
-    函数参数列表，每个元素包含 function, parameters, scene
+    函数参数列表，每个元素包含 function, arguments, scene
     """
     # 场景参数必须指定
     if not scene:

@@ -35,9 +35,9 @@ input_params:
       - param_id: "arguments"
         param_name: "函数参数"
         desc: "函数调用参数"
-        data_type: "object"
-        type: "TYPE_FORM_LIST"
-        default_value: {}
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
@@ -45,77 +45,7 @@ input_params:
         required: true
         disabled: false
         preview: false
-        items:
-          - param_id: "kpi_name"
-            param_name: "指标名称"
-            desc: "指标名称"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            default_value: ""
-            number_range: {}
-            options: []
-            multiple: false
-            placeholder: "指标名称"
-            required: true
-            disabled: false
-            preview: false
-            items: []
-          - param_id: "statis_dt"
-            param_name: "统计日期"
-            desc: "统计日期，格式：yyyyMMdd"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            default_value: ""
-            number_range: {}
-            options: []
-            multiple: false
-            placeholder: "统计日期"
-            required: false
-            disabled: false
-            preview: false
-            items: []
-          - param_id: "hy_name"
-            param_name: "行业名称"
-            desc: "行业名称"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            default_value: ""
-            number_range: {}
-            options: []
-            multiple: false
-            placeholder: "行业名称"
-            required: false
-            disabled: false
-            preview: false
-            items: []
-          - param_id: "cust_scale_name"
-            param_name: "客群规模"
-            desc: "客群规模名称"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            default_value: ""
-            number_range: {}
-            options: []
-            multiple: false
-            placeholder: "客群规模"
-            required: false
-            disabled: false
-            preview: false
-            items: []
-          - param_id: "meter"
-            param_name: "单位"
-            desc: "单位，如：元、万元等"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            default_value: ""
-            number_range: {}
-            options: []
-            multiple: false
-            placeholder: "单位"
-            required: false
-            disabled: false
-            preview: false
-            items: []
+        items: []
       - param_id: "scene"
         param_name: "场景标识"
         desc: "该函数所属的场景标识"
@@ -436,46 +366,10 @@ output_params:
         type: "TYPE_INPUT"
         items: []
 
-  - param_id: "entities"
+  - param_id: "entities_mapping"
     param_name: "实体映射关系"
     desc: "按类型分类的实体ID到名称的映射关系（用于结果反查）"
-    data_type: "object"
-    type: "TYPE_INPUT"
-    items:
-      - param_id: "kpi"
-        param_name: "指标映射"
-        desc: "指标ID到指标名称的映射字典"
-        data_type: "object"
-        type: "TYPE_INPUT"
-        items: []
-      - param_id: "industry"
-        param_name: "行业映射"
-        desc: "行业ID到行业名称的映射字典"
-        data_type: "object"
-        type: "TYPE_INPUT"
-        items: []
-      - param_id: "organization"
-        param_name: "机构映射"
-        desc: "机构ID到机构名称的映射字典"
-        data_type: "object"
-        type: "TYPE_INPUT"
-        items: []
-      - param_id: "customer_group"
-        param_name: "客群映射"
-        desc: "客群ID到客群名称的映射字典"
-        data_type: "object"
-        type: "TYPE_INPUT"
-        items: []
-      - param_id: "bank"
-        param_name: "银行映射"
-        desc: "银行ID到银行名称的映射字典"
-        data_type: "object"
-        type: "TYPE_INPUT"
-        items: []
-      - param_id: "department"
-        param_name: "部门映射"
-        desc: "部门ID到部门名称的映射字典"
-        data_type: "object"
-        type: "TYPE_INPUT"
-        items: []
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    items: []
 
