@@ -61,7 +61,8 @@ scheduler/
 │   │   │   ├── operator_executor.py    # 算子执行器
 │   │   │   ├── operator_importer.py    # 算子动态导入器
 │   │   │   ├── operator_registry.py    # 算子注册表
-│   │   │   └── operator_runner.py      # 算子运行器
+│   │   │   ├── operator_runner.py      # 算子运行器
+│   │   │   └── operator_sandbox.py     # 算子沙箱隔离
 │   │   └── template/                   # 模板流程模块
 │   │       ├── template_builder.py     # 模板构建器
 │   │       ├── template_executor.py    # 模板执行器
