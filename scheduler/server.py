@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import runtime, health, operator
+from app.api import execute_graph, execute_operator, health
 
 
 def create_app():
@@ -12,9 +12,9 @@ def create_app():
         allow_headers=["*"],
         allow_methods=["*"]
     )
-    app.include_router(runtime.router)
+    app.include_router(execute_graph.router)
+    app.include_router(execute_operator.router)
     app.include_router(health.router)
-    app.include_router(operator.router)
     return app
 
 

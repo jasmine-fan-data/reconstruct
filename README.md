@@ -14,79 +14,81 @@
 - 基于规则或模型的过滤处理
 - 最终答案生成与参考文献输出
 
-算子采用插件式设计，可以独立部署与测试，灵活组合。
+算子采用插件式设计，利用沙箱机制，可以独立部署与测试，灵活组合。
 
 ## 2. 目录结构
 
 ```
 project/
-├── docs/                     # 文档资源目录
-├── build_wheel               # whl打包构建
-│   ├── build_wheel_doc.md    # 打包构建文档
-│   ├── build_wheels.py       # 打包构建主程序
-│   ├── templates             # 打包引入额外文件
-│   └── wheel_builder         # 打包构建实现
-├── operators/                # 算子实现目录
-│   ├── check_operators_spec.py         # 算子格式检查脚本
-│   ├── answer_aggregator/              # 答案聚合算子
-│   ├── data_filter/                    # 数据过滤算子
-│   ├── doc_reranker/                   # 文档重排序算子
-│   ├── entity_extractor/               # 实体提取算子
-│   ├── faq_retriever/                  # FAQ检索算子
-│   ├── function_call_operator/         # 函数调用算子
-│   ├── hybrid_retriever/               # 混合检索算子
-│   ├── index_mapper/                   # 索引映射算子
-│   ├── index_query_caller/             # 索引查询调用算子
-│   ├── intent_classifier/              # 意图分类算子
-│   ├── parameter_normalizer/           # 参数规范化算子
-│   ├── query_rewriter/                 # 查询重写算子
-│   └── result_formatter/               # 结果格式化算子
+├── docs/                                     # 文档资源目录
+├── build_wheel                               # whl打包构建
+│   ├── build_wheel_doc.md                    # 打包构建文档
+│   ├── build_wheels.py                       # 打包构建主程序
+│   ├── templates                             # 打包引入额外文件
+│   └── wheel_builder                         # 打包构建实现
+├── operators/                                # 算子实现目录
+│   ├── answer_aggregator/                    # 答案聚合算子
+│   ├── data_filter/                          # 数据过滤算子
+│   ├── doc_reranker/                         # 文档重排序算子
+│   ├── entity_extractor/                     # 实体提取算子
+│   ├── faq_retriever/                        # FAQ检索算子
+│   ├── function_call_operator/               # 函数调用算子
+│   ├── hybrid_retriever/                     # 混合检索算子
+│   ├── index_mapper/                         # 索引映射算子
+│   ├── index_query_caller/                   # 索引查询调用算子
+│   ├── intent_classifier/                    # 意图分类算子
+│   ├── parameter_normalizer/                 # 参数规范化算子
+│   ├── query_rewriter/                       # 查询重写算子
+│   └── result_formatter/                     # 结果格式化算子
 scheduler/
-├── app/                                # 应用核心代码
-│   ├── api/                            # API接口层
-│   │   ├── health.py                   # 健康检查接口
-│   │   ├── operator.py                 # 算子单独执行接口
-│   │   └── runtime.py                  # 流程执行接口
-│   ├── core/                           # 核心业务逻辑层
-│   │   ├── common/                     # 公共模块
+├── app/                                      # 应用核心代码
+│   ├── api/                                  # API接口层
+│   │   ├── health.py                         # 健康检查接口
+│   │   ├── execute_operator.py               # 算子单独执行接口
+│   │   └── execute_graph.py                  # 流程执行接口
+│   ├── core/                                 # 核心业务逻辑层
+│   │   ├── common/                           # 公共模块
 │   │   │   ├── __init__.py
-│   │   │   ├── config_manager.py       # 配置管理
-│   │   │   ├── constants.py            # 常量定义
-│   │   │   ├── context_manager.py      # 上下文管理
-│   │   │   ├── logger_formatter.py     # 日志格式化
-│   │   │   ├── minio_client.py         # MinIO/S3客户端
-│   │   │   └── utils.py                # 工具函数
-│   │   ├── operator/                   # 算子执行模块
-│   │   │   ├── operator_cache.py       # 算子缓存管理
-│   │   │   ├── operator_executor.py    # 算子执行器
-│   │   │   ├── operator_importer.py    # 算子动态导入器
-│   │   │   ├── operator_registry.py    # 算子注册表
-│   │   │   ├── operator_runner.py      # 算子运行器
-│   │   │   └── operator_sandbox.py     # 算子沙箱隔离
-│   │   └── template/                   # 模板流程模块
-│   │       ├── template_builder.py     # 模板构建器
-│   │       ├── template_executor.py    # 模板执行器
+│   │   │   ├── config_manager.py             # 配置管理
+│   │   │   ├── constants.py                  # 常量定义
+│   │   │   ├── context_manager.py            # 上下文管理
+│   │   │   ├── logger_formatter.py           # 日志格式化
+│   │   │   ├── minio_client.py               # MinIO/S3客户端
+│   │   │   └── utils.py                      # 工具函数
+│   │   ├── operator/                         # 算子执行模块
+│   │   │   ├── operator_cache.py             # 算子缓存管理
+│   │   │   ├── operator_executor.py          # 算子执行器
+│   │   │   ├── operator_importer.py          # 算子动态导入器
+│   │   │   ├── operator_registry.py          # 算子注册表
+│   │   │   ├── operator_runner.py            # 算子运行器
+│   │   │   └── operator_sandbox.py           # 算子沙箱隔离
+│   │   └── template/                         # 模板流程模块
+│   │       ├── template_builder.py           # 模板构建器
+│   │       ├── template_executor.py          # 模板执行器
 │   │       ├── template_result_collector.py  # 结果收集器
-│   │       ├── template_router.py      # 路由决策器
-│   │       └── template_runner.py      # 模板节点运行器
-│   └── models/                         # 数据模型层
+│   │       ├── template_router.py            # 路由决策器
+│   │       └── template_runner.py            # 模板节点运行器
+│   └── models/                               # 数据模型层
 │       ├── __init__.py
-│       ├── base.py                     # 基础模型类
-│       └── schemas.py                  # API数据模型
-├── config/                             # 配置文件目录
-│   └── config.yaml                     # 应用配置文件
-├── main.py                             # 函数调用入口
-└── server.py                           # FastAPI服务启动器
-├── engine_tests/              # 测试目录
-│   ├── scheduler_test.sh      # 调度器测试脚本
-│   ├── test_case.txt          # 测试问题用例
-│   ├── test_operators.json    # 算子单独运行的输入
-│   └── test_template.json     # 模板编排运行的输入
-├── deploy.sh                  # Docker部署脚本
-├── Dockerfile                 # Docker镜像构建
-├── scheduler_main.py          # 编排执行器的函数调用
-├── pyproject.toml             # 项目配置和依赖管理
-└── README.md                  # 项目说明文档
+│       ├── base.py                           # 基础模型类
+│       └── schemas.py                        # API数据模型
+├── config/                                   # 配置文件目录
+│   └── config.yaml                           # 应用配置文件
+├── main.py                                   # 函数调用入口
+└── server.py                                 # FastAPI服务启动器
+├── engine_tests/                             # 测试目录
+│   ├── scheduler_test.sh                     # 调度器测试脚本
+│   ├── test_case.txt                         # 测试问题用例
+│   ├── test_operators.json                   # 算子单独运行的输入
+│   └── test_template.json                    # 模板编排运行的输入
+├── scripts/                                  # 工具脚本
+│   ├── check_operators_spec.py               # 算子格式检查脚本
+│   └── zip_operators.py                      # 算子压缩备份脚本
+├── deploy.sh                                 # Docker部署脚本
+├── Dockerfile                                # Docker镜像构建
+├── scheduler_main.py                         # 编排执行器的函数调用
+├── pyproject.toml                            # 项目配置和依赖管理
+└── README.md                                 # 项目说明文档
 ```
 
 ## 3. 本地运行

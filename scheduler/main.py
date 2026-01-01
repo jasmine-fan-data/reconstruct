@@ -7,7 +7,7 @@ from typing import Optional, Dict, Any
 import traceback
 
 from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, APIResponse, ExecuteResponseData
-from .app.api.runtime import execute_flow
+from .app.api.execute_graph import execute_flow
 from .app.core.common.utils import gen_run_id, gen_trace_id
 
 
