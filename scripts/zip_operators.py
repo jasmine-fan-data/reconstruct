@@ -4,7 +4,7 @@ import shutil
 
 if __name__ == "__main__":
 
-    source_base_dir = "./"
+    source_base_dir = "../operators_mock"
     backup_dir = "../operators_bak"
 
     directories_to_zip = [

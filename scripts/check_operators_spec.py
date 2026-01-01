@@ -248,7 +248,7 @@ def validate_operator_package(operator_dir: str) -> bool:
 if __name__ == "__main__":
 
     # 指定要检测的算子包目录
-    BASE_DIR = "./"
+    BASE_DIR = "../operators_mock"
     operator_packages = [
         f"{BASE_DIR}/query_rewriter_1_0_0",
         f"{BASE_DIR}/intent_classifier_1_0_0",
