@@ -38,7 +38,7 @@ class BuildConfig:
         return _VERSION_PLACEHOLDER
 
 
-def default_config(script_file: str, version: str = "1.0.0", use_uv: bool | None = None) -> BuildConfig:
+def default_config(script_file: str, version: str, use_uv: bool | None = None) -> BuildConfig:
     script_dir = Path(script_file).resolve().parent
     root = Path(script_file).resolve().parents[1]
     template_dir = script_dir / "templates"
@@ -49,7 +49,7 @@ def default_config(script_file: str, version: str = "1.0.0", use_uv: bool | None
     return BuildConfig(
         root=root,
         root_pyproject=root / "pyproject.toml",
-        operators_dir=root / "operators_mock",
+        operators_dir=root / "operators",
         scheduler_dir=root / "scheduler",
         dist_dir=dist_dir,
         tmp_root=tmp_root,
@@ -62,5 +62,5 @@ def default_config(script_file: str, version: str = "1.0.0", use_uv: bool | None
         znwd_operators_toml=template_dir / "znwd_operators/znwd_operators.toml",
         znwd_dependencies_toml=template_dir / "znwd_dependencies/znwd_dependencies.toml",
         znwd_scheduler_toml=template_dir / "znwd_scheduler/znwd_scheduler.toml",
-        use_uv=use_uv,  # True: 强制用uv, False: 强制用pip, None: 自动选择
+        use_uv=use_uv,
     )

@@ -29,13 +29,12 @@ $ uv pip install build hatchling
 
 ### 2.2 wheel打包
 
-打包配置文件在 ./build_wheel/wheel_builder/config.py，可按需调整这里的配置。
+打包配置文件在 ./build_wheel/wheel_builder/config.py，可按需调整这里的配置，大多用默认的即可。
 
-还有两处暂时需要手动修改，后面会再改进优化：
+还有1处暂时需要手动修改：
 
 ```
 ./scheduler/config/config.yaml              // 需要将 cache.operators_dir 的值改为 ./znwd_operators/operators
-./scheduler/app/core/operator_loader.py     // 需要换成不带符号链接的版本
 ```
 
 执行 ./build_wheel/build_wheels.py 即可。
@@ -131,13 +130,11 @@ test_operators.py
 ```python
 # -*- coding: utf-8 -*-
 
-import json
-import os
-import znwd_dependencies
 import znwd_operators
+import json
 
 
-if __name__ == "__main__":    
+if __name__ == "__main__":
     demo_input = {
         "messages": [
             {"role": "user", "content": "信用卡额度提升需要满足哪些条件？"},
@@ -145,15 +142,15 @@ if __name__ == "__main__":
             {"role": "user", "content": "那这个要怎么申请？"},
         ],
         "llm_service": {
-            "base_url": os.getenv("LLM_BASE_URL", "https://api.siliconflow.cn/v1"),
-            "api_key": os.getenv("LLM_API_KEY", "sk-xxx"),
-            "model_name": os.getenv("LLM_MODEL_NAME", "Qwen/Qwen3-14B"),
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-xxx",
+            "model_name": "Qwen/Qwen3-14B"
         },
         "rewrite_rounds": 2,
         "expand_size": 3,
     }
 
-    out = znwd_operators.run("query_rewriter", demo_input)
+    out = znwd_operators.run("query_rewriter_1_0_0", demo_input)
 
     print(json.dumps(out, ensure_ascii=False, indent=2))
 ```
@@ -165,17 +162,16 @@ test_scheduler.py
 ```python
 # -*- coding: utf-8 -*-
 
+import znwd_operators
+from znwd_scheduler.main import run
 import asyncio
 import json
 from pathlib import Path
-import znwd_dependencies
-import znwd_operators
-from znwd_scheduler.main import run
 
 
 if __name__ == "__main__":
     # 1. 读取配置文件
-    config_file = Path("scheduler_tests/langgraph_flow.json")
+    config_file = Path("engine_tests/test_template_v2.json")
     with open(config_file, 'r', encoding='utf-8') as f:
         config_data = json.load(f)
 
@@ -186,19 +182,15 @@ if __name__ == "__main__":
     print(json.dumps(result, ensure_ascii=False, indent=2))
 ```
 
-注意事项：
-
-- 使用编排时，要把 znwd_operators 包也引用上，不然会出错。
-- 正式在外部智能体平台使用时，调用时直接把 langgraph_flow.json 的内容粘到代码里使用即可。
+注：正式在外部智能体平台使用时，调用时直接把 test_template_v2.json 的内容粘到代码里使用即可。
 
 ## 4. 经验总结
 
 | 序号 | 主要困难                                   | 解决方式                                                     |
 | :--- | :----------------------------------------- | :----------------------------------------------------------- |
 | 1    | 打包后存在第三方依赖包或模块引用不到的问题 | 1）在打包脚本里加了些补充文件与处理逻辑。<br>2）引用包时，使用相对引用代替绝对引用。<br> |
-| 2    | 打包后的算子和编排都要用whl里的，更换引用  | 1）在开头统一引用打包后的。，下面的算子引用自动更换。        |
+| 2    | 打包后的算子和编排都要用whl里的，更换引用  | 1）在开头统一引用打包后的，下面的算子引用自动更换。          |
 | 3    | 模板编排在第三方创设平台的执行，便捷性     | 1）提供编排的函数调用入口，放入编排 JSON 直接调用。          |
 | 4    | 存在Mac、Win、Linux跨平台调试、交付问题    | 1）不同平台会存在不兼容问题，分别打Wheel包进行使用。         |
-
 
 
