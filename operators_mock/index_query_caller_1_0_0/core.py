@@ -9,10 +9,10 @@ import json
 import os
 from datetime import datetime
 from typing import Dict, List, Any, Tuple
-from .log import logger
-from .esf_client import ESFClient
-from .scene_processor import process_query_result
-from .mock_data import get_mock_response
+from log import logger
+from esf_client import ESFClient
+from scene_processor import process_query_result
+from mock_data import get_mock_response
 
 # 是否使用 mock 模式（从环境变量读取，默认为 True 方便测试）
 USE_MOCK = os.getenv("USE_MOCK", "true").lower() == "true"

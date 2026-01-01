@@ -2,9 +2,9 @@
 
 import json
 from typing import List, Dict, Any
-from .log import logger
-from .response import ResMsg, ResponseCode, ResponseMessage
-from .core import apply_filters
+from log import logger
+from response import ResMsg, ResponseCode, ResponseMessage
+from core import apply_filters
 
 
 def run(inputs: Dict[str, Any]):

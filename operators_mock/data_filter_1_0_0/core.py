@@ -2,7 +2,7 @@
 
 import re
 from typing import List, Dict, Any
-from .log import logger
+from log import logger
 
 
 class FilterServiceError(Exception):

@@ -1,5 +1,5 @@
 import requests
-from .log import logger
+from log import logger
 
 
 def request_llm(llm, messages, stream=False, temperature=None, extra=None):

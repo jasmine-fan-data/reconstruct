@@ -2,7 +2,7 @@
 
 import random
 from typing import List, Dict, Any
-from .log import logger
+from log import logger
 
 
 def calculate_rerank_score(query: str, doc_content: str, doc_type: str = "doc") -> float:

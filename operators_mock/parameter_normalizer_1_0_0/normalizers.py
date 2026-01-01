@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 from typing import List, Tuple, Dict
-from .log import logger
+from log import logger
 
 
 def normalize_date(date_string: str) -> str:

@@ -6,7 +6,7 @@
 """
 
 from typing import Dict, List, Any
-from .log import logger
+from log import logger
 
 
 def process_query_result(receive_msg: Dict, receive_code: int, request_type: str, 

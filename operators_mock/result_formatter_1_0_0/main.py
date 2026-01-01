@@ -2,9 +2,9 @@
 
 import json
 import uuid
-from .log import logger
-from .core import generate_answer_with_tables
-from .response import ResponseCode, ResponseMessage
+from log import logger
+from core import generate_answer_with_tables
+from response import ResponseCode, ResponseMessage
 
 
 def run(inputs):

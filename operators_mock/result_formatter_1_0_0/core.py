@@ -4,7 +4,7 @@ import pandas as pd
 import requests
 import uuid
 from typing import List, Dict, Any
-from .log import logger
+from log import logger
 
 
 # 场景名称映射：scene标识 -> 中文描述

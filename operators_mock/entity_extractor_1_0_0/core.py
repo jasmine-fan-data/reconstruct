@@ -4,7 +4,7 @@ import json
 import requests
 from datetime import datetime, timedelta
 from typing import Dict, Any, List
-from .log import logger
+from log import logger
 
 
 def is_leap_year(year: int) -> bool:

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import hashlib
-from .log import logger
+from log import logger
 
 
 def generate_mock_index_data(kpi_name, scene="cwfxkq_index"):

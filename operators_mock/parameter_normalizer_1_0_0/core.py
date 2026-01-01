@@ -2,8 +2,8 @@
 
 import json
 from typing import List, Dict, Any, Tuple, Union
-from .log import logger
-from .normalizers import (
+from log import logger
+from normalizers import (
     normalize_date,
     map_kpi_to_id,
     map_industry_to_id,

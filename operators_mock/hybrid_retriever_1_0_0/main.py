@@ -1,8 +1,8 @@
 import json
 from typing import Dict, Any
-from .log import logger
-from .response import ResponseCode, ResponseMessage
-from .core import hybrid_search
+from log import logger
+from response import ResponseCode, ResponseMessage
+from core import hybrid_search
 
 
 def run(inputs: Dict[str, Any]):

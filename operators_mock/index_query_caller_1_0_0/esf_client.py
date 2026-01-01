@@ -7,8 +7,8 @@ ESF接口客户端封装 - Mock实现
 
 import json
 import time
-from .log import logger
-from .response import ESFStatusCode
+from log import logger
+from response import ESFStatusCode
 
 
 class ESFClient:

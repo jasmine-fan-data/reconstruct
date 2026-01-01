@@ -6,8 +6,8 @@ index_query_caller 算子入口
 
 import json
 from typing import Dict, Any
-from .log import logger
-from .core import call_index_queries
+from log import logger
+from core import call_index_queries
 
 
 def run(inputs: Dict[str, Any]):

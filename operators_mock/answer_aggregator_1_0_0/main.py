@@ -4,9 +4,9 @@ import json
 from typing import Dict, Any, List
 from collections.abc import Generator as GenType
 
-from .log import logger
-from .response import ResMsg, ResponseCode, ResponseMessage
-from .core import call_llm_for_answer
+from log import logger
+from response import ResMsg, ResponseCode, ResponseMessage
+from core import call_llm_for_answer
 
 
 def _bool_from_any(value) -> bool:

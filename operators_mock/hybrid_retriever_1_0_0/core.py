@@ -2,7 +2,7 @@
 
 import random
 from typing import List, Dict, Any
-from .log import logger
+from log import logger
 
 # 模拟文档库 - 更新数据结构以匹配规范
 _DOC_STORE = [

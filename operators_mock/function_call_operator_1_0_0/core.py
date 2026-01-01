@@ -3,21 +3,21 @@
 import json
 import requests
 from typing import Dict, Any, List
-from .log import logger
+from log import logger
 
 # 直接导入所有场景配置
-from .few_shots.cwfx_func_shots import cwfx_function_list, cwfx_few_shots
-from .few_shots.cwfxkq_func_shots import cwfxkq_function_list, cwfxkq_few_shots
-from .few_shots.tj_ty_func_shots import tj_ty_function_list, tj_ty_few_shots
-from .few_shots.ncma_func_shots import ncma_function_list, ncma_few_shots
-from .few_shots.jg_func_shots import jg_function_list, jg_few_shots
+from few_shots.cwfx_func_shots import cwfx_function_list, cwfx_few_shots
+from few_shots.cwfxkq_func_shots import cwfxkq_function_list, cwfxkq_few_shots
+from few_shots.tj_ty_func_shots import tj_ty_function_list, tj_ty_few_shots
+from few_shots.ncma_func_shots import ncma_function_list, ncma_few_shots
+from few_shots.jg_func_shots import jg_function_list, jg_few_shots
 
 # 直接导入所有场景提示词
-from .prompts.cwfx_prompt import prompt_cwfx_system, prompt_cwfx_user
-from .prompts.cwfxkq_prompt import prompt_cwfxkq_system, prompt_cwfxkq_user
-from .prompts.tj_ty_prompt import prompt_tj_ty_system, prompt_tj_ty_user
-from .prompts.ncma_prompt import prompt_ncma_system, prompt_ncma_user
-from .prompts.jg_prompt import prompt_jg_system, prompt_jg_user
+from prompts.cwfx_prompt import prompt_cwfx_system, prompt_cwfx_user
+from prompts.cwfxkq_prompt import prompt_cwfxkq_system, prompt_cwfxkq_user
+from prompts.tj_ty_prompt import prompt_tj_ty_system, prompt_tj_ty_user
+from prompts.ncma_prompt import prompt_ncma_system, prompt_ncma_user
+from prompts.jg_prompt import prompt_jg_system, prompt_jg_user
 
 
 def load_scene_config(scene: str) -> Dict[str, Any]:
