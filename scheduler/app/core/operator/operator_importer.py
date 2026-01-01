@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from loguru import logger
+import logging
 from .operator_sandbox import OperatorSandbox
 
 
@@ -12,8 +13,18 @@ class OperatorImporter:
     def import_operator(operator_dir: Path):
         """使用沙箱环境加载算子模块并返回run函数"""
         logger.info(f"导入算子: {operator_dir.name}")
+
         try:
-            return OperatorSandbox.load_operator(operator_dir)
+            # 临时关闭算子内部的logging输出
+            original_level = logging.getLogger().level
+            logging.getLogger().setLevel(logging.ERROR)
+
+            result = OperatorSandbox.load_operator(operator_dir)
+
+            # 恢复原始日志级别
+            logging.getLogger().setLevel(original_level)
+            return result
+
         except ImportError:
             raise ImportError(f"无法导入算子: {operator_dir.name}")
 

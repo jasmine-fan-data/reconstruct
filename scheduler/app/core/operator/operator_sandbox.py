@@ -7,6 +7,7 @@ from typing import Optional, Callable
 from loguru import logger
 import hashlib
 import gc
+import logging
 
 
 class OperatorSandbox:
@@ -26,6 +27,12 @@ class OperatorSandbox:
         # 备份原始状态
         original_sys_modules = sys.modules.copy()
         original_sys_path = sys.path.copy()
+
+        # 备份并配置logging
+        original_logging_handlers = {}
+        for name in logging.Logger.manager.loggerDict:
+            log_obj = logging.getLogger(name)
+            original_logging_handlers[name] = log_obj.handlers.copy()
 
         try:
             # 清空sys.modules中可能冲突的模块
@@ -57,6 +64,9 @@ class OperatorSandbox:
                 '__package__': operator_dir.name,
                 '__doc__': None,
             })
+
+            # 配置logging，防止算子内部重复配置日志
+            OperatorSandbox._setup_logging_for_sandbox()
 
             # 执行代码
             exec(compiled_code, module.__dict__)
@@ -91,6 +101,45 @@ class OperatorSandbox:
             for key in list(sys.modules.keys()):
                 if key not in original_sys_modules:
                     sys.modules.pop(key, None)
+
+            # 恢复logging配置
+            OperatorSandbox._restore_logging_handlers(original_logging_handlers)
+
+    @staticmethod
+    def _setup_logging_for_sandbox():
+        """为沙箱环境设置日志配置，防止算子内部重复配置"""
+
+        # 禁用除ERROR级别外的所有日志
+        logging.getLogger().setLevel(logging.ERROR)
+
+        # 清空所有日志处理器，避免重复输出
+        for handler in logging.getLogger().handlers[:]:
+            logging.getLogger().removeHandler(handler)
+
+        # 为关键模块设置特定级别
+        logging.getLogger('log').setLevel(logging.WARNING)
+        logging.getLogger('parameter_normalizer').setLevel(logging.WARNING)
+        logging.getLogger('result_formatter').setLevel(logging.WARNING)
+
+        # 添加一个NullHandler防止"未找到处理器"的警告
+        if not logging.getLogger().handlers:
+            logging.getLogger().addHandler(logging.NullHandler())
+
+    @staticmethod
+    def _restore_logging_handlers(original_handlers):
+        """恢复原始的logging处理器配置"""
+
+        # 清除当前所有处理器
+        for name in logging.Logger.manager.loggerDict:
+            log_obj = logging.getLogger(name)
+            for handler in log_obj.handlers[:]:
+                log_obj.removeHandler(handler)
+
+        # 恢复原始处理器
+        for name, handlers in original_handlers.items():
+            log_obj = logging.getLogger(name)
+            for handler in handlers:
+                log_obj.addHandler(handler)
 
     @staticmethod
     def _find_run_function(module) -> Optional[Callable]:

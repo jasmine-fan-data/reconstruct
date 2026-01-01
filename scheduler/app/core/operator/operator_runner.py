@@ -5,6 +5,7 @@ import io
 import yaml
 from pathlib import Path
 from loguru import logger
+import logging
 
 from .operator_cache import OperatorCacheManager
 from .operator_importer import OperatorImporter
@@ -99,8 +100,12 @@ class OperatorRunner:
         suppressed_output = io.StringIO()
 
         try:
+            # 重定向标准输出和错误
             sys.stdout = suppressed_output
             sys.stderr = suppressed_output
+
+            # 临时禁用logging输出
+            logging.disable(logging.CRITICAL)
 
             result = operator(inputs)
             if hasattr(result, "__await__"):
@@ -114,6 +119,10 @@ class OperatorRunner:
                     raise RuntimeError(f"算子执行失败: {error_msg}")
 
         finally:
+            # 恢复logging
+            logging.disable(logging.NOTSET)
+
+            # 恢复标准输出和错误
             sys.stdout = original_stdout
             sys.stderr = original_stderr
 
