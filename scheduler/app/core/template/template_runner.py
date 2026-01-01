@@ -7,6 +7,7 @@ from loguru import logger
 from ..common.constants import NodeStatus
 from ...models.base import NodeExecutionLog
 from ..operator.operator_runner import OperatorRunner
+from ..operator.operator_sandbox import OperatorSandbox
 
 
 class TemplateRunner:
@@ -167,5 +168,11 @@ class TemplateRunner:
             logger.info(f"节点执行耗时：{duration} ms")
             logger.info(f"节点状态：{log.status if hasattr(log, 'status') else log.get('status', 'unknown')}")
             logger.info(f"===== 节点结束：{node.name} ({node.id}) =====")
+
+            # 清理沙箱缓存
+            try:
+                OperatorSandbox.clear_cache()
+            except Exception:
+                pass
 
         return {"current_node": node.id}

@@ -49,6 +49,9 @@ class OperatorRunner:
         """从算子目录导入算子"""
         logger.info(f"从目录导入算子: {operator_dir}")
 
+        # 清理导入缓存
+        self._cleanup_import_cache(operator_dir)
+
         # 读取operator.yml获取算子配置
         operator_yml_path = operator_dir / "operator.yml"
         if not operator_yml_path.exists():
@@ -68,6 +71,26 @@ class OperatorRunner:
         except Exception as e:
             logger.error(f"导入算子失败: {operator_dir.name}, error: {e}")
             raise
+
+    def _cleanup_import_cache(self, operator_dir: Path):
+        """清理可能冲突的导入缓存"""
+        import sys
+
+        operator_name = operator_dir.name
+        modules_to_remove = []
+
+        for module_name in list(sys.modules.keys()):
+            # 移除与当前算子相关的模块缓存
+            if (module_name == operator_name or
+                    module_name.startswith(f"{operator_name}.") or
+                    module_name.startswith("operator_")):
+                modules_to_remove.append(module_name)
+
+        for module_name in modules_to_remove:
+            sys.modules.pop(module_name, None)
+
+        if modules_to_remove:
+            logger.debug(f"已清理模块缓存: {modules_to_remove}")
 
     async def run_operator(self, operator, inputs):
         """执行算子函数"""

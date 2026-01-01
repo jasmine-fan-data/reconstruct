@@ -12,6 +12,7 @@ from ...models.schemas import OperatorExecuteResponseData
 from ...models.schemas import FlowNode
 from .operator_runner import OperatorRunner
 from .operator_cache import OperatorCacheManager
+from .operator_sandbox import OperatorSandbox
 
 
 class OperatorExecutor:
@@ -159,6 +160,13 @@ class OperatorExecutor:
                 node_logs[-1].latency_ms = calculate_latency_ms(self.start_timestamp, self.end_timestamp)
 
             return error_response
+        finally:
+            # 清理算子沙箱缓存
+            try:
+                OperatorSandbox.clear_cache()
+                logger.debug("算子沙箱缓存已清理")
+            except Exception as e:
+                logger.debug(f"清理沙箱缓存失败: {e}")
 
     def _create_temp_flow_node(self, inputs: Dict[str, Any]) -> FlowNode:
         """创建临时FlowNode对象"""

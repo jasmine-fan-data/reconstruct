@@ -8,6 +8,7 @@ from ...models.base import NodeExecutionLog
 from ..common.utils import ExecutionTimer, gen_run_id, gen_trace_id
 from .template_builder import TemplateBuilder
 from .template_result_collector import TemplateResultCollector
+from ..operator.operator_sandbox import OperatorSandbox
 
 
 class TemplateExecutor:
@@ -140,6 +141,13 @@ class TemplateExecutor:
             logger.error(f"使用的Trace ID: {self.trace_id}")
 
             return result
+        finally:
+            # 清理算子沙箱缓存
+            try:
+                OperatorSandbox.clear_cache()
+                logger.debug("流程执行完成，算子沙箱缓存已清理")
+            except Exception as e:
+                logger.debug(f"清理沙箱缓存失败: {e}")
 
     def _process_flow_structure(self):
         """处理流程结构，确保entry_node和output_nodes格式正确"""
