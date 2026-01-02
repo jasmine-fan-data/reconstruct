@@ -9,21 +9,38 @@ import traceback
 from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, APIResponse, ExecuteResponseData
 from .app.api.execute_graph import execute_flow
 from .app.core.common.utils import gen_run_id, gen_trace_id
+from .app.core.common.config_manager import ConfigManager
 
 
-def save_execution_result(result: Dict[str, Any], run_id: str, output_dir: Path) -> str:
-    """保存执行结果到JSON文件，使用run_id作为文件名"""
-    result_dir = output_dir / "logs"
-    result_dir.mkdir(exist_ok=True)
+def save_execution_result(result: Dict[str, Any], run_id: str, output_dir: Path) -> Optional[str]:
+    """保存执行结果到JSON文件，使用run_id作为文件名，根据配置决定是否生成"""
+    config_manager = ConfigManager()
+    logs_config = config_manager.logs_config
+
+    # 检查是否启用日志生成
+    generate_logs = logs_config.get('generate_logs', False)
+    if not generate_logs:
+        return None
+
+    # 获取日志目录配置
+    log_dir_name = logs_config.get('log_dir', './logs')
+    log_dir = output_dir / log_dir_name
+
+    # 确保日志目录存在
+    log_dir.mkdir(parents=True, exist_ok=True)
 
     if not run_id or run_id == "unknown":
         run_id = f"run-{int(time.time() * 1000)}"
 
-    result_file = result_dir / f"{run_id}.json"
-    with open(result_file, 'w', encoding='utf-8') as f:
-        json.dump(result, f, ensure_ascii=False, indent=2)
+    result_file = log_dir / f"{run_id}.json"
 
-    return str(result_file)
+    try:
+        with open(result_file, 'w', encoding='utf-8') as f:
+            json.dump(result, f, ensure_ascii=False, indent=2)
+        return str(result_file)
+    except Exception as e:
+        logging.warning(f"保存日志文件失败: {e}")
+        return None
 
 
 def create_error_response(
@@ -104,7 +121,11 @@ async def execute_flow_directly(
         # 保存执行结果到日志文件
         run_id = result_dict.get('data', {}).get('run_id', 'unknown')
         result_file = save_execution_result(result_dict, run_id, project_root)
-        logger.info(f"执行结果已保存: {result_file}")
+
+        if result_file:
+            logger.info(f"执行结果已保存: {result_file}")
+        else:
+            logger.info("日志文件生成已禁用，未保存日志文件")
 
         # 3. 记录执行摘要
         data = result_dict.get('data', {})
@@ -149,7 +170,11 @@ async def execute_flow_directly(
         # 保存错误日志
         run_id = error_dict.get('data', {}).get('run_id', 'unknown')
         error_file = save_execution_result(error_dict, run_id, project_root)
-        logger.error(f"执行结果已保存: {error_file}")
+
+        if error_file:
+            logger.error(f"执行结果已保存: {error_file}")
+        else:
+            logger.error("日志文件生成已禁用，未保存错误日志")
 
         return error_dict
 

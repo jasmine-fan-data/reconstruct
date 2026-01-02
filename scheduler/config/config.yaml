@@ -13,3 +13,7 @@ cache:
   retry_interval: 1.0
   cleanup_interval_hours: 24
   max_cache_size_gb: 10
+
+logs:
+  generate_logs: true
+  log_dir: "./logs"

@@ -52,6 +52,8 @@ class ConfigManager:
             'CACHE_MAX_RETRIES': ('cache', 'max_retries'),
             'CACHE_RETRY_INTERVAL': ('cache', 'retry_interval'),
             'CACHE_ENABLE_OBS_DOWNLOAD': ('cache', 'enable_obs_download'),
+            'MAIN_GENERATE_LOGS': ('logs', 'generate_logs'),
+            'MAIN_LOG_DIR': ('logs', 'log_dir'),
         }
 
         for env_var, config_path in env_mappings.items():
@@ -65,6 +67,8 @@ class ConfigManager:
                 elif key in ('retry_interval',):
                     env_value = float(env_value)
                 elif key == 'enable_obs_download':
+                    env_value = env_value.lower() in ('true', '1', 'yes')
+                elif key == 'generate_logs':
                     env_value = env_value.lower() in ('true', '1', 'yes')
 
                 if section in self._config and key in self._config[section]:
@@ -84,3 +88,7 @@ class ConfigManager:
     @property
     def cache_config(self) -> Dict[str, Any]:
         return self._config.get('cache', {})
+
+    @property
+    def logs_config(self) -> Dict[str, Any]:
+        return self._config.get('logs', {})
