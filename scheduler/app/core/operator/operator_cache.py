@@ -59,6 +59,12 @@ class OperatorCacheManager:
         self._downloading_operators: Set[str] = set()
         self._downloading_lock = threading.Lock()
 
+        # 记录配置状态
+        enable_obs_download = self.config.cache_config.get('enable_obs_download', True)
+        logger.info(f"算子缓存管理器初始化完成")
+        logger.info(f"缓存目录: {self.cache_dir}")
+        logger.info(f"OBS下载功能: {'已启用' if enable_obs_download else '已禁用'}")
+
         logger.info(f"算子缓存管理器初始化完成，缓存目录: {self.cache_dir}")
 
     def get_operator_path(self, operator_code: str, operator_version: Optional[str] = None) -> Optional[Path]:
@@ -86,6 +92,12 @@ class OperatorCacheManager:
         if local_operator_dir.exists() and self._is_valid_operator_dir(local_operator_dir):
             logger.info(f"使用本地缓存算子: {cache_key}")
             return local_operator_dir
+
+        # 检查是否启用 OBS 下载
+        enable_obs_download = self.config.cache_config.get('enable_obs_download', True)
+        if not enable_obs_download:
+            logger.error(f"OBS下载已禁用，本地未找到算子: {operator_code}, 版本: {operator_version or 'default'}")
+            return None
 
         # 本地不存在，需要下载
         return self._download_operator(operator_code, operator_version, cache_key)
