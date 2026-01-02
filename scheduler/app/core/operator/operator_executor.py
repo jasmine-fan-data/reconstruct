@@ -5,11 +5,11 @@ from loguru import logger
 
 from ..common.context_manager import ContextManager
 from ..common.constants import NodeStatus, ExecutionStatus
-from ..common.utils import get_formatted_time, get_timestamp, calculate_latency_ms, build_zip_name
-from ..common.config_manager import ConfigManager
+from ..common.utils import TimeUtils, PathUtils
+from ..common.config_accessor import ConfigAccessor
+from ..common.error_handler import ErrorHandler
 from ...models.base import NodeExecutionLog, OperatorConfig
-from ...models.schemas import OperatorExecuteResponseData
-from ...models.schemas import FlowNode
+from ...models.schemas import OperatorExecuteResponseData, FlowNode
 from .operator_runner import OperatorRunner
 from .operator_cache import OperatorCacheManager
 from .operator_sandbox import OperatorSandbox
@@ -20,8 +20,8 @@ class OperatorExecutor:
 
     def __init__(self, operator_config: OperatorConfig, trace_id: str = None):
         self.operator_config = operator_config
-        self.trace_id = trace_id or f"op-{int(get_timestamp() * 1000)}"
-        self.run_id = f"run-{int(get_timestamp() * 1000)}"
+        self.trace_id = trace_id or TimeUtils.gen_trace_id()
+        self.run_id = TimeUtils.gen_run_id()
         self.start_time = None
         self.end_time = None
         self.start_timestamp = None
@@ -29,10 +29,11 @@ class OperatorExecutor:
 
         logger.info(f"OperatorExecutor初始化 - operator_code: {operator_config.operator_code}, trace_id: {self.trace_id}")
 
+    @ErrorHandler.catch_operator_error
     async def execute(self, inputs: Dict[str, Any]) -> OperatorExecuteResponseData:
         """执行算子"""
-        self.start_time = get_formatted_time()
-        self.start_timestamp = get_timestamp()
+        self.start_time = TimeUtils.get_formatted_time()
+        self.start_timestamp = TimeUtils.get_timestamp()
 
         original_inputs = inputs.copy()
         node_logs = []
@@ -64,21 +65,7 @@ class OperatorExecutor:
             logger.info(f"算子路径获取成功: {operator_dir}")
 
             # 5. 创建节点日志条目
-            node_log = NodeExecutionLog(
-                node=temp_node.name,
-                node_id=temp_node.id,
-                operator_id=temp_node.operator_id,
-                operator_code=self.operator_config.operator_code,
-                operator_version=self.operator_config.operator_version or "default",
-                operator_type=self.operator_config.operators_type_name or "direct",
-                status=NodeStatus.SKIPPED,
-                latency_ms=0,
-                error=None,
-                inputs=None,
-                output=None,
-                start_time=self.start_time,
-                end_time=None
-            )
+            node_log = self._create_node_log(temp_node)
             node_logs.append(node_log)
 
             # 6. 渲染输入
@@ -96,31 +83,14 @@ class OperatorExecutor:
             ctx.set_node_output(temp_node.id, result)
 
             # 10. 更新结束时间
-            self.end_time = get_formatted_time()
-            self.end_timestamp = get_timestamp()
+            self.end_time = TimeUtils.get_formatted_time()
+            self.end_timestamp = TimeUtils.get_timestamp()
 
             # 11. 更新日志状态为成功
-            node_log.status = NodeStatus.SUCCESS
-            node_log.end_time = self.end_time
-            node_log.latency_ms = calculate_latency_ms(self.start_timestamp, self.end_timestamp)
-            node_log.output = result
+            self._update_log_success(node_log, result)
 
             # 12. 构建响应
-            response_data = OperatorExecuteResponseData(
-                run_id=self.run_id,
-                trace_id=self.trace_id,
-                status=ExecutionStatus.SUCCESS,
-                start_time=self.start_time,
-                end_time=self.end_time,
-                latency_ms=node_log.latency_ms,
-                operator_code=self.operator_config.operator_code,
-                operator_version=self.operator_config.operator_version or "default",
-                operator_type=self.operator_config.operators_type_name,
-                output=result,
-                inputs=original_inputs,
-                logs=[log.dict() for log in node_logs],
-                error=None
-            )
+            response_data = self._build_success_response(result, original_inputs, node_logs)
 
             logger.info(
                 f"算子执行完成 - operator_code: {self.operator_config.operator_code}, "
@@ -131,46 +101,25 @@ class OperatorExecutor:
             return response_data
 
         except Exception as e:
-            self.end_time = get_formatted_time()
-            self.end_timestamp = get_timestamp()
+            self.end_time = TimeUtils.get_formatted_time()
+            self.end_timestamp = TimeUtils.get_timestamp()
 
             logger.error(f"算子执行失败: {e}")
 
             # 构建错误响应
-            error_response = OperatorExecuteResponseData(
-                run_id=self.run_id,
-                trace_id=self.trace_id,
-                status=ExecutionStatus.FAIL,
-                start_time=self.start_time,
-                end_time=self.end_time,
-                latency_ms=calculate_latency_ms(self.start_timestamp, self.end_timestamp),
-                operator_code=self.operator_config.operator_code,
-                operator_version=self.operator_config.operator_version or "default",
-                operator_type=self.operator_config.operators_type_name,
-                output={},
-                inputs=original_inputs,
-                logs=[log.dict() for log in node_logs] if node_logs else [],
-                error=str(e)
-            )
+            error_response = self._build_error_response(original_inputs, node_logs, str(e))
 
             if node_logs:
-                node_logs[-1].status = NodeStatus.FAIL
-                node_logs[-1].end_time = self.end_time
-                node_logs[-1].error = str(e)
-                node_logs[-1].latency_ms = calculate_latency_ms(self.start_timestamp, self.end_timestamp)
+                self._update_log_failure(node_logs[-1], str(e))
 
             return error_response
         finally:
             # 清理算子沙箱缓存
-            try:
-                OperatorSandbox.clear_cache()
-                logger.debug("算子沙箱缓存已清理")
-            except Exception as e:
-                logger.debug(f"清理沙箱缓存失败: {e}")
+            self._cleanup_sandbox()
 
     def _create_temp_flow_node(self, inputs: Dict[str, Any]) -> FlowNode:
         """创建临时FlowNode对象"""
-        timestamp = int(get_timestamp())
+        timestamp = int(TimeUtils.get_timestamp())
 
         return FlowNode(
             id=f"{self.operator_config.operator_code}_{timestamp}",
@@ -188,9 +137,88 @@ class OperatorExecutor:
         if self.operator_config.published_path:
             return self.operator_config.published_path
 
-        config = ConfigManager()
-        operators_path = config.minio_config.get('operators_path', 'operators')
+        config_accessor = ConfigAccessor()
+        operators_path = config_accessor.get_minio_value('operators_path', 'operators')
 
-        zip_name = build_zip_name(self.operator_config.operator_code, self.operator_config.operator_version)
+        zip_name = PathUtils.build_zip_name(self.operator_config.operator_code,
+                                            self.operator_config.operator_version)
 
         return f"{operators_path}/{zip_name}"
+
+    def _create_node_log(self, temp_node: FlowNode) -> NodeExecutionLog:
+        """创建节点日志"""
+        return NodeExecutionLog(
+            node=temp_node.name,
+            node_id=temp_node.id,
+            operator_id=temp_node.operator_id,
+            operator_code=self.operator_config.operator_code,
+            operator_version=self.operator_config.operator_version or "default",
+            operator_type=self.operator_config.operators_type_name or "direct",
+            status=NodeStatus.SKIPPED,
+            latency_ms=0,
+            error=None,
+            inputs=None,
+            output=None,
+            start_time=self.start_time,
+            end_time=None
+        )
+
+    def _update_log_success(self, log: NodeExecutionLog, result: Dict[str, Any]):
+        """更新日志为成功状态"""
+        log.status = NodeStatus.SUCCESS
+        log.end_time = self.end_time
+        log.latency_ms = TimeUtils.calculate_latency_ms(self.start_timestamp, self.end_timestamp)
+        log.output = result
+
+    def _update_log_failure(self, log: NodeExecutionLog, error: str):
+        """更新日志为失败状态"""
+        log.status = NodeStatus.FAIL
+        log.end_time = self.end_time
+        log.error = error
+        log.latency_ms = TimeUtils.calculate_latency_ms(self.start_timestamp, self.end_timestamp)
+
+    def _build_success_response(self, result: Dict[str, Any], inputs: Dict[str, Any],
+                                logs: list) -> OperatorExecuteResponseData:
+        """构建成功响应"""
+        return OperatorExecuteResponseData(
+            run_id=self.run_id,
+            trace_id=self.trace_id,
+            status=ExecutionStatus.SUCCESS,
+            start_time=self.start_time,
+            end_time=self.end_time,
+            latency_ms=TimeUtils.calculate_latency_ms(self.start_timestamp, self.end_timestamp),
+            operator_code=self.operator_config.operator_code,
+            operator_version=self.operator_config.operator_version or "default",
+            operator_type=self.operator_config.operators_type_name,
+            output=result,
+            inputs=inputs,
+            logs=[log.dict() for log in logs],
+            error=None
+        )
+
+    def _build_error_response(self, inputs: Dict[str, Any], logs: list,
+                              error: str) -> OperatorExecuteResponseData:
+        """构建错误响应"""
+        return OperatorExecuteResponseData(
+            run_id=self.run_id,
+            trace_id=self.trace_id,
+            status=ExecutionStatus.FAIL,
+            start_time=self.start_time,
+            end_time=self.end_time,
+            latency_ms=TimeUtils.calculate_latency_ms(self.start_timestamp, self.end_timestamp),
+            operator_code=self.operator_config.operator_code,
+            operator_version=self.operator_config.operator_version or "default",
+            operator_type=self.operator_config.operators_type_name,
+            output={},
+            inputs=inputs,
+            logs=[log.dict() for log in logs] if logs else [],
+            error=error
+        )
+
+    def _cleanup_sandbox(self):
+        """清理沙箱缓存"""
+        try:
+            OperatorSandbox.clear_cache()
+            logger.debug("算子沙箱缓存已清理")
+        except Exception as e:
+            logger.debug(f"清理沙箱缓存失败: {e}")

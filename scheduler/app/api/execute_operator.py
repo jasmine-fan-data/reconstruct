@@ -5,11 +5,13 @@ from loguru import logger
 from ..models.schemas import OperatorExecuteRequest, APIResponse
 from ..models.base import OperatorConfig
 from ..core.operator.operator_executor import OperatorExecutor
+from ..core.common.error_handler import ErrorHandler
 
 router = APIRouter(prefix="/runtime/operator", tags=["operator"])
 
 
 @router.post("/execute", response_model=APIResponse)
+@ErrorHandler.catch_api_error
 async def execute_operator(req: OperatorExecuteRequest) -> APIResponse:
     """
     单独执行算子

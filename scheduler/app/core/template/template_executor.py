@@ -4,8 +4,8 @@ from loguru import logger
 
 from ..common.context_manager import ContextManager
 from ..common.constants import NodeStatus, ExecutionStatus
+from ..common.utils import TimeUtils, ExecutionTimer
 from ...models.base import NodeExecutionLog
-from ..common.utils import ExecutionTimer, gen_run_id, gen_trace_id
 from .template_builder import TemplateBuilder
 from .template_result_collector import TemplateResultCollector
 from ..operator.operator_sandbox import OperatorSandbox
@@ -15,8 +15,8 @@ class TemplateExecutor:
     def __init__(self, flow, messages, trace_id=None, template=None, operators=None):
         self.flow = flow
         self.ctx = ContextManager(messages)
-        self.run_id = gen_run_id()
-        self.trace_id = gen_trace_id(trace_id)
+        self.run_id = TimeUtils.gen_run_id()
+        self.trace_id = TimeUtils.gen_trace_id(trace_id)
         self.template = template
         self.operators = operators or []
         self.timer = ExecutionTimer()

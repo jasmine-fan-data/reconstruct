@@ -16,7 +16,6 @@ async def execute_flow(req: ExecuteRequest):
     logger.info(f"流程包含 {len(req.flow_json.nodes)} 个节点，{len(req.flow_json.edges)} 条边")
     logger.info(f"入口节点: {req.flow_json.entry_node}")
     logger.info(f"输出节点: {req.flow_json.output_nodes}")
-    logger.info(f"收到 {len(req.messages)} 条消息")
 
     # 创建执行器
     executor = TemplateExecutor(

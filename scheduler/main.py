@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Optional, Dict, Any
 import traceback
 
+from .app.core.common.error_response import ErrorResponseBuilder
 from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, APIResponse
 from .app.api.execute_graph import execute_flow
-from .app.models.base import ErrorResponseBuilder
 from .app.core.common.config_manager import ConfigManager
 
 

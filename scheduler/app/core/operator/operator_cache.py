@@ -1,17 +1,15 @@
 # -*- coding: utf-8 -*-
 
 import time
-import shutil
 import threading
-import re
 from pathlib import Path
 from typing import Optional, Dict, Set
 from loguru import logger
 import yaml
 
-from ..common.config_manager import ConfigManager
+from ..common.config_accessor import ConfigAccessor
 from ..common.minio_client import MinioClient
-from ..common.utils import parse_cache_key, build_zip_name
+from ..common.utils import PathUtils
 
 
 class OperatorCacheManager:
@@ -32,11 +30,11 @@ class OperatorCacheManager:
 
     def _initialize(self):
         """初始化缓存管理器"""
-        self.config = ConfigManager()
+        self.config_accessor = ConfigAccessor()
         self.minio_client = MinioClient()
 
         # 创建缓存目录
-        cache_dir_config = self.config.cache_config.get('operators_dir', './operators_cache')
+        cache_dir_config = self.config_accessor.get_cache_value('operators_dir', './operators_cache')
         self.cache_dir = Path(cache_dir_config)
 
         # 如果是相对路径，则基于项目根目录
@@ -88,7 +86,7 @@ class OperatorCacheManager:
                 return local_operator_dir
 
         # 检查是否启用 OBS 下载
-        enable_obs_download = self.config.cache_config.get('enable_obs_download', True)
+        enable_obs_download = self.config_accessor.is_feature_enabled('obs_download')
         if not enable_obs_download:
             logger.error(f"OBS下载已禁用，本地未找到算子: {operator_code}, 版本: {operator_version or 'default'}")
             return None
@@ -161,18 +159,20 @@ class OperatorCacheManager:
                     self._downloading_operators.discard(operator_code)
 
     def _build_zip_name(self, operator_code: str, operator_version: Optional[str]) -> str:
-        return build_zip_name(operator_code, operator_version)
+        """构建zip文件名"""
+        return PathUtils.build_zip_name(operator_code, operator_version)
 
     def _build_published_path(self, operator_code: str, operator_version: Optional[str]) -> str:
         """构建发布路径"""
-        operators_path = self.config.minio_config.get('operators_path', 'operators')
+        operators_path = self.config_accessor.get_minio_value('operators_path', 'operators')
         zip_name = self._build_zip_name(operator_code, operator_version)
         return f"{operators_path}/{zip_name}"
 
-    def _download_and_extract_operator(self, zip_name: str, cache_key: str, published_path: str, temp_cache_key: str) -> bool:
+    def _download_and_extract_operator(self, zip_name: str, cache_key: str, published_path: str,
+                                       temp_cache_key: str) -> bool:
         """线程安全的下载并解压算子"""
-        max_retries = self.config.cache_config.get('max_retries', 3)
-        retry_interval = self.config.cache_config.get('retry_interval', 1.0)
+        max_retries = self.config_accessor.get_cache_value('max_retries', 3)
+        retry_interval = self.config_accessor.get_cache_value('retry_interval', 1.0)
 
         extract_dir = self.cache_dir / cache_key
         temp_dir = self.cache_dir / temp_cache_key
@@ -184,9 +184,9 @@ class OperatorCacheManager:
 
             try:
                 # 使用临时目录避免冲突
-                self._safe_delete(temp_dir)
+                PathUtils.safe_delete(temp_dir)
 
-                # 从OBS下载
+                # 从MinIO下载
                 success = self.minio_client.download_operator(
                     zip_name=zip_name,
                     extract_dir=extract_dir,
@@ -201,14 +201,14 @@ class OperatorCacheManager:
                         return True
                     else:
                         logger.warning(f"[{cache_key}] 解压结果验证失败")
-                        self._safe_delete(extract_dir)
+                        PathUtils.safe_delete(extract_dir)
 
             except Exception as e:
                 logger.error(f"[{cache_key}] 下载尝试 {attempt} 失败: {e}")
 
             # 清理失败的文件
-            self._safe_delete(extract_dir)
-            self._safe_delete(temp_dir)
+            PathUtils.safe_delete(extract_dir)
+            PathUtils.safe_delete(temp_dir)
 
             if attempt < max_retries:
                 logger.info(f"[{cache_key}] 等待 {retry_interval} 秒后重试...")
@@ -218,7 +218,8 @@ class OperatorCacheManager:
         return False
 
     def _get_cache_key(self, operator_code: str, operator_version: Optional[str]) -> str:
-        return parse_cache_key(operator_code, operator_version)
+        """生成缓存键"""
+        return PathUtils.parse_cache_key(operator_code, operator_version)
 
     def _is_valid_operator_dir(self, operator_dir: Path) -> bool:
         """检查算子目录是否有效"""
@@ -243,57 +244,3 @@ class OperatorCacheManager:
             return False
 
         return True
-
-    def _safe_delete(self, path: Path):
-        """安全删除文件或目录"""
-        if path.exists():
-            try:
-                if path.is_file():
-                    path.unlink()
-                else:
-                    shutil.rmtree(path)
-                logger.debug(f"已删除: {path}")
-            except Exception as e:
-                logger.warning(f"删除失败: {path}, error: {e}")
-
-    def get_cache_status(self) -> Dict:
-        """获取缓存状态"""
-        operators = []
-        total_size = 0
-
-        with self._cache_dir_lock:
-            if self.cache_dir.exists():
-                for op_dir in self.cache_dir.iterdir():
-                    if op_dir.is_dir():
-                        size = sum(f.stat().st_size for f in op_dir.rglob('*') if f.is_file())
-                        total_size += size
-
-                        # 解析算子代码和版本
-                        parts = op_dir.name.split('_')
-                        version = "default"
-                        operator_code = op_dir.name
-
-                        # 尝试匹配版本号模式
-                        if len(parts) >= 3:
-                            last_part = parts[-1]
-                            if re.match(r'^\d+_\d+_\d+$', last_part):
-                                version = last_part.replace('_', '.')
-                                operator_code = '_'.join(parts[:-1])
-
-                        # 获取算子信息
-                        operator_info = {
-                            'code': operator_code,
-                            'version': version,
-                            'cache_key': op_dir.name,
-                            'size_mb': round(size / 1024 / 1024, 2),
-                            'valid': self._is_valid_operator_dir(op_dir)
-                        }
-
-                        operators.append(operator_info)
-
-        return {
-            'cache_dir': str(self.cache_dir),
-            'total_operators': len(operators),
-            'total_size_mb': round(total_size / 1024 / 1024, 2),
-            'operators': operators
-        }

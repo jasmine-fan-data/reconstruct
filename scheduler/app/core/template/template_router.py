@@ -5,8 +5,7 @@ from loguru import logger
 
 from ...models.schemas import RouterConstants
 from ..common.constants import NodeStatus
-from ..common.utils import get_formatted_time, safe_eval_expression
-from ..common.utils import dict_to_simplenamespace
+from ..common.utils import DataUtils, ExpressionEvaluator, TimeUtils
 
 
 class TemplateRouter:
@@ -28,11 +27,11 @@ class TemplateRouter:
                     if isinstance(log, dict):
                         if log.get("node_id") == current and log.get("status") not in [NodeStatus.SUCCESS, NodeStatus.FAIL]:
                             log["status"] = NodeStatus.SKIPPED
-                            log["end_time"] = get_formatted_time()
+                            log["end_time"] = TimeUtils.get_formatted_time()
                     elif hasattr(log, 'node_id'):
                         if log.node_id == current and log.status not in [NodeStatus.SUCCESS, NodeStatus.FAIL]:
                             log.status = NodeStatus.SKIPPED
-                            log.end_time = get_formatted_time()
+                            log.end_time = TimeUtils.get_formatted_time()
 
             return RouterConstants.FLOW_END
 
@@ -56,11 +55,11 @@ class TemplateRouter:
                 if isinstance(log, dict):
                     if log.get("node_id") == current and log.get("status") not in [NodeStatus.SUCCESS, NodeStatus.FAIL]:
                         log["status"] = NodeStatus.SKIPPED
-                        log["end_time"] = get_formatted_time()
+                        log["end_time"] = TimeUtils.get_formatted_time()
                 elif hasattr(log, 'node_id'):
                     if log.node_id == current and log.status not in [NodeStatus.SUCCESS, NodeStatus.FAIL]:
                         log.status = NodeStatus.SKIPPED
-                        log.end_time = get_formatted_time()
+                        log.end_time = TimeUtils.get_formatted_time()
 
         return RouterConstants.FLOW_END
 
@@ -85,11 +84,11 @@ class TemplateRouter:
 
         try:
             # 将字典转换为支持点号访问的对象
-            data_obj = dict_to_simplenamespace(raw_data)
+            data_obj = DataUtils.dict_to_simplenamespace(raw_data)
 
             # 使用安全表达式求值
             context = {"data": data_obj}
-            result = safe_eval_expression(cond, context)
+            result = ExpressionEvaluator.safe_eval_expression(cond, context)
             logger.info(f"[路由判断] condition={cond} → {result}")
             return bool(result)
         except (ValueError, SyntaxError) as e:

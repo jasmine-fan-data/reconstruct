@@ -3,8 +3,7 @@
 from .base import (
     NodeExecutionLog,
     OperatorConfig,
-    ExecutionResult,
-    ErrorResponseBuilder
+    ExecutionResult
 )
 
 from .schemas import (
@@ -30,7 +29,6 @@ __all__ = [
     'NodeExecutionLog',
     'OperatorConfig',
     'ExecutionResult',
-    'ErrorResponseBuilder',
 
     # API和流程模型
     'NodeInput',

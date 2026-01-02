@@ -40,38 +40,44 @@ project/
 │   ├── parameter_normalizer/                 # 参数规范化算子
 │   ├── query_rewriter/                       # 查询重写算子
 │   └── result_formatter/                     # 结果格式化算子
-scheduler/
-├── app/                                      # 应用核心代码
-│   ├── api/                                  # API接口层
-│   │   ├── health.py                         # 健康检查接口
-│   │   ├── execute_operator.py               # 算子单独执行接口
-│   │   └── execute_graph.py                  # 流程执行接口
-│   ├── core/                                 # 核心业务逻辑层
-│   │   ├── common/                           # 公共模块
-│   │   │   ├── __init__.py
-│   │   │   ├── config_manager.py             # 配置管理
-│   │   │   ├── constants.py                  # 常量定义
-│   │   │   ├── context_manager.py            # 上下文管理
-│   │   │   ├── logger_formatter.py           # 日志格式化
-│   │   │   ├── minio_client.py               # MinIO/S3客户端
-│   │   │   └── utils.py                      # 工具函数
-│   │   ├── operator/                         # 算子执行模块
-│   │   │   ├── operator_cache.py             # 算子缓存管理
-│   │   │   ├── operator_executor.py          # 算子执行器
-│   │   │   ├── operator_importer.py          # 算子动态导入器
-│   │   │   ├── operator_registry.py          # 算子注册表
-│   │   │   ├── operator_runner.py            # 算子运行器
-│   │   │   └── operator_sandbox.py           # 算子沙箱隔离
-│   │   └── template/                         # 模板流程模块
-│   │       ├── template_builder.py           # 模板构建器
-│   │       ├── template_executor.py          # 模板执行器
-│   │       ├── template_result_collector.py  # 结果收集器
-│   │       ├── template_router.py            # 路由决策器
-│   │       └── template_runner.py            # 模板节点运行器
-│   └── models/                               # 数据模型层
-│       ├── __init__.py
-│       ├── base.py                           # 基础模型类
-│       └── schemas.py                        # API数据模型
+├── scheduler/                                # 调度器目录
+│   ├── app/                                  # 应用核心代码
+│   │   ├── api/                              # API接口层
+│   │   │   ├── health.py                     # 健康检查接口
+│   │   │   ├── execute_operator.py           # 算子单独执行接口
+│   │   │   └── execute_graph.py              # 流程执行接口
+│   │   ├── core/                             # 核心业务逻辑层
+│   │   │   ├── base_executor.py              # 基础执行器
+│   │   │   ├── common/                       # 公共模块
+│   │   │   │   ├── config_accessor.py        # 配置访问器
+│   │   │   │   ├── config_manager.py         # 配置管理
+│   │   │   │   ├── constants.py              # 常量定义
+│   │   │   │   ├── context_manager.py        # 上下文管理
+│   │   │   │   ├── error_handler.py          # 错误处理
+│   │   │   │   ├── error_response.py         # 错误响应
+│   │   │   │   ├── logger_formatter.py       # 日志格式化
+│   │   │   │   ├── minio_client.py           # MinIO/S3客户端
+│   │   │   │   └── utils.py                  # 工具函数
+│   │   │   ├── operator/                     # 算子执行模块
+│   │   │   │   ├── operator_cache.py         # 算子缓存管理
+│   │   │   │   ├── operator_executor.py      # 算子执行器
+│   │   │   │   ├── operator_importer.py      # 算子动态导入器
+│   │   │   │   ├── operator_registry.py      # 算子注册表
+│   │   │   │   ├── operator_runner.py        # 算子运行器
+│   │   │   │   └── operator_sandbox.py       # 算子沙箱隔离
+│   │   │   └── template/                     # 模板流程模块
+│   │   │       ├── template_builder.py       # 模板构建器
+│   │   │       ├── template_executor.py      # 模板执行器
+│   │   │       ├── template_result_collector.py  # 结果收集器
+│   │   │       ├── template_router.py        # 路由决策器
+│   │   │       └── template_runner.py        # 模板节点运行器
+│   │   └── models/                           # 数据模型层
+│   │       ├── base.py                       # 基础模型类
+│   │       └── schemas.py                    # API数据模型
+│   ├── config/                               # 配置文件目录
+│   │   └── config.yaml                       # 应用配置文件
+│   ├── main.py                               # 函数调用入口
+│   └── server.py                             # FastAPI服务启动器
 ├── config/                                   # 配置文件目录
 │   └── config.yaml                           # 应用配置文件
 ├── main.py                                   # 函数调用入口
