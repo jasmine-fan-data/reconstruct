@@ -2,6 +2,8 @@
 
 import time
 import uuid
+import ast
+import operator
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any, Optional, Union
@@ -11,7 +13,7 @@ from loguru import logger
 
 
 def gen_run_id():
-    return f"run-{int(time.time()*1000)}-{uuid.uuid4().hex[:8]}"
+    return f"run-{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}"
 
 
 def gen_trace_id(existing_trace_id=None):
@@ -198,6 +200,170 @@ def parse_endpoint_url(endpoint: str) -> tuple:
     except Exception as e:
         logger.warning(f"解析端点URL失败 {original_endpoint}: {e}")
         return original_endpoint, None
+
+
+def safe_eval_expression(expression: str, context: Dict[str, Any]) -> Any:
+    """
+    安全地评估表达式，仅支持有限的语法
+
+    Args:
+        expression: 表达式字符串
+        context: 上下文变量
+
+    Returns:
+        表达式计算结果
+
+    Raises:
+        ValueError: 表达式不安全或语法错误
+        SyntaxError: 表达式语法错误
+    """
+    # 允许的操作符
+    ALLOWED_OPERATORS = {
+        ast.Add: operator.add,
+        ast.Sub: operator.sub,
+        ast.Mult: operator.mul,
+        ast.Div: operator.truediv,
+        ast.FloorDiv: operator.floordiv,
+        ast.Pow: operator.pow,
+        ast.Mod: operator.mod,
+        ast.USub: operator.neg,
+        ast.UAdd: operator.pos,
+        ast.Eq: operator.eq,
+        ast.NotEq: operator.ne,
+        ast.Lt: operator.lt,
+        ast.LtE: operator.le,
+        ast.Gt: operator.gt,
+        ast.GtE: operator.ge,
+        ast.Is: operator.is_,
+        ast.IsNot: operator.is_not,
+        ast.In: lambda a, b: a in b,
+        ast.NotIn: lambda a, b: a not in b,
+        ast.And: lambda a, b: a and b,
+        ast.Or: lambda a, b: a or b,
+        ast.Not: operator.not_,
+    }
+
+    # 允许的函数
+    ALLOWED_FUNCTIONS = {
+        'len': len,
+        'str': str,
+        'int': int,
+        'float': float,
+        'bool': bool,
+        'list': list,
+        'dict': dict,
+        'tuple': tuple,
+        'set': set,
+        'min': min,
+        'max': max,
+        'abs': abs,
+        'sum': sum,
+        'any': any,
+        'all': all,
+    }
+
+    # 允许的节点类型
+    ALLOWED_NODES = {
+        ast.Expression,
+        ast.Expr,
+        ast.BinOp,
+        ast.UnaryOp,
+        ast.Compare,
+        ast.BoolOp,
+        ast.Name,
+        ast.Constant,
+        ast.Attribute,
+        ast.Subscript,
+        ast.Index,
+        ast.Slice,
+        ast.Tuple,
+        ast.List,
+        ast.Dict,
+        ast.Call,
+        ast.keyword,
+        ast.Load,
+        ast.Store,
+        ast.Del,
+    }
+
+    # 允许的比较操作符
+    ALLOWED_CMP_OPS = {
+        ast.Eq,
+        ast.NotEq,
+        ast.Lt,
+        ast.LtE,
+        ast.Gt,
+        ast.GtE,
+        ast.Is,
+        ast.IsNot,
+        ast.In,
+        ast.NotIn,
+    }
+
+    class SafeEvalVisitor(ast.NodeVisitor):
+        def __init__(self):
+            self.unsafe = False
+
+        def generic_visit(self, node):
+            # 检查节点类型是否允许
+            if isinstance(node, ast.AST) and type(node) not in ALLOWED_NODES:
+                self.unsafe = True
+                logger.warning(f"发现不允许的节点类型: {type(node).__name__}")
+            super().generic_visit(node)
+
+        def visit_Call(self, node):
+            # 检查函数名是否在允许列表中
+            if isinstance(node.func, ast.Name):
+                if node.func.id not in ALLOWED_FUNCTIONS:
+                    self.unsafe = True
+                    logger.warning(f"发现不允许的函数调用: {node.func.id}")
+            super().generic_visit(node)
+
+        def visit_Compare(self, node):
+            # 检查比较操作符是否允许
+            for op in node.ops:
+                if type(op) not in ALLOWED_CMP_OPS:
+                    self.unsafe = True
+                    logger.warning(f"发现不允许的比较操作符: {type(op).__name__}")
+
+            # 检查比较的左右值
+            self.visit(node.left)
+            for comparator in node.comparators:
+                self.visit(comparator)
+
+    try:
+        # 解析AST
+        tree = ast.parse(expression, mode='eval')
+
+        # 检查安全性
+        visitor = SafeEvalVisitor()
+        visitor.visit(tree)
+
+        if visitor.unsafe:
+            raise ValueError(f"表达式包含不安全的内容: {expression}")
+
+        # 编译代码对象
+        code = compile(tree, '<string>', 'eval')
+
+        # 准备执行环境
+        eval_globals = {
+            '__builtins__': {
+                **ALLOWED_FUNCTIONS,
+                'None': None,
+                'True': True,
+                'False': False,
+            }
+        }
+
+        # 评估表达式
+        return eval(code, eval_globals, context)
+
+    except SyntaxError as e:
+        logger.error(f"表达式语法错误: {expression}, 错误: {e}")
+        raise
+    except Exception as e:
+        logger.error(f"表达式评估失败: {expression}, 错误: {e}")
+        raise ValueError(f"表达式评估失败: {e}")
 
 
 class ExecutionTimer:

@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 
+import traceback
 from loguru import logger
 
 from ...models.schemas import RouterConstants
 from ..common.constants import NodeStatus
-from ..common.utils import dict_to_simplenamespace, get_formatted_time
+from ..common.utils import get_formatted_time, safe_eval_expression
+from ..common.utils import dict_to_simplenamespace
 
 
 class TemplateRouter:
@@ -63,30 +65,38 @@ class TemplateRouter:
         return RouterConstants.FLOW_END
 
     def _eval_condition(self, cond, node_id):
-        """评估条件表达式"""
+        """安全评估条件表达式"""
         output = self.ctx.get_node_output(node_id)
         if not output:
             logger.warning(f"节点 {node_id} 没有输出")
             return False
 
+        # 获取节点的 data 字段
         raw_data = output.get("data", {})
 
-        # 确保 data 是字典类型
-        if not isinstance(raw_data, dict):
-            logger.warning(f"节点 {node_id} 的输出 data 不是字典类型: {type(raw_data)}")
-            return False
+        # 如果 raw_data 为空，尝试直接使用 output
+        if not raw_data:
+            raw_data = output
 
-        data = dict_to_simplenamespace(raw_data)
+        # 确保 raw_data 是字典类型
+        if not isinstance(raw_data, dict):
+            logger.warning(f"节点 {node_id} 的输出不是字典类型: {type(raw_data)}")
+            return False
 
         try:
-            # 使用安全的属性访问
-            result = eval(cond, {}, {"data": data})
+            # 将字典转换为支持点号访问的对象
+            data_obj = dict_to_simplenamespace(raw_data)
+
+            # 使用安全表达式求值
+            context = {"data": data_obj}
+            result = safe_eval_expression(cond, context)
             logger.info(f"[路由判断] condition={cond} → {result}")
-            return result
-        except AttributeError as e:
-            # 处理属性不存在的情况
-            logger.warning(f"路由条件属性不存在: {cond}, 错误: {e}")
+            return bool(result)
+        except (ValueError, SyntaxError) as e:
+            logger.warning(f"路由条件解析失败: {cond}, 错误: {e}")
+            logger.debug(f"条件评估失败堆栈: {traceback.format_exc()}")
             return False
         except Exception as e:
-            logger.warning(f"路由条件解析失败: {cond}, 错误: {e}")
+            logger.warning(f"路由条件评估异常: {cond}, 错误: {e}")
+            logger.debug(f"条件评估异常堆栈: {traceback.format_exc()}")
             return False
