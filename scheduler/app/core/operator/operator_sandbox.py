@@ -1,114 +1,124 @@
 # -*- coding: utf-8 -*-
 
 import sys
-import types
+import threading
+import time
 from pathlib import Path
 from typing import Optional, Callable
 from loguru import logger
-import hashlib
 import gc
 import logging
+import importlib.util
+import importlib
 
 
 class OperatorSandbox:
     """算子沙箱环境，确保每个算子在独立环境中运行"""
 
+    # 线程本地存储，避免全局状态污染
+    _thread_local = threading.local()
+
+    # 全局锁，用于保护模块加载
+    _module_load_lock = threading.RLock()
+
     @staticmethod
     def load_operator(operator_dir: Path) -> Callable:
-        """在沙箱环境中加载算子"""
+        """在线程安全的沙箱环境中加载算子"""
         main_file = operator_dir / "main.py"
         if not main_file.exists():
             raise FileNotFoundError(f"main.py不存在: {main_file}")
 
-        # 创建唯一的模块名
-        unique_id = hashlib.md5(str(operator_dir.resolve()).encode()).hexdigest()[:8]
-        module_name = f"operator_{operator_dir.name}_{unique_id}"
+        # 创建唯一的模块名（包含线程ID和时间戳）
+        thread_id = threading.get_ident()
+        timestamp = int(time.time() * 1000)
+        module_name = f"operator_{operator_dir.name}_t{thread_id}_ts{timestamp}"
 
-        # 备份原始状态
-        original_sys_modules = sys.modules.copy()
-        original_sys_path = sys.path.copy()
+        # 使用线程本地存储备份状态
+        if not hasattr(OperatorSandbox._thread_local, 'original_states'):
+            OperatorSandbox._thread_local.original_states = []
 
-        # 备份并配置logging
-        original_logging_handlers = {}
+        # 保存当前状态
+        original_state = {
+            'sys_modules': {k: v for k, v in sys.modules.items()},
+            'sys_path': sys.path.copy(),
+            'logging_handlers': {}
+        }
+
+        # 保存logging配置
         for name in logging.Logger.manager.loggerDict:
             log_obj = logging.getLogger(name)
-            original_logging_handlers[name] = log_obj.handlers.copy()
+            original_state['logging_handlers'][name] = log_obj.handlers.copy()
+
+        OperatorSandbox._thread_local.original_states.append(original_state)
 
         try:
-            # 清空sys.modules中可能冲突的模块
-            for module in list(sys.modules.keys()):
-                if module.startswith(operator_dir.name) or module.startswith('operator_'):
-                    sys.modules.pop(module, None)
+            with OperatorSandbox._module_load_lock:
+                # 将算子目录添加到sys.path
+                operator_dir_str = str(operator_dir)
+                if operator_dir_str not in sys.path:
+                    sys.path.insert(0, operator_dir_str)
 
-            # 将算子目录添加到sys.path
-            operator_dir_str = str(operator_dir)
-            if operator_dir_str not in sys.path:
-                sys.path.insert(0, operator_dir_str)
+                # 使用importlib安全加载模块
+                spec = importlib.util.spec_from_file_location(
+                    module_name,
+                    str(main_file),
+                    submodule_search_locations=[operator_dir_str]
+                )
 
-            # 读取算子代码
-            with open(main_file, 'r', encoding='utf-8') as f:
-                code = f.read()
+                if spec is None:
+                    raise ImportError(f"无法为 {main_file} 创建模块spec")
 
-            # 编译代码
-            compiled_code = compile(code, str(main_file), 'exec')
+                module = importlib.util.module_from_spec(spec)
 
-            # 创建模块
-            module = types.ModuleType(module_name)
-            module.__file__ = str(main_file)
-            module.__package__ = operator_dir.name
+                # 设置模块属性
+                module.__dict__.update({
+                    '__name__': module_name,
+                    '__file__': str(main_file),
+                    '__package__': operator_dir.name,
+                    '__doc__': None,
+                })
 
-            # 设置基本属性
-            module.__dict__.update({
-                '__name__': module_name,
-                '__file__': str(main_file),
-                '__package__': operator_dir.name,
-                '__doc__': None,
-            })
+                # 配置线程局部的logging
+                OperatorSandbox._setup_thread_local_logging()
 
-            # 配置logging，防止算子内部重复配置日志
-            OperatorSandbox._setup_logging_for_sandbox()
+                # 执行模块代码
+                spec.loader.exec_module(module)
 
-            # 执行代码
-            exec(compiled_code, module.__dict__)
+                # 查找run函数
+                run_func = OperatorSandbox._find_run_function(module)
+                if not run_func:
+                    raise AttributeError(f"模块中没有run函数: {module_name}")
 
-            # 查找run函数
-            run_func = OperatorSandbox._find_run_function(module)
-            if not run_func:
-                raise AttributeError(f"模块中没有run函数: {module_name}")
+                # 包装run函数
+                def wrapped_run(*args, **kwargs):
+                    try:
+                        result = run_func(*args, **kwargs)
+                        return result
+                    finally:
+                        # 清理线程局部状态
+                        if hasattr(OperatorSandbox._thread_local, 'original_states'):
+                            OperatorSandbox._thread_local.original_states.pop()
 
-            # 包装run函数以保持引用
-            def wrapped_run(*args, **kwargs):
-                return run_func(*args, **kwargs)
+                wrapped_run.__name__ = run_func.__name__
+                wrapped_run.__module__ = module_name
 
-            wrapped_run.__name__ = run_func.__name__
-            wrapped_run.__module__ = module_name
-
-            logger.info(f"沙箱环境加载算子成功: {operator_dir.name}")
-            return wrapped_run
+                logger.info(f"沙箱环境加载算子成功: {operator_dir.name}")
+                return wrapped_run
 
         except Exception as e:
             logger.error(f"沙箱环境加载算子失败: {operator_dir.name}, error: {e}")
             raise
         finally:
-            # 恢复sys.path
-            sys.path = original_sys_path
+            # 恢复状态
+            OperatorSandbox._restore_thread_local_state()
 
-            # 清理创建的模块
+            # 清理模块引用
             if module_name in sys.modules:
-                sys.modules.pop(module_name, None)
-
-            # 恢复可能被覆盖的模块
-            for key in list(sys.modules.keys()):
-                if key not in original_sys_modules:
-                    sys.modules.pop(key, None)
-
-            # 恢复logging配置
-            OperatorSandbox._restore_logging_handlers(original_logging_handlers)
+                del sys.modules[module_name]
 
     @staticmethod
-    def _setup_logging_for_sandbox():
-        """为沙箱环境设置日志配置，防止算子内部重复配置"""
-
+    def _setup_thread_local_logging():
+        """为线程设置本地日志配置"""
         # 禁用除ERROR级别外的所有日志
         logging.getLogger().setLevel(logging.ERROR)
 
@@ -126,20 +136,29 @@ class OperatorSandbox:
             logging.getLogger().addHandler(logging.NullHandler())
 
     @staticmethod
-    def _restore_logging_handlers(original_handlers):
-        """恢复原始的logging处理器配置"""
+    def _restore_thread_local_state():
+        """恢复线程局部状态"""
+        if hasattr(OperatorSandbox._thread_local, 'original_states') and OperatorSandbox._thread_local.original_states:
+            original_state = OperatorSandbox._thread_local.original_states[-1]
 
-        # 清除当前所有处理器
-        for name in logging.Logger.manager.loggerDict:
-            log_obj = logging.getLogger(name)
-            for handler in log_obj.handlers[:]:
-                log_obj.removeHandler(handler)
+            # 恢复sys.modules
+            current_modules = set(sys.modules.keys())
+            for module_name in current_modules:
+                if module_name not in original_state['sys_modules']:
+                    del sys.modules[module_name]
 
-        # 恢复原始处理器
-        for name, handlers in original_handlers.items():
-            log_obj = logging.getLogger(name)
-            for handler in handlers:
-                log_obj.addHandler(handler)
+            # 恢复sys.path
+            sys.path[:] = original_state['sys_path']
+
+            # 恢复logging处理器
+            for name, handlers in original_state['logging_handlers'].items():
+                log_obj = logging.getLogger(name)
+                # 清除当前处理器
+                for handler in log_obj.handlers[:]:
+                    log_obj.removeHandler(handler)
+                # 恢复原始处理器
+                for handler in handlers:
+                    log_obj.addHandler(handler)
 
     @staticmethod
     def _find_run_function(module) -> Optional[Callable]:
@@ -159,5 +178,10 @@ class OperatorSandbox:
     @classmethod
     def clear_cache(cls):
         """清除所有缓存"""
+        # 清除线程局部状态
+        if hasattr(cls._thread_local, 'original_states'):
+            cls._thread_local.original_states.clear()
+
+        # 强制垃圾回收
         gc.collect()
         logger.debug("沙箱环境缓存已清除")
