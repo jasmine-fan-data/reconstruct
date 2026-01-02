@@ -146,3 +146,10 @@ class OperatorExecuteResponseData(BaseModel):
     inputs: Dict[str, Any]
     logs: Optional[List[Dict[str, Any]]] = None
     error: Optional[str] = None
+
+
+class RouterConstants:
+    """路由相关常量"""
+    FLOW_END = "flow_end"
+    ROUTE_CONDITION_TRUE = "route_condition_true"
+    ROUTE_CONDITION_FALSE = "route_condition_false"

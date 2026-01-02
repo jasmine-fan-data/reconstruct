@@ -2,6 +2,7 @@
 
 from loguru import logger
 
+from ...models.schemas import RouterConstants
 from ..common.constants import NodeStatus
 from ..common.utils import dict_to_simplenamespace, get_formatted_time
 
@@ -17,7 +18,7 @@ class TemplateRouter:
         logger.info(f"[路由] 当前节点: {current}, 出边数量: {len(edges)}")
 
         if not edges:
-            logger.info("[路由] 无出边 → flow_end")
+            logger.info(f"[路由] 无出边 → {RouterConstants.FLOW_END}")
 
             # 获取节点日志并更新状态
             if hasattr(self.ctx, 'node_logs'):
@@ -31,7 +32,7 @@ class TemplateRouter:
                             log.status = NodeStatus.SKIPPED
                             log.end_time = get_formatted_time()
 
-            return "flow_end"
+            return RouterConstants.FLOW_END
 
         # 首先检查无条件边
         for e in edges:
@@ -45,7 +46,7 @@ class TemplateRouter:
                 logger.info(f"[路由] 条件满足 → 选择 {e.target}")
                 return e.target
 
-        logger.info("[路由] 所有条件均不满足 → flow_end")
+        logger.info(f"[路由] 所有条件均不满足 → {RouterConstants.FLOW_END}")
 
         # 获取节点日志并更新状态
         if hasattr(self.ctx, 'node_logs'):
@@ -59,7 +60,7 @@ class TemplateRouter:
                         log.status = NodeStatus.SKIPPED
                         log.end_time = get_formatted_time()
 
-        return "flow_end"
+        return RouterConstants.FLOW_END
 
     def _eval_condition(self, cond, node_id):
         """评估条件表达式"""

@@ -3,6 +3,7 @@
 from langgraph.graph import StateGraph
 from .template_router import TemplateRouter
 from .template_runner import TemplateRunner
+from ...models.schemas import RouterConstants
 
 
 class TemplateBuilder:
@@ -24,7 +25,7 @@ class TemplateBuilder:
             builder.add_node(node.id, fn)
 
         # 添加结束节点
-        builder.add_node("flow_end", lambda s: {"should_stop": True})
+        builder.add_node(RouterConstants.FLOW_END, lambda s: {"should_stop": True})
 
         # 设置入口节点
         for entry_node in self.flow.entry_node:
@@ -40,7 +41,7 @@ class TemplateBuilder:
 
             # 如果没有出边，连接到flow_end
             if not targets:
-                targets["flow_end"] = "flow_end"
+                targets[RouterConstants.FLOW_END] = RouterConstants.FLOW_END
 
             builder.add_conditional_edges(
                 node.id,
@@ -49,5 +50,5 @@ class TemplateBuilder:
             )
 
         # 设置结束点
-        builder.set_finish_point("flow_end")
+        builder.set_finish_point(RouterConstants.FLOW_END)
         return builder.compile()

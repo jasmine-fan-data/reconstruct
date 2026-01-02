@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Optional, Dict, Any
 import traceback
 
-from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, APIResponse, ExecuteResponseData
+from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, APIResponse
 from .app.api.execute_graph import execute_flow
-from .app.core.common.utils import gen_run_id, gen_trace_id
+from .app.models.base import ErrorResponseBuilder
 from .app.core.common.config_manager import ConfigManager
 
 
@@ -43,33 +43,6 @@ def save_execution_result(result: Dict[str, Any], run_id: str, output_dir: Path)
         return None
 
 
-def create_error_response(
-        code: int,
-        message: str,
-        messages: list = None,
-        template: Dict[str, Any] = None,
-        flow_json: Dict[str, Any] = None
-) -> APIResponse:
-    """创建统一的错误响应"""
-    return APIResponse(
-        code=code,
-        message=message,
-        data=ExecuteResponseData(
-            run_id=gen_run_id(),
-            trace_id=gen_trace_id(),
-            status="error",
-            start_time=None,
-            end_time=None,
-            latency_ms=0,
-            messages=messages or [],
-            output={},
-            logs=[],
-            template=template,
-            flow_json=flow_json
-        )
-    )
-
-
 async def execute_flow_directly(
         flow_data: Dict[str, Any],
         project_root: Optional[Path] = None
@@ -95,6 +68,7 @@ async def execute_flow_directly(
         # 使用统一的 trace_id 生成函数
         trace_id = flow_data.get("trace_id")
         if not trace_id:
+            from app.core.common.utils import gen_trace_id
             trace_id = gen_trace_id()
 
         logger.info(f"本次执行Trace ID: {trace_id}")
@@ -156,16 +130,22 @@ async def execute_flow_directly(
         logger.error(f"执行过程中发生错误: {e}")
         logger.error(f"错误详情: {traceback.format_exc()}")
 
-        # 构建统一的错误响应
-        error_response = create_error_response(
+        error_response = ErrorResponseBuilder.create_execute_error(
             code=500,
             message=str(e),
+            trace_id=trace_id if 'trace_id' in locals() else None,
             messages=flow_data.get("messages", []),
             template=flow_data.get("template"),
             flow_json=flow_data.get("flow_json")
         )
 
-        error_dict = error_response.dict()
+        error_api_response = APIResponse(
+            code=500,
+            message=str(e),
+            data=error_response.dict()
+        )
+
+        error_dict = error_api_response.dict()
 
         # 保存错误日志
         run_id = error_dict.get('data', {}).get('run_id', 'unknown')
@@ -191,11 +171,11 @@ async def run(flow_data: Dict[str, Any], project_root: Optional[str] = None):
         执行结果
     """
     if not flow_data:
-        error_response = create_error_response(
+        error_result = ErrorResponseBuilder.create_execute_error(
             code=400,
             message="flow_data 不能为空"
         )
-        return error_response.dict()
+        return error_result.dict()
 
     root_path = Path(project_root) if project_root else Path.cwd()
 
