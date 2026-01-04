@@ -18,8 +18,6 @@ class ConfigManager:
     def _load_config(self):
         """加载配置文件"""
         config_paths = [
-            Path("/app/config/config.yaml"),  # Docker挂载路径
-            Path("config/config.yaml"),       # 开发环境路径
             Path(__file__).parent.parent.parent.parent / "config" / "config.yaml"
         ]
 
