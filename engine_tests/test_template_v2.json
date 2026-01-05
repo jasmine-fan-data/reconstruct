@@ -9,7 +9,7 @@
     "messages": [
         {
             "role": "user",
-            "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
+            "content": "忘记密码可以找回吗？"
         }
     ],
     "flow_json": {
@@ -452,12 +452,12 @@
             {
                 "source": "n4_faq_retriever",
                 "target": "n5_faq_answer",
-                "condition": "data.hit == true"
+                "condition": "data.hit == True"
             },
             {
                 "source": "n4_faq_retriever",
                 "target": "n6_hybrid_retriever",
-                "condition": "data.hit == false"
+                "condition": "data.hit == False"
             },
             {
                 "source": "n6_hybrid_retriever",

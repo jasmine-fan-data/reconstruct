@@ -356,12 +356,12 @@
             {
                 "source": "n4_faq_retriever",
                 "target": "n5_faq_answer",
-                "condition": "data.hit == true"
+                "condition": "data.hit == True"
             },
             {
                 "source": "n4_faq_retriever",
                 "target": "n6_hybrid_retriever",
-                "condition": "data.hit == false"
+                "condition": "data.hit == False"
             },
             {
                 "source": "n6_hybrid_retriever",
