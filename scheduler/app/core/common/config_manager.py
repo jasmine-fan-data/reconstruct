@@ -54,20 +54,28 @@ class ConfigManager:
             'MAIN_LOG_DIR': ('logs', 'log_dir'),
         }
 
+        boolean_fields = {'secure', 'enable_obs_download', 'generate_logs'}
+
         for env_var, config_path in env_mappings.items():
             env_value = os.getenv(env_var)
             if env_value is not None:
                 section, key = config_path
-                if key == 'secure':
-                    env_value = env_value.lower() in ('true', '1', 'yes')
+
+                if key in boolean_fields:
+                    from .utils import TypeUtils
+                    env_value = TypeUtils.str_to_bool(env_value)
                 elif key in ('max_retries',):
-                    env_value = int(env_value)
+                    try:
+                        env_value = int(env_value)
+                    except ValueError:
+                        logger.warning(f"无法将环境变量 {env_var} 转换为整数: {env_value}")
+                        continue
                 elif key in ('retry_interval',):
-                    env_value = float(env_value)
-                elif key == 'enable_obs_download':
-                    env_value = env_value.lower() in ('true', '1', 'yes')
-                elif key == 'generate_logs':
-                    env_value = env_value.lower() in ('true', '1', 'yes')
+                    try:
+                        env_value = float(env_value)
+                    except ValueError:
+                        logger.warning(f"无法将环境变量 {env_var} 转换为浮点数: {env_value}")
+                        continue
 
                 if section in self._config and key in self._config[section]:
                     self._config[section][key] = env_value

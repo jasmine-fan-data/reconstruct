@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import re
 import traceback
 from loguru import logger
 
@@ -86,10 +87,23 @@ class TemplateRouter:
             # 将字典转换为支持点号访问的对象
             data_obj = DataUtils.dict_to_simplenamespace(raw_data)
 
+            # 创建增强的上下文，添加布尔值转换支持
+            context = {
+                "data": data_obj,
+                "true": True,
+                "True": True,
+                "TRUE": True,
+                "false": False,
+                "False": False,
+                "FALSE": False
+            }
+
+            # 在求值前预处理条件表达式
+            processed_cond = self._preprocess_condition(cond)
+
             # 使用安全表达式求值
-            context = {"data": data_obj}
-            result = ExpressionEvaluator.safe_eval_expression(cond, context)
-            logger.info(f"[路由判断] condition={cond} → {result}")
+            result = ExpressionEvaluator.safe_eval_expression(processed_cond, context)
+            logger.info(f"[路由判断] 原始条件: {cond}, 处理后: {processed_cond} → {result}")
             return bool(result)
         except (ValueError, SyntaxError) as e:
             logger.warning(f"路由条件解析失败: {cond}, 错误: {e}")
@@ -99,3 +113,28 @@ class TemplateRouter:
             logger.warning(f"路由条件评估异常: {cond}, 错误: {e}")
             logger.debug(f"条件评估异常堆栈: {traceback.format_exc()}")
             return False
+
+    def _preprocess_condition(self, condition: str) -> str:
+        """
+        预处理条件表达式，统一布尔值格式
+        """
+        if not condition:
+            return condition
+
+        # 替换各种格式的布尔值字符串
+        patterns = [
+            (r'"true"', 'True'),
+            (r"'true'", 'True'),
+            (r'"True"', 'True'),
+            (r"'True'", 'True'),
+            (r'"false"', 'False'),
+            (r"'false'", 'False'),
+            (r'"False"', 'False'),
+            (r"'False'", 'False'),
+        ]
+
+        processed = condition
+        for pattern, replacement in patterns:
+            processed = re.sub(pattern, replacement, processed)
+
+        return processed
