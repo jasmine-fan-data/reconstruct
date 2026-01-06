@@ -5,6 +5,7 @@ from loguru import logger
 from ..common.context_manager import ContextManager
 from ..common.constants import NodeStatus, ExecutionStatus
 from ..common.utils import TimeUtils, ExecutionTimer
+from ..common.error_response import ErrorResponseBuilder
 from ...models.base import NodeExecutionLog
 from .template_builder import TemplateBuilder
 from .template_result_collector import TemplateResultCollector
@@ -92,41 +93,23 @@ class TemplateExecutor:
             self.timer.end()
 
             logger.error(f"流程执行失败: {e}")
-
             execution_status = ExecutionStatus.FAIL
-
             template_info = self._get_template_info()
 
-            result = TemplateResultCollector.collect(
-                self.run_id,
-                self.trace_id,
-                self.flow.output_nodes,
-                self.ctx,
-                self.logs,
-                self.timer.start_time,
-                self.timer.end_time,
-                self.original_messages,
-                execution_status,
-                self.timer.get_latency_ms(),
-                template_info
+            # 使用统一的错误响应
+            error_response = ErrorResponseBuilder.create_execute_error(
+                trace_id=self.trace_id,
+                run_id=self.run_id,
+                messages=self.original_messages,
+                template=template_info.get("template") if template_info else None,
+                flow_json=template_info.get("flow_json") if template_info else None,
+                error_message=str(e)
             )
-
-            # 如果输出为空，提供一个默认的错误输出结构
-            if not result["output"] or result["output"] == {}:
-                default_output = {
-                    "data": {
-                        "content": f"流程执行失败: {str(e)}",
-                        "status": "fail",
-                        "details": {
-                            "error_message": str(e),
-                            "trace_id": self.trace_id,
-                            "run_id": self.run_id
-                        }
-                    }
-                }
-
-                # 更新结果中的输出
-                result["output"] = default_output
+            result_dict = error_response.dict()
+            result_dict["logs"] = [log.dict() if hasattr(log, 'dict') else log for log in self.logs]
+            result_dict["start_time"] = self.timer.start_time
+            result_dict["end_time"] = self.timer.end_time
+            result_dict["latency_ms"] = self.timer.get_latency_ms()
 
             logger.error("===== 流程执行失败 =====")
             if self.template:
@@ -140,7 +123,8 @@ class TemplateExecutor:
             logger.error(f"总耗时: {self.timer.get_formatted_duration()}")
             logger.error(f"使用的Trace ID: {self.trace_id}")
 
-            return result
+            return result_dict
+
         finally:
             # 清理算子沙箱缓存
             try:

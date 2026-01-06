@@ -130,13 +130,14 @@ async def execute_flow_directly(
         logger.error(f"执行过程中发生错误: {e}")
         logger.error(f"错误详情: {traceback.format_exc()}")
 
+        # 使用统一的错误响应构建器
         error_response = ErrorResponseBuilder.create_execute_error(
-            code=500,
-            message=str(e),
             trace_id=trace_id if 'trace_id' in locals() else None,
+            run_id=None,
             messages=flow_data.get("messages", []),
             template=flow_data.get("template"),
-            flow_json=flow_data.get("flow_json")
+            flow_json=flow_data.get("flow_json"),
+            error_message=str(e)
         )
 
         error_api_response = APIResponse(
@@ -171,10 +172,7 @@ async def run(flow_data: Dict[str, Any], project_root: Optional[str] = None):
         执行结果
     """
     if not flow_data:
-        error_result = ErrorResponseBuilder.create_execute_error(
-            code=400,
-            message="flow_data 不能为空"
-        )
+        error_result = ErrorResponseBuilder.create_execute_error()
         return error_result.dict()
 
     root_path = Path(project_root) if project_root else Path.cwd()
