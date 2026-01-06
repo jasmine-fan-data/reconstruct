@@ -236,6 +236,11 @@
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    },
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
