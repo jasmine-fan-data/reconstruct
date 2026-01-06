@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 REQUIRED_TOP_FIELDS = {"operator_name", "operator_desc", "operator_version", "input_params", "output_params"}
 
 # 输入输出参数中必须存在的字段
-REQUIRED_PARAM_FIELDS = {"param_id", "param_name", "desc", "data_type", "type"}
+REQUIRED_PARAM_FIELDS = {"param_id", "param_name", "desc", "data_type", "type", "options"}
 
 # 允许的 type 枚举值
 ALLOWED_TYPES = {

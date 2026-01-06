@@ -12,9 +12,10 @@ query_rewriter
 ## 2. 算子描述文件
 
 ```yml
-operator_name: "query_rewriter"
-operator_desc: "查询重写算子，对多轮对话进行查询改写和扩展，提升检索效果"
-operator_version: "v1.0.0"
+operator_name: "重写扩展算子"
+operator_code: "query_rewriter"
+operator_desc: "对多轮对话进行查询改写和扩展，提升检索效果"
+operator_version: "1.0.0"
 
 input_params:
   - param_id: "messages"
@@ -39,9 +40,9 @@ input_params:
         default_value: "user"
         number_range: {}
         options: [
-          {"name": "系统", "value": "system"},
-          {"name": "用户", "value": "user"},
-          {"name": "助手", "value": "assistant"}
+          {"name": "system", "value": "system"},
+          {"name": "user", "value": "user"},
+          {"name": "assistant", "value": "assistant"}
         ]
         multiple: false
         placeholder: "请选择角色"
@@ -161,6 +162,7 @@ output_params:
     desc: "改写后的主查询"
     data_type: "string"
     type: "TYPE_INPUT"
+    options: []
     items: []
 
   - param_id: "expanded_queries"
@@ -168,12 +170,14 @@ output_params:
     desc: "LLM生成的扩展查询列表"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "query"
         param_name: "扩展查询"
         desc: "生成的扩展查询内容"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 ```
 
@@ -241,6 +245,7 @@ output_params:
       "desc": "经过重写处理后的查询语句",      // string类型，参数说明
       "data_type": "string",               // string类型，数据类型
       "type": "TYPE_TEXTAREA",             // string类型，前端控件类型
+      "options": [],                       // array类型，下拉框选项列表（type为TYPE_SELECT生效，里面是{key,value})
       "items": []                          // array类型，子项参数列表
     }
   ]
@@ -367,7 +372,7 @@ from typing import Any, Dict, List, Optional
 REQUIRED_TOP_FIELDS = {"operator_name", "operator_desc", "operator_version", "input_params", "output_params"}
 
 # 输入输出参数中必须存在的字段
-REQUIRED_PARAM_FIELDS = {"param_id", "param_name", "desc", "data_type", "type"}
+REQUIRED_PARAM_FIELDS = {"param_id", "param_name", "desc", "data_type", "type", "options"}
 
 # 允许的 type 枚举值
 ALLOWED_TYPES = {

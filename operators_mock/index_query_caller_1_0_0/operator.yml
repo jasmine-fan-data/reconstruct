@@ -66,7 +66,7 @@ input_params:
     desc: "来自标准化实体参数，用于结果反查和名称映射"
     data_type: "string"
     type: "TYPE_TEXTAREA"
-    default_value: []
+    default_value: ""
     number_range: {}
     options: []
     multiple: false
@@ -111,6 +111,13 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API服务地址"
+        required: true
+        disabled: false
+        preview: false
         items: []
       - param_id: "source_sys_id"
         param_name: "来源系统ID"
@@ -118,6 +125,13 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "来源系统ID"
+        required: true
+        disabled: false
+        preview: false
         items: []
       - param_id: "consumer_id"
         param_name: "消费者ID"
@@ -125,6 +139,13 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消费者ID"
+        required: true
+        disabled: false
+        preview: false
         items: []
       - param_id: "rule_name"
         param_name: "规则名称"
@@ -132,6 +153,13 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "规则名称"
+        required: true
+        disabled: false
+        preview: false
         items: []
       - param_id: "token"
         param_name: "接口认证token"
@@ -139,6 +167,13 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "接口认证token"
+        required: true
+        disabled: false
+        preview: false
         items: []
 
   - param_id: "ggxx_service"
@@ -161,6 +196,13 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API服务地址"
+        required: true
+        disabled: false
+        preview: false
         items: []
       - param_id: "source_sys_id"
         param_name: "来源系统ID"
@@ -168,6 +210,13 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "来源系统ID"
+        required: true
+        disabled: false
+        preview: false
         items: []
       - param_id: "consumer_id"
         param_name: "消费者ID"
@@ -175,6 +224,13 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消费者ID"
+        required: true
+        disabled: false
+        preview: false
         items: []
       - param_id: "rule_name"
         param_name: "规则名称"
@@ -182,6 +238,13 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "规则名称"
+        required: true
+        disabled: false
+        preview: false
         items: []
       - param_id: "token"
         param_name: "接口认证token"
@@ -189,6 +252,13 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "接口认证token"
+        required: true
+        disabled: false
+        preview: false
         items: []
 
   - param_id: "call_esf_url"
@@ -244,23 +314,27 @@ output_params:
     desc: "经过指标反查、筛选过滤、名称标准化后的查询结果列表"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "request_type"
         param_name: "接口类型"
         desc: "接口类型（mdi/ggxx）"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
       - param_id: "scene"
         param_name: "场景标识"
         desc: "场景标识"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
       - param_id: "data"
         param_name: "标准化数据"
         desc: "标准化后的数据"
         data_type: "string"
         type: "TYPE_TEXTAREA"
+        options: []
         items: []
 

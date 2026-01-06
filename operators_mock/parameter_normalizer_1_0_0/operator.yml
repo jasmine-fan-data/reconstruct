@@ -340,30 +340,35 @@ output_params:
     desc: "构建好的API请求参数列表，包含函数名称、请求类型、接口参数和场景标识"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "function"
         param_name: "函数名称"
         desc: "调用的API函数名称"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
       - param_id: "request_type"
         param_name: "请求类型"
         desc: "接口类型标识（mdi或ggxx）"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
       - param_id: "api_params"
         param_name: "接口参数"
         desc: "具体的接口请求参数"
         data_type: "object"
         type: "TYPE_INPUT"
+        options: []
         items: []
       - param_id: "scene"
         param_name: "场景标识"
         desc: "该请求所属的场景标识"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 
   - param_id: "entities_mapping"
@@ -371,5 +376,6 @@ output_params:
     desc: "按类型分类的实体ID到名称的映射关系（用于结果反查）"
     data_type: "string"
     type: "TYPE_TEXTAREA"
+    options: []
     items: []
 

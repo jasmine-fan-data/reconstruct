@@ -172,7 +172,8 @@ output_params:
     param_name: "意图类型"
     desc: "识别出的意图类型"
     data_type: "string"
-    type: "TYPE_INPUT"
+    type: "TYPE_SELECT"
+    options: [{"name": "开放问答", "value":"open_domain"}, {"name": "知识问答", "value":"knowledge_base"},{"name": "指标问答", "value":"index_base"}]
     items: []
 
   - param_id: "confidence"
@@ -180,4 +181,5 @@ output_params:
     desc: "置信度，用于决定流程分支"
     data_type: "float"
     type: "TYPE_NUMBER"
+    options: []
     items: []

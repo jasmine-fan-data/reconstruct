@@ -158,12 +158,14 @@ output_params:
     desc: "提取的指标名称，例如：['流动资产周转率客群均值','存货周转率客群均值']"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "kpi"
         param_name: "指标名称"
         desc: "单个指标名称"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 
   - param_id: "statis_dt"
@@ -171,12 +173,14 @@ output_params:
     desc: "统计日期列表，格式：yyyyMMdd"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "date"
         param_name: "日期"
         desc: "单个日期（yyyyMMdd格式）"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 
   - param_id: "hy_name"
@@ -184,12 +188,14 @@ output_params:
     desc: "提取的行业名称，例如：['通用设备制造业']"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "industry"
         param_name: "行业名称"
         desc: "单个行业名称"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 
   - param_id: "cust_scale_name"
@@ -197,12 +203,14 @@ output_params:
     desc: "客群规模，可选值：小型、中型、大型，如果问题中没有提供则为空"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "scale"
         param_name: "客群规模"
         desc: "单个客群规模名称"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 
   - param_id: "org_name"
@@ -210,12 +218,14 @@ output_params:
     desc: "机构名称，例如：['招商银行', '浦发银行']，如果问题中没有提供则为空"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "org"
         param_name: "机构名称"
         desc: "单个机构名称"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 
   - param_id: "meter"
@@ -223,6 +233,7 @@ output_params:
     desc: "问题中要求返回的单位，默认元，例如：元、十元、百元、千元、万元、百万元等"
     data_type: "string"
     type: "TYPE_INPUT"
+    options: []
     items: []
 
   - param_id: "province_name"
@@ -230,12 +241,14 @@ output_params:
     desc: "省份或直辖市名称，例如：['上海市', '江苏省']，如果问题中没有提供则为空"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "province"
         param_name: "省份名称"
         desc: "单个省份或直辖市名称"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 
   - param_id: "area_name"
@@ -243,12 +256,14 @@ output_params:
     desc: "区域名称，可选区域：长三角地区、东北地区、环渤海地区、西部地区、中部地区、珠三角及海西地区、非沪长三角地区，如果问题中没有提及则为空"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "area"
         param_name: "区域名称"
         desc: "单个区域名称"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 
   - param_id: "branch_name"
@@ -256,11 +271,13 @@ output_params:
     desc: "分行名称，例如：['苏州分行', '南京分行']，如果问题中没有提及则为空"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "branch"
         param_name: "分行名称"
         desc: "单个分行名称"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 

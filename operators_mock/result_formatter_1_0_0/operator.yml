@@ -142,7 +142,7 @@ input_params:
         desc: "标准化后的数据"
         data_type: "string"
         type: "TYPE_TEXTAREA"
-        default_value: []
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
@@ -215,85 +215,96 @@ output_params:
     desc: "响应唯一 ID"
     data_type: "string"
     type: "TYPE_INPUT"
+    options: []
     items: []
   - param_id: "object"
     param_name: "对象类型"
     desc: "响应对象类型，通常为 chat.completion"
     data_type: "string"
     type: "TYPE_INPUT"
+    options: []
     items: []
   - param_id: "model"
     param_name: "模型名称"
     desc: "本次调用使用的模型名称"
     data_type: "string"
     type: "TYPE_INPUT"
+    options: []
     items: []
   - param_id: "choices"
     param_name: "回答内容"
     desc: "模型生成的回答内容列表"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "index"
         param_name: "序号"
         desc: "当前回答项的下标"
         data_type: "integer"
         type: "TYPE_NUMBER"
-        number_range:
-          min: 0
-          max: 999
+        options: []
         items: []
       - param_id: "message"
         param_name: "消息内容"
         desc: "回答主体内容"
         data_type: "object"
         type: "TYPE_FORM_LIST"
+        options: []
         items:
           - param_id: "role"
             param_name: "角色"
             desc: "该段内容角色，通常为 assistant"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []
           - param_id: "content"
             param_name: "内容"
             desc: "生成的自然语言文本答案（包含表格的Markdown格式）"
             data_type: "string"
             type: "TYPE_TEXTAREA"
+            options: []
             items: []
           - param_id: "reference"
             param_name: "参考文档"
             desc: "参考来源文档列表（指标查询场景可为空）"
             data_type: "array"
             type: "TYPE_FORM_LIST"
+            options: []
             items: []
       - param_id: "finish_reason"
         param_name: "结束原因"
         desc: "回答结果结束原因（如 stop = 正常结束）"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
   - param_id: "usage"
     param_name: "使用统计"
     desc: "Token 计费相关信息"
     data_type: "object"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "prompt_tokens"
         param_name: "提示Token"
         desc: "本次请求消耗的提示 Token 数"
         data_type: "integer"
         type: "TYPE_NUMBER"
+        options: []
         items: []
       - param_id: "completion_tokens"
         param_name: "生成Token"
         desc: "模型生成的 Token 数"
         data_type: "integer"
         type: "TYPE_NUMBER"
+        options: []
         items: []
       - param_id: "total_tokens"
         param_name: "总Token"
         desc: "提示和生成 Token 总数"
         data_type: "integer"
         type: "TYPE_NUMBER"
+        options: []
         items: []

@@ -304,7 +304,8 @@ output_params:
     param_name: "是否命中"
     desc: "是否命中FAQ（最高相似度≥置信度阈值）"
     data_type: "boolean"
-    type: "TYPE_CHECKBOX"
+    type: "TYPE_SELECT"
+    options: [{"name": "是", "value": True}, {"name": "否", "value": False}]
     items: []
 
   - param_id: "faq_id"
@@ -312,6 +313,7 @@ output_params:
     desc: "若命中，返回命中的FAQ ID；未命中时为空字符串"
     data_type: "string"
     type: "TYPE_INPUT"
+    options: []
     items: []
 
   - param_id: "faq_answer"
@@ -319,6 +321,7 @@ output_params:
     desc: "若命中，输出最高分FAQ的标准答案；未命中时为空字符串"
     data_type: "string"
     type: "TYPE_TEXTAREA"
+    options: []
     items: []
 
   - param_id: "candidates"
@@ -326,103 +329,117 @@ output_params:
     desc: "召回的所有FAQ候选"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "retriever_from"
         param_name: "检索来源"
         desc: "文档检索来源"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
       - param_id: "content_no"
         param_name: "内容编号"
         desc: "FAQ内容编号"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
       - param_id: "content"
         param_name: "内容"
         desc: "FAQ内容（问题+答案）"
         data_type: "string"
         type: "TYPE_TEXTAREA"
+        options: []
         items: []
       - param_id: "score"
         param_name: "相似度得分"
         desc: "相关性得分"
         data_type: "float"
         type: "TYPE_NUMBER"
-        number_range:
-          min: 0.0
-          max: 1.0
+        options: []
         items: []
       - param_id: "metadata"
         param_name: "元数据"
         desc: "FAQ元数据信息"
         data_type: "object"
         type: "TYPE_FORM_LIST"
+        options: []
         items:
           - param_id: "doc_id"
             param_name: "文档ID"
             desc: "文档唯一标识"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []
           - param_id: "name"
             param_name: "文件名"
             desc: "文档来源文件名"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []
           - param_id: "corpus"
             param_name: "上下文内容"
             desc: "文档片段带上下文的内容"
             data_type: "string"
             type: "TYPE_TEXTAREA"
+            options: []
             items: []
           - param_id: "sharing_scope"
             param_name: "共享范围"
             desc: "知识共享范围"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []
           - param_id: "department"
             param_name: "部门"
             desc: "所属部门"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []
           - param_id: "knowledge_field"
             param_name: "知识领域"
             desc: "知识所属领域"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []
           - param_id: "knowledge_type"
             param_name: "知识类型"
             desc: "知识类型"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []
           - param_id: "knowledge_column"
             param_name: "知识栏目"
             desc: "知识所属栏目"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []
           - param_id: "type"
             param_name: "类型"
             desc: "文档类型"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []
           - param_id: "is_valid"
             param_name: "是否有效"
             desc: "文档有效性标识"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []
           - param_id: "datetime"
             param_name: "时间戳"
             desc: "文档更新时间"
             data_type: "string"
             type: "TYPE_INPUT"
+            options: []
             items: []

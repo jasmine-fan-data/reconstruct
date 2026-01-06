@@ -148,6 +148,7 @@ output_params:
     desc: "改写后的主查询"
     data_type: "string"
     type: "TYPE_INPUT"
+    options: []
     items: []
 
   - param_id: "expanded_queries"
@@ -155,10 +156,12 @@ output_params:
     desc: "LLM生成的扩展查询列表"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "query"
         param_name: "扩展查询"
         desc: "生成的扩展查询内容"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []

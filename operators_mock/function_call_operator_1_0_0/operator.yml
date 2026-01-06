@@ -278,23 +278,27 @@ output_params:
     desc: "提取的函数调用参数，包含所有场景的函数调用"
     data_type: "array"
     type: "TYPE_FORM_LIST"
+    options: []
     items:
       - param_id: "function"
         param_name: "函数名称"
         desc: "要调用的函数名称"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
       - param_id: "parameters"
         param_name: "函数参数"
         desc: "函数调用的参数"
         data_type: "object"
         type: "TYPE_SELECT"
+        options: []
         items: []
       - param_id: "scene"
         param_name: "场景标识"
         desc: "该函数调用所属的场景"
         data_type: "string"
         type: "TYPE_INPUT"
+        options: []
         items: []
 
