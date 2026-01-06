@@ -75,7 +75,6 @@ class OperatorRunner:
 
     def _cleanup_import_cache(self, operator_dir: Path):
         """清理可能冲突的导入缓存"""
-        import sys
 
         operator_name = operator_dir.name
         modules_to_remove = []

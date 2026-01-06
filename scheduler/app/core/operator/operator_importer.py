@@ -2,7 +2,11 @@
 
 from pathlib import Path
 from loguru import logger
+import uuid
+import importlib.util
 import logging
+import sys
+import types
 from .operator_sandbox import OperatorSandbox
 
 
@@ -31,8 +35,6 @@ class OperatorImporter:
     @staticmethod
     def _import_as_package(operator_dir: Path):
         """将算子目录作为Python包导入"""
-        import importlib
-        import sys
 
         # 备份原始路径
         original_sys_path = sys.path.copy()
@@ -74,8 +76,6 @@ class OperatorImporter:
     @staticmethod
     def _import_as_module(operator_dir: Path):
         """将算子目录作为一个模块导入"""
-        import importlib.util
-        import sys
 
         main_file = operator_dir / "main.py"
         if not main_file.exists():
@@ -86,7 +86,7 @@ class OperatorImporter:
 
         try:
             # 创建唯一的模块名
-            import uuid
+
             module_name = f"operator_{operator_dir.name}_{uuid.uuid4().hex[:8]}"
 
             # 创建spec并导入
@@ -125,8 +125,6 @@ class OperatorImporter:
     @staticmethod
     def _import_with_exec(operator_dir: Path):
         """使用exec直接执行main.py"""
-        import sys
-        import types
 
         main_file = operator_dir / "main.py"
         if not main_file.exists():
