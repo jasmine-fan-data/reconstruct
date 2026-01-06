@@ -149,6 +149,7 @@ if __name__ == '__main__':
             "TRS_DATABASE_LICENSE": "xxxx"
           },
           "embedding_service": {
+            "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
             "SourceSysId": "05600004",
             "ConsumerId": "10890001",
             "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
@@ -156,6 +157,7 @@ if __name__ == '__main__':
             "ApiName": "bge-m3-fengxian-new"
           },
           "rerank_service": {
+            "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
             "SourceSysId": "05600004",
             "ConsumerId": "10890001",
             "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",

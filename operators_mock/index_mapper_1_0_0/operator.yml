@@ -119,6 +119,20 @@ input_params:
     disabled: false
     preview: true
     items:
+      - param_id: "ModelSDKUrl"
+        param_name: "模型SDK地址"
+        desc: "模型SDK地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型SDK地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
       - param_id: "SourceSysId"
         param_name: "源系统ID"
         desc: "源系统ID"
@@ -204,6 +218,20 @@ input_params:
     disabled: false
     preview: true
     items:
+      - param_id: "ModelSDKUrl"
+        param_name: "模型SDK地址"
+        desc: "模型SDK地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型SDK地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
       - param_id: "SourceSysId"
         param_name: "源系统ID"
         desc: "源系统ID"
