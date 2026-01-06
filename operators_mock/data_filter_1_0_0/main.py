@@ -61,6 +61,11 @@ def run(inputs: Dict[str, Any]):
 
 if __name__ == "__main__":
     demo_input = {
+        "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+        },
         "messages": [
             {
                 "role": "user",
