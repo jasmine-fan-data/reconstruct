@@ -95,7 +95,7 @@ input_params:
     param_name: "MDI ESF API服务配置"
     desc: "MDI接口的ESF服务配置信息"
     data_type: "object"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_FORM_OBJECT"
     default_value: {}
     number_range: {}
     options: []
@@ -180,7 +180,7 @@ input_params:
     param_name: "安鲸 ESF API服务配置"
     desc: "安鲸接口的ESF服务配置信息"
     data_type: "object"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_FORM_OBJECT"
     default_value: {}
     number_range: {}
     options: []

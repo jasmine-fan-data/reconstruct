@@ -18,6 +18,7 @@ ALLOWED_TYPES = {
     "TYPE_RADIO",
     "TYPE_CHECKBOX",
     "TYPE_FORM_LIST",
+    "TYPE_FORM_OBJECT"
 }
 
 # 允许的 data_type 值

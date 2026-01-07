@@ -203,7 +203,7 @@ output_params:
       "required": true,                     // boolean类型，是否必填
       "disabled": false,                    // boolean类型，是否禁止编辑【看看是否需要】
       "preview": true,                      // boolean类型，是否在前端显示（有些参数是不需要在编排时用户输入的，来自上游节点）
-      "items": []                           // array类型，子项参数列表（跟外层是保持一致的，type为TYPE_FORM_LIST生效）
+      "items": []                           // array类型，子项参数列表（跟外层是保持一致的，type为TYPE_FORM_LIST、TYPE_FORM_OBJECT生效）
     },
     {
       "param_id": "rewrite_mode",          // string类型，参数标识（传参key）
@@ -235,7 +235,7 @@ output_params:
       "required": true,                    // boolean类型，是否必填
       "disabled": false,                   // boolean类型，是否禁止编辑
       "preview": true,                     // boolean类型，是否在前端显示（有些参数是不需要在编排时用户输入的，来自上游节点）
-      "items": []                          // array类型，子项参数列表（跟外层是保持一致的，type为TYPE_FORM_LIST生效）
+      "items": []                          // array类型，子项参数列表（跟外层是保持一致的，type为TYPE_FORM_LIST、TYPE_FORM_OBJECT生效）
     }
   ],
   "output_params": [
@@ -254,17 +254,18 @@ output_params:
 
 type枚举表（前端渲染使用）：
 
-| 序号 | 类型标识       | 显示类型 | 说明           |
-| ---- | :------------- | :------- | :------------- |
-| 1    | TYPE_NUMBER    | 数字     | 数值输入框     |
-| 2    | TYPE_INPUT     | 文本     | 单行文本输入框 |
-| 3    | TYPE_TEXTAREA  | 文本域   | 多行文本输入框 |
-| 4    | TYPE_SELECT    | 下拉框   | 单选下拉选择框 |
-| 5    | TYPE_RADIO     | 单选框   | 单选按钮组     |
-| 6    | TYPE_CHECKBOX  | 复选框   | 多选框         |
-| 7    | TYPE_FORM_LIST | 表单组合 | 动态表单列表   |
+| 序号 | 类型标识         | 显示类型 | 说明           |
+| ---- | :--------------- | :------- | :------------- |
+| 1    | TYPE_NUMBER      | 数字     | 数值输入框     |
+| 2    | TYPE_INPUT       | 文本     | 单行文本输入框 |
+| 3    | TYPE_TEXTAREA    | 文本域   | 多行文本输入框 |
+| 4    | TYPE_SELECT      | 下拉框   | 单选下拉选择框 |
+| 5    | TYPE_RADIO       | 单选框   | 单选按钮组     |
+| 6    | TYPE_CHECKBOX    | 复选框   | 多选框         |
+| 7    | TYPE_FORM_LIST   | 表单列表 | 动态表单列表   |
+| 8    | TYPE_FORM_OBJECT | 表单对象 | 动态表单对象   |
 
-注：TYPE_FORM_LIST 类型为嵌套结构，内层与外层保持结构一致。
+注：TYPE_FORM_LIST、TYPE_FORM_OBJECT 类型为嵌套结构，内层与外层保持结构一致。
 
 data_type枚举表（实际数据类型）：
 
@@ -385,6 +386,7 @@ ALLOWED_TYPES = {
     "TYPE_RADIO",
     "TYPE_CHECKBOX",
     "TYPE_FORM_LIST",
+    "TYPE_FORM_OBJECT"
 }
 
 # 允许的 data_type 值
