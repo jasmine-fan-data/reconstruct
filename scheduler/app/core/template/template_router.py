@@ -87,23 +87,22 @@ class TemplateRouter:
             # 将字典转换为支持点号访问的对象
             data_obj = DataUtils.dict_to_simplenamespace(raw_data)
 
-            # 创建增强的上下文，添加布尔值转换支持
+            # 创建增强的上下文
             context = {
                 "data": data_obj,
-                "true": True,
-                "True": True,
-                "TRUE": True,
-                "false": False,
-                "False": False,
-                "FALSE": False
             }
 
-            # 在求值前预处理条件表达式
+            # 在求值前预处理条件表达式 - 替换所有布尔值表示
             processed_cond = self._preprocess_condition(cond)
 
             # 使用安全表达式求值
             result = ExpressionEvaluator.safe_eval_expression(processed_cond, context)
-            logger.info(f"[路由判断] 原始条件: {cond}, 处理后: {processed_cond} → {result}")
+
+            # 获取数据中的hit值用于日志记录
+            hit_value = raw_data.get('hit', 'not found')
+            logger.info(
+                f"[路由判断] 原始条件: {cond}, 处理后: {processed_cond}, hit值: {hit_value} (类型: {type(hit_value)}) → {result}")
+
             return bool(result)
         except (ValueError, SyntaxError) as e:
             logger.warning(f"路由条件解析失败: {cond}, 错误: {e}")
@@ -121,8 +120,8 @@ class TemplateRouter:
         if not condition:
             return condition
 
-        # 替换各种格式的布尔值字符串
-        patterns = [
+        # 先把带引号的字符串布尔值替换成布尔值
+        replacements = [
             (r'"true"', 'True'),
             (r"'true'", 'True'),
             (r'"True"', 'True'),
@@ -134,7 +133,18 @@ class TemplateRouter:
         ]
 
         processed = condition
-        for pattern, replacement in patterns:
+        for pattern, replacement in replacements:
+            processed = re.sub(pattern, replacement, processed)
+
+        # 再替换不带引号的布尔值
+        word_replacements = [
+            (r'\btrue\b', 'True'),
+            (r'\bTrue\b', 'True'),
+            (r'\bfalse\b', 'False'),
+            (r'\bFalse\b', 'False'),
+        ]
+
+        for pattern, replacement in word_replacements:
             processed = re.sub(pattern, replacement, processed)
 
         return processed

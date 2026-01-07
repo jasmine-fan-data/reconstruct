@@ -197,7 +197,6 @@ class ExpressionEvaluator:
         'all': all,
     }
 
-
     @staticmethod
     def safe_eval_expression(expression: str, context: Dict[str, Any]) -> Any:
         """
