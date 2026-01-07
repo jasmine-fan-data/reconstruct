@@ -266,7 +266,7 @@ input_params:
     desc: "ESF边车服务地址"
     data_type: "string"
     type: "TYPE_INPUT"
-    default_value: ""
+    default_value: "http://localhost:8080"
     number_range: {}
     options: []
     multiple: false
@@ -278,7 +278,7 @@ input_params:
 
   - param_id: "max_retry"
     param_name: "最大重试次数"
-    desc: "最大重试次数（用于日期降级）"
+    desc: "最大重试次数"
     data_type: "integer"
     type: "TYPE_NUMBER"
     default_value: 3
@@ -295,14 +295,14 @@ input_params:
 
   - param_id: "enable_fallback"
     param_name: "启用降级策略"
-    desc: "是否启用降级策略（日期回退）"
+    desc: "是否启用降级策略"
     data_type: "boolean"
-    type: "TYPE_CHECKBOX"
-    default_value: true
+    type: "TYPE_SELECT"
+    default_value: True
     number_range: {}
-    options: []
+    options: [{"name": "是", "value": True}, {"name": "否", "value": False}]
     multiple: false
-    placeholder: ""
+    placeholder: "启用降级策略"
     required: false
     disabled: false
     preview: true

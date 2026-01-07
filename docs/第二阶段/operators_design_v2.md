@@ -968,10 +968,6 @@ index_config示例：
 | `base_url`      | string | 是   | 无    | LLM 服务地址          |
 | `api_key`       | string | 是   | 无    | LLM 调用密钥          |
 | `model_name`    | string | 是   | 无    | 模型名称              |
-| `stream`        | bool   | 否   | true | 是否开启 streaming 输出 |
-| `temperature`   | float  | 否   | 0.3  | 温度，控制回答随机性（0–1）   |
-| `is_think`      | bool   | 否   | true | 是否启用思维链（如支持）      |
-| `system_prompt` | string | 否   | 固定值  | 系统提示词，用于控制生成风格与行为 |
 
 **输入示例：**
 

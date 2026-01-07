@@ -157,7 +157,7 @@ input_params:
     options: []
     multiple: false
     placeholder: "向量检索库配置"
-    required: false
+    required: true
     disabled: false
     preview: true
     items:
@@ -166,7 +166,7 @@ input_params:
         desc: "向量库连接地址（多个地址用分号分隔）"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: "http://127.0.0.1:808"
+        default_value: "http://127.0.0.1:8088"
         number_range: {}
         options: []
         multiple: false
@@ -259,7 +259,7 @@ input_params:
     options: []
     multiple: false
     placeholder: "Embedding服务配置"
-    required: false
+    required: true
     disabled: false
     preview: true
     items:
