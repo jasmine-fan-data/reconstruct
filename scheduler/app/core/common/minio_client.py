@@ -59,7 +59,6 @@ class MinioClient:
                         logger.info("测试存储连接...")
                         buckets = self._client.list_buckets()
                         bucket_names = [b.name for b in buckets]
-                        logger.info(f"可用的存储桶: {bucket_names}")
 
                         target_bucket = self.minio_config['bucket_name']
                         if target_bucket not in bucket_names:
@@ -204,12 +203,36 @@ class MinioClient:
                         shutil.copyfileobj(src, dst)
 
     def health_check(self) -> bool:
-        """健康检查"""
+        """健康检查：只检查配置的存储桶"""
         try:
             client = self.client
-            buckets = client.list_buckets()
-            logger.info(f"存储连接正常，共 {len(list(buckets))} 个存储桶")
-            return True
+            bucket_name = self.minio_config.get('bucket_name')
+
+            if not bucket_name:
+                logger.error("配置中未找到存储桶名称")
+                return False
+
+            # 检查连接和存储桶
+            try:
+                buckets = client.list_buckets()
+
+                found_bucket = False
+                for bucket in buckets:
+                    if bucket.name == bucket_name:
+                        found_bucket = True
+                        break
+
+                if found_bucket:
+                    logger.info(f"存储桶 '{bucket_name}' 连接正常")
+                    return True
+                else:
+                    logger.error(f"配置的存储桶 '{bucket_name}' 不存在")
+                    return False
+
+            except Exception as e:
+                logger.error(f"存储服务连接失败: {e}")
+                return False
+
         except Exception as e:
             logger.error(f"存储健康检查失败: {e}")
             return False
