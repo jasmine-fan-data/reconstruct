@@ -31,7 +31,7 @@ class OperatorExecutor:
 
     @ErrorHandler.catch_operator_error
     async def execute(self, inputs: Dict[str, Any]) -> OperatorExecuteResponseData:
-        """执行算子"""
+        """异步执行算子"""
         self.start_time = TimeUtils.get_formatted_time()
         self.start_timestamp = TimeUtils.get_timestamp()
 
@@ -49,9 +49,9 @@ class OperatorExecutor:
             # 3. 创建临时FlowNode
             temp_node = self._create_temp_flow_node(inputs)
 
-            # 4. 获取算子目录
+            # 4. 异步获取算子目录
             cache_manager = OperatorCacheManager()
-            operator_dir = cache_manager.get_operator_path(
+            operator_dir = await cache_manager.get_operator_path(
                 operator_code=self.operator_config.operator_code,
                 operator_version=self.operator_config.operator_version
             )
@@ -73,10 +73,10 @@ class OperatorExecutor:
             logger.info(f"渲染后的输入: {resolved_inputs}")
             node_log.inputs = resolved_inputs
 
-            # 7. 加载算子
-            operator_func = runner.load_operator(temp_node)
+            # 7. 异步加载算子
+            operator_func = await runner.load_operator(temp_node)
 
-            # 8. 执行算子
+            # 8. 异步执行算子
             result = await runner.run_operator(operator_func, resolved_inputs)
 
             # 9. 存储输出到上下文

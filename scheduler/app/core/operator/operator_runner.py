@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import asyncio
 import sys
 import io
 import yaml
@@ -20,8 +21,8 @@ class OperatorRunner:
         skip_ids = getattr(ctx, "skip_operator_ids", None)
         self.skip_operator_ids = set(skip_ids) if skip_ids else set()
 
-    def load_operator(self, node):
-        """动态加载算子函数"""
+    async def load_operator(self, node):
+        """异步动态加载算子函数"""
         try:
             if not node.operator_code:
                 raise RuntimeError(f"节点 {node.id} 缺少 operator_code 字段")
@@ -29,9 +30,10 @@ class OperatorRunner:
             cache_manager = OperatorCacheManager()
 
             logger.info(
-                f"Loading operator - operator_code: {node.operator_code}, version: {node.operator_version}")
+                f"异步加载算子 - operator_code: {node.operator_code}, version: {node.operator_version}")
 
-            operator_dir = cache_manager.get_operator_path(
+            # 异步获取算子路径
+            operator_dir = await cache_manager.get_operator_path(
                 operator_code=node.operator_code,
                 operator_version=node.operator_version
             )
@@ -93,7 +95,7 @@ class OperatorRunner:
             logger.debug(f"已清理模块缓存: {modules_to_remove}")
 
     async def run_operator(self, operator, inputs):
-        """执行算子函数"""
+        """异步执行算子函数"""
         original_stdout = sys.stdout
         original_stderr = sys.stderr
         suppressed_output = io.StringIO()
@@ -106,9 +108,13 @@ class OperatorRunner:
             # 临时禁用logging输出
             logging.disable(logging.CRITICAL)
 
-            result = operator(inputs)
-            if hasattr(result, "__await__"):
-                result = await result
+            # 检查算子是否是可等待的
+            if asyncio.iscoroutinefunction(operator):
+                result = await operator(inputs)
+            else:
+                # 在事件循环中执行同步算子
+                loop = asyncio.get_event_loop()
+                result = await loop.run_in_executor(None, lambda: operator(inputs))
 
             # 增加对算子返回状态的检查
             if isinstance(result, dict):

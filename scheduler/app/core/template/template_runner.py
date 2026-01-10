@@ -19,7 +19,7 @@ class TemplateRunner:
         self.operator_runner = OperatorRunner(ctx, node_logs)
 
     async def run(self, node):
-        """执行模板节点"""
+        """异步执行模板节点"""
         log = None
         for l in self.node_logs:
             if isinstance(l, dict) and l.get("node_id") == node.id:
@@ -90,11 +90,11 @@ class TemplateRunner:
             else:
                 log["inputs"] = resolved
 
-            # 加载算子
-            operator = self.operator_runner.load_operator(node)
+            # 异步加载算子
+            operator = await self.operator_runner.load_operator(node)
             logger.info("调用算子执行...")
 
-            # 执行算子
+            # 异步执行算子
             r = await self.operator_runner.run_operator(operator, resolved)
 
             logger.info(f"算子执行完成，输出：{json.dumps(r, ensure_ascii=False, indent=2)}")

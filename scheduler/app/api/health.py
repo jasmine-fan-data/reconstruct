@@ -31,7 +31,8 @@ async def health_check():
         if enable_obs_download:
             logger.info("OBS下载已启用，执行OBS健康检查")
             minio_client = MinioClient()
-            is_healthy = minio_client.health_check()
+            # 异步健康检查
+            is_healthy = await minio_client.health_check()
             services["obs"] = "connected" if is_healthy else "disconnected"
 
             # 获取调试信息

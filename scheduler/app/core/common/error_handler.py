@@ -34,7 +34,6 @@ class ErrorHandler:
                 return await func(*args, **kwargs)
             except Exception as e:
                 logger.error(f"API执行异常: {e}")
-                # 根据参数构建错误响应
                 req = kwargs.get('req') or (args[0] if args else None)
                 if hasattr(req, 'trace_id'):
                     trace_id = req.trace_id

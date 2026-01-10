@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
+import asyncio
 import time
-import threading
 from pathlib import Path
 from typing import Optional, Dict, Set
 from loguru import logger
@@ -16,16 +16,15 @@ class OperatorCacheManager:
     """算子缓存管理器"""
 
     _instance = None
-    _lock = threading.Lock()
-    _download_locks: Dict[str, threading.RLock] = {}
-    _cache_dir_lock = threading.RLock()
+    _lock = asyncio.Lock()
+    _download_locks: Dict[str, asyncio.Lock] = {}
+    _cache_dir_lock = asyncio.Lock()
+    _downloading_lock = asyncio.Lock()
 
     def __new__(cls):
         if cls._instance is None:
-            with cls._lock:
-                if cls._instance is None:
-                    cls._instance = super(OperatorCacheManager, cls).__new__(cls)
-                    cls._instance._initialize()
+            cls._instance = super(OperatorCacheManager, cls).__new__(cls)
+            cls._instance._initialize()
         return cls._instance
 
     def _initialize(self):
@@ -53,20 +52,18 @@ class OperatorCacheManager:
                 self.cache_dir = Path.cwd() / self.cache_dir
 
         # 目录创建
-        with self._cache_dir_lock:
-            if not self.cache_dir.exists():
-                self.cache_dir.mkdir(parents=True, exist_ok=True)
+        if not self.cache_dir.exists():
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
 
         # 正在下载的算子集合
         self._downloading_operators: Set[str] = set()
-        self._downloading_lock = threading.Lock()
 
         logger.info(f"算子缓存管理器初始化完成")
         logger.info(f"缓存目录: {self.cache_dir}")
 
-    def get_operator_path(self, operator_code: str, operator_version: Optional[str] = None) -> Optional[Path]:
+    async def get_operator_path(self, operator_code: str, operator_version: Optional[str] = None) -> Optional[Path]:
         """
-        根据算子代码和版本获取算子路径（线程安全）
+        根据算子代码和版本获取算子路径
         """
         if not operator_code:
             logger.error("operator_code 为空")
@@ -79,9 +76,9 @@ class OperatorCacheManager:
         # 首先尝试在缓存目录中查找
         local_operator_dir = self.cache_dir / cache_key
 
-        # 线程安全检查
-        with self._cache_dir_lock:
-            if local_operator_dir.exists() and self._is_valid_operator_dir(local_operator_dir):
+        # 异步检查目录
+        async with self._cache_dir_lock:
+            if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
                 logger.info(f"使用本地缓存算子: {cache_key}")
                 return local_operator_dir
 
@@ -91,36 +88,37 @@ class OperatorCacheManager:
             logger.error(f"OBS下载已禁用，本地未找到算子: {operator_code}, 版本: {operator_version or 'default'}")
             return None
 
-        # 本地不存在，需要下载
-        return self._download_operator(operator_code, operator_version, cache_key)
+        # 本地不存在，需要异步下载
+        return await self._async_download_operator(operator_code, operator_version, cache_key)
 
-    def _download_operator(self, operator_code: str, operator_version: Optional[str], cache_key: str) -> Optional[Path]:
-        """线程安全的算子下载"""
+    async def _async_download_operator(self, operator_code: str, operator_version: Optional[str], cache_key: str) -> \
+    Optional[Path]:
+        """异步算子下载"""
         # 获取或创建该算子的下载锁
-        with self._lock:
+        async with self._lock:
             if operator_code not in self._download_locks:
-                self._download_locks[operator_code] = threading.RLock()
+                self._download_locks[operator_code] = asyncio.Lock()
 
         download_lock = self._download_locks[operator_code]
 
-        with download_lock:
+        async with download_lock:
             # 双重检查，防止并发时重复下载
             local_operator_dir = self.cache_dir / cache_key
-            with self._cache_dir_lock:
-                if local_operator_dir.exists() and self._is_valid_operator_dir(local_operator_dir):
+            async with self._cache_dir_lock:
+                if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
                     logger.info(f"并发下载后使用本地缓存算子: {operator_code}")
                     return local_operator_dir
 
             # 标记为正在下载
-            with self._downloading_lock:
+            async with self._downloading_lock:
                 if operator_code in self._downloading_operators:
-                    logger.warning(f"算子 {operator_code} 正在被其他线程下载，等待...")
-                    # 等待其他线程下载完成
+                    logger.warning(f"算子 {operator_code} 正在被其他协程下载，等待...")
+                    # 等待其他协程下载完成
                     while operator_code in self._downloading_operators:
-                        time.sleep(0.1)
+                        await asyncio.sleep(0.1)
                     # 再次检查是否下载完成
-                    with self._cache_dir_lock:
-                        if local_operator_dir.exists() and self._is_valid_operator_dir(local_operator_dir):
+                    async with self._cache_dir_lock:
+                        if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
                             return local_operator_dir
 
                 self._downloading_operators.add(operator_code)
@@ -130,24 +128,20 @@ class OperatorCacheManager:
                 zip_name = self._build_zip_name(operator_code, operator_version)
                 published_path = self._build_published_path(operator_code, operator_version)
 
-                logger.info(f"开始下载算子: {operator_code}, version: {operator_version}, zip: {zip_name}")
+                logger.info(f"开始异步下载算子: {operator_code}, version: {operator_version}, zip: {zip_name}")
 
-                # 使用临时目录避免冲突
-                temp_suffix = f"_{threading.get_ident()}_{int(time.time() * 1000)}"
-                temp_cache_key = f"{cache_key}_temp{temp_suffix}"
-
-                success = self._download_and_extract_operator(
+                # 异步下载
+                success = await self._async_download_and_extract_operator(
                     zip_name=zip_name,
                     cache_key=cache_key,
-                    published_path=published_path,
-                    temp_cache_key=temp_cache_key
+                    published_path=published_path
                 )
 
                 if success:
-                    logger.info(f"算子下载成功: {operator_code}, 版本: {operator_version or 'default'}")
+                    logger.info(f"算子异步下载成功: {operator_code}, 版本: {operator_version or 'default'}")
                     return local_operator_dir
                 else:
-                    logger.error(f"算子下载失败: {operator_code}")
+                    logger.error(f"算子异步下载失败: {operator_code}")
                     return None
 
             except Exception as e:
@@ -155,7 +149,7 @@ class OperatorCacheManager:
                 return None
             finally:
                 # 移除下载标记
-                with self._downloading_lock:
+                async with self._downloading_lock:
                     self._downloading_operators.discard(operator_code)
 
     def _build_zip_name(self, operator_code: str, operator_version: Optional[str]) -> str:
@@ -168,26 +162,30 @@ class OperatorCacheManager:
         zip_name = self._build_zip_name(operator_code, operator_version)
         return f"{operators_path}/{zip_name}"
 
-    def _download_and_extract_operator(self, zip_name: str, cache_key: str, published_path: str,
-                                       temp_cache_key: str) -> bool:
-        """线程安全的下载并解压算子"""
+    async def _async_download_and_extract_operator(self, zip_name: str, cache_key: str, published_path: str) -> bool:
+        """异步下载并解压算子"""
         max_retries = self.config_accessor.get_cache_value('max_retries', 3)
         retry_interval = self.config_accessor.get_cache_value('retry_interval', 1.0)
 
         extract_dir = self.cache_dir / cache_key
+        # 使用任务ID创建唯一的临时目录
+        import asyncio
+        task_id = id(asyncio.current_task())
+        temp_suffix = f"_temp_{task_id}_{int(time.time() * 1000)}"
+        temp_cache_key = f"{cache_key}{temp_suffix}"
         temp_dir = self.cache_dir / temp_cache_key
 
-        logger.info(f"[{cache_key}] 下载算子，zip_name: {zip_name}, published_path: {published_path}")
+        logger.info(f"[{cache_key}] 异步下载算子，zip_name: {zip_name}, published_path: {published_path}")
 
         for attempt in range(1, max_retries + 1):
-            logger.info(f"[{cache_key}] 下载尝试 {attempt}/{max_retries}")
+            logger.info(f"[{cache_key}] 异步下载尝试 {attempt}/{max_retries}")
 
             try:
-                # 使用临时目录避免冲突
-                PathUtils.safe_delete(temp_dir)
+                # 异步清理临时目录
+                await self._async_safe_delete(temp_dir)
 
-                # 从MinIO下载
-                success = self.minio_client.download_operator(
+                # 从MinIO异步下载
+                success = await self.minio_client.download_operator(
                     zip_name=zip_name,
                     extract_dir=extract_dir,
                     temp_dir=temp_dir,
@@ -195,50 +193,78 @@ class OperatorCacheManager:
                 )
 
                 if success:
-                    # 验证解压结果
-                    if self._is_valid_operator_dir(extract_dir):
-                        logger.info(f"[{cache_key}] 下载并验证成功")
+                    # 异步验证解压结果
+                    if await self._async_is_valid_operator_dir(extract_dir):
+                        logger.info(f"[{cache_key}] 异步下载并验证成功")
                         return True
                     else:
                         logger.warning(f"[{cache_key}] 解压结果验证失败")
-                        PathUtils.safe_delete(extract_dir)
+                        await self._async_safe_delete(extract_dir)
 
             except Exception as e:
-                logger.error(f"[{cache_key}] 下载尝试 {attempt} 失败: {e}")
+                logger.error(f"[{cache_key}] 异步下载尝试 {attempt} 失败: {e}")
 
-            # 清理失败的文件
-            PathUtils.safe_delete(extract_dir)
-            PathUtils.safe_delete(temp_dir)
+            # 异步清理失败的文件
+            await self._async_safe_delete(extract_dir)
+            await self._async_safe_delete(temp_dir)
 
             if attempt < max_retries:
                 logger.info(f"[{cache_key}] 等待 {retry_interval} 秒后重试...")
-                time.sleep(retry_interval)
+                await asyncio.sleep(retry_interval)
 
         logger.error(f"[{cache_key}] 达到最大重试次数，下载失败")
         return False
+
+    async def _async_safe_delete(self, path: Path) -> bool:
+        """异步安全删除文件或目录"""
+        if not path.exists():
+            return True
+
+        try:
+            loop = asyncio.get_event_loop()
+            if path.is_file():
+                await loop.run_in_executor(None, path.unlink)
+            else:
+                import shutil
+                await loop.run_in_executor(None, lambda: shutil.rmtree(path, ignore_errors=True))
+            logger.debug(f"已异步删除: {path}")
+            return True
+        except Exception as e:
+            logger.warning(f"异步删除失败: {path}, error: {e}")
+            return False
 
     def _get_cache_key(self, operator_code: str, operator_version: Optional[str]) -> str:
         """生成缓存键"""
         return PathUtils.parse_cache_key(operator_code, operator_version)
 
-    def _is_valid_operator_dir(self, operator_dir: Path) -> bool:
-        """检查算子目录是否有效"""
+    async def _async_is_valid_operator_dir(self, operator_dir: Path) -> bool:
+        """异步检查算子目录是否有效"""
         if not operator_dir.exists() or not operator_dir.is_dir():
             return False
 
         required_files = ['main.py', 'operator.yml']
+
+        # 异步检查文件是否存在
+        loop = asyncio.get_event_loop()
         for file in required_files:
-            if not (operator_dir / file).exists():
+            file_path = operator_dir / file
+            exists = await loop.run_in_executor(None, file_path.exists)
+            if not exists:
                 logger.debug(f"算子目录 {operator_dir} 缺少文件: {file}")
                 return False
 
         operator_yml_path = operator_dir / "operator.yml"
         try:
-            with open(operator_yml_path, 'r', encoding='utf-8') as f:
-                config = yaml.safe_load(f)
-                if not config:
-                    logger.debug(f"算子目录 {operator_dir} 的 operator.yml 为空")
-                    return False
+            # 异步读取文件
+            loop = asyncio.get_event_loop()
+            content = await loop.run_in_executor(
+                None,
+                lambda: operator_yml_path.read_text(encoding='utf-8')
+            )
+            config = yaml.safe_load(content)
+            if not config:
+                logger.debug(f"算子目录 {operator_dir} 的 operator.yml 为空")
+                return False
         except Exception as e:
             logger.debug(f"算子目录 {operator_dir} 的 operator.yml 解析失败: {e}")
             return False
