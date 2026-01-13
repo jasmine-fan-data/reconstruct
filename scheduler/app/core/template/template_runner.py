@@ -7,7 +7,6 @@ from loguru import logger
 from ..common.constants import NodeStatus
 from ...models.base import NodeExecutionLog
 from ..operator.operator_runner import OperatorRunner
-from ..operator.operator_sandbox import OperatorSandbox
 
 
 class TemplateRunner:
@@ -90,12 +89,12 @@ class TemplateRunner:
             else:
                 log["inputs"] = resolved
 
-            # 异步加载算子
-            operator = await self.operator_runner.load_operator(node)
-            logger.info("调用算子执行...")
+            # 异步加载算子目录
+            operator_dir = await self.operator_runner.load_operator(node)
+            logger.info(f"加载算子目录完成，准备在进程沙箱中执行...")
 
-            # 异步执行算子
-            r = await self.operator_runner.run_operator(operator, resolved)
+            # 在进程沙箱中执行算子
+            r = await self.operator_runner.run_operator(operator_dir, resolved)
 
             logger.info(f"算子执行完成，输出：{json.dumps(r, ensure_ascii=False, indent=2)}")
 
@@ -168,11 +167,5 @@ class TemplateRunner:
             logger.info(f"节点执行耗时：{duration} ms")
             logger.info(f"节点状态：{log.status if hasattr(log, 'status') else log.get('status', 'unknown')}")
             logger.info(f"===== 节点结束：{node.name} ({node.id}) =====")
-
-            # 清理沙箱缓存
-            try:
-                OperatorSandbox.clear_cache()
-            except Exception:
-                pass
 
         return {"current_node": node.id}

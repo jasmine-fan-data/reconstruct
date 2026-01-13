@@ -9,7 +9,7 @@ from ..common.error_response import ErrorResponseBuilder
 from ...models.base import NodeExecutionLog
 from .template_builder import TemplateBuilder
 from .template_result_collector import TemplateResultCollector
-from ..operator.operator_sandbox import OperatorSandbox
+from ..operator.operator_sandbox import ProcessSandbox
 
 
 class TemplateExecutor:
@@ -126,12 +126,12 @@ class TemplateExecutor:
             return result_dict
 
         finally:
-            # 清理算子沙箱缓存
+            # 清理进程池
             try:
-                OperatorSandbox.clear_cache()
-                logger.debug("流程执行完成，算子沙箱缓存已清理")
+                await ProcessSandbox.shutdown()
+                logger.debug("流程执行完成，进程池已清理")
             except Exception as e:
-                logger.debug(f"清理沙箱缓存失败: {e}")
+                logger.debug(f"清理进程池失败: {e}")
 
     def _process_flow_structure(self):
         """处理流程结构，确保entry_node和output_nodes格式正确"""

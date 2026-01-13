@@ -12,7 +12,6 @@ from ...models.base import NodeExecutionLog, OperatorConfig
 from ...models.schemas import OperatorExecuteResponseData, FlowNode
 from .operator_runner import OperatorRunner
 from .operator_cache import OperatorCacheManager
-from .operator_sandbox import OperatorSandbox
 
 
 class OperatorExecutor:
@@ -113,9 +112,6 @@ class OperatorExecutor:
                 self._update_log_failure(node_logs[-1], str(e))
 
             return error_response
-        finally:
-            # 清理算子沙箱缓存
-            self._cleanup_sandbox()
 
     def _create_temp_flow_node(self, inputs: Dict[str, Any]) -> FlowNode:
         """创建临时FlowNode对象"""
@@ -214,11 +210,3 @@ class OperatorExecutor:
             logs=[log.dict() for log in logs] if logs else [],
             error=error
         )
-
-    def _cleanup_sandbox(self):
-        """清理沙箱缓存"""
-        try:
-            OperatorSandbox.clear_cache()
-            logger.debug("算子沙箱缓存已清理")
-        except Exception as e:
-            logger.debug(f"清理沙箱缓存失败: {e}")
