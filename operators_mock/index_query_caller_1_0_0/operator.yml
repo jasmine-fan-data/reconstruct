@@ -18,6 +18,20 @@ input_params:
     disabled: false
     preview: false
     items:
+      - param_id: "scene"
+        param_name: "函数名称"
+        desc: "函数名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "函数名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
       - param_id: "request_type"
         param_name: "接口类型"
         desc: "接口类型：mdi 或 ggxx"
