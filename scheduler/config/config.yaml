@@ -17,3 +17,8 @@ cache:
 logs:
   generate_logs: true
   log_dir: "./logs"
+
+process_pool:
+  pool_size: 8
+  max_tasks_per_child: 1
+  process_timeout: 300

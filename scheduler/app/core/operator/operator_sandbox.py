@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import asyncio
+import inspect
 import multiprocessing
 import traceback
 import signal
@@ -15,19 +16,48 @@ from typing import Optional, Callable, Any, Dict
 from loguru import logger
 import traceback as tb
 from pathlib import Path
+import uuid
+
+from ..common.config_accessor import ConfigAccessor
 
 
 class ProcessSandbox:
     """进程级算子沙箱环境，确保每个算子在独立进程中运行"""
 
-    # 进程池配置
-    _pool_size = 4
-    _max_tasks_per_child = 1
-    _process_timeout = 30
+    # 配置访问器
+    _config_accessor = None
 
     # 进程池实例
     _process_pool = None
     _pool_lock = asyncio.Lock()
+
+    @classmethod
+    def _get_config(cls):
+        """获取配置"""
+        if cls._config_accessor is None:
+            cls._config_accessor = ConfigAccessor()
+        return cls._config_accessor
+
+    @classmethod
+    def _get_pool_config(cls):
+        """从配置文件获取进程池配置"""
+        config_accessor = ConfigAccessor()
+        process_pool_config = config_accessor.process_pool
+
+        pool_size = process_pool_config.get('pool_size')
+        max_tasks_per_child = process_pool_config.get('max_tasks_per_child')
+        process_timeout = process_pool_config.get('process_timeout')
+
+        if not pool_size or not max_tasks_per_child or not process_timeout:
+            logger.warning(f"进程池配置不完整: pool_size={pool_size}, "
+                           f"max_tasks_per_child={max_tasks_per_child}, "
+                           f"process_timeout={process_timeout}")
+
+        return {
+            'pool_size': pool_size,
+            'max_tasks_per_child': max_tasks_per_child,
+            'process_timeout': process_timeout
+        }
 
     @classmethod
     async def load_and_execute(cls, operator_dir: Path, inputs: Dict[str, Any]) -> Any:
@@ -35,6 +65,13 @@ class ProcessSandbox:
         logger.info(f"进程沙箱加载执行算子: {operator_dir.name}")
 
         try:
+            # 获取进程池配置
+            pool_config = cls._get_pool_config()
+            process_timeout = pool_config['process_timeout']
+
+            if process_timeout is None:
+                raise ValueError("进程池配置 process_timeout 未设置，请检查配置文件")
+
             # 获取进程池
             pool = await cls._get_process_pool()
 
@@ -50,7 +87,7 @@ class ProcessSandbox:
                 lambda: pool.apply_async(
                     cls._execute_in_child_process,
                     (operator_dir_str, inputs)
-                ).get(timeout=cls._process_timeout)
+                ).get(timeout=process_timeout)
             )
 
             if isinstance(result, dict) and "error" in result:
@@ -62,8 +99,10 @@ class ProcessSandbox:
             return result
 
         except multiprocessing.TimeoutError:
-            logger.error(f"算子执行超时: {operator_dir.name}, 超时时间: {cls._process_timeout}秒")
-            raise TimeoutError(f"算子执行超时: {cls._process_timeout}秒")
+            pool_config = cls._get_pool_config()
+            timeout = pool_config['process_timeout']
+            logger.error(f"算子执行超时: {operator_dir.name}, 超时时间: {timeout}秒")
+            raise TimeoutError(f"算子执行超时: {timeout}秒")
         except Exception as e:
             logger.error(f"进程沙箱执行失败: {operator_dir.name}, error: {e}")
             logger.error(f"详细堆栈: {traceback.format_exc()}")
@@ -74,13 +113,24 @@ class ProcessSandbox:
         """获取或创建进程池"""
         async with cls._pool_lock:
             if cls._process_pool is None:
+                # 获取进程池配置
+                pool_config = cls._get_pool_config()
+
+                pool_size = pool_config['pool_size']
+                max_tasks_per_child = pool_config['max_tasks_per_child']
+
+                if pool_size is None:
+                    raise ValueError("进程池配置 pool_size 未设置，请检查配置文件")
+                if max_tasks_per_child is None:
+                    raise ValueError("进程池配置 max_tasks_per_child 未设置，请检查配置文件")
+
                 # 创建进程池
                 cls._process_pool = multiprocessing.Pool(
-                    processes=cls._pool_size,
-                    maxtasksperchild=cls._max_tasks_per_child,
+                    processes=pool_size,
+                    maxtasksperchild=max_tasks_per_child,
                     initializer=cls._child_process_init
                 )
-                logger.info(f"创建进程池，进程数: {cls._pool_size}, 每个进程只执行1个任务（避免模块污染）")
+                logger.info(f"创建进程池，进程数: {pool_size}, 每个进程执行 {max_tasks_per_child} 个任务后重启")
             return cls._process_pool
 
     @staticmethod
@@ -172,7 +222,6 @@ class ProcessSandbox:
                 del sys.modules[module_name]
 
             # 7. 生成唯一的模块名避免冲突
-            import uuid
             module_name = f"operator_{operator_dir.name}_{uuid.uuid4().hex[:8]}"
 
             # 8. 使用importlib加载模块
@@ -213,9 +262,6 @@ class ProcessSandbox:
             logger.debug(f"[PID:{pid}] 执行算子: {operator_name}")
 
             # 检查是否是异步函数
-            import asyncio
-            import inspect
-
             if inspect.iscoroutinefunction(run_func):
                 # 在子进程中创建事件循环运行异步函数
                 loop = asyncio.new_event_loop()
@@ -300,11 +346,19 @@ class ProcessSandbox:
     @classmethod
     def set_pool_size(cls, size: int):
         """设置进程池大小"""
-        cls._pool_size = max(1, size)
-        logger.info(f"进程池大小设置为: {cls._pool_size}")
+        pool_config = cls._get_pool_config()
+        pool_size = pool_config['pool_size']
+        if pool_size is not None:
+            logger.info(f"进程池大小已从配置文件读取: {pool_size}")
+        else:
+            logger.error("进程池大小未在配置文件中设置")
 
     @classmethod
     def set_process_timeout(cls, timeout: int):
         """设置进程执行超时时间"""
-        cls._process_timeout = timeout
-        logger.info(f"进程执行超时时间设置为: {timeout}秒")
+        pool_config = cls._get_pool_config()
+        process_timeout = pool_config['process_timeout']
+        if process_timeout is not None:
+            logger.info(f"进程执行超时时间已从配置文件读取: {process_timeout}秒")
+        else:
+            logger.error("进程执行超时时间未在配置文件中设置")

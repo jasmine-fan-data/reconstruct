@@ -119,11 +119,11 @@ class OperatorExecutor:
 
         return FlowNode(
             id=f"{self.operator_config.operator_code}_{timestamp}",
-            operator_id=self.operator_config.operator_id or self.operator_config.operator_code,
+            operator_id=self.operator_config.operator_id,
             name=self.operator_config.operator_code,
             operator_code=self.operator_config.operator_code,
             operator_version=self.operator_config.operator_version,
-            operators_type=self.operator_config.operator_code,
+            operator_version_id=self.operator_config.operator_version_id,
             published_path=self._build_published_path(),
             inputs=inputs
         )
@@ -149,6 +149,7 @@ class OperatorExecutor:
             operator_id=temp_node.operator_id,
             operator_code=self.operator_config.operator_code,
             operator_version=self.operator_config.operator_version or "default",
+            operator_version_id=temp_node.operator_version_id,
             operator_type=self.operator_config.operators_type_name or "direct",
             status=NodeStatus.SKIPPED,
             latency_ms=0,

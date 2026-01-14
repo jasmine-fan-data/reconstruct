@@ -33,6 +33,11 @@ class ConfigAccessor:
         """获取日志配置"""
         return self._get_section('logs')
 
+    @property
+    def process_pool(self) -> Dict[str, Any]:
+        """获取进程池配置"""
+        return self._get_section('process_pool')
+
     def _get_section(self, section: str) -> Dict[str, Any]:
         """获取配置节"""
         config = self._config_manager.get(section, default={})
@@ -51,6 +56,10 @@ class ConfigAccessor:
     def get_logs_value(self, key: str, default: Any = None) -> Any:
         """获取日志配置值"""
         return self.logs.get(key, default)
+
+    def get_process_pool_value(self, key: str, default: Any = None) -> Any:
+        """获取进程池配置值"""
+        return self.process_pool.get(key, default)
 
     def is_feature_enabled(self, feature: str) -> bool:
         """检查功能是否启用"""

@@ -31,6 +31,8 @@ class TemplateRunner:
         if not log:
             operator_type = getattr(node, 'operators_type_name', None) or "unknown"
             operator_version = getattr(node, 'operator_version', None) or "default"
+            operator_version_id = getattr(node, 'operator_version_id', None)
+
             log = NodeExecutionLog(
                 node=node.name,
                 node_id=node.id,
@@ -38,6 +40,7 @@ class TemplateRunner:
                 operator_code=node.operator_code,
                 operator_type=operator_type,
                 operator_version=operator_version,
+                operator_version_id=operator_version_id,
                 status=NodeStatus.SKIPPED,
                 latency_ms=0,
                 error=None,
