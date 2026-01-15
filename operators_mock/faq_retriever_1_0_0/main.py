@@ -107,6 +107,7 @@ def run(inputs: Dict[str, Any]):
 
 if __name__ == "__main__":
     demo_input = {
+        "intent_label": "knowledge_base",
         "messages": [
             {
                 "role": "user",

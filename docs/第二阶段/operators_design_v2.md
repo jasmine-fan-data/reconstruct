@@ -414,6 +414,7 @@ intents取值返回：
 
 ```json
 {
+    "intent_label": "knowledge_base",
     "messages": [
         {
             "role": "user",
