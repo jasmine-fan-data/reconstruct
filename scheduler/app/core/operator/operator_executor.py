@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from loguru import logger
 
 from ..common.context_manager import ContextManager
@@ -12,7 +12,6 @@ from ...models.base import NodeExecutionLog, OperatorConfig
 from ...models.schemas import OperatorExecuteResponseData, FlowNode
 from .operator_runner import OperatorRunner
 from .operator_cache import OperatorCacheManager
-from .operator_sandbox import OperatorSandbox
 
 
 class OperatorExecutor:
@@ -30,7 +29,8 @@ class OperatorExecutor:
         logger.info(f"OperatorExecutor初始化 - operator_code: {operator_config.operator_code}, trace_id: {self.trace_id}")
 
     @ErrorHandler.catch_operator_error
-    async def execute(self, inputs: Dict[str, Any]) -> OperatorExecuteResponseData:
+    async def execute(self, inputs: Dict[str, Any],
+                      package_file_hash: Optional[str] = None) -> OperatorExecuteResponseData:
         """异步执行算子"""
         self.start_time = TimeUtils.get_formatted_time()
         self.start_timestamp = TimeUtils.get_timestamp()
@@ -47,13 +47,14 @@ class OperatorExecutor:
             runner = OperatorRunner(ctx, node_logs)
 
             # 3. 创建临时FlowNode
-            temp_node = self._create_temp_flow_node(inputs)
+            temp_node = self._create_temp_flow_node(inputs, package_file_hash)
 
             # 4. 异步获取算子目录
             cache_manager = OperatorCacheManager()
             operator_dir = await cache_manager.get_operator_path(
                 operator_code=self.operator_config.operator_code,
-                operator_version=self.operator_config.operator_version
+                operator_version=self.operator_config.operator_version,
+                expected_hash=package_file_hash
             )
 
             if not operator_dir:
@@ -106,30 +107,27 @@ class OperatorExecutor:
 
             logger.error(f"算子执行失败: {e}")
 
-            # 构建错误响应
             error_response = self._build_error_response(original_inputs, node_logs, str(e))
 
             if node_logs:
                 self._update_log_failure(node_logs[-1], str(e))
 
             return error_response
-        finally:
-            # 清理算子沙箱缓存
-            self._cleanup_sandbox()
 
-    def _create_temp_flow_node(self, inputs: Dict[str, Any]) -> FlowNode:
+    def _create_temp_flow_node(self, inputs: Dict[str, Any], package_file_hash: Optional[str] = None) -> FlowNode:
         """创建临时FlowNode对象"""
         timestamp = int(TimeUtils.get_timestamp())
 
         return FlowNode(
             id=f"{self.operator_config.operator_code}_{timestamp}",
-            operator_id=self.operator_config.operator_id or self.operator_config.operator_code,
+            operator_id=self.operator_config.operator_id,
             name=self.operator_config.operator_code,
             operator_code=self.operator_config.operator_code,
             operator_version=self.operator_config.operator_version,
-            operators_type=self.operator_config.operator_code,
+            operator_version_id=self.operator_config.operator_version_id,
             published_path=self._build_published_path(),
-            inputs=inputs
+            inputs=inputs,
+            package_file_hash=package_file_hash
         )
 
     def _build_published_path(self) -> str:
@@ -153,6 +151,7 @@ class OperatorExecutor:
             operator_id=temp_node.operator_id,
             operator_code=self.operator_config.operator_code,
             operator_version=self.operator_config.operator_version or "default",
+            operator_version_id=temp_node.operator_version_id,
             operator_type=self.operator_config.operators_type_name or "direct",
             status=NodeStatus.SKIPPED,
             latency_ms=0,
@@ -160,7 +159,8 @@ class OperatorExecutor:
             inputs=None,
             output=None,
             start_time=self.start_time,
-            end_time=None
+            end_time=None,
+            package_file_hash=temp_node.package_file_hash
         )
 
     def _update_log_success(self, log: NodeExecutionLog, result: Dict[str, Any]):
@@ -214,11 +214,3 @@ class OperatorExecutor:
             logs=[log.dict() for log in logs] if logs else [],
             error=error
         )
-
-    def _cleanup_sandbox(self):
-        """清理沙箱缓存"""
-        try:
-            OperatorSandbox.clear_cache()
-            logger.debug("算子沙箱缓存已清理")
-        except Exception as e:
-            logger.debug(f"清理沙箱缓存失败: {e}")

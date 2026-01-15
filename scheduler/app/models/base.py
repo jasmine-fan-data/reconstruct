@@ -20,12 +20,15 @@ class NodeExecutionLog(BaseModel):
     start_time: Optional[str] = None
     end_time: Optional[str] = None
     is_final_output: bool = False
+    operator_version_id: Optional[str] = None
+    package_file_hash: Optional[str] = None
 
 
 class OperatorConfig(BaseModel):
     """算子配置（用于执行）"""
     operator_code: str
     operator_version: Optional[str] = None
+    operator_version_id: Optional[str] = None
     published_path: Optional[str] = None
     operators_type_name: Optional[str] = None
     operator_id: Optional[str] = None

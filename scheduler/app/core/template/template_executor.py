@@ -9,12 +9,21 @@ from ..common.error_response import ErrorResponseBuilder
 from ...models.base import NodeExecutionLog
 from .template_builder import TemplateBuilder
 from .template_result_collector import TemplateResultCollector
-from ..operator.operator_sandbox import OperatorSandbox
+from ..operator.operator_sandbox import ProcessSandbox
 
 
 class TemplateExecutor:
     def __init__(self, flow, messages, trace_id=None, template=None, operators=None):
-        self.flow = flow
+        if hasattr(flow, 'dict'):
+            self.original_flow_dict = flow.dict()
+        else:
+            self.original_flow_dict = flow
+
+        self.original_flow = flow
+
+        import copy
+        self.flow = copy.deepcopy(flow)
+
         self.ctx = ContextManager(messages)
         self.run_id = TimeUtils.gen_run_id()
         self.trace_id = TimeUtils.gen_trace_id(trace_id)
@@ -23,15 +32,15 @@ class TemplateExecutor:
         self.timer = ExecutionTimer()
         self.original_messages = messages
 
-        # 处理entry_node和output_nodes的不同格式
-        self._process_flow_structure()
+        self._process_internal_flow_structure()
 
         # 初始化每个节点的日志
         self.logs = []
-        for n in flow.nodes:
+        for n in self.flow.nodes:
             operator_code = n.operator_code or n.operator_id or "unknown"
             operator_type = getattr(n, 'operators_type_name', None) or "unknown"
             operator_version = getattr(n, 'operator_version', None) or "default"
+            operator_version_id = getattr(n, 'operator_version_id', None)
 
             self.logs.append(NodeExecutionLog(
                 node=n.name,
@@ -40,6 +49,7 @@ class TemplateExecutor:
                 operator_code=operator_code,
                 operator_type=operator_type,
                 operator_version=operator_version,
+                operator_version_id=operator_version_id,
                 status=NodeStatus.SKIPPED,
                 latency_ms=0,
                 error=None,
@@ -67,10 +77,8 @@ class TemplateExecutor:
             execution_status = ExecutionStatus.SUCCESS if all(
                 l.status != NodeStatus.FAIL for l in self.logs) else ExecutionStatus.FAIL
 
-            # 获取模板信息
-            template_info = self._get_template_info()
+            template_info = self._get_template_info_with_original_data()
 
-            # 收集结果
             result = TemplateResultCollector.collect(
                 self.run_id,
                 self.trace_id,
@@ -94,9 +102,8 @@ class TemplateExecutor:
 
             logger.error(f"流程执行失败: {e}")
             execution_status = ExecutionStatus.FAIL
-            template_info = self._get_template_info()
 
-            # 使用统一的错误响应
+            template_info = self._get_template_info_with_original_data()
             error_response = ErrorResponseBuilder.create_execute_error(
                 trace_id=self.trace_id,
                 run_id=self.run_id,
@@ -105,6 +112,7 @@ class TemplateExecutor:
                 flow_json=template_info.get("flow_json") if template_info else None,
                 error_message=str(e)
             )
+
             result_dict = error_response.dict()
             result_dict["logs"] = [log.dict() if hasattr(log, 'dict') else log for log in self.logs]
             result_dict["start_time"] = self.timer.start_time
@@ -126,17 +134,15 @@ class TemplateExecutor:
             return result_dict
 
         finally:
-            # 清理算子沙箱缓存
             try:
-                OperatorSandbox.clear_cache()
-                logger.debug("流程执行完成，算子沙箱缓存已清理")
+                await ProcessSandbox.shutdown()
+                logger.debug("流程执行完成，进程池已清理")
             except Exception as e:
-                logger.debug(f"清理沙箱缓存失败: {e}")
+                logger.debug(f"清理进程池失败: {e}")
 
-    def _process_flow_structure(self):
+    def _process_internal_flow_structure(self):
         """处理流程结构，确保entry_node和output_nodes格式正确"""
 
-        # 处理entry_node
         processed_entry_nodes = []
         for entry in self.flow.entry_node:
             if isinstance(entry, dict) and 'node_id' in entry:
@@ -149,7 +155,6 @@ class TemplateExecutor:
                 logger.warning(f"无法处理的entry_node格式: {entry}")
         self.flow.entry_node = processed_entry_nodes
 
-        # 处理output_nodes
         processed_output_nodes = []
         for output in self.flow.output_nodes:
             if isinstance(output, dict) and 'node_id' in output:
@@ -162,24 +167,16 @@ class TemplateExecutor:
                 logger.warning(f"无法处理的output_nodes格式: {output}")
         self.flow.output_nodes = processed_output_nodes
 
-        logger.info(f"处理后entry_node: {self.flow.entry_node}")
-        logger.info(f"处理后output_nodes: {self.flow.output_nodes}")
+        logger.info(f"处理后的entry_node: {self.flow.entry_node}")
+        logger.info(f"处理后的output_nodes: {self.flow.output_nodes}")
         logger.info(f"TemplateExecutor初始化 - 使用的trace_id: {self.trace_id}")
 
-    def _get_template_info(self):
+    def _get_template_info_with_original_data(self):
         """获取模板信息"""
         template_info = {
-            "flow_json": self.flow.dict() if hasattr(self.flow, 'dict') else {
-                "nodes": [node.dict() for node in self.flow.nodes] if hasattr(self.flow.nodes[0],
-                                                                              'dict') else self.flow.nodes,
-                "edges": [edge.dict() for edge in self.flow.edges] if hasattr(self.flow.edges[0],
-                                                                              'dict') else self.flow.edges,
-                "entry_node": self.flow.entry_node,
-                "output_nodes": self.flow.output_nodes
-            }
+            "flow_json": self.original_flow_dict
         }
 
-        # 添加完整的模板信息
         if self.template:
             if hasattr(self.template, 'dict'):
                 template_info["template"] = self.template.dict()
