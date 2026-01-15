@@ -273,4 +273,5 @@ if __name__ == '__main__':
         if data.get('api_requests'):
             print(f"\n第一个API请求示例:")
             print(json.dumps(data['api_requests'][0], ensure_ascii=False, indent=2))
+            # gittest
    
