@@ -160,33 +160,32 @@ test_operators.json的内容：
 ```shell
 $ curl -X POST http://127.0.0.1:8000/runtime/graph/execute \
   -H "Content-Type: application/json" \
-  -d @test_template_v2.json | jq '.
+  -d @test_knowledge_template_v1 | jq '.
 ```
 
-若要修改测试问题，修改 test_template_v2.json 的 messages 参数即可。
+若要修改测试问题，修改 test_knowledge_template_v1.json 的 messages 参数即可。
 
 ```
 1、走开放域：介绍一下量子计算
 2、走FAQ：银行卡密码忘了怎么办？
 3、走混合检索：如何办理信用卡？
-4、走指标查询：查询2023年通用设备制造业小型企业的流动资产周转率客群均值
 ```
 
-test_template_v2.json的内容：
+test_knowledge_template_v1.json的内容：
 
 ```json
 {
-    "trace_id": "trace_1763913018290_4451dda2",
+    "trace_id": "trace_1763913018290_4451dda1",
     "template": {
-        "id": "2233e0f6068da2267fd2cd03ee2ba923",
-        "name": "二期问答编排模板",
-        "description": "完整的问答编排流程，包含开放问答、知识问答、指标问答三个意图分支",
+        "id": "2233e0f6068da2267fd2cd03ee2ba922",
+        "name": "一期问答编排模板",
+        "description": "处理银行业务相关问题的智能问答流程，包括查询重写、意图分类、FAQ检索、混合检索和答案聚合等",
         "version": "1.0.0"
     },
     "messages": [
         {
             "role": "user",
-            "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
+            "content": "我想办理大额存单，有什么利率优惠吗？"
         }
     ],
     "flow_json": {
@@ -200,6 +199,7 @@ test_template_v2.json的内容：
                 "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
                 "operator_version": "1.0.0",
                 "published_path": "operators/query_rewriter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b701",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -222,6 +222,7 @@ test_template_v2.json的内容：
                 "operator_version_id": "07a19001d11a426654dcc92093d15929",
                 "operator_version": "1.0.0",
                 "published_path": "operators/intent_classifier_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b702",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -235,8 +236,7 @@ test_template_v2.json的内容：
                     },
                     "intents": [
                         "open_domain",
-                        "knowledge_base",
-                        "index_base"
+                        "knowledge_base"
                     ]
                 }
             },
@@ -249,6 +249,7 @@ test_template_v2.json的内容：
                 "operator_version_id": "8d98a9fa842866a161708abf91de508f",
                 "operator_version": "1.0.0",
                 "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b703",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -272,15 +273,17 @@ test_template_v2.json的内容：
                 "operator_version_id": "92dce379327f8423fb5dc5e18c15901a",
                 "operator_version": "1.0.0",
                 "published_path": "operators/faq_retriever_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b704",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "intent_label": "knowledge_base",
                     "vector_store": {
                         "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-                        "TRS_DATABASE_DB": "index_qa_db",
+                        "TRS_DATABASE_DB": "xxxx",
                         "TRS_DATABASE_LICENSE": "xxxx"
                     },
                     "embedding_service": {
@@ -293,8 +296,16 @@ test_template_v2.json的内容：
                     },
                     "index_config": [
                         {
-                            "index_name": "bank_faq_index",
+                            "index_name": "bank_faq_deposit",
                             "top_k": 5
+                        },
+                        {
+                            "index_name": "bank_faq_loan",
+                            "top_k": 10
+                        },
+                        {
+                            "index_name": "bank_faq_wealth",
+                            "top_k": 8
                         }
                     ],
                     "confidence_threshold": 0.85
@@ -309,6 +320,7 @@ test_template_v2.json的内容：
                 "operator_version_id": "8d98a9fa842866a161708abf91de508f",
                 "operator_version": "1.0.0",
                 "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b705",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -332,6 +344,7 @@ test_template_v2.json的内容：
                 "operator_version_id": "3c634bcde8b64b1b2ad4cf7a846ed436",
                 "operator_version": "1.0.0",
                 "published_path": "operators/hybrid_retriever_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b706",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -340,7 +353,7 @@ test_template_v2.json的内容：
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "vector_store": {
                         "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-                        "TRS_DATABASE_DB": "index_qa_db",
+                        "TRS_DATABASE_DB": "xxxx",
                         "TRS_DATABASE_LICENSE": "xxxx"
                     },
                     "embedding_service": {
@@ -353,8 +366,16 @@ test_template_v2.json的内容：
                     },
                     "index_config": [
                         {
-                            "index_name": "document_index1",
+                            "index_name": "bank_doc_products",
+                            "top_k": 5
+                        },
+                        {
+                            "index_name": "bank_doc_policies",
                             "top_k": 10
+                        },
+                        {
+                            "index_name": "bank_doc_operations",
+                            "top_k": 8
                         }
                     ]
                 }
@@ -368,6 +389,7 @@ test_template_v2.json的内容：
                 "operator_version_id": "6c33ff4356f746c5c3af727154392250",
                 "operator_version": "1.0.0",
                 "published_path": "operators/doc_reranker_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b707",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -395,9 +417,15 @@ test_template_v2.json的内容：
                 "operator_version_id": "ec43d2e105e5f5655dab5f97e04c91c7",
                 "operator_version": "1.0.0",
                 "published_path": "operators/data_filter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b708",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    },
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
@@ -417,6 +445,7 @@ test_template_v2.json的内容：
                 "operator_version_id": "8d98a9fa842866a161708abf91de508f",
                 "operator_version": "1.0.0",
                 "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b709",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -424,191 +453,6 @@ test_template_v2.json的内容：
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "candidate_docs": "${n8_data_filter.data.candidate_docs}",
-                    "llm_service": {
-                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-                        "model_name": "Qwen/Qwen3-14B"
-                    }
-                }
-            },
-            {
-                "id": "n10_entity_extractor",
-                "name": "实体抽取器",
-                "operator_id": "7c6e92afd2b60dcf293b0ec060d1e0e9",
-                "operator_code": "entity_extractor",
-                "operator_name": "实体抽取算子",
-                "operator_version_id": "3f94b4a818daa2bd449b848a7991b689",
-                "operator_version": "1.0.0",
-                "published_path": "operators/entity_extractor_1_0_0.zip",
-                "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-                "operators_type_name": "指标问答类别",
-                "inputs": {
-                    "messages": "${messages}",
-                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
-                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-                    "llm_service": {
-                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-                        "model_name": "Qwen/Qwen3-14B"
-                    }
-                }
-            },
-            {
-                "id": "n11_index_mapper",
-                "name": "指标映射器",
-                "operator_id": "5dda5e8f1bc4b1b6ac3b9df285e94c4e",
-                "operator_code": "index_mapper",
-                "operator_name": "指标映射算子",
-                "operator_version_id": "04873aa129b919d255b6ae3242be22a3",
-                "operator_version": "1.0.0",
-                "published_path": "operators/index_mapper_1_0_0.zip",
-                "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-                "operators_type_name": "指标问答类别",
-                "inputs": {
-                    "kpi_name": "${n10_entity_extractor.data.kpi_name}",
-                    "emp_id": "12056243",
-                    "vector_store": {
-                        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-                        "TRS_DATABASE_DB": "index_qa_db",
-                        "TRS_DATABASE_LICENSE": "xxxx"
-                    },
-                    "embedding_service": {
-                        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-                        "SourceSysId": "05600004",
-                        "ConsumerId": "10890001",
-                        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-                        "ServiceAction": "AIIfcCptyGtwStmSvc",
-                        "ApiName": "bge-m3-fengxian-new"
-                    },
-                    "rerank_service": {
-                        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-                        "SourceSysId": "05600004",
-                        "ConsumerId": "10890001",
-                        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-                        "ServiceAction": "AIIfcCptyGtwStmSvc",
-                        "ApiName": "bge-rerank-fengxian-new"
-                    },
-                    "index_config": [
-                        {
-                            "index_name": "index_metadata",
-                            "top_k": 5
-                        }
-                    ],
-                    "rerank_num": 3,
-                    "retrieval_score": 0.7
-                }
-            },
-            {
-                "id": "n12_function_call_operator",
-                "name": "函数调用器",
-                "operator_id": "118d5de0f70361888e21725a868bba3e",
-                "operator_code": "function_call_operator",
-                "operator_name": "函数调用算子",
-                "operator_version_id": "847c2b2d03193c126499926a3120ab94",
-                "operator_version": "1.0.0",
-                "published_path": "operators/function_call_operator_1_0_0.zip",
-                "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-                "operators_type_name": "指标问答类别",
-                "inputs": {
-                    "messages": "${messages}",
-                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
-                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-                    "mapped_indices": "${n11_index_mapper.data.mapped_indices}",
-                    "emp_id": "12056243",
-                    "sense_list": [],
-                    "llm_service": {
-                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-                        "model_name": "Qwen/Qwen3-14B"
-                    }
-                }
-            },
-            {
-                "id": "n13_parameter_normalizer",
-                "name": "参数标准化器",
-                "operator_id": "a572b520b3a9309214f5d0795eb3effd",
-                "operator_code": "parameter_normalizer",
-                "operator_name": "参数标准化算子",
-                "operator_version_id": "ed1db2902a886f04eabc06a731d9c705",
-                "operator_version": "1.0.0",
-                "published_path": "operators/parameter_normalizer_1_0_0.zip",
-                "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-                "operators_type_name": "指标问答类别",
-                "inputs": {
-                    "function_params": "${n12_function_call_operator.data.function_params}",
-                    "mapped_indices": "${n11_index_mapper.data.mapped_indices}",
-                    "emp_id": "12056243",
-                    "vector_store": {
-                        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-                        "TRS_DATABASE_DB": "index_qa_db",
-                        "TRS_DATABASE_LICENSE": "xxxx"
-                    },
-                    "index_config": [
-                        {
-                            "index_name": "entity_mapping",
-                            "top_k": 5
-                        }
-                    ],
-                    "embedding_service": {
-                        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-                        "SourceSysId": "05600004",
-                        "ConsumerId": "10890001",
-                        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-                        "ServiceAction": "AIIfcCptyGtwStmSvc",
-                        "ApiName": "bge-m3-fengxian-new"
-                    }
-                }
-            },
-            {
-                "id": "n14_index_query_caller",
-                "name": "指标查询调用器",
-                "operator_id": "f698c64b0e92cbed83cf8e1d895b30eb",
-                "operator_code": "index_query_caller",
-                "operator_name": "查询调用算子",
-                "operator_version_id": "be6191f127868b02711185e557ef7a5b",
-                "operator_version": "1.0.0",
-                "published_path": "operators/index_query_caller_1_0_0.zip",
-                "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-                "operators_type_name": "指标问答类别",
-                "inputs": {
-                    "api_requests": "${n13_parameter_normalizer.data.api_requests}",
-                    "entities_mapping": "${n13_parameter_normalizer.data.entities_mapping}",
-                    "emp_id": "12056243",
-                    "mdi_service": {
-                        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
-                        "source_sys_id": "03650004",
-                        "consumer_id": "05600004",
-                        "rule_name": "get_mdi_index",
-                        "token": "mdi_token_xxxx"
-                    },
-                    "ggxx_service": {
-                        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
-                        "source_sys_id": "03650005",
-                        "consumer_id": "05600005",
-                        "rule_name": "get_ggxx_index",
-                        "token": "ggxx_token_yyyy"
-                    },
-                    "call_esf_url": "http://localhost:8080",
-                    "max_retry": 3,
-                    "enable_fallback": true
-                }
-            },
-            {
-                "id": "n15_result_formatter",
-                "name": "结果格式化器",
-                "operator_id": "58aed362fa8831a85babd0e99ee8ca22",
-                "operator_code": "result_formatter",
-                "operator_name": "结果格式化算子",
-                "operator_version_id": "40178784736aa27d2634632a1257f45a",
-                "operator_version": "1.0.0",
-                "published_path": "operators/result_formatter_1_0_0.zip",
-                "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-                "operators_type_name": "指标问答类别",
-                "inputs": {
-                    "messages": "${messages}",
-                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
-                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-                    "query_result": "${n14_index_query_caller.data.query_result}",
                     "llm_service": {
                         "base_url": "https://api.siliconflow.cn/v1/chat/completions",
                         "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
@@ -653,31 +497,6 @@ test_template_v2.json的内容：
             {
                 "source": "n8_data_filter",
                 "target": "n9_hybrid_answer"
-            },
-            {
-                "source": "n2_intent_classifier",
-                "target": "n10_entity_extractor",
-                "condition": "data.intent_label == 'index_base'"
-            },
-            {
-                "source": "n10_entity_extractor",
-                "target": "n11_index_mapper"
-            },
-            {
-                "source": "n11_index_mapper",
-                "target": "n12_function_call_operator"
-            },
-            {
-                "source": "n12_function_call_operator",
-                "target": "n13_parameter_normalizer"
-            },
-            {
-                "source": "n13_parameter_normalizer",
-                "target": "n14_index_query_caller"
-            },
-            {
-                "source": "n14_index_query_caller",
-                "target": "n15_result_formatter"
             }
         ],
         "entry_node": [
@@ -698,10 +517,6 @@ test_template_v2.json的内容：
             {
                 "node_id": "n9_hybrid_answer",
                 "operator_code": "answer_aggregator"
-            },
-            {
-                "node_id": "n15_result_formatter",
-                "operator_code": "result_formatter"
             }
         ]
     }
@@ -715,41 +530,136 @@ test_template_v2.json的内容：
   "code": 200,
   "message": "ok",
   "data": {
-    "run_id": "run-1767677761338-a4afc325",
-    "trace_id": "trace_1763913018290_4451dda2",
+    "run_id": "run-1768517060494-dc00b88b",
+    "trace_id": "trace_1763913018290_4451dda1",
     "status": "success",
-    "start_time": "2026-01-06 13:36:01",
-    "end_time": "2026-01-06 13:36:47",
-    "latency_ms": 45666,
+    "start_time": "2026-01-16 06:44:20",
+    "end_time": "2026-01-16 06:44:36",
+    "latency_ms": 16448,
     "messages": [
       {
         "role": "user",
-        "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
+        "content": "我想办理大额存单，有什么利率优惠吗？"
       }
     ],
     "output": {
-      "id": "019b91cea4bfe2e01bcbd5dfe9e22d1a",
+      "id": "019bc3d4de3c6fe70eaec1e37eb72d4a",
       "object": "chat.completion",
-      "created": 1767677797,
+      "created": 1768517066,
       "model": "Qwen/Qwen3-14B",
       "choices": [
         {
           "index": 0,
           "message": {
             "role": "assistant",
-            "content": "\n\n根据您提供的查询结果，2023年制造业小型企业的**总资产周转率**为**2.35**，但表格中未包含**通用设备制造业**细分行业的流动资产周转率数据。当前数据仅能提供制造业整体的总资产周转率均值，无法直接回答通用设备制造业的流动资产周转率问题。\n\n**附：查询结果表格**\n| kpi_name        | kpi_value | industry_name | cust_scale_name | statis_dt   |\n|-----------------|-----------|---------------|-----------------|-------------|\n| 总资产周转率    | 2.35      | 制造业        | 小型            | 2023-12-31  |\n| 总资产周转率    | 2.78      | 制造业        | 大型            | 2023-12-31  |\n\n**说明**：\n1. 数据场景为制造业整体，未细分到通用设备制造业。\n2. 指标名称为“总资产周转率”，而非“流动资产周转率”，两者计算口径不同（流动资产周转率 = 营业收入 / 流动资产总额，总资产周转率 = 营业收入 / 总资产）。若需流动资产周转率，建议补充相关数据或明确是否需估算。\n\n**未知场景(cwfxkq)**\n\n| kpi_name | kpi_value | industry_name | cust_scale_name | statis_dt |\n| --- | --- | --- | --- | --- |\n| 总资产周转率 | 2.35 | 制造业 | 小型 | 2023-12-31 |\n| 总资产周转率 | 2.78 | 制造业 | 大型 | 2023-12-31 |",
-            "reasoning_content": "\n好的，用户现在需要查询的是2023年通用设备制造业小型企业的流动资产周转率客群均值。不过，根据提供的查询结果，表格里显示的是总资产周转率，而不是流动资产周转率。这可能是个问题，因为用户问的是流动资产周转率，但数据里只有总资产周转率。\n\n首先，我需要确认用户的问题是否准确，或者是否有数据上的误解。用户可能混淆了总资产周转率和流动资产周转率，或者数据源可能没有提供流动资产的具体数据。在这种情况下，我应该指出这个差异，并说明现有数据的情况。\n\n接下来，查看表格中的数据。表格里有两个条目，都是总资产周转率，制造业，分别对应小型和大型企业，日期都是2023-12-31。小型企业的总资产周转率是2.35，大型的是2.78。用户的问题是关于通用设备制造业的，但表格中的industry_name是“制造业”，而没有具体细分到通用设备制造业。这可能意味着数据是整个制造业的均值，而不是特定的通用设备制造业。\n\n这时候，我需要考虑是否有可能数据中没有细分到通用设备制造业，或者用户的问题可能需要更广泛的解释。如果数据只提供了制造业整体的数值，而没有具体到通用设备制造业，那么可能需要告知用户这一点，并说明当前数据是制造业整体的，而不是特定子行业。\n\n另外，用户提到“客群均值”，可能是指客户群体的平均值，但这里的kpi_value可能已经是针对小型企业的均值了。不过，表格中的cust_scale_name是“小型”和“大型”，所以可能每个规模对应的是该规模企业的平均周转率。\n\n所以，回答用户时，我需要明确说明：查询结果中没有流动资产周转率的数据，只有总资产周转率，且行业是制造业整体而非通用设备制造业。然后给出总资产周转率的数值，并指出可能的差异，建议用户确认是否需要其他数据或更细分的行业信息。\n\n最后，附上表格数据，让用户清楚看到现有数据的情况，避免误解。同时，保持回答简洁，重点突出关键数据和存在的问题。",
-            "reference": []
+            "content": "关于大额存单的利率优惠，目前我行根据市场情况和客户需求，定期推出不同的利率优惠活动。具体的优惠信息可能会因时间、产品类型及客户资质而有所不同。建议您通过以下方式了解最新的利率优惠：\n\n1. **手机银行**：登录我行手机银行APP，进入“存款”或“大额存单”相关页面，查看当前可选产品及其对应的利率信息。\n2. **客服热线**：拨打我行客服热线，由专业客服人员为您提供详细的利率优惠信息及办理流程。\n3. **营业网点**：前往就近的我行营业网点，咨询工作人员以获取最新的大额存单利率及优惠活动详情。\n\n如您有特定的存款金额或期限需求，也可以进一步说明，我将为您查询更具体的信息。",
+            "reference": [
+              {
+                "retriever_from": "text_res",
+                "content_no": "chunk_3421",
+                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                "score": 0.4864,
+                "metadata": {
+                  "doc_id": "doc_3421",
+                  "name": "信用卡风险管理办法.pdf",
+                  "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "风险管理部门",
+                  "knowledge_field": "风险管理",
+                  "knowledge_type": "政策文件",
+                  "knowledge_column": "信用卡业务",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-01-15 10:30:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_1187",
+                "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+                "score": 0.4807,
+                "metadata": {
+                  "doc_id": "doc_1187",
+                  "name": "手机银行使用指引.docx",
+                  "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                  "sharing_scope": "面向客户知识",
+                  "department": "电子银行部",
+                  "knowledge_field": "操作指南",
+                  "knowledge_type": "使用手册",
+                  "knowledge_column": "手机银行",
+                  "type": "Word文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-02-20 14:15:00"
+                }
+              },
+              {
+                "retriever_from": "text_res",
+                "content_no": "chunk_1187",
+                "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+                "score": 0.4738,
+                "metadata": {
+                  "doc_id": "doc_1187",
+                  "name": "手机银行使用指引.docx",
+                  "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                  "sharing_scope": "面向客户知识",
+                  "department": "电子银行部",
+                  "knowledge_field": "操作指南",
+                  "knowledge_type": "使用手册",
+                  "knowledge_column": "手机银行",
+                  "type": "Word文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-02-20 14:15:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_2095",
+                "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
+                "score": 0.4708,
+                "metadata": {
+                  "doc_id": "doc_2095",
+                  "name": "银行卡密码安全规范.pdf",
+                  "corpus": "若连续输错密码，系统将自动冻结信用卡，为保障安全性，请携带有效身份证件前往银行网点办理密码重置或解锁。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "安全合规部",
+                  "knowledge_field": "安全管理",
+                  "knowledge_type": "规范文件",
+                  "knowledge_column": "密码管理",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-03-10 09:45:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_3421",
+                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                "score": 0.4432,
+                "metadata": {
+                  "doc_id": "doc_3421",
+                  "name": "信用卡风险管理办法.pdf",
+                  "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "风险管理部门",
+                  "knowledge_field": "风险管理",
+                  "knowledge_type": "政策文件",
+                  "knowledge_column": "信用卡业务",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-01-15 10:30:00"
+                }
+              }
+            ]
           },
           "finish_reason": "stop"
         }
       ],
       "usage": {
-        "prompt_tokens": 233,
-        "completion_tokens": 730,
-        "total_tokens": 963,
+        "prompt_tokens": 247,
+        "completion_tokens": 167,
+        "total_tokens": 414,
         "completion_tokens_details": {
-          "reasoning_tokens": 445
+          "reasoning_tokens": 0
         }
       },
       "system_fingerprint": ""
@@ -763,13 +673,13 @@ test_template_v2.json的内容：
         "operator_version": "1.0.0",
         "operator_type": "知识问答类别",
         "status": "success",
-        "latency_ms": 3040,
+        "latency_ms": 3708,
         "error": null,
         "inputs": {
           "messages": [
             {
               "role": "user",
-              "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
+              "content": "我想办理大额存单，有什么利率优惠吗？"
             }
           ],
           "llm_service": {
@@ -784,23 +694,25 @@ test_template_v2.json的内容：
           "code": 200,
           "msg": "请求成功",
           "data": {
-            "rewritten_query": "查询2023年通用设备制造业中小型企业的流动资产周转率的客户群体平均值",
+            "rewritten_query": "我想办理大额存单，有什么利率优惠吗？",
             "expanded_queries": [
               {
-                "query": "2023年通用设备制造业中小型企业流动资产周转率的行业平均水平是多少？"
+                "query": "大额存单目前有哪些利率优惠政策？"
               },
               {
-                "query": "查找2023年通用设备制造业中型企业的流动资产周转率数据及客户群体平均值"
+                "query": "办理大额存单可以享受哪些特别利率？"
               },
               {
-                "query": "2023年通用设备制造业小型企业流动资产周转率的客户平均值是多少？"
+                "query": "现在银行推出的大额存单有哪些利率优惠活动？"
               }
             ]
           }
         },
-        "start_time": "2026-01-06 13:36:01",
-        "end_time": "2026-01-06 13:36:04",
-        "is_final_output": false
+        "start_time": "2026-01-16 06:44:20",
+        "end_time": "2026-01-16 06:44:24",
+        "is_final_output": false,
+        "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
+        "package_file_hash": null
       },
       {
         "node": "意图分类器",
@@ -810,25 +722,25 @@ test_template_v2.json的内容：
         "operator_version": "1.0.0",
         "operator_type": "知识问答类别",
         "status": "success",
-        "latency_ms": 25,
+        "latency_ms": 1106,
         "error": null,
         "inputs": {
           "messages": [
             {
               "role": "user",
-              "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
+              "content": "我想办理大额存单，有什么利率优惠吗？"
             }
           ],
-          "rewritten_query": "查询2023年通用设备制造业中小型企业的流动资产周转率的客户群体平均值",
+          "rewritten_query": "我想办理大额存单，有什么利率优惠吗？",
           "expanded_queries": [
             {
-              "query": "2023年通用设备制造业中小型企业流动资产周转率的行业平均水平是多少？"
+              "query": "大额存单目前有哪些利率优惠政策？"
             },
             {
-              "query": "查找2023年通用设备制造业中型企业的流动资产周转率数据及客户群体平均值"
+              "query": "办理大额存单可以享受哪些特别利率？"
             },
             {
-              "query": "2023年通用设备制造业小型企业流动资产周转率的客户平均值是多少？"
+              "query": "现在银行推出的大额存单有哪些利率优惠活动？"
             }
           ],
           "llm_service": {
@@ -838,21 +750,22 @@ test_template_v2.json的内容：
           },
           "intents": [
             "open_domain",
-            "knowledge_base",
-            "index_base"
+            "knowledge_base"
           ]
         },
         "output": {
           "code": 200,
           "msg": "请求成功",
           "data": {
-            "intent_label": "index_base",
+            "intent_label": "knowledge_base",
             "confidence": 0.95
           }
         },
-        "start_time": "2026-01-06 13:36:04",
-        "end_time": "2026-01-06 13:36:04",
-        "is_final_output": false
+        "start_time": "2026-01-16 06:44:24",
+        "end_time": "2026-01-16 06:44:25",
+        "is_final_output": false,
+        "operator_version_id": "07a19001d11a426654dcc92093d15929",
+        "package_file_hash": null
       },
       {
         "node": "开放域回答",
@@ -868,7 +781,9 @@ test_template_v2.json的内容：
         "output": null,
         "start_time": null,
         "end_time": null,
-        "is_final_output": false
+        "is_final_output": false,
+        "operator_version_id": "8d98a9fa842866a161708abf91de508f",
+        "package_file_hash": null
       },
       {
         "node": "FAQ检索器",
@@ -877,14 +792,131 @@ test_template_v2.json的内容：
         "operator_code": "faq_retriever",
         "operator_version": "1.0.0",
         "operator_type": "知识问答类别",
-        "status": "skipped",
-        "latency_ms": 0,
+        "status": "success",
+        "latency_ms": 279,
         "error": null,
-        "inputs": null,
-        "output": null,
-        "start_time": null,
-        "end_time": null,
-        "is_final_output": false
+        "inputs": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "我想办理大额存单，有什么利率优惠吗？"
+            }
+          ],
+          "rewritten_query": "我想办理大额存单，有什么利率优惠吗？",
+          "expanded_queries": [
+            {
+              "query": "大额存单目前有哪些利率优惠政策？"
+            },
+            {
+              "query": "办理大额存单可以享受哪些特别利率？"
+            },
+            {
+              "query": "现在银行推出的大额存单有哪些利率优惠活动？"
+            }
+          ],
+          "intent_label": "knowledge_base",
+          "vector_store": {
+            "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+            "TRS_DATABASE_DB": "xxxx",
+            "TRS_DATABASE_LICENSE": "xxxx"
+          },
+          "embedding_service": {
+            "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+            "SourceSysId": "05600004",
+            "ConsumerId": "10890001",
+            "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+            "ServiceAction": "sk-xxxx",
+            "ApiName": "bge-m3-fengxian-new"
+          },
+          "index_config": [
+            {
+              "index_name": "bank_faq_deposit",
+              "top_k": 5
+            },
+            {
+              "index_name": "bank_faq_loan",
+              "top_k": 10
+            },
+            {
+              "index_name": "bank_faq_wealth",
+              "top_k": 8
+            }
+          ],
+          "confidence_threshold": 0.85
+        },
+        "output": {
+          "code": 200,
+          "msg": "请求成功",
+          "data": {
+            "hit": false,
+            "faq_id": "",
+            "faq_answer": "",
+            "candidates": [
+              {
+                "retriever_from": "faq_res",
+                "content_no": "doc_1187",
+                "content": "问题：银行卡密码记不清了怎么办？\n答案：银行卡密码可通过手机银行安全中心进行重置。",
+                "score": 0.8047,
+                "metadata": {
+                  "doc_id": "doc_1187",
+                  "name": "手机银行操作手册.docx",
+                  "corpus": "若记不清银行卡密码，可通过登录手机银行APP，进入安全中心功能，按照指引完成密码重置操作。",
+                  "sharing_scope": "面向客户知识",
+                  "department": "电子银行部",
+                  "knowledge_field": "数字银行",
+                  "knowledge_type": "使用手册",
+                  "knowledge_column": "自助服务",
+                  "type": "Word文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-02-15 14:20:00"
+                }
+              },
+              {
+                "retriever_from": "faq_res",
+                "content_no": "doc_2095",
+                "content": "问题：银行卡密码忘了咋办？\n答案：忘记银行卡密码时，可前往柜台办理重置手续。",
+                "score": 0.8015,
+                "metadata": {
+                  "doc_id": "doc_2095",
+                  "name": "柜台服务规范.pdf",
+                  "corpus": "若忘记银行卡密码，客户可前往银行柜台，出示有效身份证件，由柜员协助办理密码重置业务。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "运营管理部",
+                  "knowledge_field": "柜面服务",
+                  "knowledge_type": "服务规范",
+                  "knowledge_column": "账户服务",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-03-05 11:10:00"
+                }
+              },
+              {
+                "retriever_from": "faq_res",
+                "content_no": "doc_3421",
+                "content": "问题：银行卡密码忘了怎么办？\n答案：请携带身份证前往任意营业网点办理密码重置。",
+                "score": 0.7974,
+                "metadata": {
+                  "doc_id": "doc_3421",
+                  "name": "银行卡业务指南.pdf",
+                  "corpus": "若忘记银行卡密码，为保障账户安全，请携带本人有效身份证件前往任意银行营业网点办理密码重置手续。",
+                  "sharing_scope": "面向客户知识",
+                  "department": "个人银行部",
+                  "knowledge_field": "账户管理",
+                  "knowledge_type": "操作指南",
+                  "knowledge_column": "密码管理",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-01-10 09:30:00"
+                }
+              }
+            ]
+          }
+        },
+        "start_time": "2026-01-16 06:44:25",
+        "end_time": "2026-01-16 06:44:25",
+        "is_final_output": false,
+        "operator_version_id": "92dce379327f8423fb5dc5e18c15901a",
+        "package_file_hash": null
       },
       {
         "node": "FAQ回答生成",
@@ -900,7 +932,9 @@ test_template_v2.json的内容：
         "output": null,
         "start_time": null,
         "end_time": null,
-        "is_final_output": false
+        "is_final_output": false,
+        "operator_version_id": "8d98a9fa842866a161708abf91de508f",
+        "package_file_hash": null
       },
       {
         "node": "混合检索器",
@@ -909,14 +943,164 @@ test_template_v2.json的内容：
         "operator_code": "hybrid_retriever",
         "operator_version": "1.0.0",
         "operator_type": "知识问答类别",
-        "status": "skipped",
-        "latency_ms": 0,
+        "status": "success",
+        "latency_ms": 127,
         "error": null,
-        "inputs": null,
-        "output": null,
-        "start_time": null,
-        "end_time": null,
-        "is_final_output": false
+        "inputs": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "我想办理大额存单，有什么利率优惠吗？"
+            }
+          ],
+          "rewritten_query": "我想办理大额存单，有什么利率优惠吗？",
+          "expanded_queries": [
+            {
+              "query": "大额存单目前有哪些利率优惠政策？"
+            },
+            {
+              "query": "办理大额存单可以享受哪些特别利率？"
+            },
+            {
+              "query": "现在银行推出的大额存单有哪些利率优惠活动？"
+            }
+          ],
+          "vector_store": {
+            "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+            "TRS_DATABASE_DB": "xxxx",
+            "TRS_DATABASE_LICENSE": "xxxx"
+          },
+          "embedding_service": {
+            "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+            "SourceSysId": "05600004",
+            "ConsumerId": "10890001",
+            "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+            "ServiceAction": "sk-xxxx",
+            "ApiName": "bge-m3-fengxian-new"
+          },
+          "index_config": [
+            {
+              "index_name": "bank_doc_products",
+              "top_k": 5
+            },
+            {
+              "index_name": "bank_doc_policies",
+              "top_k": 10
+            },
+            {
+              "index_name": "bank_doc_operations",
+              "top_k": 8
+            }
+          ]
+        },
+        "output": {
+          "code": 200,
+          "msg": "请求成功",
+          "data": {
+            "candidate_docs": [
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_1187",
+                "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+                "score": 0.9543,
+                "metadata": {
+                  "doc_id": "doc_1187",
+                  "name": "手机银行使用指引.docx",
+                  "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                  "sharing_scope": "面向客户知识",
+                  "department": "电子银行部",
+                  "knowledge_field": "操作指南",
+                  "knowledge_type": "使用手册",
+                  "knowledge_column": "手机银行",
+                  "type": "Word文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-02-20 14:15:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_3421",
+                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                "score": 0.8459,
+                "metadata": {
+                  "doc_id": "doc_3421",
+                  "name": "信用卡风险管理办法.pdf",
+                  "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "风险管理部门",
+                  "knowledge_field": "风险管理",
+                  "knowledge_type": "政策文件",
+                  "knowledge_column": "信用卡业务",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-01-15 10:30:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_2095",
+                "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
+                "score": 0.8211,
+                "metadata": {
+                  "doc_id": "doc_2095",
+                  "name": "银行卡密码安全规范.pdf",
+                  "corpus": "若连续输错密码，系统将自动冻结信用卡，为保障安全性，请携带有效身份证件前往银行网点办理密码重置或解锁。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "安全合规部",
+                  "knowledge_field": "安全管理",
+                  "knowledge_type": "规范文件",
+                  "knowledge_column": "密码管理",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-03-10 09:45:00"
+                }
+              },
+              {
+                "retriever_from": "text_res",
+                "content_no": "chunk_1187",
+                "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+                "score": 0.8176,
+                "metadata": {
+                  "doc_id": "doc_1187",
+                  "name": "手机银行使用指引.docx",
+                  "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                  "sharing_scope": "面向客户知识",
+                  "department": "电子银行部",
+                  "knowledge_field": "操作指南",
+                  "knowledge_type": "使用手册",
+                  "knowledge_column": "手机银行",
+                  "type": "Word文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-02-20 14:15:00"
+                }
+              },
+              {
+                "retriever_from": "text_res",
+                "content_no": "chunk_3421",
+                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                "score": 0.7352,
+                "metadata": {
+                  "doc_id": "doc_3421",
+                  "name": "信用卡风险管理办法.pdf",
+                  "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "风险管理部门",
+                  "knowledge_field": "风险管理",
+                  "knowledge_type": "政策文件",
+                  "knowledge_column": "信用卡业务",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-01-15 10:30:00"
+                }
+              }
+            ]
+          }
+        },
+        "start_time": "2026-01-16 06:44:25",
+        "end_time": "2026-01-16 06:44:25",
+        "is_final_output": false,
+        "operator_version_id": "3c634bcde8b64b1b2ad4cf7a846ed436",
+        "package_file_hash": null
       },
       {
         "node": "文档重排器",
@@ -925,14 +1109,243 @@ test_template_v2.json的内容：
         "operator_code": "doc_reranker",
         "operator_version": "1.0.0",
         "operator_type": "知识问答类别",
-        "status": "skipped",
-        "latency_ms": 0,
+        "status": "success",
+        "latency_ms": 57,
         "error": null,
-        "inputs": null,
-        "output": null,
-        "start_time": null,
-        "end_time": null,
-        "is_final_output": false
+        "inputs": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "我想办理大额存单，有什么利率优惠吗？"
+            }
+          ],
+          "rewritten_query": "我想办理大额存单，有什么利率优惠吗？",
+          "expanded_queries": [
+            {
+              "query": "大额存单目前有哪些利率优惠政策？"
+            },
+            {
+              "query": "办理大额存单可以享受哪些特别利率？"
+            },
+            {
+              "query": "现在银行推出的大额存单有哪些利率优惠活动？"
+            }
+          ],
+          "candidate_docs": [
+            {
+              "retriever_from": "emb_res",
+              "content_no": "chunk_1187",
+              "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+              "score": 0.9543,
+              "metadata": {
+                "doc_id": "doc_1187",
+                "name": "手机银行使用指引.docx",
+                "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                "sharing_scope": "面向客户知识",
+                "department": "电子银行部",
+                "knowledge_field": "操作指南",
+                "knowledge_type": "使用手册",
+                "knowledge_column": "手机银行",
+                "type": "Word文档",
+                "is_valid": "有效",
+                "datetime": "2024-02-20 14:15:00"
+              }
+            },
+            {
+              "retriever_from": "emb_res",
+              "content_no": "chunk_3421",
+              "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+              "score": 0.8459,
+              "metadata": {
+                "doc_id": "doc_3421",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope": "面向员工知识",
+                "department": "风险管理部门",
+                "knowledge_field": "风险管理",
+                "knowledge_type": "政策文件",
+                "knowledge_column": "信用卡业务",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-01-15 10:30:00"
+              }
+            },
+            {
+              "retriever_from": "emb_res",
+              "content_no": "chunk_2095",
+              "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
+              "score": 0.8211,
+              "metadata": {
+                "doc_id": "doc_2095",
+                "name": "银行卡密码安全规范.pdf",
+                "corpus": "若连续输错密码，系统将自动冻结信用卡，为保障安全性，请携带有效身份证件前往银行网点办理密码重置或解锁。",
+                "sharing_scope": "面向员工知识",
+                "department": "安全合规部",
+                "knowledge_field": "安全管理",
+                "knowledge_type": "规范文件",
+                "knowledge_column": "密码管理",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-03-10 09:45:00"
+              }
+            },
+            {
+              "retriever_from": "text_res",
+              "content_no": "chunk_1187",
+              "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+              "score": 0.8176,
+              "metadata": {
+                "doc_id": "doc_1187",
+                "name": "手机银行使用指引.docx",
+                "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                "sharing_scope": "面向客户知识",
+                "department": "电子银行部",
+                "knowledge_field": "操作指南",
+                "knowledge_type": "使用手册",
+                "knowledge_column": "手机银行",
+                "type": "Word文档",
+                "is_valid": "有效",
+                "datetime": "2024-02-20 14:15:00"
+              }
+            },
+            {
+              "retriever_from": "text_res",
+              "content_no": "chunk_3421",
+              "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+              "score": 0.7352,
+              "metadata": {
+                "doc_id": "doc_3421",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope": "面向员工知识",
+                "department": "风险管理部门",
+                "knowledge_field": "风险管理",
+                "knowledge_type": "政策文件",
+                "knowledge_column": "信用卡业务",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-01-15 10:30:00"
+              }
+            }
+          ],
+          "rerank_service": {
+            "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+            "SourceSysId": "05600004",
+            "ConsumerId": "10890001",
+            "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+            "ServiceAction": "sk-xxxx",
+            "ApiName": "bge-rerank-fengxian-new"
+          },
+          "top_k": 5
+        },
+        "output": {
+          "code": 200,
+          "msg": "请求成功",
+          "data": {
+            "candidate_docs": [
+              {
+                "retriever_from": "text_res",
+                "content_no": "chunk_3421",
+                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                "score": 0.4864,
+                "metadata": {
+                  "doc_id": "doc_3421",
+                  "name": "信用卡风险管理办法.pdf",
+                  "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "风险管理部门",
+                  "knowledge_field": "风险管理",
+                  "knowledge_type": "政策文件",
+                  "knowledge_column": "信用卡业务",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-01-15 10:30:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_1187",
+                "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+                "score": 0.4807,
+                "metadata": {
+                  "doc_id": "doc_1187",
+                  "name": "手机银行使用指引.docx",
+                  "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                  "sharing_scope": "面向客户知识",
+                  "department": "电子银行部",
+                  "knowledge_field": "操作指南",
+                  "knowledge_type": "使用手册",
+                  "knowledge_column": "手机银行",
+                  "type": "Word文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-02-20 14:15:00"
+                }
+              },
+              {
+                "retriever_from": "text_res",
+                "content_no": "chunk_1187",
+                "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+                "score": 0.4738,
+                "metadata": {
+                  "doc_id": "doc_1187",
+                  "name": "手机银行使用指引.docx",
+                  "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                  "sharing_scope": "面向客户知识",
+                  "department": "电子银行部",
+                  "knowledge_field": "操作指南",
+                  "knowledge_type": "使用手册",
+                  "knowledge_column": "手机银行",
+                  "type": "Word文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-02-20 14:15:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_2095",
+                "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
+                "score": 0.4708,
+                "metadata": {
+                  "doc_id": "doc_2095",
+                  "name": "银行卡密码安全规范.pdf",
+                  "corpus": "若连续输错密码，系统将自动冻结信用卡，为保障安全性，请携带有效身份证件前往银行网点办理密码重置或解锁。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "安全合规部",
+                  "knowledge_field": "安全管理",
+                  "knowledge_type": "规范文件",
+                  "knowledge_column": "密码管理",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-03-10 09:45:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_3421",
+                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                "score": 0.4432,
+                "metadata": {
+                  "doc_id": "doc_3421",
+                  "name": "信用卡风险管理办法.pdf",
+                  "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "风险管理部门",
+                  "knowledge_field": "风险管理",
+                  "knowledge_type": "政策文件",
+                  "knowledge_column": "信用卡业务",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-01-15 10:30:00"
+                }
+              }
+            ]
+          }
+        },
+        "start_time": "2026-01-16 06:44:25",
+        "end_time": "2026-01-16 06:44:25",
+        "is_final_output": false,
+        "operator_version_id": "6c33ff4356f746c5c3af727154392250",
+        "package_file_hash": null
       },
       {
         "node": "数据过滤器",
@@ -941,14 +1354,243 @@ test_template_v2.json的内容：
         "operator_code": "data_filter",
         "operator_version": "1.0.0",
         "operator_type": "知识问答类别",
-        "status": "skipped",
-        "latency_ms": 0,
+        "status": "success",
+        "latency_ms": 72,
         "error": null,
-        "inputs": null,
-        "output": null,
-        "start_time": null,
-        "end_time": null,
-        "is_final_output": false
+        "inputs": {
+          "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "我想办理大额存单，有什么利率优惠吗？"
+            }
+          ],
+          "rewritten_query": "我想办理大额存单，有什么利率优惠吗？",
+          "expanded_queries": [
+            {
+              "query": "大额存单目前有哪些利率优惠政策？"
+            },
+            {
+              "query": "办理大额存单可以享受哪些特别利率？"
+            },
+            {
+              "query": "现在银行推出的大额存单有哪些利率优惠活动？"
+            }
+          ],
+          "candidate_docs": [
+            {
+              "retriever_from": "text_res",
+              "content_no": "chunk_3421",
+              "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+              "score": 0.4864,
+              "metadata": {
+                "doc_id": "doc_3421",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope": "面向员工知识",
+                "department": "风险管理部门",
+                "knowledge_field": "风险管理",
+                "knowledge_type": "政策文件",
+                "knowledge_column": "信用卡业务",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-01-15 10:30:00"
+              }
+            },
+            {
+              "retriever_from": "emb_res",
+              "content_no": "chunk_1187",
+              "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+              "score": 0.4807,
+              "metadata": {
+                "doc_id": "doc_1187",
+                "name": "手机银行使用指引.docx",
+                "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                "sharing_scope": "面向客户知识",
+                "department": "电子银行部",
+                "knowledge_field": "操作指南",
+                "knowledge_type": "使用手册",
+                "knowledge_column": "手机银行",
+                "type": "Word文档",
+                "is_valid": "有效",
+                "datetime": "2024-02-20 14:15:00"
+              }
+            },
+            {
+              "retriever_from": "text_res",
+              "content_no": "chunk_1187",
+              "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+              "score": 0.4738,
+              "metadata": {
+                "doc_id": "doc_1187",
+                "name": "手机银行使用指引.docx",
+                "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                "sharing_scope": "面向客户知识",
+                "department": "电子银行部",
+                "knowledge_field": "操作指南",
+                "knowledge_type": "使用手册",
+                "knowledge_column": "手机银行",
+                "type": "Word文档",
+                "is_valid": "有效",
+                "datetime": "2024-02-20 14:15:00"
+              }
+            },
+            {
+              "retriever_from": "emb_res",
+              "content_no": "chunk_2095",
+              "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
+              "score": 0.4708,
+              "metadata": {
+                "doc_id": "doc_2095",
+                "name": "银行卡密码安全规范.pdf",
+                "corpus": "若连续输错密码，系统将自动冻结信用卡，为保障安全性，请携带有效身份证件前往银行网点办理密码重置或解锁。",
+                "sharing_scope": "面向员工知识",
+                "department": "安全合规部",
+                "knowledge_field": "安全管理",
+                "knowledge_type": "规范文件",
+                "knowledge_column": "密码管理",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-03-10 09:45:00"
+              }
+            },
+            {
+              "retriever_from": "emb_res",
+              "content_no": "chunk_3421",
+              "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+              "score": 0.4432,
+              "metadata": {
+                "doc_id": "doc_3421",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope": "面向员工知识",
+                "department": "风险管理部门",
+                "knowledge_field": "风险管理",
+                "knowledge_type": "政策文件",
+                "knowledge_column": "信用卡业务",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-01-15 10:30:00"
+              }
+            }
+          ],
+          "filter_types": [
+            "relevance",
+            "compliance"
+          ]
+        },
+        "output": {
+          "data": {
+            "candidate_docs": [
+              {
+                "retriever_from": "text_res",
+                "content_no": "chunk_3421",
+                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                "score": 0.4864,
+                "metadata": {
+                  "doc_id": "doc_3421",
+                  "name": "信用卡风险管理办法.pdf",
+                  "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "风险管理部门",
+                  "knowledge_field": "风险管理",
+                  "knowledge_type": "政策文件",
+                  "knowledge_column": "信用卡业务",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-01-15 10:30:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_1187",
+                "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+                "score": 0.4807,
+                "metadata": {
+                  "doc_id": "doc_1187",
+                  "name": "手机银行使用指引.docx",
+                  "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                  "sharing_scope": "面向客户知识",
+                  "department": "电子银行部",
+                  "knowledge_field": "操作指南",
+                  "knowledge_type": "使用手册",
+                  "knowledge_column": "手机银行",
+                  "type": "Word文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-02-20 14:15:00"
+                }
+              },
+              {
+                "retriever_from": "text_res",
+                "content_no": "chunk_1187",
+                "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+                "score": 0.4738,
+                "metadata": {
+                  "doc_id": "doc_1187",
+                  "name": "手机银行使用指引.docx",
+                  "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                  "sharing_scope": "面向客户知识",
+                  "department": "电子银行部",
+                  "knowledge_field": "操作指南",
+                  "knowledge_type": "使用手册",
+                  "knowledge_column": "手机银行",
+                  "type": "Word文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-02-20 14:15:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_2095",
+                "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
+                "score": 0.4708,
+                "metadata": {
+                  "doc_id": "doc_2095",
+                  "name": "银行卡密码安全规范.pdf",
+                  "corpus": "若连续输错密码，系统将自动冻结信用卡，为保障安全性，请携带有效身份证件前往银行网点办理密码重置或解锁。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "安全合规部",
+                  "knowledge_field": "安全管理",
+                  "knowledge_type": "规范文件",
+                  "knowledge_column": "密码管理",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-03-10 09:45:00"
+                }
+              },
+              {
+                "retriever_from": "emb_res",
+                "content_no": "chunk_3421",
+                "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                "score": 0.4432,
+                "metadata": {
+                  "doc_id": "doc_3421",
+                  "name": "信用卡风险管理办法.pdf",
+                  "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                  "sharing_scope": "面向员工知识",
+                  "department": "风险管理部门",
+                  "knowledge_field": "风险管理",
+                  "knowledge_type": "政策文件",
+                  "knowledge_column": "信用卡业务",
+                  "type": "PDF文档",
+                  "is_valid": "有效",
+                  "datetime": "2024-01-15 10:30:00"
+                }
+              }
+            ]
+          },
+          "msg": "请求成功",
+          "code": 200
+        },
+        "start_time": "2026-01-16 06:44:25",
+        "end_time": "2026-01-16 06:44:25",
+        "is_final_output": false,
+        "operator_version_id": "ec43d2e105e5f5655dab5f97e04c91c7",
+        "package_file_hash": null
       },
       {
         "node": "混合回答生成",
@@ -957,457 +1599,123 @@ test_template_v2.json的内容：
         "operator_code": "answer_aggregator",
         "operator_version": "1.0.0",
         "operator_type": "知识问答类别",
-        "status": "skipped",
-        "latency_ms": 0,
-        "error": null,
-        "inputs": null,
-        "output": null,
-        "start_time": null,
-        "end_time": null,
-        "is_final_output": false
-      },
-      {
-        "node": "实体抽取器",
-        "node_id": "n10_entity_extractor",
-        "operator_id": "7c6e92afd2b60dcf293b0ec060d1e0e9",
-        "operator_code": "entity_extractor",
-        "operator_version": "1.0.0",
-        "operator_type": "指标问答类别",
         "status": "success",
-        "latency_ms": 23681,
+        "latency_ms": 10997,
         "error": null,
         "inputs": {
           "messages": [
             {
               "role": "user",
-              "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
+              "content": "我想办理大额存单，有什么利率优惠吗？"
             }
           ],
-          "rewritten_query": "查询2023年通用设备制造业中小型企业的流动资产周转率的客户群体平均值",
+          "rewritten_query": "我想办理大额存单，有什么利率优惠吗？",
           "expanded_queries": [
             {
-              "query": "2023年通用设备制造业中小型企业流动资产周转率的行业平均水平是多少？"
+              "query": "大额存单目前有哪些利率优惠政策？"
             },
             {
-              "query": "查找2023年通用设备制造业中型企业的流动资产周转率数据及客户群体平均值"
+              "query": "办理大额存单可以享受哪些特别利率？"
             },
             {
-              "query": "2023年通用设备制造业小型企业流动资产周转率的客户平均值是多少？"
+              "query": "现在银行推出的大额存单有哪些利率优惠活动？"
             }
           ],
-          "llm_service": {
-            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "Qwen/Qwen3-14B"
-          }
-        },
-        "output": {
-          "code": 200,
-          "msg": "请求成功",
-          "data": {
-            "kpi_name": [
-              "流动资产周转率客群均值"
-            ],
-            "statis_dt": [
-              "20231231"
-            ],
-            "hy_name": [
-              "通用设备制造业"
-            ],
-            "cust_scale_name": [
-              "小型",
-              "中型"
-            ],
-            "org_name": [],
-            "meter": "元",
-            "province_name": [],
-            "area_name": [],
-            "branch_name": []
-          }
-        },
-        "start_time": "2026-01-06 13:36:04",
-        "end_time": "2026-01-06 13:36:28",
-        "is_final_output": false
-      },
-      {
-        "node": "指标映射器",
-        "node_id": "n11_index_mapper",
-        "operator_id": "5dda5e8f1bc4b1b6ac3b9df285e94c4e",
-        "operator_code": "index_mapper",
-        "operator_version": "1.0.0",
-        "operator_type": "指标问答类别",
-        "status": "success",
-        "latency_ms": 46,
-        "error": null,
-        "inputs": {
-          "kpi_name": [
-            "流动资产周转率客群均值"
-          ],
-          "emp_id": "12056243",
-          "vector_store": {
-            "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-            "TRS_DATABASE_DB": "index_qa_db",
-            "TRS_DATABASE_LICENSE": "xxxx"
-          },
-          "embedding_service": {
-            "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-            "SourceSysId": "05600004",
-            "ConsumerId": "10890001",
-            "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-            "ServiceAction": "AIIfcCptyGtwStmSvc",
-            "ApiName": "bge-m3-fengxian-new"
-          },
-          "rerank_service": {
-            "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-            "SourceSysId": "05600004",
-            "ConsumerId": "10890001",
-            "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-            "ServiceAction": "AIIfcCptyGtwStmSvc",
-            "ApiName": "bge-rerank-fengxian-new"
-          },
-          "index_config": [
+          "candidate_docs": [
             {
-              "index_name": "index_metadata",
-              "top_k": 5
-            }
-          ],
-          "rerank_num": 3,
-          "retrieval_score": 0.7
-        },
-        "output": {
-          "code": 200,
-          "msg": "请求成功",
-          "data": {
-            "mapped_indices": [
-              {
-                "kpi_name": "流动资产周转率客群均值",
-                "kpi_id": "gd3c1762d0",
-                "scene": "cwfxkq_index",
-                "scene_name": "行内客户标准值口径",
-                "score": 0.98,
-                "metadata": {
-                  "statis_dt": "20250711",
-                  "knowledge_type": "INDEX",
-                  "doc_id": "CWFXKQ_INDEX_METADATA",
-                  "doc_name": "财务分析客群指标元数据",
-                  "is_valid": "1",
-                  "label_1_name": "财务分析客群指标查询",
-                  "label_1_id": "cwfxkq_index",
-                  "label_2_name": "客群指标",
-                  "label_2_id": "KQZB",
-                  "label_3_name": "None",
-                  "label_3_id": "None",
-                  "label_4_name": "None",
-                  "label_4_id": "None",
-                  "knowledge_id": "gd3c1762d0",
-                  "knowledge_content": "流动资产周转率客群均值",
-                  "knowledge_sup": "流动资产周转率客群均值",
-                  "knowledge_scope": "None",
-                  "search_method": "MDI",
-                  "data_source": "财报分析",
-                  "dep_name": "总行数管",
-                  "backup_field1": "元",
-                  "backup_field2": "None",
-                  "backup_field3": "None",
-                  "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
-                  "backup_field5": "None"
-                }
-              }
-            ]
-          }
-        },
-        "start_time": "2026-01-06 13:36:28",
-        "end_time": "2026-01-06 13:36:28",
-        "is_final_output": false
-      },
-      {
-        "node": "函数调用器",
-        "node_id": "n12_function_call_operator",
-        "operator_id": "118d5de0f70361888e21725a868bba3e",
-        "operator_code": "function_call_operator",
-        "operator_version": "1.0.0",
-        "operator_type": "指标问答类别",
-        "status": "success",
-        "latency_ms": 8322,
-        "error": null,
-        "inputs": {
-          "messages": [
-            {
-              "role": "user",
-              "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
-            }
-          ],
-          "rewritten_query": "查询2023年通用设备制造业中小型企业的流动资产周转率的客户群体平均值",
-          "expanded_queries": [
-            {
-              "query": "2023年通用设备制造业中小型企业流动资产周转率的行业平均水平是多少？"
-            },
-            {
-              "query": "查找2023年通用设备制造业中型企业的流动资产周转率数据及客户群体平均值"
-            },
-            {
-              "query": "2023年通用设备制造业小型企业流动资产周转率的客户平均值是多少？"
-            }
-          ],
-          "mapped_indices": [
-            {
-              "kpi_name": "流动资产周转率客群均值",
-              "kpi_id": "gd3c1762d0",
-              "scene": "cwfxkq_index",
-              "scene_name": "行内客户标准值口径",
-              "score": 0.98,
+              "retriever_from": "text_res",
+              "content_no": "chunk_3421",
+              "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+              "score": 0.4864,
               "metadata": {
-                "statis_dt": "20250711",
-                "knowledge_type": "INDEX",
-                "doc_id": "CWFXKQ_INDEX_METADATA",
-                "doc_name": "财务分析客群指标元数据",
-                "is_valid": "1",
-                "label_1_name": "财务分析客群指标查询",
-                "label_1_id": "cwfxkq_index",
-                "label_2_name": "客群指标",
-                "label_2_id": "KQZB",
-                "label_3_name": "None",
-                "label_3_id": "None",
-                "label_4_name": "None",
-                "label_4_id": "None",
-                "knowledge_id": "gd3c1762d0",
-                "knowledge_content": "流动资产周转率客群均值",
-                "knowledge_sup": "流动资产周转率客群均值",
-                "knowledge_scope": "None",
-                "search_method": "MDI",
-                "data_source": "财报分析",
-                "dep_name": "总行数管",
-                "backup_field1": "元",
-                "backup_field2": "None",
-                "backup_field3": "None",
-                "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
-                "backup_field5": "None"
+                "doc_id": "doc_3421",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope": "面向员工知识",
+                "department": "风险管理部门",
+                "knowledge_field": "风险管理",
+                "knowledge_type": "政策文件",
+                "knowledge_column": "信用卡业务",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-01-15 10:30:00"
               }
-            }
-          ],
-          "emp_id": "12056243",
-          "sense_list": [],
-          "llm_service": {
-            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "Qwen/Qwen3-14B"
-          }
-        },
-        "output": {
-          "code": 200,
-          "msg": "请求成功",
-          "data": {
-            "function_params": [
-              {
-                "function": "get_index_cwfxkq",
-                "arguments": "{\"kpi_name\": [\"流动资产周转率客群均值\"], \"hy_name\": [\"通用设备制造业\"], \"cust_scale_name\": [\"中型\", \"小型\"], \"statis_dt\": \"20231231\", \"index_value_n\": \"\", \"orderBy\": \"\", \"limit\": \"\", \"meter\": \"无\"}",
-                "scene": "cwfxkq_index"
-              }
-            ]
-          }
-        },
-        "start_time": "2026-01-06 13:36:28",
-        "end_time": "2026-01-06 13:36:36",
-        "is_final_output": false
-      },
-      {
-        "node": "参数标准化器",
-        "node_id": "n13_parameter_normalizer",
-        "operator_id": "a572b520b3a9309214f5d0795eb3effd",
-        "operator_code": "parameter_normalizer",
-        "operator_version": "1.0.0",
-        "operator_type": "指标问答类别",
-        "status": "success",
-        "latency_ms": 43,
-        "error": null,
-        "inputs": {
-          "function_params": [
+            },
             {
-              "function": "get_index_cwfxkq",
-              "arguments": "{\"kpi_name\": [\"流动资产周转率客群均值\"], \"hy_name\": [\"通用设备制造业\"], \"cust_scale_name\": [\"中型\", \"小型\"], \"statis_dt\": \"20231231\", \"index_value_n\": \"\", \"orderBy\": \"\", \"limit\": \"\", \"meter\": \"无\"}",
-              "scene": "cwfxkq_index"
-            }
-          ],
-          "mapped_indices": [
-            {
-              "kpi_name": "流动资产周转率客群均值",
-              "kpi_id": "gd3c1762d0",
-              "scene": "cwfxkq_index",
-              "scene_name": "行内客户标准值口径",
-              "score": 0.98,
+              "retriever_from": "emb_res",
+              "content_no": "chunk_1187",
+              "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+              "score": 0.4807,
               "metadata": {
-                "statis_dt": "20250711",
-                "knowledge_type": "INDEX",
-                "doc_id": "CWFXKQ_INDEX_METADATA",
-                "doc_name": "财务分析客群指标元数据",
-                "is_valid": "1",
-                "label_1_name": "财务分析客群指标查询",
-                "label_1_id": "cwfxkq_index",
-                "label_2_name": "客群指标",
-                "label_2_id": "KQZB",
-                "label_3_name": "None",
-                "label_3_id": "None",
-                "label_4_name": "None",
-                "label_4_id": "None",
-                "knowledge_id": "gd3c1762d0",
-                "knowledge_content": "流动资产周转率客群均值",
-                "knowledge_sup": "流动资产周转率客群均值",
-                "knowledge_scope": "None",
-                "search_method": "MDI",
-                "data_source": "财报分析",
-                "dep_name": "总行数管",
-                "backup_field1": "元",
-                "backup_field2": "None",
-                "backup_field3": "None",
-                "backup_field4": "2021年12月31日至2024年12月31日各年末数据范围",
-                "backup_field5": "None"
+                "doc_id": "doc_1187",
+                "name": "手机银行使用指引.docx",
+                "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                "sharing_scope": "面向客户知识",
+                "department": "电子银行部",
+                "knowledge_field": "操作指南",
+                "knowledge_type": "使用手册",
+                "knowledge_column": "手机银行",
+                "type": "Word文档",
+                "is_valid": "有效",
+                "datetime": "2024-02-20 14:15:00"
               }
-            }
-          ],
-          "emp_id": "12056243",
-          "vector_store": {
-            "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-            "TRS_DATABASE_DB": "index_qa_db",
-            "TRS_DATABASE_LICENSE": "xxxx"
-          },
-          "index_config": [
-            {
-              "index_name": "entity_mapping",
-              "top_k": 5
-            }
-          ],
-          "embedding_service": {
-            "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-            "SourceSysId": "05600004",
-            "ConsumerId": "10890001",
-            "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-            "ServiceAction": "AIIfcCptyGtwStmSvc",
-            "ApiName": "bge-m3-fengxian-new"
-          }
-        },
-        "output": {
-          "code": 200,
-          "msg": "请求成功",
-          "data": {
-            "api_requests": [
-              {
-                "function": "get_index_cwfxkq",
-                "request_type": "mdi",
-                "api_params": {
-                  "mdiId": "COCAZ00010013BA1001M",
-                  "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
-                  "selectDL": "000",
-                  "whereParam": "{\"idx_cd\": [\"gd3c1762d0\"], \"idx_dt\": [\"2023-12-31\"], \"idy_cd\": [\"HY001\"], \"cust_scale_name\": [\"中型\"]}",
-                  "orderBy": "",
-                  "limit": ""
-                },
-                "scene": "cwfxkq"
-              }
-            ],
-            "entities_mapping": "{\"kpi\": {\"gd3c1762d0\": \"流动资产周转率客群均值\"}, \"industry\": {\"HY001\": \"通用设备制造业\"}, \"organization\": {}, \"customer_group\": {\"KQ001\": \"中型\"}, \"bank\": {}, \"department\": {}}"
-          }
-        },
-        "start_time": "2026-01-06 13:36:36",
-        "end_time": "2026-01-06 13:36:36",
-        "is_final_output": false
-      },
-      {
-        "node": "指标查询调用器",
-        "node_id": "n14_index_query_caller",
-        "operator_id": "f698c64b0e92cbed83cf8e1d895b30eb",
-        "operator_code": "index_query_caller",
-        "operator_version": "1.0.0",
-        "operator_type": "指标问答类别",
-        "status": "success",
-        "latency_ms": 31,
-        "error": null,
-        "inputs": {
-          "api_requests": [
-            {
-              "function": "get_index_cwfxkq",
-              "request_type": "mdi",
-              "api_params": {
-                "mdiId": "COCAZ00010013BA1001M",
-                "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
-                "selectDL": "000",
-                "whereParam": "{\"idx_cd\": [\"gd3c1762d0\"], \"idx_dt\": [\"2023-12-31\"], \"idy_cd\": [\"HY001\"], \"cust_scale_name\": [\"中型\"]}",
-                "orderBy": "",
-                "limit": ""
-              },
-              "scene": "cwfxkq"
-            }
-          ],
-          "entities_mapping": "{\"kpi\": {\"gd3c1762d0\": \"流动资产周转率客群均值\"}, \"industry\": {\"HY001\": \"通用设备制造业\"}, \"organization\": {}, \"customer_group\": {\"KQ001\": \"中型\"}, \"bank\": {}, \"department\": {}}",
-          "emp_id": "12056243",
-          "mdi_service": {
-            "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
-            "source_sys_id": "03650004",
-            "consumer_id": "05600004",
-            "rule_name": "get_mdi_index",
-            "token": "mdi_token_xxxx"
-          },
-          "ggxx_service": {
-            "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
-            "source_sys_id": "03650005",
-            "consumer_id": "05600005",
-            "rule_name": "get_ggxx_index",
-            "token": "ggxx_token_yyyy"
-          },
-          "call_esf_url": "http://localhost:8080",
-          "max_retry": 3,
-          "enable_fallback": true
-        },
-        "output": {
-          "code": 200,
-          "msg": "success",
-          "data": {
-            "query_result": [
-              {
-                "request_type": "mdi",
-                "scene": "cwfxkq",
-                "data": "[{\"kpi_name\":\"总资产周转率\",\"kpi_value\":\"2.35\",\"industry_name\":\"制造业\",\"cust_scale_name\":\"小型\",\"statis_dt\":\"2023-12-31\"},{\"kpi_name\":\"总资产周转率\",\"kpi_value\":\"2.78\",\"industry_name\":\"制造业\",\"cust_scale_name\":\"大型\",\"statis_dt\":\"2023-12-31\"}]"
-              }
-            ]
-          }
-        },
-        "start_time": "2026-01-06 13:36:36",
-        "end_time": "2026-01-06 13:36:36",
-        "is_final_output": false
-      },
-      {
-        "node": "结果格式化器",
-        "node_id": "n15_result_formatter",
-        "operator_id": "58aed362fa8831a85babd0e99ee8ca22",
-        "operator_code": "result_formatter",
-        "operator_version": "1.0.0",
-        "operator_type": "指标问答类别",
-        "status": "success",
-        "latency_ms": 10238,
-        "error": null,
-        "inputs": {
-          "messages": [
-            {
-              "role": "user",
-              "content": "查询2023年通用设备制造业小型企业的流动资产周转率客群均值"
-            }
-          ],
-          "rewritten_query": "查询2023年通用设备制造业中小型企业的流动资产周转率的客户群体平均值",
-          "expanded_queries": [
-            {
-              "query": "2023年通用设备制造业中小型企业流动资产周转率的行业平均水平是多少？"
             },
             {
-              "query": "查找2023年通用设备制造业中型企业的流动资产周转率数据及客户群体平均值"
+              "retriever_from": "text_res",
+              "content_no": "chunk_1187",
+              "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+              "score": 0.4738,
+              "metadata": {
+                "doc_id": "doc_1187",
+                "name": "手机银行使用指引.docx",
+                "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                "sharing_scope": "面向客户知识",
+                "department": "电子银行部",
+                "knowledge_field": "操作指南",
+                "knowledge_type": "使用手册",
+                "knowledge_column": "手机银行",
+                "type": "Word文档",
+                "is_valid": "有效",
+                "datetime": "2024-02-20 14:15:00"
+              }
             },
             {
-              "query": "2023年通用设备制造业小型企业流动资产周转率的客户平均值是多少？"
-            }
-          ],
-          "query_result": [
+              "retriever_from": "emb_res",
+              "content_no": "chunk_2095",
+              "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
+              "score": 0.4708,
+              "metadata": {
+                "doc_id": "doc_2095",
+                "name": "银行卡密码安全规范.pdf",
+                "corpus": "若连续输错密码，系统将自动冻结信用卡，为保障安全性，请携带有效身份证件前往银行网点办理密码重置或解锁。",
+                "sharing_scope": "面向员工知识",
+                "department": "安全合规部",
+                "knowledge_field": "安全管理",
+                "knowledge_type": "规范文件",
+                "knowledge_column": "密码管理",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-03-10 09:45:00"
+              }
+            },
             {
-              "request_type": "mdi",
-              "scene": "cwfxkq",
-              "data": "[{\"kpi_name\":\"总资产周转率\",\"kpi_value\":\"2.35\",\"industry_name\":\"制造业\",\"cust_scale_name\":\"小型\",\"statis_dt\":\"2023-12-31\"},{\"kpi_name\":\"总资产周转率\",\"kpi_value\":\"2.78\",\"industry_name\":\"制造业\",\"cust_scale_name\":\"大型\",\"statis_dt\":\"2023-12-31\"}]"
+              "retriever_from": "emb_res",
+              "content_no": "chunk_3421",
+              "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+              "score": 0.4432,
+              "metadata": {
+                "doc_id": "doc_3421",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope": "面向员工知识",
+                "department": "风险管理部门",
+                "knowledge_field": "风险管理",
+                "knowledge_type": "政策文件",
+                "knowledge_column": "信用卡业务",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-01-15 10:30:00"
+              }
             }
           ],
           "llm_service": {
@@ -1417,39 +1725,136 @@ test_template_v2.json的内容：
           }
         },
         "output": {
-          "code": 200,
-          "msg": "请求成功",
           "data": {
-            "id": "019b91cea4bfe2e01bcbd5dfe9e22d1a",
+            "id": "019bc3d4de3c6fe70eaec1e37eb72d4a",
             "object": "chat.completion",
-            "created": 1767677797,
+            "created": 1768517066,
             "model": "Qwen/Qwen3-14B",
             "choices": [
               {
                 "index": 0,
                 "message": {
                   "role": "assistant",
-                  "content": "\n\n根据您提供的查询结果，2023年制造业小型企业的**总资产周转率**为**2.35**，但表格中未包含**通用设备制造业**细分行业的流动资产周转率数据。当前数据仅能提供制造业整体的总资产周转率均值，无法直接回答通用设备制造业的流动资产周转率问题。\n\n**附：查询结果表格**\n| kpi_name        | kpi_value | industry_name | cust_scale_name | statis_dt   |\n|-----------------|-----------|---------------|-----------------|-------------|\n| 总资产周转率    | 2.35      | 制造业        | 小型            | 2023-12-31  |\n| 总资产周转率    | 2.78      | 制造业        | 大型            | 2023-12-31  |\n\n**说明**：\n1. 数据场景为制造业整体，未细分到通用设备制造业。\n2. 指标名称为“总资产周转率”，而非“流动资产周转率”，两者计算口径不同（流动资产周转率 = 营业收入 / 流动资产总额，总资产周转率 = 营业收入 / 总资产）。若需流动资产周转率，建议补充相关数据或明确是否需估算。\n\n**未知场景(cwfxkq)**\n\n| kpi_name | kpi_value | industry_name | cust_scale_name | statis_dt |\n| --- | --- | --- | --- | --- |\n| 总资产周转率 | 2.35 | 制造业 | 小型 | 2023-12-31 |\n| 总资产周转率 | 2.78 | 制造业 | 大型 | 2023-12-31 |",
-                  "reasoning_content": "\n好的，用户现在需要查询的是2023年通用设备制造业小型企业的流动资产周转率客群均值。不过，根据提供的查询结果，表格里显示的是总资产周转率，而不是流动资产周转率。这可能是个问题，因为用户问的是流动资产周转率，但数据里只有总资产周转率。\n\n首先，我需要确认用户的问题是否准确，或者是否有数据上的误解。用户可能混淆了总资产周转率和流动资产周转率，或者数据源可能没有提供流动资产的具体数据。在这种情况下，我应该指出这个差异，并说明现有数据的情况。\n\n接下来，查看表格中的数据。表格里有两个条目，都是总资产周转率，制造业，分别对应小型和大型企业，日期都是2023-12-31。小型企业的总资产周转率是2.35，大型的是2.78。用户的问题是关于通用设备制造业的，但表格中的industry_name是“制造业”，而没有具体细分到通用设备制造业。这可能意味着数据是整个制造业的均值，而不是特定的通用设备制造业。\n\n这时候，我需要考虑是否有可能数据中没有细分到通用设备制造业，或者用户的问题可能需要更广泛的解释。如果数据只提供了制造业整体的数值，而没有具体到通用设备制造业，那么可能需要告知用户这一点，并说明当前数据是制造业整体的，而不是特定子行业。\n\n另外，用户提到“客群均值”，可能是指客户群体的平均值，但这里的kpi_value可能已经是针对小型企业的均值了。不过，表格中的cust_scale_name是“小型”和“大型”，所以可能每个规模对应的是该规模企业的平均周转率。\n\n所以，回答用户时，我需要明确说明：查询结果中没有流动资产周转率的数据，只有总资产周转率，且行业是制造业整体而非通用设备制造业。然后给出总资产周转率的数值，并指出可能的差异，建议用户确认是否需要其他数据或更细分的行业信息。\n\n最后，附上表格数据，让用户清楚看到现有数据的情况，避免误解。同时，保持回答简洁，重点突出关键数据和存在的问题。",
-                  "reference": []
+                  "content": "关于大额存单的利率优惠，目前我行根据市场情况和客户需求，定期推出不同的利率优惠活动。具体的优惠信息可能会因时间、产品类型及客户资质而有所不同。建议您通过以下方式了解最新的利率优惠：\n\n1. **手机银行**：登录我行手机银行APP，进入“存款”或“大额存单”相关页面，查看当前可选产品及其对应的利率信息。\n2. **客服热线**：拨打我行客服热线，由专业客服人员为您提供详细的利率优惠信息及办理流程。\n3. **营业网点**：前往就近的我行营业网点，咨询工作人员以获取最新的大额存单利率及优惠活动详情。\n\n如您有特定的存款金额或期限需求，也可以进一步说明，我将为您查询更具体的信息。",
+                  "reference": [
+                    {
+                      "retriever_from": "text_res",
+                      "content_no": "chunk_3421",
+                      "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                      "score": 0.4864,
+                      "metadata": {
+                        "doc_id": "doc_3421",
+                        "name": "信用卡风险管理办法.pdf",
+                        "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                        "sharing_scope": "面向员工知识",
+                        "department": "风险管理部门",
+                        "knowledge_field": "风险管理",
+                        "knowledge_type": "政策文件",
+                        "knowledge_column": "信用卡业务",
+                        "type": "PDF文档",
+                        "is_valid": "有效",
+                        "datetime": "2024-01-15 10:30:00"
+                      }
+                    },
+                    {
+                      "retriever_from": "emb_res",
+                      "content_no": "chunk_1187",
+                      "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+                      "score": 0.4807,
+                      "metadata": {
+                        "doc_id": "doc_1187",
+                        "name": "手机银行使用指引.docx",
+                        "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                        "sharing_scope": "面向客户知识",
+                        "department": "电子银行部",
+                        "knowledge_field": "操作指南",
+                        "knowledge_type": "使用手册",
+                        "knowledge_column": "手机银行",
+                        "type": "Word文档",
+                        "is_valid": "有效",
+                        "datetime": "2024-02-20 14:15:00"
+                      }
+                    },
+                    {
+                      "retriever_from": "text_res",
+                      "content_no": "chunk_1187",
+                      "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+                      "score": 0.4738,
+                      "metadata": {
+                        "doc_id": "doc_1187",
+                        "name": "手机银行使用指引.docx",
+                        "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                        "sharing_scope": "面向客户知识",
+                        "department": "电子银行部",
+                        "knowledge_field": "操作指南",
+                        "knowledge_type": "使用手册",
+                        "knowledge_column": "手机银行",
+                        "type": "Word文档",
+                        "is_valid": "有效",
+                        "datetime": "2024-02-20 14:15:00"
+                      }
+                    },
+                    {
+                      "retriever_from": "emb_res",
+                      "content_no": "chunk_2095",
+                      "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
+                      "score": 0.4708,
+                      "metadata": {
+                        "doc_id": "doc_2095",
+                        "name": "银行卡密码安全规范.pdf",
+                        "corpus": "若连续输错密码，系统将自动冻结信用卡，为保障安全性，请携带有效身份证件前往银行网点办理密码重置或解锁。",
+                        "sharing_scope": "面向员工知识",
+                        "department": "安全合规部",
+                        "knowledge_field": "安全管理",
+                        "knowledge_type": "规范文件",
+                        "knowledge_column": "密码管理",
+                        "type": "PDF文档",
+                        "is_valid": "有效",
+                        "datetime": "2024-03-10 09:45:00"
+                      }
+                    },
+                    {
+                      "retriever_from": "emb_res",
+                      "content_no": "chunk_3421",
+                      "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+                      "score": 0.4432,
+                      "metadata": {
+                        "doc_id": "doc_3421",
+                        "name": "信用卡风险管理办法.pdf",
+                        "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                        "sharing_scope": "面向员工知识",
+                        "department": "风险管理部门",
+                        "knowledge_field": "风险管理",
+                        "knowledge_type": "政策文件",
+                        "knowledge_column": "信用卡业务",
+                        "type": "PDF文档",
+                        "is_valid": "有效",
+                        "datetime": "2024-01-15 10:30:00"
+                      }
+                    }
+                  ]
                 },
                 "finish_reason": "stop"
               }
             ],
             "usage": {
-              "prompt_tokens": 233,
-              "completion_tokens": 730,
-              "total_tokens": 963,
+              "prompt_tokens": 247,
+              "completion_tokens": 167,
+              "total_tokens": 414,
               "completion_tokens_details": {
-                "reasoning_tokens": 445
+                "reasoning_tokens": 0
               }
             },
             "system_fingerprint": ""
-          }
+          },
+          "msg": "请求成功",
+          "code": 200
         },
-        "start_time": "2026-01-06 13:36:36",
-        "end_time": "2026-01-06 13:36:46",
-        "is_final_output": true
+        "start_time": "2026-01-16 06:44:25",
+        "end_time": "2026-01-16 06:44:36",
+        "is_final_output": true,
+        "operator_version_id": "8d98a9fa842866a161708abf91de508f",
+        "package_file_hash": null
       }
     ],
     "flow_json": {
@@ -1460,7 +1865,7 @@ test_template_v2.json的内容：
           "name": "查询重写器",
           "operator_code": "query_rewriter",
           "operator_version": "1.0.0",
-          "operators_type": "知识问答类别",
+          "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
           "published_path": "operators/query_rewriter_1_0_0.zip",
           "inputs": {
             "messages": "${messages}",
@@ -1474,7 +1879,8 @@ test_template_v2.json的内容：
           },
           "operator_name": "重写扩展算子",
           "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
-          "operators_type_name": "知识问答类别"
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b701"
         },
         {
           "id": "n2_intent_classifier",
@@ -1482,7 +1888,7 @@ test_template_v2.json的内容：
           "name": "意图分类器",
           "operator_code": "intent_classifier",
           "operator_version": "1.0.0",
-          "operators_type": "知识问答类别",
+          "operator_version_id": "07a19001d11a426654dcc92093d15929",
           "published_path": "operators/intent_classifier_1_0_0.zip",
           "inputs": {
             "messages": "${messages}",
@@ -1495,13 +1901,13 @@ test_template_v2.json的内容：
             },
             "intents": [
               "open_domain",
-              "knowledge_base",
-              "index_base"
+              "knowledge_base"
             ]
           },
           "operator_name": "意图识别算子",
           "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
-          "operators_type_name": "知识问答类别"
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b702"
         },
         {
           "id": "n3_open_domain_answer",
@@ -1509,7 +1915,7 @@ test_template_v2.json的内容：
           "name": "开放域回答",
           "operator_code": "answer_aggregator",
           "operator_version": "1.0.0",
-          "operators_type": "知识问答类别",
+          "operator_version_id": "8d98a9fa842866a161708abf91de508f",
           "published_path": "operators/answer_aggregator_1_0_0.zip",
           "inputs": {
             "messages": "${messages}",
@@ -1524,7 +1930,8 @@ test_template_v2.json的内容：
           },
           "operator_name": "答案聚合算子",
           "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
-          "operators_type_name": "知识问答类别"
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b703"
         },
         {
           "id": "n4_faq_retriever",
@@ -1532,15 +1939,16 @@ test_template_v2.json的内容：
           "name": "FAQ检索器",
           "operator_code": "faq_retriever",
           "operator_version": "1.0.0",
-          "operators_type": "知识问答类别",
+          "operator_version_id": "92dce379327f8423fb5dc5e18c15901a",
           "published_path": "operators/faq_retriever_1_0_0.zip",
           "inputs": {
             "messages": "${messages}",
             "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
             "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+            "intent_label": "knowledge_base",
             "vector_store": {
               "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-              "TRS_DATABASE_DB": "index_qa_db",
+              "TRS_DATABASE_DB": "xxxx",
               "TRS_DATABASE_LICENSE": "xxxx"
             },
             "embedding_service": {
@@ -1553,15 +1961,24 @@ test_template_v2.json的内容：
             },
             "index_config": [
               {
-                "index_name": "bank_faq_index",
+                "index_name": "bank_faq_deposit",
                 "top_k": 5
+              },
+              {
+                "index_name": "bank_faq_loan",
+                "top_k": 10
+              },
+              {
+                "index_name": "bank_faq_wealth",
+                "top_k": 8
               }
             ],
             "confidence_threshold": 0.85
           },
           "operator_name": "FAQ检索算子",
           "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
-          "operators_type_name": "知识问答类别"
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b704"
         },
         {
           "id": "n5_faq_answer",
@@ -1569,7 +1986,7 @@ test_template_v2.json的内容：
           "name": "FAQ回答生成",
           "operator_code": "answer_aggregator",
           "operator_version": "1.0.0",
-          "operators_type": "知识问答类别",
+          "operator_version_id": "8d98a9fa842866a161708abf91de508f",
           "published_path": "operators/answer_aggregator_1_0_0.zip",
           "inputs": {
             "messages": "${messages}",
@@ -1584,7 +2001,8 @@ test_template_v2.json的内容：
           },
           "operator_name": "答案聚合算子",
           "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
-          "operators_type_name": "知识问答类别"
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b705"
         },
         {
           "id": "n6_hybrid_retriever",
@@ -1592,7 +2010,7 @@ test_template_v2.json的内容：
           "name": "混合检索器",
           "operator_code": "hybrid_retriever",
           "operator_version": "1.0.0",
-          "operators_type": "知识问答类别",
+          "operator_version_id": "3c634bcde8b64b1b2ad4cf7a846ed436",
           "published_path": "operators/hybrid_retriever_1_0_0.zip",
           "inputs": {
             "messages": "${messages}",
@@ -1600,7 +2018,7 @@ test_template_v2.json的内容：
             "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
             "vector_store": {
               "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-              "TRS_DATABASE_DB": "index_qa_db",
+              "TRS_DATABASE_DB": "xxxx",
               "TRS_DATABASE_LICENSE": "xxxx"
             },
             "embedding_service": {
@@ -1613,14 +2031,23 @@ test_template_v2.json的内容：
             },
             "index_config": [
               {
-                "index_name": "document_index1",
+                "index_name": "bank_doc_products",
+                "top_k": 5
+              },
+              {
+                "index_name": "bank_doc_policies",
                 "top_k": 10
+              },
+              {
+                "index_name": "bank_doc_operations",
+                "top_k": 8
               }
             ]
           },
           "operator_name": "混合检索算子",
           "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
-          "operators_type_name": "知识问答类别"
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b706"
         },
         {
           "id": "n7_reranker",
@@ -1628,7 +2055,7 @@ test_template_v2.json的内容：
           "name": "文档重排器",
           "operator_code": "doc_reranker",
           "operator_version": "1.0.0",
-          "operators_type": "知识问答类别",
+          "operator_version_id": "6c33ff4356f746c5c3af727154392250",
           "published_path": "operators/doc_reranker_1_0_0.zip",
           "inputs": {
             "messages": "${messages}",
@@ -1647,7 +2074,8 @@ test_template_v2.json的内容：
           },
           "operator_name": "重排序算子",
           "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
-          "operators_type_name": "知识问答类别"
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b707"
         },
         {
           "id": "n8_data_filter",
@@ -1655,9 +2083,14 @@ test_template_v2.json的内容：
           "name": "数据过滤器",
           "operator_code": "data_filter",
           "operator_version": "1.0.0",
-          "operators_type": "知识问答类别",
+          "operator_version_id": "ec43d2e105e5f5655dab5f97e04c91c7",
           "published_path": "operators/data_filter_1_0_0.zip",
           "inputs": {
+            "llm_service": {
+              "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+              "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+              "model_name": "Qwen/Qwen3-14B"
+            },
             "messages": "${messages}",
             "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
             "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
@@ -1669,7 +2102,8 @@ test_template_v2.json的内容：
           },
           "operator_name": "筛选过滤算子",
           "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
-          "operators_type_name": "知识问答类别"
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b708"
         },
         {
           "id": "n9_hybrid_answer",
@@ -1677,7 +2111,7 @@ test_template_v2.json的内容：
           "name": "混合回答生成",
           "operator_code": "answer_aggregator",
           "operator_version": "1.0.0",
-          "operators_type": "知识问答类别",
+          "operator_version_id": "8d98a9fa842866a161708abf91de508f",
           "published_path": "operators/answer_aggregator_1_0_0.zip",
           "inputs": {
             "messages": "${messages}",
@@ -1692,192 +2126,8 @@ test_template_v2.json的内容：
           },
           "operator_name": "答案聚合算子",
           "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
-          "operators_type_name": "知识问答类别"
-        },
-        {
-          "id": "n10_entity_extractor",
-          "operator_id": "7c6e92afd2b60dcf293b0ec060d1e0e9",
-          "name": "实体抽取器",
-          "operator_code": "entity_extractor",
-          "operator_version": "1.0.0",
-          "operators_type": "指标问答类别",
-          "published_path": "operators/entity_extractor_1_0_0.zip",
-          "inputs": {
-            "messages": "${messages}",
-            "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
-            "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-            "llm_service": {
-              "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-              "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-              "model_name": "Qwen/Qwen3-14B"
-            }
-          },
-          "operator_name": "实体抽取算子",
-          "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-          "operators_type_name": "指标问答类别"
-        },
-        {
-          "id": "n11_index_mapper",
-          "operator_id": "5dda5e8f1bc4b1b6ac3b9df285e94c4e",
-          "name": "指标映射器",
-          "operator_code": "index_mapper",
-          "operator_version": "1.0.0",
-          "operators_type": "指标问答类别",
-          "published_path": "operators/index_mapper_1_0_0.zip",
-          "inputs": {
-            "kpi_name": "${n10_entity_extractor.data.kpi_name}",
-            "emp_id": "12056243",
-            "vector_store": {
-              "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-              "TRS_DATABASE_DB": "index_qa_db",
-              "TRS_DATABASE_LICENSE": "xxxx"
-            },
-            "embedding_service": {
-              "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-              "SourceSysId": "05600004",
-              "ConsumerId": "10890001",
-              "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-              "ServiceAction": "AIIfcCptyGtwStmSvc",
-              "ApiName": "bge-m3-fengxian-new"
-            },
-            "rerank_service": {
-              "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-              "SourceSysId": "05600004",
-              "ConsumerId": "10890001",
-              "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-              "ServiceAction": "AIIfcCptyGtwStmSvc",
-              "ApiName": "bge-rerank-fengxian-new"
-            },
-            "index_config": [
-              {
-                "index_name": "index_metadata",
-                "top_k": 5
-              }
-            ],
-            "rerank_num": 3,
-            "retrieval_score": 0.7
-          },
-          "operator_name": "指标映射算子",
-          "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-          "operators_type_name": "指标问答类别"
-        },
-        {
-          "id": "n12_function_call_operator",
-          "operator_id": "118d5de0f70361888e21725a868bba3e",
-          "name": "函数调用器",
-          "operator_code": "function_call_operator",
-          "operator_version": "1.0.0",
-          "operators_type": "指标问答类别",
-          "published_path": "operators/function_call_operator_1_0_0.zip",
-          "inputs": {
-            "messages": "${messages}",
-            "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
-            "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-            "mapped_indices": "${n11_index_mapper.data.mapped_indices}",
-            "emp_id": "12056243",
-            "sense_list": [],
-            "llm_service": {
-              "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-              "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-              "model_name": "Qwen/Qwen3-14B"
-            }
-          },
-          "operator_name": "函数调用算子",
-          "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-          "operators_type_name": "指标问答类别"
-        },
-        {
-          "id": "n13_parameter_normalizer",
-          "operator_id": "a572b520b3a9309214f5d0795eb3effd",
-          "name": "参数标准化器",
-          "operator_code": "parameter_normalizer",
-          "operator_version": "1.0.0",
-          "operators_type": "指标问答类别",
-          "published_path": "operators/parameter_normalizer_1_0_0.zip",
-          "inputs": {
-            "function_params": "${n12_function_call_operator.data.function_params}",
-            "mapped_indices": "${n11_index_mapper.data.mapped_indices}",
-            "emp_id": "12056243",
-            "vector_store": {
-              "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-              "TRS_DATABASE_DB": "index_qa_db",
-              "TRS_DATABASE_LICENSE": "xxxx"
-            },
-            "index_config": [
-              {
-                "index_name": "entity_mapping",
-                "top_k": 5
-              }
-            ],
-            "embedding_service": {
-              "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-              "SourceSysId": "05600004",
-              "ConsumerId": "10890001",
-              "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-              "ServiceAction": "AIIfcCptyGtwStmSvc",
-              "ApiName": "bge-m3-fengxian-new"
-            }
-          },
-          "operator_name": "参数标准化算子",
-          "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-          "operators_type_name": "指标问答类别"
-        },
-        {
-          "id": "n14_index_query_caller",
-          "operator_id": "f698c64b0e92cbed83cf8e1d895b30eb",
-          "name": "指标查询调用器",
-          "operator_code": "index_query_caller",
-          "operator_version": "1.0.0",
-          "operators_type": "指标问答类别",
-          "published_path": "operators/index_query_caller_1_0_0.zip",
-          "inputs": {
-            "api_requests": "${n13_parameter_normalizer.data.api_requests}",
-            "entities_mapping": "${n13_parameter_normalizer.data.entities_mapping}",
-            "emp_id": "12056243",
-            "mdi_service": {
-              "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
-              "source_sys_id": "03650004",
-              "consumer_id": "05600004",
-              "rule_name": "get_mdi_index",
-              "token": "mdi_token_xxxx"
-            },
-            "ggxx_service": {
-              "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
-              "source_sys_id": "03650005",
-              "consumer_id": "05600005",
-              "rule_name": "get_ggxx_index",
-              "token": "ggxx_token_yyyy"
-            },
-            "call_esf_url": "http://localhost:8080",
-            "max_retry": 3,
-            "enable_fallback": true
-          },
-          "operator_name": "查询调用算子",
-          "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-          "operators_type_name": "指标问答类别"
-        },
-        {
-          "id": "n15_result_formatter",
-          "operator_id": "58aed362fa8831a85babd0e99ee8ca22",
-          "name": "结果格式化器",
-          "operator_code": "result_formatter",
-          "operator_version": "1.0.0",
-          "operators_type": "指标问答类别",
-          "published_path": "operators/result_formatter_1_0_0.zip",
-          "inputs": {
-            "messages": "${messages}",
-            "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
-            "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
-            "query_result": "${n14_index_query_caller.data.query_result}",
-            "llm_service": {
-              "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-              "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-              "model_name": "Qwen/Qwen3-14B"
-            }
-          },
-          "operator_name": "结果格式化算子",
-          "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
-          "operators_type_name": "指标问答类别"
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b709"
         }
       ],
       "edges": [
@@ -1920,52 +2170,33 @@ test_template_v2.json的内容：
           "source": "n8_data_filter",
           "target": "n9_hybrid_answer",
           "condition": null
-        },
-        {
-          "source": "n2_intent_classifier",
-          "target": "n10_entity_extractor",
-          "condition": "data.intent_label == 'index_base'"
-        },
-        {
-          "source": "n10_entity_extractor",
-          "target": "n11_index_mapper",
-          "condition": null
-        },
-        {
-          "source": "n11_index_mapper",
-          "target": "n12_function_call_operator",
-          "condition": null
-        },
-        {
-          "source": "n12_function_call_operator",
-          "target": "n13_parameter_normalizer",
-          "condition": null
-        },
-        {
-          "source": "n13_parameter_normalizer",
-          "target": "n14_index_query_caller",
-          "condition": null
-        },
-        {
-          "source": "n14_index_query_caller",
-          "target": "n15_result_formatter",
-          "condition": null
         }
       ],
       "entry_node": [
-        "n1_query_rewriter"
+        {
+          "node_id": "n1_query_rewriter",
+          "operator_code": "query_rewriter"
+        }
       ],
       "output_nodes": [
-        "n3_open_domain_answer",
-        "n5_faq_answer",
-        "n9_hybrid_answer",
-        "n15_result_formatter"
+        {
+          "node_id": "n3_open_domain_answer",
+          "operator_code": "answer_aggregator"
+        },
+        {
+          "node_id": "n5_faq_answer",
+          "operator_code": "answer_aggregator"
+        },
+        {
+          "node_id": "n9_hybrid_answer",
+          "operator_code": "answer_aggregator"
+        }
       ]
     },
     "template": {
-      "id": "2233e0f6068da2267fd2cd03ee2ba923",
-      "name": "二期问答编排模板",
-      "description": "完整的问答编排流程，包含开放问答、知识问答、指标问答三个意图分支",
+      "id": "2233e0f6068da2267fd2cd03ee2ba922",
+      "name": "一期问答编排模板",
+      "description": "处理银行业务相关问题的智能问答流程，包括查询重写、意图分类、FAQ检索、混合检索和答案聚合等",
       "version": "1.0.0"
     }
   }
