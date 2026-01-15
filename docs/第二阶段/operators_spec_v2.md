@@ -357,9 +357,17 @@ from core import _call_llm
 from response import ResponseCode, ResponseMessage
 ```
 
+注：对于异常情况，建议在msg将用于定位问题的具体报错抛出来，不要笼统，平台运行编排时会将其可视化展现出来。
+
 5、接入的模型服务、知识库等信息，不要写死在代码里，应该暴露为输入传参，按统一规定，动态获取连接信息。
 
 6、输入参数如果是数组类型，需要用 [{"key":"value"},{"key":"value"}] 格式来写，不要直接用 ["value","value"] 形式。
+
+7、"llm_service", "embedding_service", "rerank_service", "vector_store"作为公共服务保留字段，其他含义请勿使用。
+
+8、一定要有符合格式规范的算子描述文件 operator.yml，它将用于平台页面上的参数动态渲染、参数格式校验判断。
+
+9、一定要在根目录有main.py（名不能变），里面用run()函数作为入口，否则执行器找不到运行入口，无法运行算子。
 
 ## 6. 算子格式校验
 
