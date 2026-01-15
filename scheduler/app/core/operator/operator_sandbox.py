@@ -144,11 +144,27 @@ class ProcessSandbox:
         if base_dir not in sys.path:
             sys.path.insert(0, base_dir)
 
-        # 记录原始sys.path，以便在执行每个算子前恢复
-        global _original_sys_path
-        _original_sys_path = sys.path.copy()
-
         logger.debug(f"子进程初始化完成，PID: {os.getpid()}")
+
+    @staticmethod
+    def _cleanup_module_cache(operator_dir_str: str):
+        """清理与指定算子目录相关的模块缓存"""
+        modules_to_remove = []
+        for module_name in list(sys.modules.keys()):
+            module = sys.modules[module_name]
+            if hasattr(module, '__file__') and module.__file__:
+                if operator_dir_str in module.__file__:
+                    modules_to_remove.append(module_name)
+
+        # 先收集再删除，避免在迭代时修改字典
+        for module_name in modules_to_remove:
+            try:
+                del sys.modules[module_name]
+            except KeyError:
+                pass
+
+        # 清理importlib的缓存
+        importlib.invalidate_caches()
 
     @staticmethod
     def _execute_in_child_process(operator_dir_str: str, inputs: Dict[str, Any]) -> Dict[str, Any]:
@@ -161,19 +177,25 @@ class ProcessSandbox:
         # 设置子进程日志
         logging.getLogger().setLevel(logging.ERROR)
 
+        # 保存原始的sys.path，用于最后恢复
+        original_sys_path = sys.path.copy()
+        original_modules = sys.modules.copy()
+
+        # 重定向标准输出和错误
+        original_stdout = sys.stdout
+        original_stderr = sys.stderr
+        suppressed_output = io.StringIO()
+
+        sys.stdout = suppressed_output
+        sys.stderr = suppressed_output
+
         try:
-            # 1. 在执行前重置sys.path到初始状态
-            if '_original_sys_path' in globals():
-                sys.path.clear()
-                sys.path.extend(_original_sys_path)
+            # 1. 清理之前的模块缓存
+            ProcessSandbox._cleanup_module_cache(operator_dir_str)
 
-            # 2. 重定向标准输出和错误
-            original_stdout = sys.stdout
-            original_stderr = sys.stderr
-            suppressed_output = io.StringIO()
-
-            sys.stdout = suppressed_output
-            sys.stderr = suppressed_output
+            # 2. 重置sys.path为原始状态
+            sys.path.clear()
+            sys.path.extend(original_sys_path)
 
             # 3. 检查算子目录
             if not operator_dir.exists():
@@ -202,29 +224,14 @@ class ProcessSandbox:
 
             logger.debug(f"[PID:{pid}] 加载算子: {operator_name} v{operator_version}")
 
-            # 5. 将算子目录添加到Python路径
-            operator_dir_str = str(operator_dir)
+            # 5. 将算子目录添加到Python路径的最前面
+            if operator_dir_str not in sys.path:
+                sys.path.insert(0, operator_dir_str)
 
-            current_sys_path = sys.path.copy()
-            if operator_dir_str not in current_sys_path:
-                current_sys_path.insert(0, operator_dir_str)
-            sys.path = current_sys_path
-
-            # 6. 清理之前可能导入的模块
-            modules_to_remove = []
-            for module_name in list(sys.modules.keys()):
-                module = sys.modules[module_name]
-                if hasattr(module, '__file__') and module.__file__:
-                    if operator_dir_str in module.__file__:
-                        modules_to_remove.append(module_name)
-
-            for module_name in modules_to_remove:
-                del sys.modules[module_name]
-
-            # 7. 生成唯一的模块名避免冲突
+            # 6. 生成唯一的模块名避免冲突
             module_name = f"operator_{operator_dir.name}_{uuid.uuid4().hex[:8]}"
 
-            # 8. 使用importlib加载模块
+            # 7. 使用importlib加载模块
             spec = importlib.util.spec_from_file_location(
                 module_name,
                 str(main_file),
@@ -239,7 +246,7 @@ class ProcessSandbox:
 
             module = importlib.util.module_from_spec(spec)
 
-            # 9. 设置模块属性
+            # 8. 设置模块属性
             module.__dict__.update({
                 '__name__': module_name,
                 '__file__': str(main_file),
@@ -247,10 +254,10 @@ class ProcessSandbox:
                 '__doc__': None,
             })
 
-            # 10. 执行模块代码
+            # 9. 执行模块代码
             spec.loader.exec_module(module)
 
-            # 11. 查找run函数
+            # 10. 查找run函数
             run_func = ProcessSandbox._find_run_function(module)
             if not run_func:
                 return {
@@ -258,7 +265,7 @@ class ProcessSandbox:
                     "type": "AttributeError"
                 }
 
-            # 12. 执行算子函数
+            # 11. 执行算子函数
             logger.debug(f"[PID:{pid}] 执行算子: {operator_name}")
 
             # 检查是否是异步函数
@@ -274,7 +281,7 @@ class ProcessSandbox:
                 # 同步函数直接执行
                 result = run_func(inputs)
 
-            # 13. 检查算子返回状态
+            # 12. 检查算子返回状态
             if isinstance(result, dict):
                 code = result.get('code')
                 if code not in [200, None]:
@@ -301,21 +308,24 @@ class ProcessSandbox:
                 "execution_time": execution_time
             }
         finally:
-            # 14. 恢复标准输出和错误
+            # 13. 恢复标准输出和错误
             sys.stdout = original_stdout
             sys.stderr = original_stderr
 
-            # 15. 清理抑制的输出
+            # 14. 清理抑制的输出
             suppressed_text = suppressed_output.getvalue()
             if suppressed_text.strip():
                 logger.debug(f"[PID:{pid}] 算子内部输出被抑制: {suppressed_text[:200]}...")
 
-            # 16. 清理导入缓存和模块
-            importlib.invalidate_caches()
+            # 15. 清理当前算子相关的模块缓存
+            ProcessSandbox._cleanup_module_cache(operator_dir_str)
 
-            # 17. 清理sys.path中的算子目录
+            # 16. 清理sys.path中的算子目录
             if operator_dir_str in sys.path:
                 sys.path.remove(operator_dir_str)
+
+            # 17. 清理importlib缓存
+            importlib.invalidate_caches()
 
     @staticmethod
     def _find_run_function(module) -> Optional[Callable]:

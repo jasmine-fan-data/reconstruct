@@ -19,6 +19,6 @@ logs:
   log_dir: "./logs"
 
 process_pool:
-  pool_size: 8
-  max_tasks_per_child: 1
+  pool_size: 4
+  max_tasks_per_child: 128
   process_timeout: 300
