@@ -48,11 +48,15 @@ class OperatorExecutor:
             # 3. 创建临时FlowNode
             temp_node = self._create_temp_flow_node(inputs)
 
-            # 4. 异步获取算子目录
+            # 4. 从输入中获取哈希值
+            package_file_hash = inputs.get('package_file_hash')
+
+            # 5. 异步获取算子目录
             cache_manager = OperatorCacheManager()
             operator_dir = await cache_manager.get_operator_path(
                 operator_code=self.operator_config.operator_code,
-                operator_version=self.operator_config.operator_version
+                operator_version=self.operator_config.operator_version,
+                expected_hash=package_file_hash
             )
 
             if not operator_dir:
@@ -63,32 +67,32 @@ class OperatorExecutor:
 
             logger.info(f"算子路径获取成功: {operator_dir}")
 
-            # 5. 创建节点日志条目
+            # 6. 创建节点日志条目
             node_log = self._create_node_log(temp_node)
             node_logs.append(node_log)
 
-            # 6. 渲染输入
+            # 7. 渲染输入
             resolved_inputs = ctx.render_value(temp_node.inputs)
             logger.info(f"渲染后的输入: {resolved_inputs}")
             node_log.inputs = resolved_inputs
 
-            # 7. 异步加载算子
+            # 8. 异步加载算子
             operator_func = await runner.load_operator(temp_node)
 
-            # 8. 异步执行算子
+            # 9. 异步执行算子
             result = await runner.run_operator(operator_func, resolved_inputs)
 
-            # 9. 存储输出到上下文
+            # 10. 存储输出到上下文
             ctx.set_node_output(temp_node.id, result)
 
-            # 10. 更新结束时间
+            # 11. 更新结束时间
             self.end_time = TimeUtils.get_formatted_time()
             self.end_timestamp = TimeUtils.get_timestamp()
 
-            # 11. 更新日志状态为成功
+            # 12. 更新日志状态为成功
             self._update_log_success(node_log, result)
 
-            # 12. 构建响应
+            # 13. 构建响应
             response_data = self._build_success_response(result, original_inputs, node_logs)
 
             logger.info(
@@ -105,7 +109,6 @@ class OperatorExecutor:
 
             logger.error(f"算子执行失败: {e}")
 
-            # 构建错误响应
             error_response = self._build_error_response(original_inputs, node_logs, str(e))
 
             if node_logs:
@@ -117,6 +120,8 @@ class OperatorExecutor:
         """创建临时FlowNode对象"""
         timestamp = int(TimeUtils.get_timestamp())
 
+        package_file_hash = inputs.get('package_file_hash')
+
         return FlowNode(
             id=f"{self.operator_config.operator_code}_{timestamp}",
             operator_id=self.operator_config.operator_id,
@@ -125,7 +130,8 @@ class OperatorExecutor:
             operator_version=self.operator_config.operator_version,
             operator_version_id=self.operator_config.operator_version_id,
             published_path=self._build_published_path(),
-            inputs=inputs
+            inputs=inputs,
+            package_file_hash=package_file_hash
         )
 
     def _build_published_path(self) -> str:
@@ -157,7 +163,8 @@ class OperatorExecutor:
             inputs=None,
             output=None,
             start_time=self.start_time,
-            end_time=None
+            end_time=None,
+            package_file_hash=temp_node.package_file_hash
         )
 
     def _update_log_success(self, log: NodeExecutionLog, result: Dict[str, Any]):

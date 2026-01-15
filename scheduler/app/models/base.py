@@ -21,6 +21,7 @@ class NodeExecutionLog(BaseModel):
     end_time: Optional[str] = None
     is_final_output: bool = False
     operator_version_id: Optional[str] = None
+    package_file_hash: Optional[str] = None
 
 
 class OperatorConfig(BaseModel):

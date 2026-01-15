@@ -15,6 +15,8 @@ from .utils import (
     ExpressionEvaluator,
     ExecutionTimer,
     parse_endpoint_url,
+    TypeUtils,
+    HashUtils
 )
 
 __all__ = [
@@ -35,5 +37,7 @@ __all__ = [
     'DataUtils',
     'ExpressionEvaluator',
     'ExecutionTimer',
-    'parse_endpoint_url'
+    'parse_endpoint_url',
+    'TypeUtils',
+    'HashUtils'
 ]

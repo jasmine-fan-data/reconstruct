@@ -6,6 +6,7 @@
     "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
     "operator_version": "1.0.0",
     "published_path": "operators/query_rewriter_1_0_0.zip",
+    "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b701",
     "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
     "operators_type_name": "知识问答类别",
     "inputs": {

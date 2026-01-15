@@ -23,6 +23,7 @@
                 "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
                 "operator_version": "1.0.0",
                 "published_path": "operators/query_rewriter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b701",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -45,6 +46,7 @@
                 "operator_version_id": "07a19001d11a426654dcc92093d15929",
                 "operator_version": "1.0.0",
                 "published_path": "operators/intent_classifier_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b702",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -72,6 +74,7 @@
                 "operator_version_id": "8d98a9fa842866a161708abf91de508f",
                 "operator_version": "1.0.0",
                 "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b703",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -95,6 +98,7 @@
                 "operator_version_id": "92dce379327f8423fb5dc5e18c15901a",
                 "operator_version": "1.0.0",
                 "published_path": "operators/faq_retriever_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b704",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -132,6 +136,7 @@
                 "operator_version_id": "8d98a9fa842866a161708abf91de508f",
                 "operator_version": "1.0.0",
                 "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b705",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -155,6 +160,7 @@
                 "operator_version_id": "3c634bcde8b64b1b2ad4cf7a846ed436",
                 "operator_version": "1.0.0",
                 "published_path": "operators/hybrid_retriever_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b706",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -191,6 +197,7 @@
                 "operator_version_id": "6c33ff4356f746c5c3af727154392250",
                 "operator_version": "1.0.0",
                 "published_path": "operators/doc_reranker_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b707",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -218,6 +225,7 @@
                 "operator_version_id": "ec43d2e105e5f5655dab5f97e04c91c7",
                 "operator_version": "1.0.0",
                 "published_path": "operators/data_filter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b708",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -245,6 +253,7 @@
                 "operator_version_id": "8d98a9fa842866a161708abf91de508f",
                 "operator_version": "1.0.0",
                 "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b709",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -268,6 +277,7 @@
                 "operator_version_id": "3f94b4a818daa2bd449b848a7991b689",
                 "operator_version": "1.0.0",
                 "published_path": "operators/entity_extractor_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b710",
                 "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
                 "operators_type_name": "指标问答类别",
                 "inputs": {
@@ -290,6 +300,7 @@
                 "operator_version_id": "04873aa129b919d255b6ae3242be22a3",
                 "operator_version": "1.0.0",
                 "published_path": "operators/index_mapper_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b711",
                 "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
                 "operators_type_name": "指标问答类别",
                 "inputs": {
@@ -335,6 +346,7 @@
                 "operator_version_id": "847c2b2d03193c126499926a3120ab94",
                 "operator_version": "1.0.0",
                 "published_path": "operators/function_call_operator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b712",
                 "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
                 "operators_type_name": "指标问答类别",
                 "inputs": {
@@ -360,6 +372,7 @@
                 "operator_version_id": "ed1db2902a886f04eabc06a731d9c705",
                 "operator_version": "1.0.0",
                 "published_path": "operators/parameter_normalizer_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b713",
                 "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
                 "operators_type_name": "指标问答类别",
                 "inputs": {
@@ -396,6 +409,7 @@
                 "operator_version_id": "be6191f127868b02711185e557ef7a5b",
                 "operator_version": "1.0.0",
                 "published_path": "operators/index_query_caller_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b714",
                 "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
                 "operators_type_name": "指标问答类别",
                 "inputs": {
@@ -430,6 +444,7 @@
                 "operator_version_id": "40178784736aa27d2634632a1257f45a",
                 "operator_version": "1.0.0",
                 "published_path": "operators/result_formatter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b715",
                 "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
                 "operators_type_name": "指标问答类别",
                 "inputs": {

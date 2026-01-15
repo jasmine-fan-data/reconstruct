@@ -45,6 +45,7 @@ class FlowNode(BaseModel):
     operator_name: Optional[str] = None
     operators_type_id: Optional[str] = None
     operators_type_name: Optional[str] = None
+    package_file_hash: Optional[str] = None
 
 
 class FlowEdge(BaseModel):

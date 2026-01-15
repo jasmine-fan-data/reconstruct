@@ -26,9 +26,13 @@ class OperatorRunner:
             logger.info(
                 f"异步加载算子 - operator_code: {node.operator_code}, version: {node.operator_version}")
 
+            # 从节点中获取哈希值
+            package_file_hash = getattr(node, 'package_file_hash', None)
+
             operator_dir = await cache_manager.get_operator_path(
                 operator_code=node.operator_code,
-                operator_version=node.operator_version
+                operator_version=node.operator_version,
+                expected_hash=package_file_hash
             )
 
             if not operator_dir:

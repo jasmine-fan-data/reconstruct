@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+import json
 from pathlib import Path
 from typing import Optional, Dict, Set
 from loguru import logger
@@ -9,7 +10,7 @@ import yaml
 
 from ..common.config_accessor import ConfigAccessor
 from ..common.minio_client import MinioClient
-from ..common.utils import PathUtils
+from ..common.utils import PathUtils, HashUtils
 
 
 class OperatorCacheManager:
@@ -61,7 +62,8 @@ class OperatorCacheManager:
         logger.info(f"算子缓存管理器初始化完成")
         logger.info(f"缓存目录: {self.cache_dir}")
 
-    async def get_operator_path(self, operator_code: str, operator_version: Optional[str] = None) -> Optional[Path]:
+    async def get_operator_path(self, operator_code: str, operator_version: Optional[str] = None,
+                                expected_hash: Optional[str] = None) -> Optional[Path]:
         """
         根据算子代码和版本获取算子路径
         """
@@ -79,8 +81,19 @@ class OperatorCacheManager:
         # 异步检查目录
         async with self._cache_dir_lock:
             if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
-                logger.info(f"使用本地缓存算子: {cache_key}")
-                return local_operator_dir
+                # 检查哈希值
+                if expected_hash:
+                    is_hash_valid = await self._async_check_operator_hash(local_operator_dir, expected_hash)
+                    if is_hash_valid:
+                        logger.info(f"使用本地缓存算子: {cache_key}, 哈希值匹配")
+                        return local_operator_dir
+                    else:
+                        logger.warning(f"本地缓存算子哈希值不匹配: {cache_key}, 将重新下载")
+                        # 删除旧的缓存
+                        await self._async_safe_delete(local_operator_dir)
+                else:
+                    logger.info(f"使用本地缓存算子: {cache_key} (未提供哈希值，跳过校验)")
+                    return local_operator_dir
 
         # 检查是否启用 OBS 下载
         enable_obs_download = self.config_accessor.is_feature_enabled('obs_download')
@@ -89,10 +102,10 @@ class OperatorCacheManager:
             return None
 
         # 本地不存在，需要异步下载
-        return await self._async_download_operator(operator_code, operator_version, cache_key)
+        return await self._async_download_operator(operator_code, operator_version, cache_key, expected_hash)
 
-    async def _async_download_operator(self, operator_code: str, operator_version: Optional[str], cache_key: str) -> \
-    Optional[Path]:
+    async def _async_download_operator(self, operator_code: str, operator_version: Optional[str], cache_key: str,
+                                       expected_hash: Optional[str] = None) -> Optional[Path]:
         """异步算子下载"""
         # 获取或创建该算子的下载锁
         async with self._lock:
@@ -106,8 +119,15 @@ class OperatorCacheManager:
             local_operator_dir = self.cache_dir / cache_key
             async with self._cache_dir_lock:
                 if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
-                    logger.info(f"并发下载后使用本地缓存算子: {operator_code}")
-                    return local_operator_dir
+                    # 检查哈希值
+                    if expected_hash:
+                        is_hash_valid = await self._async_check_operator_hash(local_operator_dir, expected_hash)
+                        if is_hash_valid:
+                            logger.info(f"并发下载后使用本地缓存算子: {operator_code}, 哈希值匹配")
+                            return local_operator_dir
+                    else:
+                        logger.info(f"并发下载后使用本地缓存算子: {operator_code}")
+                        return local_operator_dir
 
             # 标记为正在下载
             async with self._downloading_lock:
@@ -119,7 +139,12 @@ class OperatorCacheManager:
                     # 再次检查是否下载完成
                     async with self._cache_dir_lock:
                         if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
-                            return local_operator_dir
+                            if expected_hash:
+                                is_hash_valid = await self._async_check_operator_hash(local_operator_dir, expected_hash)
+                                if is_hash_valid:
+                                    return local_operator_dir
+                            else:
+                                return local_operator_dir
 
                 self._downloading_operators.add(operator_code)
 
@@ -134,7 +159,10 @@ class OperatorCacheManager:
                 success = await self._async_download_and_extract_operator(
                     zip_name=zip_name,
                     cache_key=cache_key,
-                    published_path=published_path
+                    published_path=published_path,
+                    expected_hash=expected_hash,
+                    operator_code=operator_code,
+                    operator_version=operator_version
                 )
 
                 if success:
@@ -162,7 +190,10 @@ class OperatorCacheManager:
         zip_name = self._build_zip_name(operator_code, operator_version)
         return f"{operators_path}/{zip_name}"
 
-    async def _async_download_and_extract_operator(self, zip_name: str, cache_key: str, published_path: str) -> bool:
+    async def _async_download_and_extract_operator(self, zip_name: str, cache_key: str, published_path: str,
+                                                   expected_hash: Optional[str] = None,
+                                                   operator_code: Optional[str] = None,
+                                                   operator_version: Optional[str] = None) -> bool:
         """异步下载并解压算子"""
         max_retries = self.config_accessor.get_cache_value('max_retries', 3)
         retry_interval = self.config_accessor.get_cache_value('retry_interval', 1.0)
@@ -193,8 +224,30 @@ class OperatorCacheManager:
                 )
 
                 if success:
+                    # 检查zip文件的哈希值
+                    zip_file_path = temp_dir / zip_name
+                    if expected_hash and zip_file_path.exists():
+                        loop = asyncio.get_event_loop()
+                        actual_hash = await loop.run_in_executor(
+                            None,
+                            lambda: HashUtils.calculate_file_md5(zip_file_path)
+                        )
+
+                        if actual_hash.lower() != expected_hash.lower():
+                            logger.error(f"[{cache_key}] zip文件哈希值不匹配: 期望={expected_hash}, 实际={actual_hash}")
+                            await self._async_safe_delete(extract_dir)
+                            await self._async_safe_delete(temp_dir)
+                            continue
+                        else:
+                            logger.info(f"[{cache_key}] zip文件哈希值验证通过: {actual_hash}")
+
                     # 异步验证解压结果
                     if await self._async_is_valid_operator_dir(extract_dir):
+                        # 创建元数据文件
+                        if operator_code:
+                            await self._async_create_metadata_file(extract_dir, operator_code, operator_version,
+                                                                   expected_hash)
+
                         logger.info(f"[{cache_key}] 异步下载并验证成功")
                         return True
                     else:
@@ -270,3 +323,79 @@ class OperatorCacheManager:
             return False
 
         return True
+
+    async def _async_check_operator_hash(self, operator_dir: Path, expected_hash: str) -> bool:
+        """
+        异步检查算子目录的哈希值
+
+        Args:
+            operator_dir: 算子目录
+            expected_hash: 预期的哈希值
+
+        Returns:
+            哈希值是否匹配
+        """
+        try:
+            # 读取元数据文件
+            meta_file = operator_dir / '.operator_meta.json'
+            if not meta_file.exists():
+                logger.warning(f"算子元数据文件不存在: {meta_file}")
+                return False
+
+            loop = asyncio.get_event_loop()
+            content = await loop.run_in_executor(
+                None,
+                lambda: meta_file.read_text(encoding='utf-8')
+            )
+            meta_data = json.loads(content)
+
+            cached_hash = meta_data.get('package_file_hash', '')
+            operator_version = meta_data.get('operator_version', '')
+            operator_code = meta_data.get('operator_code', '')
+
+            logger.info(f"检查算子哈希值 - {operator_code}@{operator_version}: "
+                        f"缓存哈希={cached_hash}, 期望哈希={expected_hash}")
+
+            return cached_hash.lower() == expected_hash.lower()
+
+        except Exception as e:
+            logger.error(f"检查算子哈希值失败: {operator_dir}, error: {e}")
+            return False
+
+    async def _async_create_metadata_file(self, operator_dir: Path, operator_code: str,
+                                          operator_version: Optional[str], package_hash: Optional[str]) -> bool:
+        """
+        异步创建算子元数据文件
+
+        Args:
+            operator_dir: 算子目录
+            operator_code: 算子代码
+            operator_version: 算子版本
+            package_hash: 包文件哈希值
+
+        Returns:
+            是否创建成功
+        """
+        try:
+            meta_data = {
+                'operator_code': operator_code,
+                'operator_version': operator_version or 'default',
+                'package_file_hash': package_hash or '',
+                'cached_time': time.strftime('%Y-%m-%d %H:%M:%S'),
+                'cached_timestamp': int(time.time())
+            }
+
+            meta_file = operator_dir / '.operator_meta.json'
+
+            loop = asyncio.get_event_loop()
+            await loop.run_in_executor(
+                None,
+                lambda: meta_file.write_text(json.dumps(meta_data, ensure_ascii=False, indent=2), encoding='utf-8')
+            )
+
+            logger.info(f"创建算子元数据文件: {meta_file}, 哈希值: {package_hash}")
+            return True
+
+        except Exception as e:
+            logger.error(f"创建算子元数据文件失败: {operator_dir}, error: {e}")
+            return False
