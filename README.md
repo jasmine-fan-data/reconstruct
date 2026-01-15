@@ -85,7 +85,9 @@ project/
 │   ├── scheduler_test.sh                     # 调度器测试脚本
 │   ├── test_case.txt                         # 测试问题用例
 │   ├── test_operators.json                   # 算子单独运行的输入
-│   └── test_template.json                    # 模板编排运行的输入
+│   ├── test_knowledge_template_v1.json       # 知识问答模板编排输入
+│   ├── test_index_template_v2.json           # 指标问答模板编排输入
+│   └── test_whole_template_v2.json           # 完整模板编排输入
 ├── scripts/                                  # 工具脚本
 │   ├── check_operators_spec.py               # 算子格式检查脚本
 │   └── zip_operators.py                      # 算子压缩备份脚本

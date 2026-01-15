@@ -13,7 +13,7 @@ async def main():
     CONCURRENT_LIMIT = 5  # 并发数量
 
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    CONFIG_FILE = os.path.join(current_dir, 'test_template_v1.json')
+    CONFIG_FILE = os.path.join(current_dir, 'test_knowledge_template_v1.json')
 
     # 读取配置文件
     with open(CONFIG_FILE, 'r', encoding='utf-8') as f:

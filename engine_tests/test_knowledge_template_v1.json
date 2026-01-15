@@ -104,6 +104,7 @@
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "intent_label": "knowledge_base",
                     "vector_store": {
                         "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
                         "TRS_DATABASE_DB": "xxxx",
