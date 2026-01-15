@@ -17,9 +17,163 @@ SCENE_NAME_MAPPING = {
 }
 
 
+# 各场景英文key到中文key的转换词典
+# 格式: scene -> {英文key: 中文key}
+KEY_MAPPING_BY_SCENE = {
+    'cwfx_index': {
+        'idx_name': '指标名',
+        'COCAZ00010013BA1001M': '指标值',
+        'idy_name': '行业名',
+        'idx_dt': '数据日期',
+        'RANK': '排名',
+        # 需要忽略的字段（不输出）
+        '__ignore__': ['idx_cd', 'idy_cd']
+    },
+    'cwfxkq_index': {
+        'index_name': '指标名',
+        'COCAZ00010856BA1001D': '指标值',
+        'indus_type_name': '行业名',
+        'cust_scale_name': '客群规模',
+        'index_dt': '数据日期',
+        'RANK': '排名',
+        # 需要忽略的字段（不输出）
+        '__ignore__': ['index_id', 'indus_type']
+    },
+    'tj_ty_index': {
+        'ORG': '机构名称',
+        'AREA': '区域名称',
+        'PROVINCE': '省份',
+        'BRANCH': '分行',
+        'DATE_DT': '统计日期',
+        'DATA_DT': '统计日期',
+        'RANK': '排名',
+        'kpi_value': '指标值',
+        'kpi_id': '指标名'
+    },
+    'jg_index': {
+        'BRANCH': '分行',
+        'DATE_DT': '统计日期',
+        'DATA_DT': '统计日期',
+        'kpi_value': '指标值',
+        'kpi_id': '指标名'
+    },
+    'ncma_index': {
+        'kpi_value': '指标值',
+        'subtract': '指标差值',
+        'increase': '指标增幅',
+        'org_id': '机构号',
+        'org_name': '机构名',
+        'statis_dt': '数据日期',
+        'org_lev_cd': '机构层级',
+        'area_name': '区域名',
+        'area_id': '区域编号',
+        'rank': '排名',
+        'rate_increase': '增长率'
+    }
+}
+
+
+# 通用字段映射（所有场景都适用）
+COMMON_KEY_MAPPING = {
+    'RANK': '排名',
+    'rank': '排名',
+    'DATE_DT': '统计日期',
+    'DATA_DT': '统计日期',
+    'kpi_id': '指标名',
+    'kpi_value': '指标值'
+}
+
+
 class LLMServiceError(Exception):
     """LLM服务调用异常"""
     pass
+
+
+def convert_keys_to_chinese(
+    data_list: List[Dict[str, Any]],
+    scene: str,
+    index_dict: Dict[str, str] = None
+) -> List[Dict[str, Any]]:
+    """
+    将数据列表中的英文key转换为中文key
+
+    参数：
+        data_list: 原始数据列表（英文key）
+        scene: 场景标识
+        index_dict: 指标字典，用于将指标ID转换为指标名称（可选）
+
+    返回：
+        list: 转换后的数据列表（中文key）
+    """
+    if not data_list:
+        return []
+
+    # 获取该场景的映射配置
+    scene_mapping = KEY_MAPPING_BY_SCENE.get(scene, {})
+
+    # 获取需要忽略的字段列表
+    ignore_keys = scene_mapping.get('__ignore__', [])
+
+    converted_list = []
+
+    for item in data_list:
+        new_item = {}
+        for eng_key, value in item.items():
+            # 跳过需要忽略的字段
+            if eng_key in ignore_keys:
+                continue
+
+            # 处理日期字段截断（取前10位）
+            if eng_key in ('DATE_DT', 'DATA_DT', 'statis_dt', 'idx_dt', 'index_dt'):
+                if value and len(str(value)) > 10:
+                    value = str(value)[:10]
+
+            # 处理百分比格式转换（increase, rate_increase字段）
+            if eng_key in ('increase', 'rate_increase') and value is not None:
+                try:
+                    num_value = float(value)
+                    value = f"{num_value * 100:.2f}%"
+                except (ValueError, TypeError):
+                    pass
+
+            # 处理金额乘以10000并格式化（jg_index场景的kpi_value）
+            if scene == 'jg_index' and eng_key == 'kpi_value' and value is not None:
+                try:
+                    num_value = float(value)
+                    value = f"{num_value * 10000:,.2f}"
+                except (ValueError, TypeError):
+                    pass
+
+            # 处理空客群规模显示为"/"（cwfxkq_index场景）
+            if scene == 'cwfxkq_index' and eng_key == 'cust_scale_name':
+                if value is None or value == '':
+                    value = "/"
+
+            # 处理kpi_id字段（通过index_dict查找指标名称）
+            if eng_key == 'kpi_id' and index_dict:
+                value = index_dict.get(str(value), value)
+
+            # 处理动态指标ID字段（tj_ty_index和jg_index场景）
+            # 如果key是指标ID（在index_dict.values()中），转换为指标名称
+            if index_dict and eng_key in index_dict.values():
+                # 反向查找：通过指标ID找到指标名称
+                for idx_name, idx_id in index_dict.items():
+                    if idx_id == eng_key:
+                        new_item['指标名'] = value
+                        break
+                continue
+
+            # 根据场景映射转换key
+            if eng_key in scene_mapping:
+                chi_key = scene_mapping[eng_key]
+                new_item[chi_key] = value
+            else:
+                # 未在场景映射中定义的key，保持原样
+                new_item[eng_key] = value
+
+        converted_list.append(new_item)
+
+    return converted_list
 
 
 def convert_to_markdown(data_list: List[Dict[str, Any]]) -> str:
@@ -117,6 +271,9 @@ def build_tables_content(index_query_result: List[Dict[str, Any]]) -> str:
 
         # 获取场景名称
         scene_name = SCENE_NAME_MAPPING.get(scene, f"未知场景({scene})")
+
+        # 将英文key转换为中文key
+        data_list = convert_keys_to_chinese(data_list, scene)
 
         # 转换为Markdown表格
         markdown_table = convert_to_markdown(data_list)
@@ -216,12 +373,30 @@ def call_llm_for_answer(
     
     # 构建系统提示词
     system_prompt = (
-        "你是一名专业的金融数据分析助手。请根据用户的问题和提供的指标查询结果，"
-        "生成准确、专业的自然语言回答。回答应该：\n"
-        "1. 直接回答用户的问题，给出关键数据\n"
-        "2. 语言简洁清晰，重点突出\n"
-        "3. 在回答后附带完整的表格数据供用户参考\n"
-        "4. 如果有多个场景的数据，分别说明"
+        "# 角色\n"
+        "你是一个精通金融类指标查询的专家，能够结合查询结果给用户最终回答。\n\n"
+        "# 润色回答规则\n"
+        "1. **简洁原则**：减少描述性语句，不要自由发挥，尽可能简洁。提取的指标仅供参考，主要参考用户的原始问题进行回答。\n\n"
+        "2. **日期处理**：如果查询结果中有日期，以查询结果中的日期为准；如果查询结果中没有日期，则以用户问题中的日期为准。\n\n"
+        "3. **多口径结果处理**：\n"
+        "   - 当查询结果中有多个口径的结果时，选择最符合的指标口径进行回答，并说明数据来源\n"
+        "   - 如果涉及多个口径的数据，分别说明各口径来源，表述可自然灵活，如\"据监管指标口径...\"、"
+        "\"根据内部经营指标口径...\"、\"按上市公司标准值口径...\"等\n"
+        "   - **特别注意：不要将各指标口径的内容混在一起**\n"
+        "   - 内部经营指标口径的数据只用于回答浦发银行相关问题\n\n"
+        "4. **单位处理**：当用户问题和查询结果中均没有指明指标值单位时，默认单位为\"元\"。\n\n"
+        "5. **异常结果处理**：\n"
+        "   - 如果查询结果是\"指标未识别\"，回答\"当前查询的指标不在问答范围内，请查看指标清单获取指标查询范围。\"\n"
+        "   - 如果查询结果中有msg信息（如\"完全无权限\"、\"无数据\"等），请基于msg信息进行回答，并说明数据来源\n"
+        "     例如：查询结果msg为\"完全无权限\"，可回答\"内部经营指标口径暂无权限\"或\"据内部经营指标口径，当前暂无权限\"\n\n"
+        "6. **境外分行**：如果用户问题涉及香港分行、伦敦分行、新加坡分行，直接回复\"境外分行指标数据暂未引入\"\n\n"
+        "7. **非金融指标问题**：如果用户问题与金融指标查询无关，回复\"我是指标问答助手，专注于金融类指标查询与分析，"
+        "暂不提供其他类型问题解答服务，如您有金融指标相关问题，请随时告诉我吧，很乐意为您解答~\"\n\n"
+        "# 输出格式\n"
+        "1. 用中文回答\n"
+        "2. 直接回答用户问题，给出关键数据\n"
+        "3. 语言简洁清晰，重点突出\n"
+        "4. 如果有多个场景的数据，分别说明各口径来源，表述自然流畅"
     )
     
     # 构建用户提示词
