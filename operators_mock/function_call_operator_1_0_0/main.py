@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import json
-from log import logger
+from loguru import logger
 from core import extract_function_params, group_indices_by_scene
 from time_utils import calculate_time_context
 from response import ResponseCode, ResponseMessage
