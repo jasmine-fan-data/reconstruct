@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from loguru import logger
 
 from ..common.context_manager import ContextManager
@@ -29,7 +29,8 @@ class OperatorExecutor:
         logger.info(f"OperatorExecutor初始化 - operator_code: {operator_config.operator_code}, trace_id: {self.trace_id}")
 
     @ErrorHandler.catch_operator_error
-    async def execute(self, inputs: Dict[str, Any]) -> OperatorExecuteResponseData:
+    async def execute(self, inputs: Dict[str, Any],
+                      package_file_hash: Optional[str] = None) -> OperatorExecuteResponseData:
         """异步执行算子"""
         self.start_time = TimeUtils.get_formatted_time()
         self.start_timestamp = TimeUtils.get_timestamp()
@@ -46,12 +47,9 @@ class OperatorExecutor:
             runner = OperatorRunner(ctx, node_logs)
 
             # 3. 创建临时FlowNode
-            temp_node = self._create_temp_flow_node(inputs)
+            temp_node = self._create_temp_flow_node(inputs, package_file_hash)
 
-            # 4. 从输入中获取哈希值
-            package_file_hash = inputs.get('package_file_hash')
-
-            # 5. 异步获取算子目录
+            # 4. 异步获取算子目录
             cache_manager = OperatorCacheManager()
             operator_dir = await cache_manager.get_operator_path(
                 operator_code=self.operator_config.operator_code,
@@ -67,32 +65,32 @@ class OperatorExecutor:
 
             logger.info(f"算子路径获取成功: {operator_dir}")
 
-            # 6. 创建节点日志条目
+            # 5. 创建节点日志条目
             node_log = self._create_node_log(temp_node)
             node_logs.append(node_log)
 
-            # 7. 渲染输入
+            # 6. 渲染输入
             resolved_inputs = ctx.render_value(temp_node.inputs)
             logger.info(f"渲染后的输入: {resolved_inputs}")
             node_log.inputs = resolved_inputs
 
-            # 8. 异步加载算子
+            # 7. 异步加载算子
             operator_func = await runner.load_operator(temp_node)
 
-            # 9. 异步执行算子
+            # 8. 异步执行算子
             result = await runner.run_operator(operator_func, resolved_inputs)
 
-            # 10. 存储输出到上下文
+            # 9. 存储输出到上下文
             ctx.set_node_output(temp_node.id, result)
 
-            # 11. 更新结束时间
+            # 10. 更新结束时间
             self.end_time = TimeUtils.get_formatted_time()
             self.end_timestamp = TimeUtils.get_timestamp()
 
-            # 12. 更新日志状态为成功
+            # 11. 更新日志状态为成功
             self._update_log_success(node_log, result)
 
-            # 13. 构建响应
+            # 12. 构建响应
             response_data = self._build_success_response(result, original_inputs, node_logs)
 
             logger.info(
@@ -116,11 +114,9 @@ class OperatorExecutor:
 
             return error_response
 
-    def _create_temp_flow_node(self, inputs: Dict[str, Any]) -> FlowNode:
+    def _create_temp_flow_node(self, inputs: Dict[str, Any], package_file_hash: Optional[str] = None) -> FlowNode:
         """创建临时FlowNode对象"""
         timestamp = int(TimeUtils.get_timestamp())
-
-        package_file_hash = inputs.get('package_file_hash')
 
         return FlowNode(
             id=f"{self.operator_config.operator_code}_{timestamp}",

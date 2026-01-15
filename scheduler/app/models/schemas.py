@@ -120,11 +120,12 @@ class OperatorExecuteRequest(BaseModel):
     operator_id: Optional[str] = None
     operator_name: Optional[str] = None
     operator_version: Optional[str] = None
-    operator_versio_id: Optional[str] = None
+    operator_version_id: Optional[str] = None
     published_path: Optional[str] = None
     operators_type_id: Optional[str] = None
     operators_type_name: Optional[str] = None
     inputs: Dict[str, Any] = Field(default_factory=dict)
+    package_file_hash: Optional[str] = None
 
 
 class OperatorExecuteResponseData(BaseModel):

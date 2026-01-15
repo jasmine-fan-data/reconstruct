@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Optional, Dict, Set
 from loguru import logger
 import yaml
+import shutil
 
 from ..common.config_accessor import ConfigAccessor
 from ..common.minio_client import MinioClient
@@ -73,7 +74,8 @@ class OperatorCacheManager:
 
         # 生成缓存键
         cache_key = self._get_cache_key(operator_code, operator_version)
-        logger.info(f"获取算子路径 - operator_code: {operator_code}, version: {operator_version}, cache_key: {cache_key}")
+        logger.info(
+            f"获取算子路径 - operator_code: {operator_code}, version: {operator_version}, cache_key: {cache_key}, expected_hash: {expected_hash or '未提供'}")
 
         # 首先尝试在缓存目录中查找
         local_operator_dir = self.cache_dir / cache_key
@@ -88,7 +90,7 @@ class OperatorCacheManager:
                         logger.info(f"使用本地缓存算子: {cache_key}, 哈希值匹配")
                         return local_operator_dir
                     else:
-                        logger.warning(f"本地缓存算子哈希值不匹配: {cache_key}, 将重新下载")
+                        logger.warning(f"本地缓存算子哈希值不匹配: {cache_key}, 期望={expected_hash}, 将重新下载")
                         # 删除旧的缓存
                         await self._async_safe_delete(local_operator_dir)
                 else:
@@ -153,7 +155,8 @@ class OperatorCacheManager:
                 zip_name = self._build_zip_name(operator_code, operator_version)
                 published_path = self._build_published_path(operator_code, operator_version)
 
-                logger.info(f"开始异步下载算子: {operator_code}, version: {operator_version}, zip: {zip_name}")
+                logger.info(
+                    f"开始异步下载算子: {operator_code}, version: {operator_version}, zip: {zip_name}, 期望哈希: {expected_hash or '未提供'}")
 
                 # 异步下载
                 success = await self._async_download_and_extract_operator(
@@ -200,13 +203,13 @@ class OperatorCacheManager:
 
         extract_dir = self.cache_dir / cache_key
         # 使用任务ID创建唯一的临时目录
-        import asyncio
         task_id = id(asyncio.current_task())
         temp_suffix = f"_temp_{task_id}_{int(time.time() * 1000)}"
         temp_cache_key = f"{cache_key}{temp_suffix}"
         temp_dir = self.cache_dir / temp_cache_key
 
-        logger.info(f"[{cache_key}] 异步下载算子，zip_name: {zip_name}, published_path: {published_path}")
+        logger.info(
+            f"[{cache_key}] 异步下载算子，zip_name: {zip_name}, published_path: {published_path}, 期望哈希: {expected_hash or '未提供'}")
 
         for attempt in range(1, max_retries + 1):
             logger.info(f"[{cache_key}] 异步下载尝试 {attempt}/{max_retries}")
@@ -224,15 +227,21 @@ class OperatorCacheManager:
                 )
 
                 if success:
-                    # 检查zip文件的哈希值
+                    # 计算zip文件的哈希值
                     zip_file_path = temp_dir / zip_name
-                    if expected_hash and zip_file_path.exists():
+                    actual_hash = None
+
+                    if zip_file_path.exists():
                         loop = asyncio.get_event_loop()
                         actual_hash = await loop.run_in_executor(
                             None,
                             lambda: HashUtils.calculate_file_md5(zip_file_path)
                         )
 
+                        logger.info(f"[{cache_key}] zip文件实际哈希值: {actual_hash}")
+
+                    # 如果提供了期望哈希，进行验证
+                    if expected_hash and actual_hash:
                         if actual_hash.lower() != expected_hash.lower():
                             logger.error(f"[{cache_key}] zip文件哈希值不匹配: 期望={expected_hash}, 实际={actual_hash}")
                             await self._async_safe_delete(extract_dir)
@@ -243,10 +252,11 @@ class OperatorCacheManager:
 
                     # 异步验证解压结果
                     if await self._async_is_valid_operator_dir(extract_dir):
-                        # 创建元数据文件
+                        # 创建元数据文件（总是创建，即使没有哈希值）
                         if operator_code:
+                            hash_to_store = expected_hash or actual_hash
                             await self._async_create_metadata_file(extract_dir, operator_code, operator_version,
-                                                                   expected_hash)
+                                                                   hash_to_store)
 
                         logger.info(f"[{cache_key}] 异步下载并验证成功")
                         return True
@@ -278,7 +288,6 @@ class OperatorCacheManager:
             if path.is_file():
                 await loop.run_in_executor(None, path.unlink)
             else:
-                import shutil
                 await loop.run_in_executor(None, lambda: shutil.rmtree(path, ignore_errors=True))
             logger.debug(f"已异步删除: {path}")
             return True
@@ -393,7 +402,7 @@ class OperatorCacheManager:
                 lambda: meta_file.write_text(json.dumps(meta_data, ensure_ascii=False, indent=2), encoding='utf-8')
             )
 
-            logger.info(f"创建算子元数据文件: {meta_file}, 哈希值: {package_hash}")
+            logger.info(f"创建算子元数据文件: {meta_file}, 哈希值: {package_hash or '未提供'}")
             return True
 
         except Exception as e:
