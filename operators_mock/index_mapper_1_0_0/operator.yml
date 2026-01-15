@@ -427,9 +427,128 @@ output_params:
         items: []
       - param_id: "metadata"
         param_name: "元数据"
-        desc: "指标的其他元数据信息"
+        desc: "指标的元数据信息"
         data_type: "object"
-        type: "TYPE_INPUT"
+        type: "TYPE_FORM_OBJECT"
         options: []
-        items: []
+        items:
+          - param_id: "statis_dt"
+            param_name: "日期"
+            desc: "统计日期"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "knowledge_type"
+            param_name: "知识类型"
+            desc: "知识类型标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "doc_id"
+            param_name: "文档编号"
+            desc: "文档标识编号"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "doc_name"
+            param_name: "文档名称"
+            desc: "文档名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "is_valid"
+            param_name: "是否有效"
+            desc: "有效性标识"
+            data_type: "string"
+            type: "TYPE_SELECT"
+            options: [{"name": "有效", "value":"1"},{"name": "无效", "value":"0"}]
+            items: []
+          - param_id: "label_1_name"
+            param_name: "场景一级分类"
+            desc: "一级场景分类名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "label_1_id"
+            param_name: "场景一级编号"
+            desc: "一级场景分类编号"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "label_2_name"
+            param_name: "场景二级分类"
+            desc: "二级场景分类名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "label_2_id"
+            param_name: "场景二级编号"
+            desc: "二级场景分类编号"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "knowledge_id"
+            param_name: "知识编号"
+            desc: "知识标识编号"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "knowledge_content"
+            param_name: "知识内容"
+            desc: "知识内容"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "knowledge_sup"
+            param_name: "知识补充"
+            desc: "知识补充说明"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "search_method"
+            param_name: "查询方式"
+            desc: "查询方式标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "data_source"
+            param_name: "数据来源"
+            desc: "数据来源"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "dep_name"
+            param_name: "主管部门"
+            desc: "主管部门"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "backup_field1"
+            param_name: "单位"
+            desc: "单位"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "backup_field4"
+            param_name: "数据日期范围"
+            desc: "数据日期范围"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
 
