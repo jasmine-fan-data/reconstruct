@@ -10,6 +10,7 @@ from .app.core.common.error_response import ErrorResponseBuilder
 from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, APIResponse
 from .app.api.execute_graph import execute_flow
 from .app.core.common.config_manager import ConfigManager
+from .app.core.common.utils import TimeUtils
 
 
 def save_execution_result(result: Dict[str, Any], run_id: str, output_dir: Path) -> Optional[str]:
@@ -68,8 +69,7 @@ async def execute_flow_directly(
         # 使用统一的 trace_id 生成函数
         trace_id = flow_data.get("trace_id")
         if not trace_id:
-            from app.core.common.utils import gen_trace_id
-            trace_id = gen_trace_id()
+            trace_id = TimeUtils.gen_trace_id()
 
         logger.info(f"本次执行Trace ID: {trace_id}")
 
