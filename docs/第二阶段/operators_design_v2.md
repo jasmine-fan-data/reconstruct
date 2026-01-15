@@ -104,7 +104,7 @@
    │
    ├──（意图 = 知识问答）
    │         │
-   │         ├──（FAQ 置信度高）
+   │         ├──（FAQ 命中）
    │         │         │  走FAQ检索
    │         │         ▼
    │         │   [FAQ Retriever FAQ 检索算子] 
@@ -115,7 +115,7 @@
    │         │         ▼                                                   
    │         │      输出答案（LLM回答）                                          
    │         │                                                            
-   │         └──（FAQ 置信度不高）                                            
+   │         └──（FAQ 未命中）                                            
    │                   │  走向量检索                                            
    │                   ▼                                                   
    │         [Hybrid Retriever 混合检索算子]                                   
@@ -134,26 +134,40 @@
    │
    └──（意图 = 指标问答）
              │
-             ▼
-      [Entity Extractor 实体抽取算子]
-             │
-             ▼
-      [Index Mapper 指标映射算子]
-             │
-             ▼
-      [Function Call Operator 函数调用算子]（自动识别所有场景，串行处理，每个场景选择最合适的函数）
-             │
-             ▼
-      [Parameter Normalizer 参数标准化算子]（标准化参数、收集实体映射、构建API请求）
-             │
-             ▼
-     [Index Query Caller 查询调用算子]（调用MDI/GGXX接口，完成指标值查询）
-             │
-             ▼
-     [Result Formatter 结果格式化算子]（渲染表格，调用LLM生成自然语言回答，附带表格内容）
-             │
-             ▼
-        输出答案（LLM回答 + Markdown表格数据）
+             ├──（FAQ 命中）
+             │         │  走FAQ检索
+             │         ▼
+             │   [FAQ Retriever FAQ 检索算子] 
+             │         │                                                     
+             │         ▼                                                   
+             │   [Answer Aggregator 答案聚合算子]                             
+             │         │                                                   
+             │         ▼                                                   
+             │      输出答案（LLM回答）                                          
+             │                                                            
+             └──（FAQ 未命中）                                            
+                        │  走指标问答          
+                        │
+                        ▼
+                  [Entity Extractor 实体抽取算子]
+                        │
+                        ▼
+                  [Index Mapper 指标映射算子]
+                        │
+                        ▼
+                  [Function Call Operator 函数调用算子]（自动识别所有场景，串行处理，每个场景选择最合适的函数）
+                        │
+                        ▼
+                  [Parameter Normalizer 参数标准化算子]（标准化参数、收集实体映射、构建API请求）
+                        │
+                        ▼
+                [Index Query Caller 查询调用算子]（调用MDI/GGXX接口，完成指标值查询）
+                        │
+                        ▼
+                [Result Formatter 结果格式化算子]（渲染表格，调用LLM生成自然语言回答，附带表格内容）
+                        │
+                        ▼
+                    输出答案（LLM回答 + Markdown表格数据）
 ```
 
 ## 2. 公共服务
@@ -216,7 +230,7 @@
 
 ## 3. 算子定义
 
-### 3.1 知识问答算子
+### 3.1 共用模块算子
 
 #### 3.1.1 重写扩展算子
 
@@ -263,9 +277,9 @@
 
 **输出参数：**
 
-| 参数名                | 类型     | 说明            |
-| ------------------ | ------ | ------------- |
-| `rewritten_query`  | string | 改写后的主查询       |
+| 参数名             | 类型   | 说明                   |
+| ------------------ | ------ | ---------------------- |
+| `rewritten_query`  | string | 改写后的主查询         |
 | `expanded_queries` | array  | LLM 生成的扩展查询列表 |
 
 **输出示例：**
@@ -288,15 +302,15 @@
 
 **输入参数：**
 
-| 参数名                | 类型     | 是否必填 | 默认值 | 取值范围 | 说明             | 来源           |
-| ------------------ | ------ | ---- | --- | ---- | -------------- | -------------- |
-| `rewritten_query`  | string | 否    | 无   | -    | 问题重写后的输入       | 上游传入（来自重写扩展算子） |
-| `expanded_queries` | array  | 否    | 无   | -    | 问题扩展后的输入       | 上游传入（来自重写扩展算子） |
-| `messages`         | array  | 是    | 无 | - | 原始输入（支持多轮会话） |    上游传入（来自用户原始对话）    |
-| `llm_service`      | json   | 是    | 无   | -    | LLM 服务连接信息     | 本轮配置 |
-| `intents`    | array | 否    | 固定值 | -    | 意图类别集合 | 本轮配置 |
+| 参数名             | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                     | 来源                         |
+| ------------------ | ------ | -------- | ------ | -------- | ------------------------ | ---------------------------- |
+| `rewritten_query`  | string | 否       | 无     | -        | 问题重写后的输入         | 上游传入（来自重写扩展算子） |
+| `expanded_queries` | array  | 否       | 无     | -        | 问题扩展后的输入         | 上游传入（来自重写扩展算子） |
+| `messages`         | array  | 是       | 无     | -        | 原始输入（支持多轮会话） | 上游传入（来自用户原始对话） |
+| `llm_service`      | json   | 是       | 无     | -        | LLM 服务连接信息         | 本轮配置                     |
+| `intents`          | array  | 否       | 固定值 | -        | 意图类别集合             | 本轮配置                     |
 
-intents默认值：
+intents取值返回：
 
 ```json
 "intents": ["open_domain", "knowledge_base", "index_base"]
@@ -346,9 +360,9 @@ intents默认值：
 
 **输出参数：**
 
-| 参数名            | 类型     | 说明           |
-| -------------- | ------ | ------------ |
-| `intent_label` | string | 识别出的意图类型     |
+| 参数名         | 类型   | 说明                     |
+| -------------- | ------ | ------------------------ |
+| `intent_label` | string | 识别出的意图类型         |
 | `confidence`   | float  | 置信度，用于决定流程分支 |
 
 **输出示例：**
@@ -370,6 +384,7 @@ intents默认值：
 
 | 参数名                 | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                     | 来源                         |
 | ---------------------- | ------ | -------- | ------ | -------- | ---------------------------------------- | ---------------------------- |
+| `intent_label`         | string | 是       | 无     | -        | 意图标签                                 | 上游传入（来自意图识别算子） |
 | `rewritten_query`      | string | 否       | 无     | -        | 问题重写后的输入                         | 上游传入（来自重写扩展算子） |
 | `expanded_queries`     | array  | 否       | 无     | -        | 问题扩展后的输入                         | 上游传入（来自重写扩展算子） |
 | `messages`             | array  | 是       | 无     | -        | 原始输入（支持多轮会话）                 | 上游传入（来自用户原始对话） |
@@ -399,6 +414,7 @@ intents默认值：
 
 ```json
 {
+    "intent_label": "knowledge_base",
     "messages": [
         {
             "role": "user",
@@ -506,7 +522,173 @@ intents默认值：
 }
 ```
 
-#### 3.1.4 混合检索算子
+#### 3.1.4 答案聚合算子
+
+**算子名称：**answer_aggregator
+
+**功能说明**：对 FAQ、RAG等多来源答案进行融合，按照用户的风格需求，生成最终输出答案。
+
+**输入参数：**
+
+| 参数名             | 类型        | 是否必填 | 默认值 | 说明                               | 来源                                 |
+| ------------------ | ----------- | -------- | ------ | ---------------------------------- | ------------------------------------ |
+| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                       | 上游传入（来自重写扩展算子）         |
+| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                       | 上游传入（来自重写扩展算子）         |
+| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）           | 上游传入（来自用户原始对话）         |
+| `candidate_docs`   | array[json] | 是       | 无     | 筛选后的候选文档，用于最终答案生成 | 上游传入（来自FAQ检索/混合检索算子） |
+| `llm_service`      | json        | 是       | 无     | LLM 调用配置，用于生成最终答案     | 本轮配置                             |
+
+注：llm_service 的结构如下，会包含 stream、temperature、is_think、system_prompt 等参数。
+
+```json
+"llm_service": {
+    "base_url": "https://api.xxx.com/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "qwen2.5-7b"
+}
+```
+
+| 字段名       | 类型   | 必填 | 默认值 | 说明         |
+| ------------ | ------ | ---- | ------ | ------------ |
+| `base_url`   | string | 是   | 无     | LLM 服务地址 |
+| `api_key`    | string | 是   | 无     | LLM 调用密钥 |
+| `model_name` | string | 是   | 无     | 模型名称     |
+
+**输入示例：**
+
+```json
+{
+    "messages": [
+        {
+            "role": "user",
+            "content": "我信用卡被冻结了咋办啊？"
+        }
+    ],
+    "rewritten_query": "我信用卡被冻结了怎么办？",
+    "expanded_queries": [
+        {"query": "信用卡为什么会被冻结？如何解冻？"},
+        {"query": "信用卡被暂停使用怎么办？"}
+    ],
+    "candidate_docs": [
+        {  
+            "retriever_from":"emb_res",
+            "content_no": "doc_3422",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.86,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        },
+        {
+            "retriever_from":"text_res",
+            "content_no": "doc_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.704,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        }   
+    ],
+    "llm_service": {
+        "base_url": "https://api.xxx.com/v1/chat/completions",
+        "api_key": "sk-xxxx",
+        "model_name": "qwen2.5-7b"
+    }
+}
+```
+
+整体遵循OpenAI输出格式，附加上reference即可。
+
+```json
+{
+  "id": "resp-3b7df8c2",
+  "object": "chat.completion",
+  "model": "qwen2.5-7b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "您的信用卡被冻结可能由于风险监控触发或长期未激活。您可以采取以下方式解除冻结：\n\n1. 拨打客服热线或携带身份证前往银行营业网点进行身份核验；\n2. 若因未激活导致冻结，可登录手机银行进行在线申请解冻。",
+        "reference": [
+        {  
+            "retriever_from":"emb_res",
+            "content_no": "doc_3422",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.86,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        },
+        {
+             "retriever_from":"text_res",
+            "content_no": "doc_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.704,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        }   
+    ]
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 842,
+    "completion_tokens": 128,
+    "total_tokens": 970
+  }
+}
+```
+
+### 3.2 知识问答算子
+
+#### 3.2.1 混合检索算子
 
 **算子名称：**hybrid_retriever
 
@@ -646,7 +828,7 @@ index_config示例：
 
 注：corpus是带上下文的切片，是实际给大模型用于总结的字段。
 
-#### 3.1.5 重排序算子
+#### 3.2.2 重排序算子
 
 **算子名称：**doc_reranker
 
@@ -789,7 +971,7 @@ index_config示例：
 }
 ```
 
-#### 3.1.6 筛选过滤算子
+#### 3.2.3 筛选过滤算子
 
 **算子名称：**data_filter
 
@@ -937,173 +1119,9 @@ index_config示例：
 }
 ```
 
-#### 3.1.7 答案聚合算子
+### 3.3 指标问答算子
 
-**算子名称：**answer_aggregator
-
-**功能说明**：对 FAQ、RAG等多来源答案进行融合，按照用户的风格需求，生成最终输出答案。
-
-**输入参数：**
-
-| 参数名             | 类型        | 是否必填 | 默认值 | 说明                               | 来源                                 |
-| ------------------ | ----------- | -------- | ------ | ---------------------------------- | ------------------------------------ |
-| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                       | 上游传入（来自重写扩展算子）         |
-| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                       | 上游传入（来自重写扩展算子）         |
-| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）           | 上游传入（来自用户原始对话）         |
-| `candidate_docs`   | array[json] | 是       | 无     | 筛选后的候选文档，用于最终答案生成 | 上游传入（来自FAQ检索/混合检索算子） |
-| `llm_service`      | json        | 是       | 无     | LLM 调用配置，用于生成最终答案     | 本轮配置                             |
-
-注：llm_service 的结构如下，会包含 stream、temperature、is_think、system_prompt 等参数。
-
-```json
-"llm_service": {
-    "base_url": "https://api.xxx.com/v1/chat/completions",
-    "api_key": "sk-xxxx",
-    "model_name": "qwen2.5-7b"
-}
-```
-
-| 字段名             | 类型     | 必填  | 默认值  | 说明                |
-| --------------- | ------ | --- | ---- | ----------------- |
-| `base_url`      | string | 是   | 无    | LLM 服务地址          |
-| `api_key`       | string | 是   | 无    | LLM 调用密钥          |
-| `model_name`    | string | 是   | 无    | 模型名称              |
-
-**输入示例：**
-
-```json
-{
-    "messages": [
-        {
-            "role": "user",
-            "content": "我信用卡被冻结了咋办啊？"
-        }
-    ],
-    "rewritten_query": "我信用卡被冻结了怎么办？",
-    "expanded_queries": [
-        {"query": "信用卡为什么会被冻结？如何解冻？"},
-        {"query": "信用卡被暂停使用怎么办？"}
-    ],
-    "candidate_docs": [
-        {  
-            "retriever_from":"emb_res",
-            "content_no": "doc_3422",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.86,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        },
-        {
-            "retriever_from":"text_res",
-            "content_no": "doc_3421",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.704,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        }   
-    ],
-    "llm_service": {
-        "base_url": "https://api.xxx.com/v1/chat/completions",
-        "api_key": "sk-xxxx",
-        "model_name": "qwen2.5-7b"
-    }
-}
-```
-
-整体遵循OpenAI输出格式，附加上reference即可。
-
-```json
-{
-  "id": "resp-3b7df8c2",
-  "object": "chat.completion",
-  "model": "qwen2.5-7b",
-  "choices": [
-    {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "您的信用卡被冻结可能由于风险监控触发或长期未激活。您可以采取以下方式解除冻结：\n\n1. 拨打客服热线或携带身份证前往银行营业网点进行身份核验；\n2. 若因未激活导致冻结，可登录手机银行进行在线申请解冻。",
-        "reference": [
-        {  
-            "retriever_from":"emb_res",
-            "content_no": "doc_3422",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.86,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        },
-        {
-             "retriever_from":"text_res",
-            "content_no": "doc_3421",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.704,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        }   
-    ]
-      },
-      "finish_reason": "stop"
-    }
-  ],
-  "usage": {
-    "prompt_tokens": 842,
-    "completion_tokens": 128,
-    "total_tokens": 970
-  }
-}
-```
-
-### 3.2 指标问答算子
-
-#### 3.2.1 实体抽取算子
+#### 3.3.1 实体抽取算子
 
 **算子名称：** `entity_extractor`
 
@@ -1168,7 +1186,7 @@ index_config示例：
 }
 ```
 
-#### 3.2.2 指标映射算子
+#### 3.3.2 指标映射算子
 
 **算子名称：** `index_mapper`
 
@@ -1340,7 +1358,7 @@ index_config示例：
 }
 ```
 
-#### 3.2.3 函数调用算子
+#### 3.3.3 函数调用算子
 
 **算子名称：** `function_call_operator`
 
@@ -1457,7 +1475,7 @@ index_config示例：
 }
 ```
 
-#### 3.2.4 参数标准化算子
+#### 3.3.4 参数标准化算子
 
 **算子名称：** `parameter_normalizer`
 
@@ -1604,7 +1622,7 @@ index_config示例：
   }
 ```
 
-#### 3.2.5 查询调用算子
+#### 3.3.5 查询调用算子
 
 **算子名称：** `index_query_caller`
 
@@ -1653,11 +1671,13 @@ index_config示例：
 {
         "api_requests": [
         {
+            "function": "get_index_cwfxkq",
             "request_type": "mdi",
             "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"selectWD\": \"idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt\", \"selectDL\": \"000\", \"whereParam\": {\"idx_cd\":[\"COCAZ00010013BA1001M_001\"],\"idy_cd\":[\"HY001\"],\"cust_scale_name\":[\"小型\"],\"idx_dt\":[\"2023-12-31\"]}, \"orderBy\": \"\", \"limit\": \"\"}}",
             "scene": "cwfx"
         },
         {
+            "function": "get_index_cwfxkq",
             "request_type": "ggxx",
             "api_params": "{\"indexId\": \"NCMA_001\", \"selectFields\": \"idx_name,idx_cd,branch_name,branch_cd,idx_dt\", \"queryConditions\": {\"idx_cd\": \"NCMA_001\", \"branch_cd\": \"BR001\", \"idx_dt\": \"2023-12-31\"}, \"orderBy\": \"\", \"limit\": 100}}",
             "scene": "ncma"
@@ -1729,7 +1749,7 @@ index_config示例：
 }
 ```
 
-#### 3.2.6 结果格式化算子
+#### 3.3.6 结果格式化算子
 
 **算子名称：** `result_formatter`
 

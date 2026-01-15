@@ -161,7 +161,7 @@ input_params:
     number_range: {}
     options: [{"name": "开放问答", "value":"open_domain"}, {"name": "知识问答", "value":"knowledge_base"},{"name": "指标问答", "value":"index_base"}]
     multiple: true
-    placeholder: "请输入意图类别"
+    placeholder: "请选择意图类别"
     required: true
     disabled: false
     preview: true

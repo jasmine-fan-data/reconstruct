@@ -7,7 +7,6 @@ from loguru import logger
 from ..common.constants import NodeStatus
 from ...models.base import NodeExecutionLog
 from ..operator.operator_runner import OperatorRunner
-from ..operator.operator_sandbox import OperatorSandbox
 
 
 class TemplateRunner:
@@ -32,6 +31,9 @@ class TemplateRunner:
         if not log:
             operator_type = getattr(node, 'operators_type_name', None) or "unknown"
             operator_version = getattr(node, 'operator_version', None) or "default"
+            operator_version_id = getattr(node, 'operator_version_id', None)
+            package_file_hash = getattr(node, 'package_file_hash', None)
+
             log = NodeExecutionLog(
                 node=node.name,
                 node_id=node.id,
@@ -39,6 +41,8 @@ class TemplateRunner:
                 operator_code=node.operator_code,
                 operator_type=operator_type,
                 operator_version=operator_version,
+                operator_version_id=operator_version_id,
+                package_file_hash=package_file_hash,
                 status=NodeStatus.SKIPPED,
                 latency_ms=0,
                 error=None,
@@ -68,6 +72,7 @@ class TemplateRunner:
         logger.info(f"算子代码: {node.operator_code}")
         logger.info(f"算子版本: {node.operator_version or 'default'}")
         logger.info(f"发布路径: {node.published_path}")
+        logger.info(f"包文件哈希: {getattr(node, 'package_file_hash', '未提供')}")
         logger.info(f"原始输入配置: {json.dumps(node.inputs, ensure_ascii=False, indent=2)}")
 
         # ===== 执行起止时间 =====
@@ -83,19 +88,17 @@ class TemplateRunner:
             # 变量渲染：把 ${...} 替换成实际的上下文数据
             resolved = self.ctx.render_value(node.inputs)
             logger.info(f"解析后实际入参: {json.dumps(resolved, ensure_ascii=False, indent=2)}")
-
-            # 日志里的 inputs 字段，记录的就是"算子真正收到的完整入参"
             if hasattr(log, 'inputs'):
                 log.inputs = resolved
             else:
                 log["inputs"] = resolved
 
-            # 异步加载算子
-            operator = await self.operator_runner.load_operator(node)
-            logger.info("调用算子执行...")
+            # 异步加载算子目录
+            operator_dir = await self.operator_runner.load_operator(node)
+            logger.info(f"加载算子目录完成，准备在进程沙箱中执行...")
 
-            # 异步执行算子
-            r = await self.operator_runner.run_operator(operator, resolved)
+            # 在进程沙箱中执行算子
+            r = await self.operator_runner.run_operator(operator_dir, resolved)
 
             logger.info(f"算子执行完成，输出：{json.dumps(r, ensure_ascii=False, indent=2)}")
 
@@ -131,7 +134,6 @@ class TemplateRunner:
             logger.error(f"异常类型: {type(e).__name__}")
             logger.error(f"异常信息: {e}")
 
-            # 记录节点上下文输出
             logger.error("节点上下文输出：")
             for k, v in self.ctx.node_outputs.items():
                 try:
@@ -139,7 +141,6 @@ class TemplateRunner:
                 except TypeError:
                     logger.error(f" {k}: {v}")
 
-            # 无论日志对象是NodeExecutionLog实例还是字典，都正确设置失败状态
             if hasattr(log, 'status'):
                 log.status = NodeStatus.FAIL
                 log.error = str(e)
@@ -158,7 +159,6 @@ class TemplateRunner:
             else:
                 log["latency_ms"] = duration
 
-            # ===== 设置 end_time =====
             end_time_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
             if hasattr(log, 'end_time'):
                 log.end_time = end_time_str
@@ -168,11 +168,5 @@ class TemplateRunner:
             logger.info(f"节点执行耗时：{duration} ms")
             logger.info(f"节点状态：{log.status if hasattr(log, 'status') else log.get('status', 'unknown')}")
             logger.info(f"===== 节点结束：{node.name} ({node.id}) =====")
-
-            # 清理沙箱缓存
-            try:
-                OperatorSandbox.clear_cache()
-            except Exception:
-                pass
 
         return {"current_node": node.id}

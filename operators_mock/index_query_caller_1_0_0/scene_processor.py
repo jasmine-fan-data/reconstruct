@@ -9,39 +9,52 @@ from typing import Dict, List, Any
 from log import logger
 
 
-def process_query_result(receive_msg: Dict, receive_code: int, request_type: str, 
+def process_query_result(receive_msg: Dict, receive_code: int, request_type: str,
                         scene: str, entities: Dict) -> Dict:
     """
     处理查询结果，根据场景进行标准化
-    
+
     Args:
         receive_msg: ESF接口返回消息
         receive_code: ESF接口返回码
         request_type: 接口类型（mdi/ggxx）
         scene: 场景标识
         entities: 实体参数字典（用于指标反查）
-    
+
     Returns:
-        dict: 标准化后的结果
+        dict: 标准化后的结果，始终包含 data 字段（可能为空列表），错误信息在 msg 字段
     """
     logger.info(f"开始处理场景 {scene} 的查询结果，返回码: {receive_code}")
-    
-    # 如果接口调用失败，直接返回空数据
+
+    # 提取错误详情（如果有）
+    error_detail = None
+    if receive_msg and isinstance(receive_msg, dict):
+        error_detail = receive_msg.get('error_detail')
+
+    # 如果接口调用失败，直接返回空数据，但包含错误信息
     if receive_code != 200:
-        logger.warning(f"接口调用失败，返回码: {receive_code}")
+        error_msg = f"接口调用失败，返回码: {receive_code}"
+        if error_detail:
+            error_msg = f"{error_msg}，详情: {error_detail}"
+        logger.warning(error_msg)
         return {
             "request_type": request_type,
             "scene": scene,
-            "data": []
+            "data": [],
+            "msg": error_msg
         }
-    
+
     # 解析返回数据
     if not receive_msg or 'data' not in receive_msg:
-        logger.warning("返回消息中没有data字段")
+        error_msg = "返回消息中没有data字段"
+        if error_detail:
+            error_msg = f"{error_msg}，详情: {error_detail}"
+        logger.warning(error_msg)
         return {
             "request_type": request_type,
             "scene": scene,
-            "data": []
+            "data": [],
+            "msg": error_msg
         }
     
     # 根据场景调用不同的处理函数
@@ -74,7 +87,7 @@ def _process_cwfx(raw_data: List[Dict], entities: Dict) -> List[Dict]:
     字段映射：idx_name -> kpi_name, COCAZ00010013BA1001M -> kpi_value, idy_name -> industry_name
     """
     result = []
-    index_dict = entities.get("index_dict", {})
+    index_dict = entities.get("kpi", {})
     
     for item in raw_data:
         new_item = {}
@@ -152,7 +165,7 @@ def _process_tj_ty(raw_data: List[Dict], entities: Dict) -> List[Dict]:
     特点：指标ID作为key存在
     """
     result = []
-    index_dict = entities.get("index_dict", {})
+    index_dict = entities.get("kpi", {})
     
     for item in raw_data:
         new_item = {}
@@ -206,7 +219,7 @@ def _process_ncma(raw_data: List[Dict], entities: Dict) -> List[Dict]:
     字段映射：kpi_id需要反查成指标名
     """
     result = []
-    index_dict = entities.get("index_dict", {})
+    index_dict = entities.get("kpi", {})
     
     for item in raw_data:
         new_item = {}
@@ -257,7 +270,7 @@ def _process_jg(raw_data: List[Dict], entities: Dict) -> List[Dict]:
     处理监管场景数据
     """
     result = []
-    index_dict = entities.get("index_dict", {})
+    index_dict = entities.get("kpi", {})
     
     for item in raw_data:
         new_item = {}

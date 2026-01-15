@@ -23,6 +23,7 @@
                 "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
                 "operator_version": "1.0.0",
                 "published_path": "operators/query_rewriter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b701",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -45,6 +46,7 @@
                 "operator_version_id": "07a19001d11a426654dcc92093d15929",
                 "operator_version": "1.0.0",
                 "published_path": "operators/intent_classifier_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b702",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -71,6 +73,7 @@
                 "operator_version_id": "8d98a9fa842866a161708abf91de508f",
                 "operator_version": "1.0.0",
                 "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b703",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -94,6 +97,7 @@
                 "operator_version_id": "92dce379327f8423fb5dc5e18c15901a",
                 "operator_version": "1.0.0",
                 "published_path": "operators/faq_retriever_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b704",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -139,6 +143,7 @@
                 "operator_version_id": "8d98a9fa842866a161708abf91de508f",
                 "operator_version": "1.0.0",
                 "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b705",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -162,6 +167,7 @@
                 "operator_version_id": "3c634bcde8b64b1b2ad4cf7a846ed436",
                 "operator_version": "1.0.0",
                 "published_path": "operators/hybrid_retriever_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b706",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -206,6 +212,7 @@
                 "operator_version_id": "6c33ff4356f746c5c3af727154392250",
                 "operator_version": "1.0.0",
                 "published_path": "operators/doc_reranker_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b707",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -233,6 +240,7 @@
                 "operator_version_id": "ec43d2e105e5f5655dab5f97e04c91c7",
                 "operator_version": "1.0.0",
                 "published_path": "operators/data_filter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b708",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {
@@ -260,6 +268,7 @@
                 "operator_version_id": "8d98a9fa842866a161708abf91de508f",
                 "operator_version": "1.0.0",
                 "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b709",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "inputs": {

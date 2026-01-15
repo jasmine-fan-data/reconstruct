@@ -95,6 +95,21 @@ input_params:
         preview: false
         items: []
 
+  - param_id: "intent_label"
+    param_name: "意图类别"
+    desc: "意图类别"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: ""
+    number_range: {}
+    options: [{"name": "知识问答", "value":"knowledge_base"},{"name": "指标问答", "value":"index_base"}]
+    multiple: false
+    placeholder: "请选择意图类别"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
   - param_id: "vector_store"
     param_name: "向量检索库连接信息"
     desc: "向量检索库连接信息"

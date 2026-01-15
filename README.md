@@ -61,7 +61,6 @@ project/
 │   │   │   ├── operator/                     # 算子执行模块
 │   │   │   │   ├── operator_cache.py         # 算子缓存管理
 │   │   │   │   ├── operator_executor.py      # 算子执行器
-│   │   │   │   ├── operator_importer.py      # 算子动态导入器
 │   │   │   │   ├── operator_registry.py      # 算子注册表
 │   │   │   │   ├── operator_runner.py        # 算子运行器
 │   │   │   │   └── operator_sandbox.py       # 算子沙箱隔离

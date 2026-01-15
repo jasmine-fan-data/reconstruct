@@ -3,7 +3,7 @@
 import json
 import requests
 from typing import Dict, Any, List
-from log import logger
+from loguru import logger
 
 # 直接导入所有场景配置
 from few_shots.cwfx_func_shots import cwfx_function_list, cwfx_few_shots
@@ -270,9 +270,25 @@ def parse_function_call_response(response: Dict[str, Any]) -> List[Dict[str, Any
                     
                     parsed = json.loads(content)
                     if isinstance(parsed, dict) and "function" in parsed:
-                        function_params.append(parsed)
+                        # 提取函数名
+                        func_name = parsed.get("function", "")
+                        # 将除 function 外的其他字段作为 arguments
+                        arguments = {k: v for k, v in parsed.items() if k != "function"}
+                        function_params.append({
+                            "function": func_name,
+                            "arguments": json.dumps(arguments, ensure_ascii=False)
+                        })
                     elif isinstance(parsed, list):
-                        function_params.extend(parsed)
+                        for item in parsed:
+                            if isinstance(item, dict) and "function" in item:
+                                # 提取函数名
+                                func_name = item.get("function", "")
+                                # 将除 function 外的其他字段作为 arguments
+                                arguments = {k: v for k, v in item.items() if k != "function"}
+                                function_params.append({
+                                    "function": func_name,
+                                    "arguments": json.dumps(arguments, ensure_ascii=False)
+                                })
                 except json.JSONDecodeError:
                     logger.warning(f"无法从 content 解析函数调用: {content}")
         
