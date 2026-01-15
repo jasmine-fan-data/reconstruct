@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 from typing import Optional, Dict, Set
 from loguru import logger
-import yaml
 import shutil
 
 from ..common.config_accessor import ConfigAccessor
@@ -244,6 +243,7 @@ class OperatorCacheManager:
                     if expected_hash and actual_hash:
                         if actual_hash.lower() != expected_hash.lower():
                             logger.error(f"[{cache_key}] zip文件哈希值不匹配: 期望={expected_hash}, 实际={actual_hash}")
+                            # 哈希不匹配，清理目录以便重试
                             await self._async_safe_delete(extract_dir)
                             await self._async_safe_delete(temp_dir)
                             continue
@@ -262,14 +262,12 @@ class OperatorCacheManager:
                         return True
                     else:
                         logger.warning(f"[{cache_key}] 解压结果验证失败")
-                        await self._async_safe_delete(extract_dir)
+                        # 校验失败，不删除，保留以便调试
+                        await self._async_safe_delete(temp_dir)
 
             except Exception as e:
                 logger.error(f"[{cache_key}] 异步下载尝试 {attempt} 失败: {e}")
-
-            # 异步清理失败的文件
-            await self._async_safe_delete(extract_dir)
-            await self._async_safe_delete(temp_dir)
+                await self._async_safe_delete(temp_dir)
 
             if attempt < max_retries:
                 logger.info(f"[{cache_key}] 等待 {retry_interval} 秒后重试...")
@@ -304,34 +302,80 @@ class OperatorCacheManager:
         if not operator_dir.exists() or not operator_dir.is_dir():
             return False
 
-        required_files = ['main.py', 'operator.yml']
+        required_file = 'main.py'
 
-        # 异步检查文件是否存在
         loop = asyncio.get_event_loop()
-        for file in required_files:
-            file_path = operator_dir / file
-            exists = await loop.run_in_executor(None, file_path.exists)
-            if not exists:
-                logger.debug(f"算子目录 {operator_dir} 缺少文件: {file}")
-                return False
 
-        operator_yml_path = operator_dir / "operator.yml"
+        # 首先检查当前目录是否有main.py
+        main_py_path = operator_dir / required_file
+        exists = await loop.run_in_executor(None, main_py_path.exists)
+
+        if exists:
+            logger.debug(f"算子目录 {operator_dir} 包含 {required_file}")
+            return True
+
+        # 如果没有找到，检查是否有子目录包含main.py
+        logger.debug(f"算子目录 {operator_dir} 当前目录缺少 {required_file}，检查子目录...")
+
+        # 列出目录内容
         try:
-            # 异步读取文件
-            loop = asyncio.get_event_loop()
-            content = await loop.run_in_executor(
-                None,
-                lambda: operator_yml_path.read_text(encoding='utf-8')
-            )
-            config = yaml.safe_load(content)
-            if not config:
-                logger.debug(f"算子目录 {operator_dir} 的 operator.yml 为空")
-                return False
-        except Exception as e:
-            logger.debug(f"算子目录 {operator_dir} 的 operator.yml 解析失败: {e}")
-            return False
+            items = await loop.run_in_executor(None, lambda: list(operator_dir.iterdir()))
 
-        return True
+            # 查找包含main.py的子目录
+            for item in items:
+                if item.is_dir():
+                    sub_main_py = item / required_file
+                    sub_exists = await loop.run_in_executor(None, sub_main_py.exists)
+
+                    if sub_exists:
+                        logger.info(f"发现 {required_file} 在子目录 {item} 中，正在校正目录结构...")
+
+                        await self._async_adjust_directory_structure(operator_dir, item)
+
+                        final_exists = await loop.run_in_executor(None, main_py_path.exists)
+                        if final_exists:
+                            logger.info(f"目录结构校正成功: {operator_dir}")
+                            return True
+                        else:
+                            logger.warning(f"目录结构校正失败: {operator_dir}")
+                            return False
+        except Exception as e:
+            logger.debug(f"检查算子目录 {operator_dir} 时发生异常: {e}")
+
+        logger.debug(f"算子目录 {operator_dir} 缺少文件: {required_file}")
+        return False
+
+    async def _async_adjust_directory_structure(self, target_dir: Path, source_dir: Path):
+        """异步调整目录结构：将source_dir中的内容移动到target_dir"""
+        try:
+            loop = asyncio.get_event_loop()
+
+            # 获取source_dir中的所有内容
+            items = await loop.run_in_executor(None, lambda: list(source_dir.iterdir()))
+
+            # 移动每个文件/目录到target_dir
+            for item in items:
+                dest_path = target_dir / item.name
+
+                if item.is_file():
+                    await loop.run_in_executor(
+                        None,
+                        lambda src=item, dst=dest_path: shutil.move(str(src), str(dst))
+                    )
+                elif item.is_dir():
+                    await loop.run_in_executor(
+                        None,
+                        lambda src=item, dst=dest_path: shutil.move(str(src), str(dst))
+                    )
+
+            # 删除空的source_dir
+            await loop.run_in_executor(None, lambda: source_dir.rmdir())
+
+            logger.info(f"目录结构调整完成: 从 {source_dir} 移动到 {target_dir}")
+
+        except Exception as e:
+            logger.error(f"调整目录结构失败: {target_dir} <- {source_dir}, error: {e}")
+            raise
 
     async def _async_check_operator_hash(self, operator_dir: Path, expected_hash: str) -> bool:
         """
