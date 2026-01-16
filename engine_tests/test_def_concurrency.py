@@ -10,8 +10,8 @@ from scheduler.main import run
 
 if __name__ == "__main__":
 
-    TOTAL_REQUESTS = 2  # 总请求数量
-    CONCURRENT_LIMIT = 4  # 并发数量
+    TOTAL_REQUESTS = 40  # 总请求数量
+    CONCURRENT_LIMIT = 20  # 并发数量
 
     current_dir = os.path.dirname(os.path.abspath(__file__))
     CONFIG_FILE = os.path.join(current_dir, 'test_knowledge_template_v1.json')
@@ -103,7 +103,7 @@ if __name__ == "__main__":
 
         # 性能分布统计
         print("\n耗时分布:")
-        time_ranges = [(0, 1), (1, 2), (2, 5), (5, 10), (10, float('inf'))]
+        time_ranges = [(0, 1), (1, 2), (2, 5), (5, 10), (10, 20), (20, 40), (40, 60), (60, float('inf'))]
         for min_t, max_t in time_ranges:
             if max_t == float('inf'):
                 count = sum(1 for t in individual_times if t >= min_t)
