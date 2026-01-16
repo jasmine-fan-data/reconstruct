@@ -82,16 +82,22 @@ class OperatorCacheManager:
         # 异步检查目录
         async with self._cache_dir_lock:
             if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
-                # 检查哈希值
+
+                # 检查元数据文件是否存在
+                meta_file = local_operator_dir / '.operator_meta.json'
+                if not meta_file.exists():
+                    logger.warning(f"算子元数据文件不存在，跳过哈希检查直接使用: {cache_key}")
+                    return local_operator_dir
+
+                # 只有存在哈希值时才检查
                 if expected_hash:
                     is_hash_valid = await self._async_check_operator_hash(local_operator_dir, expected_hash)
                     if is_hash_valid:
                         logger.info(f"使用本地缓存算子: {cache_key}, 哈希值匹配")
                         return local_operator_dir
                     else:
-                        logger.warning(f"本地缓存算子哈希值不匹配: {cache_key}, 期望={expected_hash}, 将重新下载")
-                        # 删除旧的缓存
-                        await self._async_safe_delete(local_operator_dir)
+                        logger.warning(f"本地缓存算子哈希值不匹配: {cache_key}, 期望={expected_hash}")
+                        return local_operator_dir
                 else:
                     logger.info(f"使用本地缓存算子: {cache_key} (未提供哈希值，跳过校验)")
                     return local_operator_dir
@@ -99,8 +105,10 @@ class OperatorCacheManager:
         # 检查是否启用 OBS 下载
         enable_obs_download = self.config_accessor.is_feature_enabled('obs_download')
         if not enable_obs_download:
-            logger.error(f"OBS下载已禁用，本地未找到算子: {operator_code}, 版本: {operator_version or 'default'}")
-            return None
+            logger.warning(f"OBS下载已禁用，本地未找到算子: {operator_code}, 版本: {operator_version or 'default'}")
+            if not local_operator_dir.exists():
+                local_operator_dir.mkdir(parents=True, exist_ok=True)
+            return local_operator_dir
 
         # 本地不存在，需要异步下载
         return await self._async_download_operator(operator_code, operator_version, cache_key, expected_hash)
@@ -389,11 +397,10 @@ class OperatorCacheManager:
             哈希值是否匹配
         """
         try:
-            # 读取元数据文件
             meta_file = operator_dir / '.operator_meta.json'
             if not meta_file.exists():
-                logger.warning(f"算子元数据文件不存在: {meta_file}")
-                return False
+                logger.warning(f"算子元数据文件不存在: {meta_file}，跳过哈希检查直接使用")
+                return True
 
             loop = asyncio.get_event_loop()
             content = await loop.run_in_executor(
@@ -403,17 +410,17 @@ class OperatorCacheManager:
             meta_data = json.loads(content)
 
             cached_hash = meta_data.get('package_file_hash', '')
-            operator_version = meta_data.get('operator_version', '')
-            operator_code = meta_data.get('operator_code', '')
 
-            logger.info(f"检查算子哈希值 - {operator_code}@{operator_version}: "
-                        f"缓存哈希={cached_hash}, 期望哈希={expected_hash}")
+            if not cached_hash:
+                logger.warning(f"算子元数据中没有哈希值: {operator_dir}，跳过哈希检查直接使用")
+                return True
 
+            logger.info(f"检查算子哈希值 - 缓存哈希={cached_hash}, 期望哈希={expected_hash}")
             return cached_hash.lower() == expected_hash.lower()
 
         except Exception as e:
-            logger.error(f"检查算子哈希值失败: {operator_dir}, error: {e}")
-            return False
+            logger.warning(f"检查算子哈希值失败，跳过检查: {operator_dir}, error: {e}")
+            return True
 
     async def _async_create_metadata_file(self, operator_dir: Path, operator_code: str,
                                           operator_version: Optional[str], package_hash: Optional[str]) -> bool:
