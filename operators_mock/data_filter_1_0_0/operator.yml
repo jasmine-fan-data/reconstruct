@@ -171,7 +171,7 @@ input_params:
         param_name: "元数据"
         desc: "文档元数据信息"
         data_type: "object"
-        type: "TYPE_FORM_LIST"
+        type: "TYPE_FORM_OBJECT"
         default_value: {}
         number_range: {}
         options: []
@@ -371,42 +371,42 @@ input_params:
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: "https://api.xxx.com/v1"
-        number_range: { }
-        options: [ ]
+        number_range: {}
+        options: []
         multiple: false
         placeholder: "LLM服务地址"
         required: true
         disabled: false
         preview: true
-        items: [ ]
+        items: []
       - param_id: "api_key"
         param_name: "API密钥"
         desc: "LLM 调用密钥"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
-        number_range: { }
-        options: [ ]
+        number_range: {}
+        options: []
         multiple: false
         placeholder: "API密钥"
         required: true
         disabled: false
         preview: true
-        items: [ ]
+        items: []
       - param_id: "model_name"
         param_name: "模型名称"
         desc: "模型名称"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: "qwen2.5-7b"
-        number_range: { }
-        options: [ ]
+        number_range: {}
+        options: []
         multiple: false
         placeholder: "模型名称"
         required: true
         disabled: false
         preview: true
-        items: [ ]
+        items: []
 
 output_params:
   - param_id: "candidate_docs"
@@ -448,7 +448,7 @@ output_params:
         param_name: "元数据"
         desc: "文档元数据信息"
         data_type: "object"
-        type: "TYPE_FORM_LIST"
+        type: "TYPE_FORM_OBJECT"
         options: []
         items:
           - param_id: "doc_id"

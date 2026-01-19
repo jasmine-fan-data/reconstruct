@@ -6,7 +6,7 @@ operator_version: "1.0.0"
 input_params:
   - param_id: "function_params"
     param_name: "函数参数列表"
-    desc: "从函数调用算子提取的函数参数（每个函数对象包含scene属性）"
+    desc: "从函数调用算子提取的函数参数"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []
@@ -63,7 +63,7 @@ input_params:
 
   - param_id: "mapped_indices"
     param_name: "指标映射结果"
-    desc: "从指标映射算子获取的指标映射结果（包含kpi_name到kpi_id的映射，用于避免重复检索）"
+    desc: "从指标映射算子获取的指标映射结果"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []

@@ -154,7 +154,7 @@ input_params:
         param_name: "元数据"
         desc: "指标的其他元数据信息"
         data_type: "object"
-        type: "TYPE_INPUT"
+        type: "TYPE_FORM_OBJECT"
         default_value: {}
         number_range: {}
         options: []

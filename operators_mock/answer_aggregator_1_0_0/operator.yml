@@ -171,7 +171,7 @@ input_params:
         param_name: "元数据"
         desc: "文档元数据信息"
         data_type: "object"
-        type: "TYPE_FORM_LIST"
+        type: "TYPE_FORM_OBJECT"
         default_value: {}
         number_range: {}
         options: []
@@ -489,7 +489,7 @@ output_params:
                 param_name: "元数据"
                 desc: "文档元数据信息"
                 data_type: "object"
-                type: "TYPE_FORM_LIST"
+                type: "TYPE_FORM_OBJECT"
                 options: []
                 items:
                   - param_id: "doc_id"
