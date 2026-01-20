@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+# build_wheels.py
 
 from __future__ import annotations
 
@@ -14,28 +14,35 @@ from wheel_builder.builders.dependencies_wheel import build_dependencies_wheel
 from wheel_builder.builders.operators_wheel import build_operators_wheel
 from wheel_builder.builders.scheduler_wheel import build_scheduler_wheel
 
-
 if __name__ == "__main__":
 
-    # None 表示自动选择（有 uv 就用 uv，没有就用 pip）
-    use_uv = None
-    cfg = default_config(__file__, version="1.0.0", use_uv=use_uv)
+    cfg = default_config(
+        script_file=__file__
+    )
+
     templates = load_templates(cfg)
 
     print(f"[INFO] ROOT = {cfg.root}")
     print(f"[INFO] VERSION = {cfg.version}")
-    print(f"[INFO] 模式 = 自动选择 (uv优先)")
+
+    # 显示构建模式
+    if cfg.use_uv is True:
+        print(f"[INFO] 模式 = 强制使用 uv")
+    elif cfg.use_uv is False:
+        print(f"[INFO] 模式 = 强制使用 pip")
+    else:
+        print(f"[INFO] 模式 = 自动选择 (uv优先)")
 
     # 检查可用的包管理工具
     if has_uv():
-        print("[INFO] ✓ 检测到 uv，将使用 uv")
+        print("[INFO] ✓ 检测到 uv")
     elif has_pip():
-        print("[INFO] ✓ 检测到 pip，将使用 pip")
+        print("[INFO] ✓ 检测到 pip")
     else:
         print("[WARN] x 未检测到 uv 或 pip，请确保依赖已手动安装")
 
     validate_inputs(cfg)
-    ensure_build_tools(use_uv=use_uv)
+    ensure_build_tools(use_uv=cfg.use_uv)
 
     cfg.tmp_root.mkdir(parents=True, exist_ok=True)
     cfg.dist_dir.mkdir(parents=True, exist_ok=True)

@@ -38,13 +38,24 @@ class BuildConfig:
         return _VERSION_PLACEHOLDER
 
 
-def default_config(script_file: str, version: str, use_uv: bool | None = None) -> BuildConfig:
+def default_config(script_file: str) -> BuildConfig:
+    """
+    创建构建配置
+
+    Args:
+        script_file: 脚本文件路径，用于确定根目录
+    """
     script_dir = Path(script_file).resolve().parent
     root = Path(script_file).resolve().parents[1]
-    template_dir = script_dir / "templates"
+    template_dir = script_dir / "build_templates"
 
-    tmp_root = root / ".build_tmp"
-    dist_dir = root / "dist_wheels"
+    version = "1.0.0"
+    use_uv = None
+    dist_dir_name = "dist_wheels"
+    tmp_root_name = ".build_tmp"
+
+    tmp_root = root / tmp_root_name
+    dist_dir = root / dist_dir_name
 
     return BuildConfig(
         root=root,

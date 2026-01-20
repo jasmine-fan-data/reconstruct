@@ -31,11 +31,10 @@ $ uv pip install build hatchling
 
 打包配置文件在 ./build_wheel/wheel_builder/config.py，可按需调整这里的配置，大多用默认的即可。
 
-还有1处暂时需要手动修改：
+./scheduler/config/config.yaml 还有几处配置需要手动修改：
 
-```
-./scheduler/config/config.yaml              // 需要将 cache.operators_dir 的值改为 ./znwd_operators/operators
-```
+- 将 cache.operators_dir 的值改为 ../znwd_operators/operators
+- 将 cache.enable_obs_download 的值改为 true
 
 执行 ./build_wheel/build_wheels.py 即可。
 
@@ -45,7 +44,7 @@ $ uv pip install build hatchling
 .
 ├── build_wheel_doc.md
 ├── build_wheels.py
-├── templates
+├── build_templates
 │   ├── znwd_dependencies
 │   │   └── znwd_dependencies.toml
 │   ├── znwd_operators
@@ -192,5 +191,4 @@ if __name__ == "__main__":
 | 2    | 打包后的算子和编排都要用whl里的，更换引用  | 1）在开头统一引用打包后的，下面的算子引用自动更换。          |
 | 3    | 模板编排在第三方创设平台的执行，便捷性     | 1）提供编排的函数调用入口，放入编排 JSON 直接调用。          |
 | 4    | 存在Mac、Win、Linux跨平台调试、交付问题    | 1）不同平台会存在不兼容问题，分别打Wheel包进行使用。         |
-
 
