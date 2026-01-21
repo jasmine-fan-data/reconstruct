@@ -34,7 +34,7 @@ $ uv pip install build hatchling
 ./scheduler/config/config.yaml 还有几处配置需要手动修改：
 
 - 将 cache.operators_dir 的值改为 ../znwd_operators/operators
-- 将 cache.enable_obs_download 的值改为 true
+- 将 cache.enable_obs_download 的值改为 false
 
 执行 ./build_wheel/build_wheels.py 即可。
 
