@@ -276,7 +276,7 @@
 
 ## 3. 算子定义
 
-### 3.1 共用模块算子
+### 3.1 知识问答算子
 
 #### 3.1.1 重写扩展算子
 
@@ -568,7 +568,438 @@ intents取值返回：
 }
 ```
 
-#### 3.1.4 答案聚合算子
+#### 3.1.4 混合检索算子
+
+**算子名称：**hybrid_retriever
+
+**功能说明**：执行向量检索与全文检索（目前先双路召回，后续可再扩展），并融合两者结果，返回候选文档列表。
+
+**输入参数：**
+
+| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                           | 来源                         |
+| ------------------- | ------ | -------- | ------ | -------- | ------------------------------ | ---------------------------- |
+| `rewritten_query`   | string | 否       | 无     | -        | 问题重写后的输入               | 上游传入（来自重写扩展算子） |
+| `expanded_queries`  | array  | 否       | 无     | -        | 问题扩展后的输入               | 上游传入（来自重写扩展算子） |
+| `messages`          | array  | 是       | 无     | -        | 原始输入（支持多轮会话）       | 上游传入（来自用户原始对话） |
+| `vector_store`      | json   | 是       | 无     | -        | 向量检索库连接信息             | 本轮配置                     |
+| `embedding_service` | json   | 是       | 无     | -        | Embedding服务连接信息          | 本轮配置                     |
+| `index_config`      | json   | 是       | 无     | -        | 文档向量库索引（含名称和配置） | 本轮配置                     |
+
+index_config示例：
+
+```json
+{
+  "index_config": [
+    {
+      "index_name": "document_index1",
+      "top_k": 5
+    },
+    {
+      "index_name": "document_index2",
+      "top_k": 10
+    }
+  ]
+}
+```
+
+**输入示例：**
+
+```json
+{
+    "messages": [
+        {
+            "role": "user",
+            "content": "我银行卡密码忘了怎么办？"
+        },
+        {
+            "role": "assistant",
+            "content": "请问您银行卡属于哪个银行？"
+        },
+        {
+            "role": "user",
+            "content": "是建设银行的"
+        }
+    ],
+    "rewritten_query": "银行卡密码忘了怎么办？",
+    "expanded_queries": [
+        {"query": "如何重置银行卡密码"},
+        {"query": "想不起来银行卡密码了"}
+    ],
+    "vector_store": {
+        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+        "TRS_DATABASE_DB": "index_qa_db",
+        "TRS_DATABASE_LICENSE": "xxxx"
+    },
+    "embedding_service": {
+        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+        "SourceSysId": "05600004",
+        "ConsumerId": "10890001",
+        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "ServiceAction": "sk-xxxx",
+        "ApiName": "bge-m3-fengxian-new",
+    },
+    "index_config": [
+        {
+            "index_name": "document_index1",
+            "top_k": 5
+        },
+        {
+            "index_name": "document_index2",
+            "top_k": 10
+        }
+    ]
+}
+```
+
+**输出参数：**
+
+| 参数名              | 类型          | 说明               |
+| ---------------- | ----------- | ---------------- |
+| `candidate_docs` | array[JSON] | 候选文档列表（包含的字段见示例） |
+
+**输出示例：**
+
+```json
+{
+    "candidate_docs": [
+        {  
+            "retriever_from":"emb_res",
+            "content_no": "doc_3422",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.86,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        },
+        {
+            "retriever_from":"text_res",
+            "content_no": "doc_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.704,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        }
+    ]
+}
+```
+
+注：corpus是带上下文的切片，是实际给大模型用于总结的字段。
+
+#### 3.1.5 重排序算子
+
+**算子名称：**doc_reranker
+
+**功能说明**：通过 Rerank 模型对每条候选文档与查询进行逐对评分，得到更精确的排序结果，精排后的结果将用于后续的筛选过滤与答案生成。
+
+**输入参数：**
+
+| 参数名             | 类型        | 是否必填 | 默认值 | 取值范围 | 说明                       | 来源                                 |
+| ------------------ | ----------- | -------- | ------ | -------- | -------------------------- | ------------------------------------ |
+| `rewritten_query`  | string      | 否       | 无     | -        | 问题重写后的输入           | 上游传入（来自重写扩展算子）         |
+| `expanded_queries` | array       | 否       | 无     | -        | 问题扩展后的输入           | 上游传入（来自重写扩展算子）         |
+| `messages`         | array       | 是       | 无     | -        | 原始输入（支持多轮会话）   | 上游传入（来自用户原始对话）         |
+| `candidate_docs`   | array[json] | 是       | 无     | -        | 候选文档列表               | 上游传入（来自FAQ检索/混合检索算子） |
+| `rerank_service`   | json        | 是       | 无     | -        | Rerank 服务连接信息        | 本轮配置                             |
+| `top_k`            | int         | 否       | 5      | ≥1       | 重排序后返回的最终文档数量 | 本轮配置                             |
+
+**输入示例：**
+
+```json
+{
+    "rewritten_query": "信用卡被冻结后怎么解除？",
+    "expanded_queries": [
+        {"query": "如何重置银行卡密码"},
+        {"query": "想不起来银行卡密码了"}
+    ],
+    "messages": [
+        {
+            "role": "user",
+            "content": "信用卡被冻结后怎么解除？"
+        }
+    ],
+    "candidate_docs": [
+        {  
+            "retriever_from":"emb_res",
+            "content_no": "doc_3422",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.86,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        },
+        {
+            "retriever_from":"text_res",
+            "content_no": "doc_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.704,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        }
+    ],
+    "rerank_service": {
+        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+        "SourceSysId": "05600004",
+        "ConsumerId": "10890001",
+        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "ServiceAction": "sk-xxxx",
+        "ApiName": "bge-rerank-fengxian-new",
+    },
+    "top_k": 5
+}
+```
+
+注：candidate_docs 里的 type 取值为 faq 或 doc。
+
+**输出参数：**
+
+| 参数名             | 类型          | 说明                 |
+| --------------- | ----------- | ------------------ |
+| `candidate_docs` | array[json] | 精排后的文档列表（包含的字段见示例） |
+
+**输出示例：**
+
+```json
+{
+    "candidate_docs": [
+        {  
+            "retriever_from":"emb_res",
+            "content_no": "doc_3422",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.86,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        },
+        {
+            "retriever_from":"text_res",
+            "content_no": "doc_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.704,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        }   
+    ]
+}
+```
+
+#### 3.1.6 筛选过滤算子
+
+**算子名称：**data_filter
+
+**功能说明**：对候选文档执行过滤处理，包括相关性判断、合规筛选（如敏感信息、违规内容、涉政涉黄等）等。用于去除不相关、不可用或不合规的文档，确保最终进入答案生成的内容安全、干净且与问题高度一致。
+
+**输入参数：**
+
+| 参数名             | 类型        | 是否必填 | 默认值 | 说明                                            | 来源                                 |
+| ------------------ | ----------- | -------- | ------ | ----------------------------------------------- | ------------------------------------ |
+| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                                    | 上游传入（来自重写扩展算子）         |
+| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                                    | 上游传入（来自重写扩展算子）         |
+| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）                        | 上游传入（来自用户原始对话）         |
+| `candidate_docs`   | array[json] | 是       | 无     | 候选文档列表                                    | 上游传入（来自FAQ检索/混合检索算子） |
+| `filter_types`     | array       | 是       | 无     | 过滤类型（可多选，例如：relevance、compliance） | 本轮配置                             |
+| `llm_service`      | json        | 是       | 无     | LLM 调用配置                                    | 本轮配置                             |
+
+过滤类型可选值（复选）：
+
+- `relevance`：相关性过滤（如内容与 query 不符的去掉）
+- `compliance`：合规过滤（涉政、涉黄、涉暴、敏感词等）
+
+**输入示例**
+
+```json
+{
+    "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+    },
+    "messages": [
+        {
+            "role": "user",
+            "content": "我信用卡被冻结了咋办啊？"
+        }
+    ],
+    "rewritten_query": "我信用卡被冻结了怎么办？",
+    "expanded_queries": [
+        {
+            "query": "信用卡为什么会被冻结？如何解冻？"
+        },
+        {
+            "query": "信用卡被暂停使用怎么办？"
+        }
+    ],
+    "candidate_docs": [
+        {
+            "retriever_from": "emb_res",
+            "content_no": "doc_3422",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.86,
+            "metadata": {
+                "doc_id": "xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope": "面向员工知识",
+                "department": "xxx",
+                "knowledge_field": "xxx",
+                "knowledge_type": "xxx",
+                "knowledge_column": "xxx",
+                "type": "xxx",
+                "is_valid": "xxx",
+                "datetime": "xxx",
+            }
+        },
+        {
+            "retriever_from": "text_res",
+            "content_no": "doc_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.704,
+            "metadata": {
+                "doc_id": "xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope": "面向员工知识",
+                "department": "xxx",
+                "knowledge_field": "xxx",
+                "knowledge_type": "xxx",
+                "knowledge_column": "xxx",
+                "type": "xxx",
+                "is_valid": "xxx",
+                "datetime": "xxx",
+            }
+        }
+    ],
+    "filter_types": [
+        "relevance",
+        "compliance"
+    ]
+}
+```
+
+**输出参数：**
+
+| 参数名              | 类型          | 说明         |
+| ---------------- | ----------- | ---------- |
+| `candidate_docs` | array[json] | 过滤后的候选文档列表 |
+
+**输出示例：**
+
+```json
+{
+    "candidate_docs": [
+        {  
+            "retriever_from":"emb_res",
+            "content_no": "doc_3422",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.86,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        },
+        {
+            "retriever_from":"text_res",
+            "content_no": "doc_3421",
+            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+            "score": 0.704,
+            "metadata":
+            {
+                "doc_id":"xxxx",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope":"面向员工知识",
+                "department":"xxx",
+                "knowledge_field":"xxx",
+                "knowledge_type":"xxx",
+                "knowledge_column":"xxx",
+                "type":"xxx",
+                "is_valid":"xxx",
+                "datetime":"xxx",
+            }
+        }   
+    ]
+}
+```
+
+#### 3.1.7 答案聚合算子
 
 **算子名称：**answer_aggregator
 
@@ -732,442 +1163,9 @@ intents取值返回：
 }
 ```
 
-### 3.2 知识问答算子
+### 3.2 指标问答算子
 
-#### 3.2.1 混合检索算子
-
-**算子名称：**hybrid_retriever
-
-**功能说明**：执行向量检索与全文检索（目前先双路召回，后续可再扩展），并融合两者结果，返回候选文档列表。
-
-**输入参数：**
-
-| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                           | 来源                         |
-| ------------------- | ------ | -------- | ------ | -------- | ------------------------------ | ---------------------------- |
-| `rewritten_query`   | string | 否       | 无     | -        | 问题重写后的输入               | 上游传入（来自重写扩展算子） |
-| `expanded_queries`  | array  | 否       | 无     | -        | 问题扩展后的输入               | 上游传入（来自重写扩展算子） |
-| `messages`          | array  | 是       | 无     | -        | 原始输入（支持多轮会话）       | 上游传入（来自用户原始对话） |
-| `vector_store`      | json   | 是       | 无     | -        | 向量检索库连接信息             | 本轮配置                     |
-| `embedding_service` | json   | 是       | 无     | -        | Embedding服务连接信息          | 本轮配置                     |
-| `index_config`      | json   | 是       | 无     | -        | 文档向量库索引（含名称和配置） | 本轮配置                     |
-
-index_config示例：
-
-```json
-{
-  "index_config": [
-    {
-      "index_name": "document_index1",
-      "top_k": 5
-    },
-    {
-      "index_name": "document_index2",
-      "top_k": 10
-    }
-  ]
-}
-```
-
-**输入示例：**
-
-```json
-{
-    "messages": [
-        {
-            "role": "user",
-            "content": "我银行卡密码忘了怎么办？"
-        },
-        {
-            "role": "assistant",
-            "content": "请问您银行卡属于哪个银行？"
-        },
-        {
-            "role": "user",
-            "content": "是建设银行的"
-        }
-    ],
-    "rewritten_query": "银行卡密码忘了怎么办？",
-    "expanded_queries": [
-        {"query": "如何重置银行卡密码"},
-        {"query": "想不起来银行卡密码了"}
-    ],
-    "vector_store": {
-        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-        "TRS_DATABASE_DB": "index_qa_db",
-        "TRS_DATABASE_LICENSE": "xxxx"
-    },
-    "embedding_service": {
-        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-        "SourceSysId": "05600004",
-        "ConsumerId": "10890001",
-        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-        "ServiceAction": "sk-xxxx",
-        "ApiName": "bge-m3-fengxian-new",
-    },
-    "index_config": [
-        {
-            "index_name": "document_index1",
-            "top_k": 5
-        },
-        {
-            "index_name": "document_index2",
-            "top_k": 10
-        }
-    ]
-}
-```
-
-**输出参数：**
-
-| 参数名              | 类型          | 说明               |
-| ---------------- | ----------- | ---------------- |
-| `candidate_docs` | array[JSON] | 候选文档列表（包含的字段见示例） |
-
-**输出示例：**
-
-```json
-{
-    "candidate_docs": [
-        {  
-            "retriever_from":"emb_res",
-            "content_no": "doc_3422",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.86,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        },
-        {
-            "retriever_from":"text_res",
-            "content_no": "doc_3421",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.704,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        }
-    ]
-}
-```
-
-注：corpus是带上下文的切片，是实际给大模型用于总结的字段。
-
-#### 3.2.2 重排序算子
-
-**算子名称：**doc_reranker
-
-**功能说明**：通过 Rerank 模型对每条候选文档与查询进行逐对评分，得到更精确的排序结果，精排后的结果将用于后续的筛选过滤与答案生成。
-
-**输入参数：**
-
-| 参数名             | 类型        | 是否必填 | 默认值 | 取值范围 | 说明                       | 来源                                 |
-| ------------------ | ----------- | -------- | ------ | -------- | -------------------------- | ------------------------------------ |
-| `rewritten_query`  | string      | 否       | 无     | -        | 问题重写后的输入           | 上游传入（来自重写扩展算子）         |
-| `expanded_queries` | array       | 否       | 无     | -        | 问题扩展后的输入           | 上游传入（来自重写扩展算子）         |
-| `messages`         | array       | 是       | 无     | -        | 原始输入（支持多轮会话）   | 上游传入（来自用户原始对话）         |
-| `candidate_docs`   | array[json] | 是       | 无     | -        | 候选文档列表               | 上游传入（来自FAQ检索/混合检索算子） |
-| `rerank_service`   | json        | 是       | 无     | -        | Rerank 服务连接信息        | 本轮配置                             |
-| `top_k`            | int         | 否       | 5      | ≥1       | 重排序后返回的最终文档数量 | 本轮配置                             |
-
-**输入示例：**
-
-```json
-{
-    "rewritten_query": "信用卡被冻结后怎么解除？",
-    "expanded_queries": [
-        {"query": "如何重置银行卡密码"},
-        {"query": "想不起来银行卡密码了"}
-    ],
-    "messages": [
-        {
-            "role": "user",
-            "content": "信用卡被冻结后怎么解除？"
-        }
-    ],
-    "candidate_docs": [
-        {  
-            "retriever_from":"emb_res",
-            "content_no": "doc_3422",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.86,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        },
-        {
-            "retriever_from":"text_res",
-            "content_no": "doc_3421",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.704,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        }
-    ],
-    "rerank_service": {
-        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-        "SourceSysId": "05600004",
-        "ConsumerId": "10890001",
-        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-        "ServiceAction": "sk-xxxx",
-        "ApiName": "bge-rerank-fengxian-new",
-    },
-    "top_k": 5
-}
-```
-
-注：candidate_docs 里的 type 取值为 faq 或 doc。
-
-**输出参数：**
-
-| 参数名             | 类型          | 说明                 |
-| --------------- | ----------- | ------------------ |
-| `candidate_docs` | array[json] | 精排后的文档列表（包含的字段见示例） |
-
-**输出示例：**
-
-```json
-{
-    "candidate_docs": [
-        {  
-            "retriever_from":"emb_res",
-            "content_no": "doc_3422",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.86,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        },
-        {
-            "retriever_from":"text_res",
-            "content_no": "doc_3421",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.704,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        }   
-    ]
-}
-```
-
-#### 3.2.3 筛选过滤算子
-
-**算子名称：**data_filter
-
-**功能说明**：对候选文档执行过滤处理，包括相关性判断、合规筛选（如敏感信息、违规内容、涉政涉黄等）等。用于去除不相关、不可用或不合规的文档，确保最终进入答案生成的内容安全、干净且与问题高度一致。
-
-**输入参数：**
-
-| 参数名             | 类型        | 是否必填 | 默认值 | 说明                                            | 来源                                 |
-| ------------------ | ----------- | -------- | ------ | ----------------------------------------------- | ------------------------------------ |
-| `rewritten_query`  | string      | 否       | 无     | 重写后的问题                                    | 上游传入（来自重写扩展算子）         |
-| `expanded_queries` | array       | 否       | 无     | 扩展后的问题                                    | 上游传入（来自重写扩展算子）         |
-| `messages`         | array       | 是       | 无     | 原始输入（支持多轮会话）                        | 上游传入（来自用户原始对话）         |
-| `candidate_docs`   | array[json] | 是       | 无     | 候选文档列表                                    | 上游传入（来自FAQ检索/混合检索算子） |
-| `filter_types`     | array       | 是       | 无     | 过滤类型（可多选，例如：relevance、compliance） | 本轮配置                             |
-| `llm_service`      | json        | 是       | 无     | LLM 调用配置                                    | 本轮配置                             |
-
-过滤类型可选值（复选）：
-
-- `relevance`：相关性过滤（如内容与 query 不符的去掉）
-- `compliance`：合规过滤（涉政、涉黄、涉暴、敏感词等）
-
-**输入示例**
-
-```json
-{
-    "llm_service": {
-        "base_url": "https://api.siliconflow.cn/v1",
-        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-        "model_name": "Qwen/Qwen3-14B"
-    },
-    "messages": [
-        {
-            "role": "user",
-            "content": "我信用卡被冻结了咋办啊？"
-        }
-    ],
-    "rewritten_query": "我信用卡被冻结了怎么办？",
-    "expanded_queries": [
-        {
-            "query": "信用卡为什么会被冻结？如何解冻？"
-        },
-        {
-            "query": "信用卡被暂停使用怎么办？"
-        }
-    ],
-    "candidate_docs": [
-        {
-            "retriever_from": "emb_res",
-            "content_no": "doc_3422",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.86,
-            "metadata": {
-                "doc_id": "xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope": "面向员工知识",
-                "department": "xxx",
-                "knowledge_field": "xxx",
-                "knowledge_type": "xxx",
-                "knowledge_column": "xxx",
-                "type": "xxx",
-                "is_valid": "xxx",
-                "datetime": "xxx",
-            }
-        },
-        {
-            "retriever_from": "text_res",
-            "content_no": "doc_3421",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.704,
-            "metadata": {
-                "doc_id": "xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope": "面向员工知识",
-                "department": "xxx",
-                "knowledge_field": "xxx",
-                "knowledge_type": "xxx",
-                "knowledge_column": "xxx",
-                "type": "xxx",
-                "is_valid": "xxx",
-                "datetime": "xxx",
-            }
-        }
-    ],
-    "filter_types": [
-        "relevance",
-        "compliance"
-    ]
-}
-```
-
-**输出参数：**
-
-| 参数名              | 类型          | 说明         |
-| ---------------- | ----------- | ---------- |
-| `candidate_docs` | array[json] | 过滤后的候选文档列表 |
-
-**输出示例：**
-
-```json
-{
-    "candidate_docs": [
-        {  
-            "retriever_from":"emb_res",
-            "content_no": "doc_3422",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.86,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        },
-        {
-            "retriever_from":"text_res",
-            "content_no": "doc_3421",
-            "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
-            "score": 0.704,
-            "metadata":
-            {
-                "doc_id":"xxxx",
-                "name": "信用卡风险管理办法.pdf",
-                "corpus": "信用卡被冻结通常是由于风险监控机制触发。遇到此类情况，可拨打官方客服热线或携带身份证亲赴营业网点进行身份核验，以解除冻结状态。",
-                "sharing_scope":"面向员工知识",
-                "department":"xxx",
-                "knowledge_field":"xxx",
-                "knowledge_type":"xxx",
-                "knowledge_column":"xxx",
-                "type":"xxx",
-                "is_valid":"xxx",
-                "datetime":"xxx",
-            }
-        }   
-    ]
-}
-```
-
-### 3.3 指标问答算子
-
-#### 3.3.1 实体抽取算子
+#### 3.2.1 实体抽取算子
 
 **算子名称：** `entity_extractor`
 
@@ -1232,7 +1230,7 @@ index_config示例：
 }
 ```
 
-#### 3.3.2 指标映射算子
+#### 3.2.2 指标映射算子
 
 **算子名称：** `index_mapper`
 
@@ -1404,7 +1402,7 @@ index_config示例：
 }
 ```
 
-#### 3.3.3 函数调用算子
+#### 3.2.3 函数调用算子
 
 **算子名称：** `function_call_operator`
 
@@ -1521,7 +1519,7 @@ index_config示例：
 }
 ```
 
-#### 3.3.4 参数标准化算子
+#### 3.2.4 参数标准化算子
 
 **算子名称：** `parameter_normalizer`
 
@@ -1668,7 +1666,7 @@ index_config示例：
   }
 ```
 
-#### 3.3.5 查询调用算子
+#### 3.2.5 查询调用算子
 
 **算子名称：** `index_query_caller`
 
@@ -1795,7 +1793,7 @@ index_config示例：
 }
 ```
 
-#### 3.3.6 结果格式化算子
+#### 3.2.6 结果格式化算子
 
 **算子名称：** `result_formatter`
 
