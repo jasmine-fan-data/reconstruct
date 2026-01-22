@@ -1,0 +1,340 @@
+{
+    "template": {
+        "id": "2233e0f6068da2267fd2cd03ee2ba922",
+        "name": "一期问答编排模板",
+        "description": "处理银行业务相关问题的智能问答流程，包括查询重写、意图分类、FAQ检索、混合检索和答案聚合等",
+        "version": "1.0.0"
+    },
+    "flow_json": {
+        "nodes": [
+            {
+                "id": "n1_query_rewriter",
+                "name": "查询重写器",
+                "operator_id": "21f919cdfb1f83655474052df2429f25",
+                "operator_code": "query_rewriter",
+                "operator_name": "重写扩展算子",
+                "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
+                "operator_version": "1.0.0",
+                "published_path": "operators/query_rewriter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b701",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "messages": "${messages}",
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    },
+                    "rewrite_rounds": 2,
+                    "expand_size": 3
+                }
+            },
+            {
+                "id": "n2_intent_classifier",
+                "name": "意图分类器",
+                "operator_id": "17de3e4661a598dab6a2f1a9fae9f9a6",
+                "operator_code": "intent_classifier",
+                "operator_name": "意图识别算子",
+                "operator_version_id": "07a19001d11a426654dcc92093d15929",
+                "operator_version": "1.0.0",
+                "published_path": "operators/intent_classifier_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b702",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    },
+                    "intents": [
+                        "open_domain",
+                        "knowledge_base"
+                    ]
+                }
+            },
+            {
+                "id": "n3_open_domain_answer",
+                "name": "开放域回答",
+                "operator_id": "b5e1b6af4b390e1a88abeb43eda02b24",
+                "operator_code": "answer_aggregator",
+                "operator_name": "答案聚合算子",
+                "operator_version_id": "8d98a9fa842866a161708abf91de508f",
+                "operator_version": "1.0.0",
+                "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b703",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "candidate_docs": [],
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    }
+                }
+            },
+            {
+                "id": "n4_faq_retriever",
+                "name": "FAQ检索器",
+                "operator_id": "af4693a4e007f03c1fea47cded2b64e1",
+                "operator_code": "faq_retriever",
+                "operator_name": "FAQ检索算子",
+                "operator_version_id": "92dce379327f8423fb5dc5e18c15901a",
+                "operator_version": "1.0.0",
+                "published_path": "operators/faq_retriever_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b704",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "intent_label": "knowledge_base",
+                    "vector_store": {
+                        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+                        "TRS_DATABASE_DB": "xxxx",
+                        "TRS_DATABASE_LICENSE": "xxxx"
+                    },
+                    "embedding_service": {
+                        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+                        "SourceSysId": "05600004",
+                        "ConsumerId": "10890001",
+                        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+                        "ServiceAction": "sk-xxxx",
+                        "ApiName": "bge-m3-fengxian-new"
+                    },
+                    "index_config": [
+                        {
+                            "index_name": "bank_faq_deposit",
+                            "top_k": 5
+                        },
+                        {
+                            "index_name": "bank_faq_loan",
+                            "top_k": 10
+                        },
+                        {
+                            "index_name": "bank_faq_wealth",
+                            "top_k": 8
+                        }
+                    ],
+                    "confidence_threshold": 0.85
+                }
+            },
+            {
+                "id": "n5_faq_answer",
+                "name": "FAQ回答生成",
+                "operator_id": "b5e1b6af4b390e1a88abeb43eda02b24",
+                "operator_code": "answer_aggregator",
+                "operator_name": "答案聚合算子",
+                "operator_version_id": "8d98a9fa842866a161708abf91de508f",
+                "operator_version": "1.0.0",
+                "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b705",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "candidate_docs": "${n4_faq_retriever.data.candidates}",
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    }
+                }
+            },
+            {
+                "id": "n6_hybrid_retriever",
+                "name": "混合检索器",
+                "operator_id": "8cd2937b5b1df843febb93ce9cc57f30",
+                "operator_code": "hybrid_retriever",
+                "operator_name": "混合检索算子",
+                "operator_version_id": "3c634bcde8b64b1b2ad4cf7a846ed436",
+                "operator_version": "1.0.0",
+                "published_path": "operators/hybrid_retriever_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b706",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "vector_store": {
+                        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+                        "TRS_DATABASE_DB": "xxxx",
+                        "TRS_DATABASE_LICENSE": "xxxx"
+                    },
+                    "embedding_service": {
+                        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+                        "SourceSysId": "05600004",
+                        "ConsumerId": "10890001",
+                        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+                        "ServiceAction": "sk-xxxx",
+                        "ApiName": "bge-m3-fengxian-new"
+                    },
+                    "index_config": [
+                        {
+                            "index_name": "bank_doc_products",
+                            "top_k": 5
+                        },
+                        {
+                            "index_name": "bank_doc_policies",
+                            "top_k": 10
+                        },
+                        {
+                            "index_name": "bank_doc_operations",
+                            "top_k": 8
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "n7_reranker",
+                "name": "文档重排器",
+                "operator_id": "25e34d1523f7fecfd6bed66006aad381",
+                "operator_code": "doc_reranker",
+                "operator_name": "重排序算子",
+                "operator_version_id": "6c33ff4356f746c5c3af727154392250",
+                "operator_version": "1.0.0",
+                "published_path": "operators/doc_reranker_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b707",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "candidate_docs": "${n6_hybrid_retriever.data.candidate_docs}",
+                    "rerank_service": {
+                        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+                        "SourceSysId": "05600004",
+                        "ConsumerId": "10890001",
+                        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+                        "ServiceAction": "sk-xxxx",
+                        "ApiName": "bge-rerank-fengxian-new"
+                    },
+                    "top_k": 5
+                }
+            },
+            {
+                "id": "n8_data_filter",
+                "name": "数据过滤器",
+                "operator_id": "6d766ed7b946ed28e52fa7301a64730c",
+                "operator_code": "data_filter",
+                "operator_name": "筛选过滤算子",
+                "operator_version_id": "ec43d2e105e5f5655dab5f97e04c91c7",
+                "operator_version": "1.0.0",
+                "published_path": "operators/data_filter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b708",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    },
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "candidate_docs": "${n7_reranker.data.candidate_docs}",
+                    "filter_types": [
+                        "relevance",
+                        "compliance"
+                    ]
+                }
+            },
+            {
+                "id": "n9_hybrid_answer",
+                "name": "混合回答生成",
+                "operator_id": "b5e1b6af4b390e1a88abeb43eda02b24",
+                "operator_code": "answer_aggregator",
+                "operator_name": "答案聚合算子",
+                "operator_version_id": "8d98a9fa842866a161708abf91de508f",
+                "operator_version": "1.0.0",
+                "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b709",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "candidate_docs": "${n8_data_filter.data.candidate_docs}",
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    }
+                }
+            }
+        ],
+        "edges": [
+            {
+                "source": "n1_query_rewriter",
+                "target": "n2_intent_classifier"
+            },
+            {
+                "source": "n2_intent_classifier",
+                "target": "n3_open_domain_answer",
+                "condition": "data.intent_label == 'open_domain'"
+            },
+            {
+                "source": "n2_intent_classifier",
+                "target": "n4_faq_retriever",
+                "condition": "data.intent_label == 'knowledge_base'"
+            },
+            {
+                "source": "n4_faq_retriever",
+                "target": "n5_faq_answer",
+                "condition": "data.hit == True"
+            },
+            {
+                "source": "n4_faq_retriever",
+                "target": "n6_hybrid_retriever",
+                "condition": "data.hit == False"
+            },
+            {
+                "source": "n6_hybrid_retriever",
+                "target": "n7_reranker"
+            },
+            {
+                "source": "n7_reranker",
+                "target": "n8_data_filter"
+            },
+            {
+                "source": "n8_data_filter",
+                "target": "n9_hybrid_answer"
+            }
+        ],
+        "entry_node": [
+            {
+                "node_id": "n1_query_rewriter",
+                "operator_code": "query_rewriter"
+            }
+        ],
+        "output_nodes": [
+            {
+                "node_id": "n3_open_domain_answer",
+                "operator_code": "answer_aggregator"
+            },
+            {
+                "node_id": "n5_faq_answer",
+                "operator_code": "answer_aggregator"
+            },
+            {
+                "node_id": "n9_hybrid_answer",
+                "operator_code": "answer_aggregator"
+            }
+        ]
+    }
+}
