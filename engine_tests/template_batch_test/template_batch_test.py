@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import time
 import uuid
 from pathlib import Path
@@ -373,21 +374,24 @@ class FlowTester:
 
 
 async def main():
+
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+
     # Flow模板文件路径
-    FLOW_TEMPLATE = "flow/test_knowledge_template_v1_flow.json"
+    FLOW_TEMPLATE = os.path.join(current_dir, "flow/test_knowledge_template_v1_flow.json")
 
     # 数据集文件路径
     DATASETS = [
-        "dataset/knowledge_dataset.json",
-        "dataset/open_dataset.json",
-        "dataset/index_dataset.json",
+        os.path.join(current_dir, "dataset/knowledge_dataset.json"),
+        os.path.join(current_dir, "dataset/open_dataset.json"),
+        os.path.join(current_dir, "dataset/index_dataset.json")
     ]
 
     # 并发度
     CONCURRENCY = 10
 
     print("=" * 70)
-    print("批量测试脚本 - 简化版")
+    print("批量测试脚本")
     print("=" * 70)
     print(f"Flow模板: {FLOW_TEMPLATE}")
     print(f"数据集: {DATASETS}")
