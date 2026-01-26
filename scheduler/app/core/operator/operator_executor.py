@@ -5,7 +5,8 @@ from loguru import logger
 
 from ..common.context_manager import ContextManager
 from ..common.constants import NodeStatus, ExecutionStatus
-from ..common.utils import TimeUtils, PathUtils
+from ..utils.time_utils import TimeUtils
+from ..utils.path_utils import PathUtils
 from ..common.config_accessor import ConfigAccessor
 from ..common.error_handler import ErrorHandler
 from ...models.base import NodeExecutionLog, OperatorConfig

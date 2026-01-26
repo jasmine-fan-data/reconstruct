@@ -56,8 +56,15 @@ project/
 │   │   │   │   ├── error_handler.py          # 错误处理
 │   │   │   │   ├── error_response.py         # 错误响应
 │   │   │   │   ├── logger_formatter.py       # 日志格式化
-│   │   │   │   ├── minio_client.py           # MinIO/S3客户端
-│   │   │   │   └── utils.py                  # 工具函数
+│   │   │   │   └──  minio_client.py          # MinIO/S3客户端
+│   │   │   ├── utils/                        # 工具函数层
+│   │   │   │   ├── time_utils.py             # 时间处理工具
+│   │   │   │   ├── path_utils.py             # 路径处理工具
+│   │   │   │   ├── data_utils.py             # 数据处理工具
+│   │   │   │   ├── evaluator_utils.py        # 表达式求值工具
+│   │   │   │   ├── type_utils.py             # 类型转换工具
+│   │   │   │   ├── hash_utils.py             # 哈希计算工具
+│   │   │   │   └── obs_utils.py              # OBS相关工具
 │   │   │   ├── operator/                     # 算子执行模块
 │   │   │   │   ├── operator_cache.py         # 算子缓存管理
 │   │   │   │   ├── operator_executor.py      # 算子执行器

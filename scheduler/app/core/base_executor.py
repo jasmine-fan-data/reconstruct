@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from typing import Dict, Any
 from loguru import logger
 
-from .common.utils import TimeUtils, ExecutionTimer
+from .utils.time_utils import TimeUtils, ExecutionTimer
 from .common.error_handler import ErrorHandler
 
 

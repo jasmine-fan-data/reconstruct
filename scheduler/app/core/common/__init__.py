@@ -8,7 +8,7 @@ from .error_handler import ErrorHandler
 from .minio_client import MinioClient
 from .logger_formatter import LogFormatter
 
-from .utils import (
+from ..utils import (
     TimeUtils,
     PathUtils,
     DataUtils,

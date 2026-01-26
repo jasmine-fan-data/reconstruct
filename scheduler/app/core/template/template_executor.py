@@ -4,8 +4,8 @@ from loguru import logger
 
 from ..common.context_manager import ContextManager
 from ..common.constants import NodeStatus, ExecutionStatus
-from ..common.utils import TimeUtils, ExecutionTimer
 from ..common.error_response import ErrorResponseBuilder
+from ..utils.time_utils import TimeUtils, ExecutionTimer
 from ...models.base import NodeExecutionLog
 from .template_builder import TemplateBuilder
 from .template_result_collector import TemplateResultCollector

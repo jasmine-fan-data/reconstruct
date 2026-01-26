@@ -1,8 +1,11 @@
+# -*- coding: utf-8 -*-
+
 import os
 import yaml
 from pathlib import Path
 from typing import Dict, Any
 from loguru import logger
+from ..utils.type_utils import TypeUtils
 
 
 class ConfigManager:
@@ -62,7 +65,6 @@ class ConfigManager:
                 section, key = config_path
 
                 if key in boolean_fields:
-                    from .utils import TypeUtils
                     env_value = TypeUtils.str_to_bool(env_value)
                 elif key in ('max_retries',):
                     try:

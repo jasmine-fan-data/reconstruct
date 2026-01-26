@@ -4,7 +4,7 @@ from typing import Dict, Any
 import time
 import uuid
 
-from .utils import TimeUtils
+from ..utils.time_utils import TimeUtils
 from ...models.schemas import OperatorExecuteResponseData
 from ...models.base import ExecutionResult
 from ...core.common.constants import ExecutionStatus

@@ -13,7 +13,7 @@ from minio.error import S3Error
 from concurrent.futures import ThreadPoolExecutor
 
 from .config_manager import ConfigManager
-from .utils import parse_endpoint_url
+from ..utils.obs_utils import parse_endpoint_url
 
 
 class MinioClient:

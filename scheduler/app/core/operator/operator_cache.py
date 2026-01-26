@@ -10,7 +10,8 @@ import shutil
 
 from ..common.config_accessor import ConfigAccessor
 from ..common.minio_client import MinioClient
-from ..common.utils import PathUtils, HashUtils
+from ..utils.path_utils import PathUtils
+from ..utils.hash_utils import HashUtils
 
 
 class OperatorCacheManager:
