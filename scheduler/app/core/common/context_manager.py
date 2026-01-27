@@ -3,10 +3,20 @@ class ContextManager:
     流程上下文管理器，存储全局初始输入和各节点的输出数据，
     支持根据模板变量渲染动态输入、获取节点输出等功能。
     """
-
-    def __init__(self, messages):
+    def __init__(self, messages, trace_id=None):
         self.initial_messages = messages
         self.node_outputs = {}
+        self.trace_id = trace_id
+        self.execution_context = {}
+
+    def set_trace_id(self, trace_id):
+        """设置 trace_id"""
+        self.trace_id = trace_id
+        return self
+
+    def get_trace_id(self):
+        """获取 trace_id"""
+        return self.trace_id or 'unknown_trace_id'
 
     def get_initial_inputs(self):
         """兼容性方法，返回包含messages的字典"""
@@ -60,3 +70,12 @@ class ContextManager:
     def get_node_output(self, nid):
         """获取某个节点的运行结果"""
         return self.node_outputs.get(nid, {})
+
+    def set_execution_context(self, key, value):
+        """设置执行上下文信息"""
+        self.execution_context[key] = value
+        return self
+
+    def get_execution_context(self, key, default=None):
+        """获取执行上下文信息"""
+        return self.execution_context.get(key, default)

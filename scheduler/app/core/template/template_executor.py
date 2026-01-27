@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from loguru import logger
+import copy
 
 from ..common.context_manager import ContextManager
 from ..common.constants import NodeStatus, ExecutionStatus
@@ -21,16 +22,19 @@ class TemplateExecutor:
 
         self.original_flow = flow
 
-        import copy
         self.flow = copy.deepcopy(flow)
 
-        self.ctx = ContextManager(messages)
+        # 使用ContextManager 构造函数
+        self.ctx = ContextManager(messages, trace_id)
         self.run_id = TimeUtils.gen_run_id()
         self.trace_id = TimeUtils.gen_trace_id(trace_id)
         self.template = template
         self.operators = operators or []
         self.timer = ExecutionTimer()
         self.original_messages = messages
+
+        # 设置上下文中的 trace_id
+        self.ctx.set_trace_id(self.trace_id)
 
         self._process_internal_flow_structure()
 
@@ -216,6 +220,8 @@ class TemplateExecutor:
         logger.info(f"入口节点: {self.flow.entry_node}")
         logger.info(f"输出节点: {self.flow.output_nodes}")
         logger.info(f"输入消息: {self.original_messages}")
+
+        self.ctx.set_execution_context('executor', self)
 
         app = TemplateBuilder(self.flow, self.ctx, self.logs).build()
 

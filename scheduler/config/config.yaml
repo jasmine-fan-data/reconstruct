@@ -18,6 +18,23 @@ logs:
   generate_logs: true
   log_dir: "./logs"
 
+redis_logs:
+  enabled: true
+  service_name: "langgraph-flow-executor"
+  stream_prefix: "engine_logs:"
+  stream_max_len: 10000
+  stream_ttl_hours: 168
+  batch_size: 50
+  flush_interval: 0.5
+  min_level: "INFO"
+  nodes: "172.18.132.71:7001,172.18.132.71:7002,172.18.132.71:7003,172.18.132.71:7004,172.18.132.71:7005,172.18.132.71:7006"
+  username: "znwd-redis"
+  password: "transwarp123"
+  max_connections: 50
+  decode_responses: true
+  skip_full_coverage_check: false
+  max_connections_per_node: 50
+
 process_pool:
   pool_size: 4
   max_tasks_per_child: 128

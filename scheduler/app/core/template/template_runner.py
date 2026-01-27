@@ -65,6 +65,7 @@ class TemplateRunner:
                 log["status"] = NodeStatus.SKIPPED
                 log["output"] = {"skipped": True, "message": "node_skipped_by_config"}
                 log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+
             return {"current_node": node.id}
 
         logger.info(f"===== 执行节点：{node.name} ({node.id}) =====")
@@ -74,6 +75,9 @@ class TemplateRunner:
         logger.info(f"发布路径: {node.published_path}")
         logger.info(f"包文件哈希: {getattr(node, 'package_file_hash', '未提供')}")
         logger.info(f"原始输入配置: {json.dumps(node.inputs, ensure_ascii=False, indent=2)}")
+
+        # 获取trace_id
+        trace_id = self._get_trace_id()
 
         # ===== 执行起止时间 =====
         start_time_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
@@ -170,3 +174,22 @@ class TemplateRunner:
             logger.info(f"===== 节点结束：{node.name} ({node.id}) =====")
 
         return {"current_node": node.id}
+
+    def _get_trace_id(self):
+        """获取trace_id"""
+        # 从ContextManager中获取
+        if hasattr(self.ctx, 'trace_id'):
+            return getattr(self.ctx, 'trace_id', 'unknown_trace_id')
+
+        # 从TemplateExecutor中获取
+        if hasattr(self.ctx, 'executor') and hasattr(self.ctx.executor, 'trace_id'):
+            return self.ctx.executor.trace_id
+
+        # 从其他可能的属性中获取
+        for attr_name in ['_trace_id', 'run_trace_id', 'flow_trace_id']:
+            if hasattr(self.ctx, attr_name):
+                trace_id = getattr(self.ctx, attr_name)
+                if trace_id:
+                    return trace_id
+
+        return 'unknown_trace_id'

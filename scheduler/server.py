@@ -1,3 +1,5 @@
+# -*- coding: utf-8 -*-
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
@@ -5,6 +7,7 @@ from loguru import logger
 
 from app.api import execute_graph, execute_operator, health
 from app.core.operator.operator_sandbox import ProcessSandbox
+from app.core.common.redis_logger import RedisLogger
 
 
 @asynccontextmanager
@@ -13,13 +16,25 @@ async def lifespan(app: FastAPI):
     应用生命周期管理
     """
     logger.info("应用启动中...")
+
+    # 初始化Redis日志客户端
+    redis_logger = RedisLogger()
+
     yield
+
     logger.info("应用关闭中...")
     try:
         await ProcessSandbox.shutdown()
         logger.info("进程池已关闭")
     except Exception as e:
         logger.error(f"关闭进程池时出错: {e}")
+
+    # 关闭Redis日志客户端
+    try:
+        redis_logger.shutdown()
+        logger.info("Redis日志客户端已关闭")
+    except Exception as e:
+        logger.error(f"关闭Redis日志客户端时出错: {e}")
 
 
 def create_app():

@@ -85,9 +85,22 @@ class ConfigManager:
 
     def get(self, section: str, key: str = None, default=None):
         """获取配置值"""
+        if key is not None and not isinstance(key, str):
+            default, key = key, None
+
         if key is None:
             return self._config.get(section, default)
-        return self._config.get(section, {}).get(key, default)
+
+        section_data = self._config.get(section)
+        if section_data is None:
+            return default
+
+        if not isinstance(section_data, dict):
+            from loguru import logger
+            logger.warning(f"配置节 '{section}' 不是字典类型: {type(section_data)}")
+            return default
+
+        return section_data.get(key, default)
 
     @property
     def minio_config(self) -> Dict[str, Any]:

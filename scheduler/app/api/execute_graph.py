@@ -1,13 +1,17 @@
+# -*- coding: utf-8 -*-
+
 from fastapi import APIRouter
 from loguru import logger
 
 from ..models.schemas import ExecuteRequest, APIResponse, ExecuteResponseData
 from ..core.template.template_executor import TemplateExecutor
+from ..core.common.unified_logger import log_flow_execution
 
 router = APIRouter(prefix="/runtime/graph", tags=["runtime"])
 
 
 @router.post("/execute", response_model=APIResponse)
+@log_flow_execution
 async def execute_flow(req: ExecuteRequest):
     """
     执行流程

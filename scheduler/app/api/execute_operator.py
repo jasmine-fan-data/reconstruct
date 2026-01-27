@@ -1,3 +1,5 @@
+# -*- coding: utf-8 -*-
+
 import json
 from fastapi import APIRouter
 from loguru import logger
@@ -6,12 +8,14 @@ from ..models.schemas import OperatorExecuteRequest, APIResponse
 from ..models.base import OperatorConfig
 from ..core.operator.operator_executor import OperatorExecutor
 from ..core.common.error_handler import ErrorHandler
+from ..core.common.unified_logger import log_operator_execution
 
 router = APIRouter(prefix="/runtime/operator", tags=["operator"])
 
 
 @router.post("/execute", response_model=APIResponse)
 @ErrorHandler.catch_api_error
+@log_operator_execution
 async def execute_operator(req: OperatorExecuteRequest) -> APIResponse:
     """
     单独执行算子

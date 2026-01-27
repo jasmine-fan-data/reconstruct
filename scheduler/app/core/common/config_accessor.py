@@ -38,6 +38,10 @@ class ConfigAccessor:
         """获取进程池配置"""
         return self._get_section('process_pool')
 
+    def get(self, section: str, default: Any = None) -> Any:
+        """获取配置节"""
+        return self._get_section(section) or default
+
     def _get_section(self, section: str) -> Dict[str, Any]:
         """获取配置节"""
         config = self._config_manager.get(section, default={})
