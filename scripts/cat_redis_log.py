@@ -14,8 +14,8 @@ from datetime import datetime
 
 if __name__ == "__main__":
 
-    trace_id = "trace_1763913018290_4451dda1"
-    # trace_id = "trace_1763913018290_4451dda2"
+    trace_id = "trace_1763913018290_4451dda1"     # 模板的
+    # trace_id = "trace_1763913018290_4451dda2"   # 算子的
 
     print(f"正在查看trace_id: {trace_id}")
 

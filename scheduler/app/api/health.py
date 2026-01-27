@@ -2,11 +2,11 @@
 
 from fastapi import APIRouter
 from datetime import datetime
-from typing import Dict
 from loguru import logger
 
 from ..core.common.config_accessor import ConfigAccessor
 from ..core.common.minio_client import MinioClient
+from ..core.common.redis_logger import RedisLogger
 
 router = APIRouter(prefix="/health", tags=["health"])
 
@@ -15,53 +15,55 @@ router = APIRouter(prefix="/health", tags=["health"])
 async def health_check():
     """
     健康检查端点
-    检查以下服务的连接状态：
-    - 自身服务
-    - OBS(仅当cache.enable_obs_download开启时检查)
+    检查Redis和OBS（仅在配置启用时检查）
     """
-    services: Dict[str, str] = {
-        "self": "healthy"
-    }
+    services = {"self": "healthy"}
 
-    # 检查OBS
     try:
         config_accessor = ConfigAccessor()
-        enable_obs_download = config_accessor.is_feature_enabled('obs_download')
 
-        if enable_obs_download:
-            logger.info("OBS下载已启用，执行OBS健康检查")
-            minio_client = MinioClient()
-            # 异步健康检查
-            is_healthy = await minio_client.health_check()
-            services["obs"] = "connected" if is_healthy else "disconnected"
+        # 检查Redis
+        redis_config = config_accessor.get('redis_logs', {})
+        if redis_config.get('enabled', False):
+            try:
+                redis_logger = RedisLogger()
+                if redis_logger.enabled:
+                    client = redis_logger._client
+                    client.ping()
+                    services["redis"] = "connected"
+                else:
+                    services["redis"] = "disabled"
+            except Exception as e:
+                logger.error(f"Redis检查失败: {e}")
+                services["redis"] = "disconnected"
+        else:
+            services["redis"] = "disabled"
 
-            # 获取调试信息
-            client_info = minio_client.get_client_info()
-            logger.info(f"OBS健康检查结果: {'connected' if is_healthy else 'disconnected'}")
-            logger.debug(f"OBS客户端配置: {client_info}")
+        # 检查OBS
+        if config_accessor.is_feature_enabled('obs_download'):
+            try:
+                minio_client = MinioClient()
+                is_healthy = await minio_client.health_check()
+                services["obs"] = "connected" if is_healthy else "disconnected"
+            except Exception as e:
+                logger.error(f"OBS检查失败: {e}")
+                services["obs"] = "disconnected"
         else:
             services["obs"] = "disabled"
-            logger.info("OBS下载已禁用，跳过OBS健康检查")
 
     except Exception as e:
-        logger.error(f"OBS健康检查失败: {e}")
-        services["obs"] = "disconnected"
+        logger.error(f"健康检查异常: {e}")
+        services["redis"] = "unknown"
+        services["obs"] = "unknown"
 
     # 判断整体状态
-    unhealthy_services = [
-        service for service, status in services.items()
-        if status == "disconnected"
-    ]
-
-    if unhealthy_services:
-        status = "unhealthy"
-        logger.warning(f"以下服务不健康: {unhealthy_services}")
-    else:
-        status = "healthy"
+    status = "unhealthy" if any(
+        s == "disconnected" or s == "unknown"
+        for s in services.values()
+    ) else "healthy"
 
     return {
         "status": status,
-        "service": "langgraph-flow-executor",
         "timestamp": datetime.now().isoformat(),
         "services": services
     }
