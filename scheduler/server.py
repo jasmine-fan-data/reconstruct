@@ -3,11 +3,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
-from loguru import logger
 
+from app.core.common.server_logger import init_file_logging
 from app.api import execute_graph, execute_operator, health
 from app.core.operator.operator_sandbox import ProcessSandbox
 from app.core.common.redis_logger import RedisLogger
+from loguru import logger
 
 
 @asynccontextmanager
@@ -16,6 +17,10 @@ async def lifespan(app: FastAPI):
     应用生命周期管理
     """
     logger.info("应用启动中...")
+
+    # 初始化文件日志（仅在server服务中生效）
+    init_file_logging()
+    logger.info("文件日志已初始化")
 
     # 初始化Redis日志客户端
     redis_logger = RedisLogger()

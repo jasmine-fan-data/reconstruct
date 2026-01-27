@@ -179,7 +179,7 @@ class RedisLogger:
                     pipe.expire(stream_key, self.stream_ttl_hours * 3600)
 
                 pipe.execute()
-                loguru_logger.debug(f"已发送 {len(entries)} 条日志到Redis")
+                loguru_logger.debug(f"已发送执行日志到Redis")
 
             except Exception as e:
                 loguru_logger.error(f"发送日志到Redis失败: {e}")

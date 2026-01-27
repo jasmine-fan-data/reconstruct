@@ -4,6 +4,7 @@ __pycache__
 .vscode
 logs
 *.log
+server_logs
 operators
 operators_bak
 .build_tmp

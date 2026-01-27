@@ -95,8 +95,6 @@ class UnifiedLogger:
                 # 避免日志记录失败导致业务异常
                 pass
 
-        logger.remove()
-
         # 添加控制台输出
         logger.add(
             sys.stdout,
