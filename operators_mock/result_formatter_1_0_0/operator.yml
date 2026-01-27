@@ -116,7 +116,7 @@ input_params:
         type: "TYPE_SELECT"
         default_value: "mdi"
         number_range: {}
-        options: [{"name": "MDI接口", "value": "mdi"}, {"name": "安鲸接口", "value": "ggxx"}]
+        options: [{"name": "MDI接口", "value": "mdi"}, {"name": "管会接口", "value": "ggxx"}]
         multiple: false
         placeholder: "请选择接口类型"
         required: true
@@ -130,7 +130,7 @@ input_params:
         type: "TYPE_SELECT"
         default_value: ""
         number_range: {}
-        options: [{"name": "财务分析", "value": "ncma_index"}, {"name": "财务分析指标查询", "value": "cwfx_index"}, {"name": "财务客群", "value": "cwfxkq_index"}, {"name": "监管指标", "value": "jg_index"}, {"name": "同业指标", "value": "tj_ty_index"}]
+        options: [{"name": "内部经营指标口径", "value": "ncma_index"}, {"name": "上市公司标准值口径", "value": "cwfx_index"}, {"name": "行内客户标准值口径", "value": "cwfxkq_index"}, {"name": "监管指标", "value": "jg_index"}, {"name": "同业指标", "value": "tj_ty_index"}]
         multiple: false
         placeholder: "请选择场景标识"
         required: true
