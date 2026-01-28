@@ -19,7 +19,7 @@
 
 ### 2.1 依赖安装
 
-打包需要安装的依赖，没有加到 pyproject.toml 里。
+打包需要安装的依赖，需要加到 pyproject.toml 里（目前版本已将其集成进去）。
 
 ```shell
 $ uv pip install build hatchling
@@ -31,7 +31,7 @@ $ uv pip install build hatchling
 
 打包配置文件在 ./build_wheel/wheel_builder/config.py，可按需调整这里的配置，大多用默认的即可。
 
-./scheduler/config/config.yaml 还有几处配置需要手动修改：
+./scheduler/config/config.yaml 还有几项需要固定配置（目前版本的打包脚本会自动替换，无需手动修改）。
 
 - 将 cache.operators_dir 的值改为 ../znwd_operators/operators
 - 将 cache.enable_obs_download 的值改为 false
