@@ -24,7 +24,7 @@ async def health_check():
 
         # 检查Redis
         redis_config = config_accessor.get('redis_logs', {})
-        if redis_config.get('enabled', False):
+        if redis_config.get('enable_stdout_logs', False):
             try:
                 redis_logger = RedisLogger()
                 if redis_logger.enabled:
