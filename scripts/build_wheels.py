@@ -6,13 +6,13 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from wheel_builder.config import default_config
-from wheel_builder.templates import load_templates
-from wheel_builder.utils import ensure_build_tools, has_uv, has_pip
-from wheel_builder.validator import validate_inputs
-from wheel_builder.builders.dependencies_wheel import build_dependencies_wheel
-from wheel_builder.builders.operators_wheel import build_operators_wheel
-from wheel_builder.builders.scheduler_wheel import build_scheduler_wheel
+from scheduler.build_whl.wheel_builder.config import default_config
+from scheduler.build_whl.wheel_builder.templates import load_templates
+from scheduler.build_whl.wheel_builder.utils import ensure_build_tools, has_uv, has_pip
+from scheduler.build_whl.wheel_builder.validator import validate_inputs
+from scheduler.build_whl.wheel_builder.builders.dependencies_wheel import build_dependencies_wheel
+from scheduler.build_whl.wheel_builder.builders.operators_wheel import build_operators_wheel
+from scheduler.build_whl.wheel_builder.builders.scheduler_wheel import build_scheduler_wheel
 
 if __name__ == "__main__":
 

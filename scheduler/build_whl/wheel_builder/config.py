@@ -47,7 +47,7 @@ def default_config(script_file: str) -> BuildConfig:
     """
     script_dir = Path(script_file).resolve().parent
     root = Path(script_file).resolve().parents[1]
-    template_dir = script_dir / "build_templates"
+    template_dir = root / "scheduler" / "build_whl" / "build_templates"
 
     version = "1.0.0"
     use_uv = None
@@ -71,7 +71,7 @@ def default_config(script_file: str) -> BuildConfig:
         vendor_init_tpl=template_dir / "znwd_operators/vendor_init.py",
         operators_init_tpl=template_dir / "znwd_operators/znwd_operators_init.py",
         znwd_operators_toml=template_dir / "znwd_operators/znwd_operators.toml",
-        znwd_dependencies_toml=template_dir / "znwd_dependencies/znwd_dependencies.toml",
-        znwd_scheduler_toml=template_dir / "znwd_scheduler/znwd_scheduler.toml",
+        znwd_dependencies_toml = template_dir / "znwd_dependencies/znwd_dependencies.toml",
+        znwd_scheduler_toml = template_dir / "znwd_scheduler/znwd_scheduler.toml",
         use_uv=use_uv,
     )

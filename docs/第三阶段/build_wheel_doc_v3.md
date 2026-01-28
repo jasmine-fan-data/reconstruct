@@ -35,6 +35,7 @@ $ uv pip install build hatchling
 
 - 将 cache.operators_dir 的值改为 ../znwd_operators/operators
 - 将 cache.enable_obs_download 的值改为 false
+- 将 redis_logs.enabled 的值改为 false 
 
 执行 ./build_wheel/build_wheels.py 即可。
 
