@@ -22,7 +22,7 @@ logs:
 
 redis_logs:
   enabled: true
-  stream_prefix: "engine_logs:"
+  stream_prefix: "engine:"
   stream_max_len: 10000
   stream_ttl_hours: 168
   batch_size: 50
