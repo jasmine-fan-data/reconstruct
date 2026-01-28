@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import asyncio
 import time
 import json
 from loguru import logger
@@ -7,6 +8,8 @@ from loguru import logger
 from ..common.constants import NodeStatus
 from ...models.base import NodeExecutionLog
 from ..operator.operator_runner import OperatorRunner
+from ..common.config_accessor import ConfigAccessor
+from ..common.retry_timeout_handler import RetryTimeoutHandler
 
 
 class TemplateRunner:
@@ -16,9 +19,11 @@ class TemplateRunner:
         self.ctx = ctx
         self.node_logs = node_logs
         self.operator_runner = OperatorRunner(ctx, node_logs)
+        self.config_accessor = ConfigAccessor()
+        self.retry_handler = RetryTimeoutHandler(self.config_accessor)
 
     async def run(self, node):
-        """异步执行模板节点"""
+        """异步执行模板节点，支持重试和超时"""
         log = None
         for l in self.node_logs:
             if isinstance(l, dict) and l.get("node_id") == node.id:
@@ -34,6 +39,12 @@ class TemplateRunner:
             operator_version_id = getattr(node, 'operator_version_id', None)
             package_file_hash = getattr(node, 'package_file_hash', None)
 
+            # 直接使用节点的配置，如果节点没有配置，再从log中获取
+            # 节点配置优先级最高
+            max_retries = node.max_retries
+            timeout_ms = node.timeout_ms
+            retry_interval_ms = node.retry_interval_ms if hasattr(node, 'retry_interval_ms') else None
+
             log = NodeExecutionLog(
                 node=node.name,
                 node_id=node.id,
@@ -43,6 +54,9 @@ class TemplateRunner:
                 operator_version=operator_version,
                 operator_version_id=operator_version_id,
                 package_file_hash=package_file_hash,
+                max_retries=max_retries,
+                timeout_ms=timeout_ms,
+                retry_interval_ms=retry_interval_ms,
                 status=NodeStatus.SKIPPED,
                 latency_ms=0,
                 error=None,
@@ -74,6 +88,23 @@ class TemplateRunner:
         logger.info(f"算子版本: {node.operator_version or 'default'}")
         logger.info(f"发布路径: {node.published_path}")
         logger.info(f"包文件哈希: {getattr(node, 'package_file_hash', '未提供')}")
+
+        # **修改这里：优先使用节点配置，如果没有则使用log中的配置**
+        # 节点配置优先级最高
+        max_retries_val = node.max_retries if node.max_retries is not None else (
+            log.max_retries if hasattr(log, 'max_retries') else log.get('max_retries')
+        )
+        timeout_ms_val = node.timeout_ms if node.timeout_ms is not None else (
+            log.timeout_ms if hasattr(log, 'timeout_ms') else log.get('timeout_ms')
+        )
+        retry_interval_ms_val = (
+            node.retry_interval_ms if hasattr(node, 'retry_interval_ms') and node.retry_interval_ms is not None else (
+                log.retry_interval_ms if hasattr(log, 'retry_interval_ms') else log.get('retry_interval_ms')
+            )
+        )
+
+        logger.info(
+            f"重试配置 - 节点配置: max_retries={max_retries_val}, timeout_ms={timeout_ms_val}ms, retry_interval_ms={retry_interval_ms_val}ms")
         logger.info(f"原始输入配置: {json.dumps(node.inputs, ensure_ascii=False, indent=2)}")
 
         # 获取trace_id
@@ -101,37 +132,66 @@ class TemplateRunner:
             operator_dir = await self.operator_runner.load_operator(node)
             logger.info(f"加载算子目录完成，准备在进程沙箱中执行...")
 
-            # 在进程沙箱中执行算子
-            r = await self.operator_runner.run_operator(operator_dir, resolved)
+            # 创建执行函数
+            async def execute_operator():
+                return await self.operator_runner.run_operator(operator_dir, resolved)
 
-            logger.info(f"算子执行完成，输出：{json.dumps(r, ensure_ascii=False, indent=2)}")
+            # 使用重试和超时处理器执行算子
+            retry_result = await self.retry_handler.execute_with_retry_timeout(
+                func=execute_operator,
+                node_id=node.id,
+                node_name=node.name,
+                max_retries=max_retries_val,
+                timeout_ms=timeout_ms_val,
+                retry_interval_ms=retry_interval_ms_val
+            )
 
-            # 检查算子返回结果中的状态码
-            if isinstance(r, dict):
-                if r.get('code') not in [200, None]:
-                    error_msg = r.get('msg', '算子执行失败')
-                    raise RuntimeError(f"算子执行失败: {error_msg}")
+            # 处理执行结果
+            if retry_result["success"]:
+                r = retry_result["result"]
+                logger.info(f"算子执行完成，输出：{json.dumps(r, ensure_ascii=False, indent=2)}")
 
-            # 输出结构检测
-            if isinstance(r, dict) and "data" in r:
-                try:
-                    keys = list(r["data"].keys())
-                except Exception:
-                    keys = []
-                logger.info(f"算子输出 data 字段 keys: {keys}")
+                # 检查算子返回结果中的状态码
+                if isinstance(r, dict):
+                    if r.get('code') not in [200, None]:
+                        error_msg = r.get('msg', '算子执行失败')
+                        raise RuntimeError(f"算子执行失败: {error_msg}")
 
-            # 存储节点输出到上下文，供后续节点引用
-            self.ctx.set_node_output(node.id, r)
+                # 输出结构检测
+                if isinstance(r, dict) and "data" in r:
+                    try:
+                        keys = list(r["data"].keys())
+                    except Exception:
+                        keys = []
+                    logger.info(f"算子输出 data 字段 keys: {keys}")
 
-            # 只有在没有异常且没有错误码时才标记为成功
-            if hasattr(log, 'status'):
-                log.status = NodeStatus.SUCCESS
-                log.error = None
-                log.output = r
+                # 存储节点输出到上下文，供后续节点引用
+                self.ctx.set_node_output(node.id, r)
+
+                # 只有在没有异常且没有错误码时才标记为成功
+                if hasattr(log, 'status'):
+                    log.status = NodeStatus.SUCCESS
+                    log.error = None
+                    log.output = r
+                    # 记录重试信息
+                    log.retry_count = retry_result["retry_count"]
+                    log.timeout_count = retry_result["timeout_count"]
+                else:
+                    log["status"] = NodeStatus.SUCCESS
+                    log["error"] = None
+                    log["output"] = r
+                    log["retry_count"] = retry_result["retry_count"]
+                    log["timeout_count"] = retry_result["timeout_count"]
+
             else:
-                log["status"] = NodeStatus.SUCCESS
-                log["error"] = None
-                log["output"] = r
+                # 执行失败
+                error_msg = retry_result["error"]
+                if retry_result["timeout"]:
+                    error_msg = f"执行超时: {error_msg}"
+                else:
+                    error_msg = f"执行失败: {error_msg}"
+
+                raise RuntimeError(error_msg)
 
         except Exception as e:
             logger.error(f"节点执行失败：{node.name} ({node.id})")
@@ -150,11 +210,18 @@ class TemplateRunner:
                 log.error = str(e)
                 if 'r' in locals() and r is not None:
                     log.output = r
+                # 记录重试信息
+                if 'retry_result' in locals():
+                    log.retry_count = retry_result.get("retry_count", 0)
+                    log.timeout_count = retry_result.get("timeout_count", 0)
             else:
                 log["status"] = NodeStatus.FAIL
                 log["error"] = str(e)
                 if 'r' in locals() and r is not None:
                     log["output"] = r
+                if 'retry_result' in locals():
+                    log["retry_count"] = retry_result.get("retry_count", 0)
+                    log["timeout_count"] = retry_result.get("timeout_count", 0)
 
         finally:
             duration = int((time.time() - start) * 1000)
@@ -169,8 +236,15 @@ class TemplateRunner:
             else:
                 log["end_time"] = end_time_str
 
+            # 记录执行统计
+            retry_count = getattr(log, 'retry_count', 0) if hasattr(log, 'retry_count') else log.get("retry_count", 0)
+            timeout_count = getattr(log, 'timeout_count', 0) if hasattr(log, 'timeout_count') else log.get(
+                "timeout_count", 0)
+
             logger.info(f"节点执行耗时：{duration} ms")
             logger.info(f"节点状态：{log.status if hasattr(log, 'status') else log.get('status', 'unknown')}")
+            logger.info(f"重试次数：{retry_count}")
+            logger.info(f"超时次数：{timeout_count}")
             logger.info(f"===== 节点结束：{node.name} ({node.id}) =====")
 
         return {"current_node": node.id}

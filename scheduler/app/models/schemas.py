@@ -46,6 +46,9 @@ class FlowNode(BaseModel):
     operators_type_id: Optional[str] = None
     operators_type_name: Optional[str] = None
     package_file_hash: Optional[str] = None
+    max_retries: Optional[int] = None
+    timeout_ms: Optional[int] = None
+    retry_interval_ms: Optional[int] = None
 
 
 class FlowEdge(BaseModel):

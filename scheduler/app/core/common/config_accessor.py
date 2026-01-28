@@ -38,6 +38,15 @@ class ConfigAccessor:
         """获取进程池配置"""
         return self._get_section('process_pool')
 
+    @property
+    def node_defaults(self) -> Dict[str, Any]:
+        """获取节点默认配置"""
+        return self._get_section('node_defaults')
+
+    def get_node_defaults_value(self, key: str, default: Any = None) -> Any:
+        """获取节点默认配置值"""
+        return self.node_defaults.get(key, default)
+
     def get(self, section: str, default: Any = None) -> Any:
         """获取配置节"""
         return self._get_section(section) or default

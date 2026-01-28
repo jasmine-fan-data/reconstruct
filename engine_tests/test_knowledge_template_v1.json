@@ -26,6 +26,9 @@
                 "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b701",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,
                 "inputs": {
                     "messages": "${messages}",
                     "llm_service": {
@@ -49,6 +52,9 @@
                 "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b702",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -76,6 +82,9 @@
                 "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b703",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,                
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -100,6 +109,9 @@
                 "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b704",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,                
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -147,6 +159,9 @@
                 "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b705",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,                
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -171,6 +186,9 @@
                 "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b706",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,                
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -216,6 +234,9 @@
                 "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b707",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,                
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
@@ -244,6 +265,9 @@
                 "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b708",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,                
                 "inputs": {
                     "llm_service": {
                         "base_url": "https://api.siliconflow.cn/v1/chat/completions",
@@ -272,6 +296,9 @@
                 "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b709",
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,                
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",

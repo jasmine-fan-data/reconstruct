@@ -22,6 +22,11 @@ class NodeExecutionLog(BaseModel):
     is_final_output: bool = False
     operator_version_id: Optional[str] = None
     package_file_hash: Optional[str] = None
+    max_retries: Optional[int] = None
+    timeout_ms: Optional[int] = None
+    retry_interval_ms: Optional[int] = None
+    retry_count: Optional[int] = 0
+    timeout_count: Optional[int] = 0
 
 
 class OperatorConfig(BaseModel):
