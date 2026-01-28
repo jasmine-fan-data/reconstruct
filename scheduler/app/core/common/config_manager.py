@@ -55,9 +55,10 @@ class ConfigManager:
             'CACHE_ENABLE_OBS_DOWNLOAD': ('cache', 'enable_obs_download'),
             'MAIN_GENERATE_LOGS': ('logs', 'generate_logs'),
             'MAIN_LOG_DIR': ('logs', 'log_dir'),
+            'REDIS_LOGS_ENABLED': ('redis_logs', 'enable_stdout_logs')
         }
 
-        boolean_fields = {'secure', 'enable_obs_download', 'generate_logs'}
+        boolean_fields = {'secure', 'enable_obs_download', 'generate_logs', 'enable_stdout_logs'}
 
         for env_var, config_path in env_mappings.items():
             env_value = os.getenv(env_var)

@@ -21,7 +21,7 @@ logs:
   server_log_dir: "./server_logs"
 
 redis_logs:
-  enabled: true
+  enable_stdout_logs: true
   stream_prefix: "stdout_logs:"
   stream_max_len: 10000
   stream_ttl_hours: 168

@@ -37,7 +37,7 @@ class UnifiedLogger:
         """初始化日志系统"""
         self.config_accessor = ConfigAccessor()
         redis_config = self.config_accessor.get('redis_logs', {})
-        self.redis_enabled = redis_config.get('enabled', False)
+        self.redis_enabled = redis_config.get('enable_stdout_logs', False)
 
         # 初始化Redis客户端
         self.redis_logger = RedisLogger() if self.redis_enabled else None

@@ -39,7 +39,7 @@ if __name__ == "__main__":
         config = yaml.safe_load(f)
 
     redis_config = config.get('redis_logs', {})
-    if not redis_config.get('enabled', False):
+    if not redis_config.get('enable_stdout_logs', False):
         print("错误: Redis日志功能未启用")
         sys.exit(1)
 
