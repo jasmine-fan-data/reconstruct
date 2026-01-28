@@ -72,7 +72,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
     # 构建Stream键
-    stream_prefix = redis_config.get('stream_prefix', 'engine_logs:')
+    stream_prefix = redis_config.get('stream_prefix', 'stdout_logs:')
     stream_key = f"{stream_prefix}{trace_id}"
 
     # 检查Stream是否存在
