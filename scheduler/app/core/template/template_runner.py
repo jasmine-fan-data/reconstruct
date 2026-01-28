@@ -177,19 +177,8 @@ class TemplateRunner:
 
     def _get_trace_id(self):
         """获取trace_id"""
-        # 从ContextManager中获取
-        if hasattr(self.ctx, 'trace_id'):
-            return getattr(self.ctx, 'trace_id', 'unknown_trace_id')
 
-        # 从TemplateExecutor中获取
         if hasattr(self.ctx, 'executor') and hasattr(self.ctx.executor, 'trace_id'):
             return self.ctx.executor.trace_id
-
-        # 从其他可能的属性中获取
-        for attr_name in ['_trace_id', 'run_trace_id', 'flow_trace_id']:
-            if hasattr(self.ctx, attr_name):
-                trace_id = getattr(self.ctx, attr_name)
-                if trace_id:
-                    return trace_id
 
         return 'unknown_trace_id'

@@ -37,7 +37,7 @@ class RedisLogger:
             return
 
         self.enabled = True
-        self.service_name = redis_config.get('service_name', 'langgraph-flow-executor')
+        self.service_name = "engine"
         self.stream_prefix = redis_config.get('stream_prefix', 'engine_logs:')
         self.stream_max_len = redis_config.get('stream_max_len', 10000)
         self.stream_ttl_hours = redis_config.get('stream_ttl_hours', 24)
@@ -152,22 +152,18 @@ class RedisLogger:
                 for entry in entries:
                     stream_key = f"{self.stream_prefix}{entry.get('trace_id', 'default')}"
 
-                    # 将日志条目展开为多个字段
+                    # 将日志条目展开为多个字段，不再生成 extra_* 系列字段
                     stream_fields = {}
                     for key, value in entry.items():
-                        if key == 'extra' and isinstance(value, dict):
-                            for extra_key, extra_value in value.items():
-                                if isinstance(extra_value, (dict, list)):
-                                    stream_fields[f"extra_{extra_key}"] = json.dumps(extra_value, ensure_ascii=False)
-                                else:
-                                    stream_fields[f"extra_{extra_key}"] = str(extra_value)
+                        # 直接丢弃 extra 字段，不存储任何 extra 相关内容
+                        if key == 'extra':
+                            continue
+                        if isinstance(value, (dict, list)):
+                            stream_fields[key] = json.dumps(value, ensure_ascii=False)
                         else:
-                            if isinstance(value, (dict, list)):
-                                stream_fields[key] = json.dumps(value, ensure_ascii=False)
-                            else:
-                                stream_fields[key] = str(value)
+                            stream_fields[key] = str(value)
 
-                    # 写入Stream，使用展开的字段
+                    # 写入Stream
                     pipe.xadd(
                         stream_key,
                         stream_fields,
@@ -187,7 +183,7 @@ class RedisLogger:
                 for entry in entries:
                     self._buffer.put(entry)
 
-    def log(self, trace_id: str, level: str, message: str, extra: Dict[str, Any] = None):
+    def log(self, trace_id: str, level: str, message: str, extra: Dict[str, Any] = None, service_name: str = None):
         """记录日志"""
         if not self.enabled:
             return
@@ -207,15 +203,12 @@ class RedisLogger:
             'log_id': str(uuid.uuid4()),
             'timestamp': datetime.now(timezone.utc).isoformat(),
             'level': level,
-            'service': self.service_name,
+            'service': service_name or self.service_name,
             'host': self.host_name,
             'trace_id': trace_id,
             'message': message,
             'pid': threading.get_ident(),
         }
-
-        if extra:
-            log_entry['extra'] = extra
 
         self._buffer.put(log_entry)
 
@@ -223,47 +216,85 @@ class RedisLogger:
         if self._buffer.qsize() >= self.batch_size:
             threading.Thread(target=self._flush_buffer, daemon=True).start()
 
-    def log_execution_start(self, trace_id: str, execution_type: str, details: Dict[str, Any]):
+    def log_execution_start(self, trace_id: str, execution_type: str, details: Dict[str, Any],
+                            service_name: str = None):
         """记录执行开始"""
-        extra = {
+        # 将重要信息直接放在顶层字段中
+        log_entry = {
+            'log_id': str(uuid.uuid4()),
+            'timestamp': datetime.now(timezone.utc).isoformat(),
+            'level': 'INFO',
+            'service': service_name or self.service_name,
+            'host': self.host_name,
+            'trace_id': trace_id,
+            'message': f"开始执行{execution_type}",
+            'pid': threading.get_ident(),
             'event': 'execution_start',
             'execution_type': execution_type,
-            **details
         }
-        self.log(trace_id, 'INFO', f"开始执行{execution_type}", extra)
+
+        # 合并details中的其他重要信息
+        for key, value in details.items():
+            if key not in log_entry:
+                if isinstance(value, (dict, list)):
+                    log_entry[key] = json.dumps(value, ensure_ascii=False)
+                else:
+                    log_entry[key] = str(value)
+
+        self._buffer.put(log_entry)
 
     def log_execution_end(self, trace_id: str, execution_type: str, status: str,
-                          duration_ms: int, details: Dict[str, Any]):
+                          duration_ms: int, details: Dict[str, Any], service_name: str = None):
         """记录执行结束"""
-        extra = {
+        log_entry = {
+            'log_id': str(uuid.uuid4()),
+            'timestamp': datetime.now(timezone.utc).isoformat(),
+            'level': 'INFO',
+            'service': service_name or self.service_name,
+            'host': self.host_name,
+            'trace_id': trace_id,
+            'message': f"{execution_type}执行{'成功' if status == 'success' else '失败'}，耗时{duration_ms}ms",
+            'pid': threading.get_ident(),
             'event': 'execution_end',
             'execution_type': execution_type,
             'status': status,
-            'duration_ms': duration_ms,
-            **details
+            'duration_ms': str(duration_ms),
         }
-        self.log(trace_id, 'INFO',
-                 f"{execution_type}执行{'成功' if status == 'success' else '失败'}，耗时{duration_ms}ms",
-                 extra)
+
+        # 合并details中的其他重要信息
+        for key, value in details.items():
+            if key not in log_entry:
+                if isinstance(value, (dict, list)):
+                    log_entry[key] = json.dumps(value, ensure_ascii=False)
+                else:
+                    log_entry[key] = str(value)
+
+        self._buffer.put(log_entry)
 
     def log_operator_execution(self, trace_id: str, operator_info: Dict[str, Any],
-                               status: str, duration_ms: int, error: str = None):
+                               status: str, duration_ms: int, error: str = None, service_name: str = None):
         """记录算子执行"""
-        extra = {
+        log_entry = {
+            'log_id': str(uuid.uuid4()),
+            'timestamp': datetime.now(timezone.utc).isoformat(),
+            'level': 'INFO' if status == 'success' else 'ERROR',
+            'service': service_name or self.service_name,
+            'host': self.host_name,
+            'trace_id': trace_id,
+            'message': f"算子{operator_info.get('operator_name')}执行{status}，耗时{duration_ms}ms",
+            'pid': threading.get_ident(),
             'event': 'operator_execution',
             'operator_code': operator_info.get('operator_code'),
             'operator_name': operator_info.get('operator_name'),
             'operator_version': operator_info.get('operator_version'),
             'status': status,
-            'duration_ms': duration_ms,
+            'duration_ms': str(duration_ms),
         }
 
         if error:
-            extra['error'] = error
+            log_entry['error'] = error
 
-        self.log(trace_id, 'INFO' if status == 'success' else 'ERROR',
-                 f"算子{operator_info.get('operator_name')}执行{status}，耗时{duration_ms}ms",
-                 extra)
+        self._buffer.put(log_entry)
 
     def shutdown(self):
         """关闭客户端"""
