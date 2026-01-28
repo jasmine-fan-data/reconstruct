@@ -27,6 +27,14 @@
 | 5    | 查询调用算子   | `index_query_caller`     | 数据检索   | 二期     |
 | 6    | 结果格式化算子 | `result_formatter`       | 回答生成   | 二期     |
 
+#### 1.1.3 多模态与分析类别
+
+| 序号 | 算子名称         | 算子编号          | 算子组成               | 开发阶段 |
+| ---- | ---------------- | ----------------- | ---------------------- | -------- |
+| 1    | 文生图算子       | `image_generator` | 图像生成               | 三期     |
+| 2    | 命名实体识别算子 | `ner_extractor`   | 通用实体抽取           | 三期     |
+| 3    | 文本分析算子     | `text_analyzer`   | 分词、关键词、主题分析 | 三期     |
+
 ### 1.2 编排流程
 
 #### 1.2.1 知识问答流程
@@ -1912,6 +1920,551 @@ index_config示例：
 - `reference` 字段可以为空（指标查询场景不需要文档引用）
 - 输出格式与 `answer_aggregator` 完全一致，可直接返回给用户
 
+### 3.3 多模态与分析算子
+
+#### 3.3.1 文生图算子
+
+**算子名称：** `image_generator`
+
+**功能说明：** 根据自然语言指令生成符合语义描述的图像内容，作为文本问答的补充表达方式。支持中文指令输入，可选风格控制（示意图、流程图、写实、插画等），支持与上下文结合生成"解释型图片"，可输出多分辨率、多风格结果。
+
+**输出格式说明：**
+- `url` 模式：生成的图像将自动上传至配置的对象存储服务（如 S3、阿里云OSS、MinIO等），返回可公开访问的图像链接。适用于需要持久化存储和分享的场景。
+- `base64` 模式：图像以 Base64 编码格式直接返回，适用于即时展示或临时使用的场景。
+
+**输入参数：**
+
+| 参数名          | 类型   | 是否必填 | 默认值    | 取值范围                                                | 说明                               | 来源                         |
+| --------------- | ------ | -------- | --------- | ------------------------------------------------------- | ---------------------------------- | ---------------------------- |
+| `prompt`        | string | 是       | 无        | -                                                       | 图像描述文本（中文或英文）         | 上游传入或用户输入           |
+| `messages`      | array  | 否       | []        | -                                                       | 历史对话消息（用于上下文理解）     | 上游传入（来自用户原始对话） |
+| `style`         | string | 否       | "default" | default/diagram/flowchart/realistic/illustration/sketch | 图像风格                           | 本轮配置                     |
+| `resolution`    | string | 否       | "512x512" | 256x256/512x512/1024x1024/1024x768/768x1024             | 输出分辨率                         | 本轮配置                     |
+| `output_format` | string | 否       | "url"     | url/base64                                              | 输出格式                           | 本轮配置                     |
+| `num_images`    | int    | 否       | 1         | 1-4                                                     | 生成图像数量                       | 本轮配置                     |
+| `image_service` | json   | 是       | 无        | -                                                       | 图像生成服务配置                   | 本轮配置                     |
+| `storage_service` | json | 否       | 无        | -                                                       | 对象存储服务配置（output_format为url时必填） | 本轮配置                     |
+
+**image_service 结构：**
+
+```json
+{
+  "base_url": "https://api.xxx.com/v1/images/generations",
+  "api_key": "sk-xxxx",
+  "model_name": "dall-e-3"
+}
+```
+
+**storage_service 结构：**
+
+```json
+{
+  "endpoint": "https://s3.cn-north-1.amazonaws.com.cn",
+  "access_key": "your-access-key",
+  "secret_key": "your-secret-key",
+  "bucket_name": "znwd-images",
+  "image_path": "generated/images/",
+  "secure": true
+}
+```
+
+| 字段名        | 类型    | 是否必填 | 说明                                                    |
+| ------------- | ------- | -------- | ------------------------------------------------------- |
+| `endpoint`    | string  | 是       | 对象存储服务地址                                        |
+| `access_key`  | string  | 是       | 访问密钥                                                |
+| `secret_key`  | string  | 是       | 访问密钥                                                |
+| `bucket_name` | string  | 是       | 存储桶名称                                              |
+| `image_path`  | string  | 否       | 图像存储路径前缀，默认为空（根目录）                    |
+| `secure`      | boolean | 否       | 是否使用HTTPS，默认为true                               |
+
+**输入示例：**
+
+```json
+{
+  "prompt": "请生成一张银行贷款审批流程的示意图，包含申请、审核、放款三个主要步骤",
+  "messages": [
+    {
+      "role": "user",
+      "content": "贷款审批流程是怎样的？"
+    },
+    {
+      "role": "assistant",
+      "content": "贷款审批流程主要包括：1. 客户提交申请材料；2. 银行进行资质审核；3. 审批通过后放款。"
+    }
+  ],
+  "style": "flowchart",
+  "resolution": "1024x768",
+  "output_format": "url",
+  "num_images": 1,
+  "image_service": {
+    "base_url": "https://api.xxx.com/v1/images/generations",
+    "api_key": "sk-xxxx",
+    "model_name": "dall-e-3"
+  },
+  "storage_service": {
+    "endpoint": "https://s3.cn-north-1.amazonaws.com.cn",
+    "access_key": "your-access-key",
+    "secret_key": "your-secret-key",
+    "bucket_name": "znwd-images",
+    "image_path": "generated/images/",
+    "secure": true
+  }
+}
+```
+
+**输出参数：**
+
+| 参数名            | 类型   | 说明                                     |
+| ----------------- | ------ | ---------------------------------------- |
+| `images`          | array  | 生成的图像列表                           |
+| `generation_info` | object | 生成信息（包含使用的参数、耗时、token等） |
+
+**images 数组元素结构：**
+
+| 字段名         | 类型   | 说明                                        |
+| -------------- | ------ | ------------------------------------------- |
+| `image_url`    | string | 图像URL（output_format为url时返回，上传至对象存储后的访问链接） |
+| `image_base64` | string | Base64编码图像数据（output_format为base64时返回） |
+| `image_format` | string | 图像格式（png/jpg/webp）                    |
+| `revised_prompt`| string | 模型优化后的提示词（如有）                  |
+
+**输出示例：**
+
+```json
+{
+  "images": [
+    {
+      "image_url": "https://s3.cn-north-1.amazonaws.com.cn/znwd-images/generated/images/img_20250128_001.png",
+      "image_base64": "",
+      "image_format": "png",
+      "revised_prompt": "A flowchart diagram showing bank loan approval process with three main steps: application submission, review and approval, and loan disbursement, in a clean professional style"
+    }
+  ],
+  "generation_info": {
+    "model": "dall-e-3",
+    "style": "flowchart",
+    "resolution": "1024x768",
+    "created_at": "2025-01-28T10:30:00Z",
+    "duration_ms": 3500
+  }
+}
+```
+
+**使用场景：**
+
+1. **图文混合回答**：在文字回答后附带解释性配图，增强用户理解
+2. **流程介绍回答场景**：生成业务流程图、操作示意图
+3. **概念可视化**：将抽象概念转化为直观图像
+
+---
+
+#### 3.3.2 命名实体识别算子
+
+**算子名称：** `ner_extractor`
+
+**功能说明：** 从文本中抽取可被检索、关联、统计的关键实体信息。支持通用实体类型（人名、机构名、地点、时间、金额、编号）以及自定义业务实体（资产、系统名、项目名等）。支持实体位置标注和出现频次统计，结果可直接作为检索增强信号或 Function Call 参数来源。
+
+**与 entity_extractor 算子的关系：**
+
+- `entity_extractor`：专用于指标问答场景，提取指标名、时间、行业、机构等金融业务实体，输出结构固定
+- `ner_extractor`：通用命名实体识别，支持更广泛的实体类型，输出结构灵活，可配置
+
+**输入参数：**
+
+| 参数名             | 类型    | 是否必填 | 默认值                              | 取值范围 | 说明                                   | 来源       |
+| ------------------ | ------- | -------- | ----------------------------------- | -------- | -------------------------------------- | ---------- |
+| `text`             | string  | 是       | 无                                  | -        | 待抽取的文本内容                       | 上游传入   |
+| `entity_types`     | array   | 否       | ["PER","ORG","LOC","TIME","MONEY"] | -        | 需要识别的实体类型列表                 | 本轮配置   |
+| `custom_entities`  | array   | 否       | []                                  | -        | 自定义业务实体配置                     | 本轮配置   |
+| `return_positions` | boolean | 否       | true                                | -        | 是否返回实体位置信息                   | 本轮配置   |
+| `return_frequency` | boolean | 否       | true                                | -        | 是否返回出现频次                       | 本轮配置   |
+| `return_context`   | boolean | 否       | false                               | -        | 是否返回实体上下文                     | 本轮配置   |
+| `context_window`   | int     | 否       | 20                                  | 5-50     | 上下文窗口大小（字符数）               | 本轮配置   |
+| `llm_service`      | json    | 是       | 无                                  | -        | LLM服务连接信息                        | 本轮配置   |
+
+**entity_types 预定义类型：**
+
+| 类型标识 | 类型名称 | 说明                                         |
+| -------- | -------- | -------------------------------------------- |
+| `PER`    | 人名     | 人物姓名，如：张三、李四                     |
+| `ORG`    | 机构名   | 组织机构名称，如：浦发银行、阿里巴巴         |
+| `LOC`    | 地点     | 地理位置名称，如：上海市、长三角地区         |
+| `TIME`   | 时间     | 时间表达式，如：2024年、上个月、第三季度     |
+| `MONEY`  | 金额     | 金额数值，如：100万元、5000美元              |
+| `NUM`    | 编号     | 各类编号，如：身份证号、合同编号、订单号     |
+| `PRODUCT`| 产品     | 产品名称，如：信用卡、理财产品               |
+| `EVENT`  | 事件     | 事件名称，如：年度报告、股东大会             |
+
+**custom_entities 结构：**
+
+```json
+[
+  {
+    "type_id": "ASSET",
+    "type_name": "资产类型",
+    "examples": ["固定资产", "流动资产", "无形资产"],
+    "description": "企业资产分类"
+  },
+  {
+    "type_id": "SYSTEM",
+    "type_name": "系统名称",
+    "examples": ["OA系统", "CRM系统", "核心系统"],
+    "description": "企业内部系统名称"
+  }
+]
+```
+
+**输入示例：**
+
+```json
+{
+  "text": "2024年第三季度，浦发银行上海分行的张经理负责处理了一笔500万元的企业贷款申请，涉及固定资产抵押。该笔贷款已于2024年10月15日完成审批。",
+  "entity_types": ["PER", "ORG", "LOC", "TIME", "MONEY"],
+  "custom_entities": [
+    {
+      "type_id": "ASSET",
+      "type_name": "资产类型",
+      "examples": ["固定资产", "流动资产", "无形资产"],
+      "description": "企业资产分类"
+    }
+  ],
+  "return_positions": true,
+  "return_frequency": true,
+  "return_context": true,
+  "context_window": 20,
+  "llm_service": {
+    "base_url": "https://api.xxx.com/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "qwen2.5-7b"
+  }
+}
+```
+
+**输出参数：**
+
+| 参数名          | 类型  | 说明                           |
+| --------------- | ----- | ------------------------------ |
+| `entities`      | array | 识别出的实体列表               |
+| `entity_summary`| object| 实体统计摘要（按类型分组计数） |
+
+**entities 数组元素结构：**
+
+| 字段名         | 类型   | 说明                                           |
+| -------------- | ------ | ---------------------------------------------- |
+| `text`         | string | 实体文本                                       |
+| `type`         | string | 实体类型标识                                   |
+| `type_name`    | string | 实体类型名称                                   |
+| `start_offset` | int    | 起始位置（字符偏移，return_positions=true时）  |
+| `end_offset`   | int    | 结束位置（字符偏移，return_positions=true时）  |
+| `frequency`    | int    | 出现频次（return_frequency=true时）            |
+| `context`      | string | 实体上下文（return_context=true时）            |
+| `confidence`   | float  | 置信度（0-1）                                  |
+
+**输出示例：**
+
+```json
+{
+  "entities": [
+    {
+      "text": "2024年第三季度",
+      "type": "TIME",
+      "type_name": "时间",
+      "start_offset": 0,
+      "end_offset": 9,
+      "frequency": 1,
+      "context": "2024年第三季度，浦发银行上海分行",
+      "confidence": 0.98
+    },
+    {
+      "text": "浦发银行",
+      "type": "ORG",
+      "type_name": "机构名",
+      "start_offset": 10,
+      "end_offset": 14,
+      "frequency": 1,
+      "context": "季度，浦发银行上海分行的张经理",
+      "confidence": 0.99
+    },
+    {
+      "text": "上海分行",
+      "type": "ORG",
+      "type_name": "机构名",
+      "start_offset": 14,
+      "end_offset": 18,
+      "frequency": 1,
+      "context": "浦发银行上海分行的张经理负责",
+      "confidence": 0.97
+    },
+    {
+      "text": "张经理",
+      "type": "PER",
+      "type_name": "人名",
+      "start_offset": 19,
+      "end_offset": 22,
+      "frequency": 1,
+      "context": "上海分行的张经理负责处理了",
+      "confidence": 0.95
+    },
+    {
+      "text": "500万元",
+      "type": "MONEY",
+      "type_name": "金额",
+      "start_offset": 28,
+      "end_offset": 33,
+      "frequency": 1,
+      "context": "处理了一笔500万元的企业贷款",
+      "confidence": 0.99
+    },
+    {
+      "text": "固定资产",
+      "type": "ASSET",
+      "type_name": "资产类型",
+      "start_offset": 42,
+      "end_offset": 46,
+      "frequency": 1,
+      "context": "贷款申请，涉及固定资产抵押。该笔",
+      "confidence": 0.96
+    },
+    {
+      "text": "2024年10月15日",
+      "type": "TIME",
+      "type_name": "时间",
+      "start_offset": 55,
+      "end_offset": 66,
+      "frequency": 1,
+      "context": "该笔贷款已于2024年10月15日完成审批。",
+      "confidence": 0.99
+    }
+  ],
+  "entity_summary": {
+    "TIME": 2,
+    "ORG": 2,
+    "PER": 1,
+    "MONEY": 1,
+    "ASSET": 1
+  }
+}
+```
+
+**使用场景：**
+
+1. **检索增强**：提取实体作为检索关键词，提升召回精度
+2. **问题拆解**：识别多个实体后分别处理，支持复杂问题分解
+3. **Function Call 参数来源**：将识别的实体作为下游 API 调用的参数
+
+---
+
+#### 3.3.3 文本分析算子
+
+**算子名称：** `text_analyzer`
+
+**功能说明：** 对文本进行深层语言学与语义分析，为检索和生成提供基础信号。支持分词、词性标注、关键词提取、主题识别、意图识别，可选情感/风险倾向分析。输出结果可作为意图识别、问题改写的辅助输入。
+
+**输入参数：**
+
+| 参数名           | 类型   | 是否必填 | 默认值 | 取值范围                                                   | 说明                         | 来源     |
+| ---------------- | ------ | -------- | ------ | ---------------------------------------------------------- | ---------------------------- | -------- |
+| `text`           | string | 是       | 无     | -                                                          | 待分析的文本内容             | 上游传入 |
+| `analysis_types` | array  | 是       | 无     | tokenization/pos_tagging/keywords/topic/intent/sentiment/risk | 分析类型列表                 | 本轮配置 |
+| `top_k_keywords` | int    | 否       | 10     | 1-50                                                       | 关键词提取数量               | 本轮配置 |
+| `topic_options`  | array  | 否       | []     | -                                                          | 主题候选列表（为空则自动识别） | 本轮配置 |
+| `intent_options` | array  | 否       | []     | -                                                          | 意图候选列表（为空则自动识别） | 本轮配置 |
+| `llm_service`    | json   | 是       | 无     | -                                                          | LLM服务连接信息              | 本轮配置 |
+
+**analysis_types 可选值说明：**
+
+| 类型标识       | 类型名称   | 说明                             | 是否需要LLM |
+| -------------- | ---------- | -------------------------------- | ----------- |
+| `tokenization` | 分词       | 将文本切分为词语序列             | 否          |
+| `pos_tagging`  | 词性标注   | 为每个词标注词性（名词、动词等） | 否          |
+| `keywords`     | 关键词提取 | 提取文本关键词及权重             | 是          |
+| `topic`        | 主题识别   | 识别文本所属主题类别             | 是          |
+| `intent`       | 意图识别   | 识别用户意图                     | 是          |
+| `sentiment`    | 情感分析   | 分析文本情感倾向（正面/负面/中性） | 是          |
+| `risk`         | 风险分析   | 识别文本中的风险信号             | 是          |
+
+**topic_options 示例：**
+
+```json
+["贷款业务", "理财产品", "账户管理", "风险控制", "合规监管", "其他"]
+```
+
+**intent_options 示例：**
+
+```json
+["查询信息", "办理业务", "投诉建议", "咨询问题", "其他"]
+```
+
+**输入示例：**
+
+```json
+{
+  "text": "我想了解一下你们银行的信用卡分期手续费是怎么计算的，最近有什么优惠活动吗？",
+  "analysis_types": ["tokenization", "pos_tagging", "keywords", "topic", "intent", "sentiment"],
+  "top_k_keywords": 5,
+  "topic_options": ["信用卡业务", "贷款业务", "理财产品", "账户管理", "其他"],
+  "intent_options": ["查询信息", "办理业务", "投诉建议", "咨询问题"],
+  "llm_service": {
+    "base_url": "https://api.xxx.com/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "qwen2.5-7b"
+  }
+}
+```
+
+**输出参数：**
+
+| 参数名      | 类型   | 说明                                         |
+| ----------- | ------ | -------------------------------------------- |
+| `tokens`    | array  | 分词结果（analysis_types含tokenization时）   |
+| `pos_tags`  | array  | 词性标注结果（analysis_types含pos_tagging时） |
+| `keywords`  | array  | 关键词及权重（analysis_types含keywords时）   |
+| `topic`     | object | 主题识别结果（analysis_types含topic时）      |
+| `intent`    | object | 意图识别结果（analysis_types含intent时）     |
+| `sentiment` | object | 情感分析结果（analysis_types含sentiment时）  |
+| `risk`      | object | 风险分析结果（analysis_types含risk时）       |
+
+**tokens 数组元素结构：**
+
+| 字段名  | 类型   | 说明     |
+| ------- | ------ | -------- |
+| `token` | string | 分词结果 |
+
+**pos_tags 数组元素结构：**
+
+| 字段名  | 类型   | 说明                                 |
+| ------- | ------ | ------------------------------------ |
+| `token` | string | 词语                                 |
+| `pos`   | string | 词性标签（n名词/v动词/a形容词等）    |
+| `pos_name` | string | 词性名称                          |
+
+**keywords 数组元素结构：**
+
+| 字段名    | 类型   | 说明              |
+| --------- | ------ | ----------------- |
+| `keyword` | string | 关键词            |
+| `weight`  | float  | 权重（0-1）       |
+| `pos`     | string | 关键词词性（可选）|
+
+**topic 结构：**
+
+| 字段名       | 类型   | 说明                 |
+| ------------ | ------ | -------------------- |
+| `label`      | string | 主题标签             |
+| `confidence` | float  | 置信度（0-1）        |
+| `candidates` | array  | 候选主题及置信度列表 |
+
+**intent 结构：**
+
+| 字段名       | 类型   | 说明                 |
+| ------------ | ------ | -------------------- |
+| `label`      | string | 意图标签             |
+| `confidence` | float  | 置信度（0-1）        |
+| `candidates` | array  | 候选意图及置信度列表 |
+
+**sentiment 结构：**
+
+| 字段名       | 类型   | 说明                              |
+| ------------ | ------ | --------------------------------- |
+| `label`      | string | 情感标签（positive/negative/neutral） |
+| `confidence` | float  | 置信度（0-1）                     |
+| `score`      | float  | 情感得分（-1到1，负数为负面）     |
+
+**risk 结构：**
+
+| 字段名       | 类型   | 说明                           |
+| ------------ | ------ | ------------------------------ |
+| `has_risk`   | boolean| 是否存在风险信号               |
+| `risk_labels`| array  | 风险标签列表（如：涉政、敏感词等） |
+| `confidence` | float  | 置信度（0-1）                  |
+
+**输出示例：**
+
+```json
+{
+  "tokens": [
+    {"token": "我"},
+    {"token": "想"},
+    {"token": "了解"},
+    {"token": "一下"},
+    {"token": "你们"},
+    {"token": "银行"},
+    {"token": "的"},
+    {"token": "信用卡"},
+    {"token": "分期"},
+    {"token": "手续费"},
+    {"token": "是"},
+    {"token": "怎么"},
+    {"token": "计算"},
+    {"token": "的"},
+    {"token": "，"},
+    {"token": "最近"},
+    {"token": "有"},
+    {"token": "什么"},
+    {"token": "优惠"},
+    {"token": "活动"},
+    {"token": "吗"},
+    {"token": "？"}
+  ],
+  "pos_tags": [
+    {"token": "我", "pos": "r", "pos_name": "代词"},
+    {"token": "想", "pos": "v", "pos_name": "动词"},
+    {"token": "了解", "pos": "v", "pos_name": "动词"},
+    {"token": "一下", "pos": "m", "pos_name": "数量词"},
+    {"token": "你们", "pos": "r", "pos_name": "代词"},
+    {"token": "银行", "pos": "n", "pos_name": "名词"},
+    {"token": "的", "pos": "u", "pos_name": "助词"},
+    {"token": "信用卡", "pos": "n", "pos_name": "名词"},
+    {"token": "分期", "pos": "v", "pos_name": "动词"},
+    {"token": "手续费", "pos": "n", "pos_name": "名词"},
+    {"token": "是", "pos": "v", "pos_name": "动词"},
+    {"token": "怎么", "pos": "r", "pos_name": "代词"},
+    {"token": "计算", "pos": "v", "pos_name": "动词"},
+    {"token": "的", "pos": "u", "pos_name": "助词"},
+    {"token": "最近", "pos": "t", "pos_name": "时间词"},
+    {"token": "有", "pos": "v", "pos_name": "动词"},
+    {"token": "什么", "pos": "r", "pos_name": "代词"},
+    {"token": "优惠", "pos": "a", "pos_name": "形容词"},
+    {"token": "活动", "pos": "n", "pos_name": "名词"}
+  ],
+  "keywords": [
+    {"keyword": "信用卡", "weight": 0.95, "pos": "n"},
+    {"keyword": "分期", "weight": 0.88, "pos": "v"},
+    {"keyword": "手续费", "weight": 0.85, "pos": "n"},
+    {"keyword": "优惠活动", "weight": 0.72, "pos": "n"},
+    {"keyword": "计算", "weight": 0.65, "pos": "v"}
+  ],
+  "topic": {
+    "label": "信用卡业务",
+    "confidence": 0.94,
+    "candidates": [
+      {"label": "信用卡业务", "confidence": 0.94},
+      {"label": "其他", "confidence": 0.06}
+    ]
+  },
+  "intent": {
+    "label": "咨询问题",
+    "confidence": 0.89,
+    "candidates": [
+      {"label": "咨询问题", "confidence": 0.89},
+      {"label": "查询信息", "confidence": 0.11}
+    ]
+  },
+  "sentiment": {
+    "label": "neutral",
+    "confidence": 0.85,
+    "score": 0.1
+  }
+}
+```
+
+**使用场景：**
+
+1. **辅助问题改写**：基于关键词和主题信息进行问题改写和扩展
+2. **辅助意图识别**：提供文本特征作为意图判断的辅助输入
+3. **检索优化**：利用分词和关键词提取结果优化检索策略
+4. **内容审核**：通过情感分析和风险分析识别异常内容
+
 ## 4. 附录
 
 ### 4.1 术语表
@@ -1931,6 +2484,15 @@ index_config示例：
 | Rerank             | 重排序，使用专门的模型对检索结果重新打分排序                 |
 | 实体               | 从文本中提取的结构化信息，如指标名称、时间、机构等           |
 | 向量召回           | 通过向量相似度检索相关文档                                   |
+| 文生图（Text-to-Image） | 根据自然语言描述生成图像的AI技术                        |
+| NER                | Named Entity Recognition，命名实体识别，从文本中识别人名、地名、机构名等实体 |
+| 分词（Tokenization）| 将连续文本切分为词语或子词单元的过程                        |
+| 词性标注（POS Tagging）| Part-of-Speech Tagging，为每个词语标注其语法类别（名词、动词等） |
+| 关键词提取         | 从文本中自动识别最能代表文本主题的重要词语                   |
+| 主题识别           | 自动识别文本所属的主题类别或领域                             |
+| 情感分析           | 识别文本中表达的情感倾向（正面、负面、中性）                 |
+| 实体位置标注       | 记录实体在原文中的起始和结束位置（字符偏移量）               |
+| 多模态             | 涉及多种数据形式（如文本、图像、语音）的AI处理能力           |
 
 ### 4.2 场景映射表
 
