@@ -7,6 +7,7 @@
 import sys
 from pathlib import Path
 from loguru import logger
+from .config_accessor import ConfigAccessor
 
 # 移除默认处理器
 logger.remove()
@@ -19,14 +20,28 @@ logger.add(
 )
 
 
-def init_file_logging(log_dir: str = "./server_logs"):
+def init_file_logging():
     """
     初始化文件日志，添加文件处理器
     只有在server服务中调用此函数，才会添加文件日志处理器
     """
+    # 获取配置
+    config_accessor = ConfigAccessor()
+
+    # 检查是否启用文件日志
+    enable_file_logging = config_accessor.get('logs', {}).get('enable_server_logging', True)
+    if not enable_file_logging:
+        logger.info("文件日志功能已禁用")
+        return
+
+    # 获取日志目录配置
+    log_dir_config = config_accessor.get('logs', {}).get('server_log_dir', './server_logs')
+
     # 创建日志目录
-    log_path = Path(log_dir)
+    log_path = Path(log_dir_config)
     log_path.mkdir(exist_ok=True)
+
+    logger.info(f"初始化文件日志，日志目录: {log_path}")
 
     # 常规日志文件
     logger.add(

@@ -17,10 +17,12 @@ cache:
 logs:
   generate_logs: true
   log_dir: "./logs"
+  enable_server_logging: true
+  server_log_dir: "./server_logs"
 
 redis_logs:
   enabled: true
-  service_name: "langgraph-flow-executor"
+  service_name: "engine"
   stream_prefix: "engine_logs:"
   stream_max_len: 10000
   stream_ttl_hours: 168
