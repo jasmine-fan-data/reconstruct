@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace as dataclass_replace
 from pathlib import Path
 from typing import Dict, Any
+import sys
+import os
 
 _VERSION_PLACEHOLDER = "__VERSION__"
 
@@ -38,72 +40,103 @@ class BuildConfig:
     def version_placeholder(self) -> str:
         return _VERSION_PLACEHOLDER
 
+    def replace(self, **changes) -> BuildConfig:
+        """创建配置副本并更新字段"""
+        return dataclass_replace(self, **changes)
+
+
+def detect_build_root() -> Path:
+    """
+    自动检测构建模块根目录
+    """
+    current_file = Path(__file__).resolve()
+
+    if current_file.name == "config.py" and current_file.parent.name == "wheel_builder":
+        build_whl_root = current_file.parent.parent
+        if build_whl_root.name == "build_whl":
+            return build_whl_root.parent
+
+    possible_paths = [
+        Path.cwd(),
+        current_file.parent.parent.parent,
+        Path(os.getenv("ZNWD_PROJECT_ROOT", "")),
+    ]
+
+    for path in possible_paths:
+        if path and path.exists():
+            build_whl_path = path / "build_whl"
+            if build_whl_path.exists():
+                return path
+
+    for path_str in sys.path:
+        path = Path(path_str)
+        if path.exists():
+            build_whl_path = path / "build_whl"
+            if build_whl_path.exists():
+                return path
+
+    raise RuntimeError("无法检测到构建模块根目录，请设置 ZNWD_PROJECT_ROOT 环境变量")
+
+
+def create_build_config(
+        version: str = "1.0.0",
+        use_uv: bool | None = None,
+        dist_dir_name: str = "dist_wheels",
+        tmp_root_name: str = ".build_tmp",
+        operators_dir_name: str = "operators",
+        scheduler_dir_name: str = "scheduler"
+) -> BuildConfig:
+    """
+    创建构建配置
+
+    Args:
+        version: 版本号
+        use_uv: 是否使用uv
+        dist_dir_name: 输出目录名
+        tmp_root_name: 临时目录名
+        operators_dir_name: 算子目录名
+        scheduler_dir_name: scheduler目录名
+    """
+    # 检测根目录
+    root = detect_build_root()
+
+    # 构建目录路径
+    tmp_root = root / tmp_root_name
+    dist_dir = root / dist_dir_name
+
+    # 模板目录
+    build_whl_path = root / "build_whl"
+    template_dir = build_whl_path / "build_templates"
+
+    return BuildConfig(
+        root=root,
+        root_pyproject=root / "pyproject.toml",
+        operators_dir=root / operators_dir_name,
+        scheduler_dir=root / scheduler_dir_name,
+        dist_dir=dist_dir,
+        tmp_root=tmp_root,
+        version=version,
+        script_dir=build_whl_path / "wheel_builder",
+        template_dir=template_dir,
+        site_customize_tpl=template_dir / "znwd_operators/vendor_sitecustomize.py",
+        vendor_init_tpl=template_dir / "znwd_operators/vendor_init.py",
+        operators_init_tpl=template_dir / "znwd_operators/znwd_operators_init.py",
+        znwd_operators_toml=template_dir / "znwd_operators/znwd_operators.toml",
+        znwd_dependencies_toml=template_dir / "znwd_dependencies/znwd_dependencies.toml",
+        znwd_scheduler_toml=template_dir / "znwd_scheduler/znwd_scheduler.toml",
+        use_uv=use_uv,
+    )
+
 
 def get_pack_config_overrides() -> Dict[str, Any]:
     """
     返回打包时需要替换的配置项
-
-    注意：这些配置只会影响打包后的Wheel包，不会修改原始文件
     """
     return {
         'cache.operators_dir': '../znwd_operators/operators',
         'cache.enable_obs_download': False,
         'redis_logs.enable_stdout_logs': False,
     }
-
-
-def apply_pack_config_overrides(config_file: Path) -> bool:
-    """
-    应用打包配置覆盖到指定的配置文件
-
-    Args:
-        config_file: 配置文件的路径
-
-    Returns:
-        bool: 是否成功应用配置
-    """
-    try:
-        import yaml
-
-        # 读取配置文件
-        with open(config_file, 'r', encoding='utf-8') as f:
-            config_data = yaml.safe_load(f)
-
-        print(f"[INFO] 应用打包配置覆盖到: {config_file}")
-
-        # 获取配置覆盖
-        overrides = get_pack_config_overrides()
-
-        # 应用每个覆盖
-        for config_path, new_value in overrides.items():
-            keys = config_path.split('.')
-
-            # 导航到配置的对应部分
-            current = config_data
-            for i, key in enumerate(keys[:-1]):
-                if key not in current:
-                    current[key] = {}
-                current = current[key]
-
-            # 设置值
-            original_value = current.get(keys[-1], "未设置")
-            current[keys[-1]] = new_value
-
-            print(f"  - {config_path}: {original_value} -> {new_value}")
-
-        # 写回配置文件
-        with open(config_file, 'w', encoding='utf-8') as f:
-            yaml.dump(config_data, f, default_flow_style=False,
-                      sort_keys=False, allow_unicode=True, indent=2)
-
-        print(f"[INFO] 打包配置覆盖应用完成")
-        return True
-
-    except Exception as e:
-        print(f"[ERROR] 应用打包配置覆盖失败: {e}")
-        import traceback
-        traceback.print_exc()
-        return False
 
 
 def default_config(script_file: str) -> BuildConfig:

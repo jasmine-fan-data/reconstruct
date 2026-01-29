@@ -6,8 +6,10 @@ from contextlib import asynccontextmanager
 
 from app.core.common.server_logger import init_file_logging
 from app.api import execute_graph, execute_operator, health
+from app.api.build_operator import router as build_router
 from app.core.operator.operator_sandbox import ProcessSandbox
 from app.core.common.redis_logger import RedisLogger
+
 from loguru import logger
 
 
@@ -57,6 +59,7 @@ def create_app():
     app.include_router(execute_graph.router)
     app.include_router(execute_operator.router)
     app.include_router(health.router)
+    app.include_router(build_router)
 
     return app
 

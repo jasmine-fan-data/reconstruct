@@ -31,7 +31,7 @@ class RedisLogger:
         self.config_manager = ConfigManager()
         redis_config = self.config_manager.get('redis_logs', {})
 
-        if not redis_config.get('enabled', False):
+        if not redis_config.get('enable_stdout_logs', False):
             self.enabled = False
             loguru_logger.info("Redis日志功能已禁用")
             return

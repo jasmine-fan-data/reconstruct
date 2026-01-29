@@ -6,6 +6,13 @@ from .base import (
     ExecutionResult
 )
 
+from .build_models import (
+    BuildStatus,
+    OperatorBuildInfo,
+    OperatorBuildRequest,
+    OperatorBuildResponse
+)
+
 from .schemas import (
     NodeInput,
     FlowNode,
@@ -45,5 +52,11 @@ __all__ = [
     'OperatorExecuteRequest',
     'OperatorExecuteResponseData',
     'RouterConstants',
-    'OperatorConfigSchema'
+    'OperatorConfigSchema',
+
+    # 构建相关模型
+    'BuildStatus',
+    'OperatorBuildInfo',
+    'OperatorBuildRequest',
+    'OperatorBuildResponse'
 ]

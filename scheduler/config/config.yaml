@@ -4,6 +4,7 @@ minio:
   secret_key: "transwarp123"
   bucket_name: "znwd"
   operators_path: "operators"
+  operators_whl_path: "operators_whl"
   secure: false
 
 cache:
