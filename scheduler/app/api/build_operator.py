@@ -14,17 +14,14 @@ build_service = OperatorBuildService()
 
 @router.post("/operators_wheel", response_model=APIResponse)
 async def build_operators_wheel(req: OperatorBuildRequest) -> APIResponse:
-    """
-    构建算子Wheel包并上传到OBS
-    """
-    trace_id = f"build_{uuid.uuid4().hex[:8]}"
+    """构建算子Wheel包并上传到OBS"""
+    trace_id = req.trace_id or f"trace_{uuid.uuid4().hex[:8]}"
 
     logger.info(f"开始构建算子Wheel包, Trace ID: {trace_id}")
     logger.info(f"构建版本: {req.build_version}")
     logger.info(f"算子数量: {len(req.operators)}")
 
     try:
-        # 修改这里：传递 trace_id 参数
         response = await build_service.build_operators_wheel(req, trace_id)
 
         if response.status == BuildStatus.SUCCESS:

@@ -11,7 +11,8 @@ from ..templates import WheelTemplate
 from ..utils import copy_py_template
 
 
-def build_dependencies_wheel(cfg, tmp: Path, template: WheelTemplate) -> None:
+def build_dependencies_wheel(cfg, tmp: Path, template: WheelTemplate) -> str:
+    """构建 dependencies wheel，返回wheel文件路径"""
     deps = read_root_dependencies(cfg)
 
     proj = tmp / "znwd_dependencies"
@@ -26,3 +27,9 @@ def build_dependencies_wheel(cfg, tmp: Path, template: WheelTemplate) -> None:
 
     write_pyproject(cfg, proj, template)
     build_wheel(cfg.dist_dir, proj)
+
+    # 返回构建的wheel文件名
+    wheel_files = list(cfg.dist_dir.glob("znwd_dependencies*.whl"))
+    if wheel_files:
+        return str(wheel_files[0])
+    return ""

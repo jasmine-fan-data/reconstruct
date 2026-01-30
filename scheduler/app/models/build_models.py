@@ -29,6 +29,7 @@ class OperatorBuildRequest(BaseModel):
 class OperatorBuildResponse(BaseModel):
     """算子构建响应"""
     build_id: str = Field(..., description="构建ID")
+    trace_id: Optional[str] = Field(None, description="链路跟踪ID")
     status: BuildStatus = Field(..., description="构建状态")
     wheel_path: str = Field("", description="Wheel包在OBS中的存储路径")
     wheel_name: str = Field("", description="Wheel包名称")

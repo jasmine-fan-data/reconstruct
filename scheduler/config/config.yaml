@@ -18,7 +18,7 @@ cache:
 logs:
   generate_logs: true
   log_dir: "./logs"
-  enable_server_logging: true
+  enable_server_logging: false
   server_log_dir: "./server_logs"
 
 redis_logs:
@@ -46,4 +46,3 @@ node_defaults:
   max_retries: 0
   retry_interval_ms: 200
   timeout_ms: 30000
-

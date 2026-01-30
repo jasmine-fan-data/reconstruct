@@ -11,7 +11,6 @@ def validate_inputs(cfg: BuildConfig) -> None:
     require_file(cfg.root_pyproject, "根 pyproject.toml")
     require_file(cfg.operators_dir, "operators 目录")
     require_file(cfg.scheduler_dir, "scheduler 目录")
-
     require_file(cfg.template_dir, "templates 目录")
 
     templates = load_templates(cfg)
