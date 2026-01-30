@@ -287,7 +287,6 @@ def log_execution_decorator(execution_type: str = "流程执行", service_name: 
             # 确定service_name
             final_service_name = service_name
             if not final_service_name:
-                # 根据execution_type默认设置
                 if execution_type == "流程执行":
                     final_service_name = "engine_template"
                 elif execution_type == "算子执行":

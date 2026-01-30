@@ -61,7 +61,8 @@ def _process_operator_py_files(operator_dir: Path) -> None:
         _add_import_to_py_files(py_file)
 
 
-def build_operators_wheel(cfg, tmp: Path, template: WheelTemplate) -> None:
+def build_operators_wheel(cfg, tmp: Path, template: WheelTemplate) -> str:
+    """构建 operators wheel，返回wheel文件路径"""
     proj = tmp / "znwd_operators"
     pkg = proj / "znwd_operators"
 
@@ -87,3 +88,9 @@ def build_operators_wheel(cfg, tmp: Path, template: WheelTemplate) -> None:
 
     write_pyproject(cfg, proj, template)
     build_wheel(cfg.dist_dir, proj)
+
+    # 返回构建的wheel文件名
+    wheel_files = list(cfg.dist_dir.glob("znwd_operators*.whl"))
+    if wheel_files:
+        return str(wheel_files[0])
+    return ""
