@@ -67,7 +67,7 @@ class UnifiedLogger:
                 # 构建日志条目
                 log_entry = {
                     "log_id": f"{int(time.time() * 1000)}",
-                    'timestamp': time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime()),
+                    'timestamp': TimeUtils.get_formatted_time_iso(),
                     "level": message.record["level"].name,
                     "service": service_name,
                     "host": self.redis_logger.host_name,
