@@ -201,7 +201,7 @@ class RedisLogger:
 
         log_entry = {
             'log_id': str(uuid.uuid4()),
-            'timestamp': datetime.now(timezone.utc).isoformat(),
+            'timestamp': datetime.now().isoformat(),
             'level': level,
             'service': service_name or self.service_name,
             'host': self.host_name,
