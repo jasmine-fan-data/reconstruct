@@ -154,7 +154,7 @@ def log_execution_context(trace_id: str, execution_id: str = "", execution_type:
         unified_logger.log_execution_start(trace_id, execution_type, {
             'trace_id': trace_id,
             'execution_id': execution_id,
-            'start_time': time.strftime("%Y-%m-%d %H:%M:%S"),
+            'start_time': TimeUtils.get_formatted_time(),
             'service_name': service_name,
         }, service_name)
 
@@ -163,22 +163,20 @@ def log_execution_context(trace_id: str, execution_id: str = "", execution_type:
 
         yield unified_logger
 
-        # 记录成功结束
         duration_ms = int((time.time() - start_time) * 1000)
         unified_logger.log_execution_end(trace_id, execution_type, "success", duration_ms, {
             'duration_ms': duration_ms,
-            'end_time': time.strftime("%Y-%m-%d %H:%M:%S"),
+            'end_time': TimeUtils.get_formatted_time(),
             'service_name': service_name,
         }, service_name)
 
         logger.info(f"[执行成功] trace_id={trace_id}, 耗时={duration_ms}ms, service={service_name}")
 
     except Exception as e:
-        # 记录失败结束
         duration_ms = int((time.time() - start_time) * 1000)
         unified_logger.log_execution_end(trace_id, execution_type, "fail", duration_ms, {
             'duration_ms': duration_ms,
-            'end_time': time.strftime("%Y-%m-%d %H:%M:%S"),
+            'end_time': TimeUtils.get_formatted_time(),
             'error': str(e),
             'service_name': service_name,
         }, service_name)

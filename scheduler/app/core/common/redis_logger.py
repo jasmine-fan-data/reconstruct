@@ -6,7 +6,6 @@ import time
 import uuid
 from queue import Queue, Empty
 from typing import Dict, Any, List
-from datetime import datetime, timezone
 import socket
 from redis.cluster import RedisCluster, ClusterNode
 from loguru import logger as loguru_logger
@@ -103,7 +102,6 @@ class RedisLogger:
                 startup_nodes=startup_nodes,
                 **self.redis_params
             )
-            # 测试连接
             self._client.ping()
             loguru_logger.info(f"Redis集群连接成功，节点数: {len(self.nodes)}")
         except Exception as e:
@@ -153,10 +151,8 @@ class RedisLogger:
                 for entry in entries:
                     stream_key = f"{self.stream_prefix}{entry.get('trace_id', 'default')}"
 
-                    # 将日志条目展开为多个字段，不再生成 extra_* 系列字段
                     stream_fields = {}
                     for key, value in entry.items():
-                        # 直接丢弃 extra 字段，不存储任何 extra 相关内容
                         if key == 'extra':
                             continue
                         if isinstance(value, (dict, list)):
