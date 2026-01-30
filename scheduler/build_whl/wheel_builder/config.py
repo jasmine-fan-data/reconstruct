@@ -34,7 +34,7 @@ class BuildConfig:
             self.template_dir = build_whl_root / "build_templates"
 
         if self.scheduler_dir is None:
-            self.scheduler_dir = self.operators_dir.parent / "app"
+            self.scheduler_dir = self.operators_dir.parent
 
         # 定义模板文件路径
         self.root_pyproject = self.operators_dir.parent / "pyproject.toml"
@@ -83,11 +83,10 @@ def create_local_build_config(
 
 def get_pack_config_overrides() -> Dict[str, Any]:
     """
-    获取打包配置覆盖
-    在构建过程中，某些配置需要被替换为特定值
+    返回打包时需要替换的配置项
     """
     return {
-        'logs.generate_logs': True,
-        'logs.enable_server_logging': False,
-        'redis_logs.enable_stdout_logs': False
+        'cache.operators_dir': '../znwd_operators/operators',
+        'cache.enable_obs_download': False,
+        'redis_logs.enable_stdout_logs': False,
     }

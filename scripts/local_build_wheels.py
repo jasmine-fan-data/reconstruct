@@ -42,7 +42,7 @@ class BuildAll:
         self.dist_dir = dist_dir or (project_root / "dist_wheels")
         self.tmp_root = tmp_root or (project_root / ".build_tmp")
 
-        scheduler_path = operators_dir.parent.parent / "app"
+        scheduler_path = operators_dir.parent.parent
         if scheduler_path.exists() and scheduler_path.is_dir():
             self.scheduler_dir = scheduler_path
             logger.info(f"找到 scheduler 目录: {self.scheduler_dir}")
@@ -196,7 +196,7 @@ class BuildAll:
             wheels.append(("znwd_scheduler", scheduler_wheel))
 
             # 输出结果
-            logger.info("\n" + "=" * 50)
+            logger.info("=" * 50)
             logger.info("构建完成！")
             logger.info("=" * 50)
 
@@ -204,10 +204,10 @@ class BuildAll:
                 wheel_file = Path(path).name
                 logger.info(f"  {name}: {wheel_file}")
 
-            logger.info(f"\n所有Wheel包已输出到: {self.dist_dir}")
+            logger.info(f"所有Wheel包已输出到: {self.dist_dir}")
 
             # 显示文件列表
-            logger.info("\n文件列表:")
+            logger.info("文件列表:")
             for wheel_file in sorted(self.dist_dir.glob("*.whl")):
                 logger.info(f"  {wheel_file.name}")
 
