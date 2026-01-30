@@ -3,6 +3,7 @@
 import time
 import uuid
 from datetime import datetime, timezone, timedelta
+import pytz
 
 
 class TimeUtils:
@@ -10,6 +11,23 @@ class TimeUtils:
 
     # 北京时区 (UTC+8)
     BEIJING_TZ = timezone(timedelta(hours=8))
+
+    @staticmethod
+    def _ensure_beijing_time(dt: datetime = None) -> datetime:
+        """
+        确保返回北京时间的datetime对象
+        """
+        if dt is None:
+            utc_now = datetime.now(timezone.utc)
+            beijing_tz = pytz.timezone('Asia/Shanghai')
+            return utc_now.astimezone(beijing_tz)
+
+        if dt.tzinfo is None:
+            beijing_tz = pytz.timezone('Asia/Shanghai')
+            return beijing_tz.localize(dt)
+
+        beijing_tz = pytz.timezone('Asia/Shanghai')
+        return dt.astimezone(beijing_tz)
 
     @staticmethod
     def gen_run_id() -> str:
@@ -25,14 +43,15 @@ class TimeUtils:
 
     @staticmethod
     def get_formatted_time() -> str:
-        """获取格式化的时间字符串（北京时间）"""
-        # 使用北京时区
-        return datetime.now(TimeUtils.BEIJING_TZ).strftime("%Y-%m-%d %H:%M:%S")
+        """获取格式化的时间字符串（强制北京时间）"""
+        beijing_now = TimeUtils._ensure_beijing_time()
+        return beijing_now.strftime("%Y-%m-%d %H:%M:%S")
 
     @staticmethod
     def get_formatted_time_iso() -> str:
-        """获取ISO格式的时间字符串（北京时间）"""
-        return datetime.now(TimeUtils.BEIJING_TZ).isoformat()
+        """获取ISO格式的时间字符串（强制北京时间）"""
+        beijing_now = TimeUtils._ensure_beijing_time()
+        return beijing_now.isoformat()
 
     @staticmethod
     def get_timestamp() -> float:
@@ -57,11 +76,23 @@ class TimeUtils:
     @staticmethod
     def get_beijing_datetime() -> datetime:
         """获取当前北京时间的datetime对象"""
-        return datetime.now(TimeUtils.BEIJING_TZ)
+        return TimeUtils._ensure_beijing_time()
+
+    @staticmethod
+    def get_current_time_for_logs() -> str:
+        """专门用于日志记录的时间（格式化字符串，带时区信息）"""
+        beijing_now = TimeUtils._ensure_beijing_time()
+        return beijing_now.strftime("%Y-%m-%d %H:%M:%S %z")
+
+    @staticmethod
+    def get_timestamp_beijing() -> float:
+        """获取北京时间对应的时间戳"""
+        beijing_now = TimeUtils._ensure_beijing_time()
+        return beijing_now.timestamp()
 
 
 class ExecutionTimer:
-    """执行计时器"""
+    """执行计时器 - 强制使用北京时间"""
 
     def __init__(self):
         self.start_time = None
@@ -72,13 +103,13 @@ class ExecutionTimer:
     def start(self):
         """开始计时"""
         self.start_time = TimeUtils.get_formatted_time()
-        self.start_timestamp = TimeUtils.get_timestamp()
+        self.start_timestamp = TimeUtils.get_timestamp_beijing()
         return self.start_time
 
     def end(self):
         """结束计时"""
         self.end_time = TimeUtils.get_formatted_time()
-        self.end_timestamp = TimeUtils.get_timestamp()
+        self.end_timestamp = TimeUtils.get_timestamp_beijing()
         return self.end_time
 
     def get_latency_ms(self) -> int:
