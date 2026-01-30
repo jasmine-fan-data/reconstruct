@@ -423,11 +423,11 @@ input_params:
         default_value: ""
         number_range: {}
         options: [
-          {"name": "财务分析口径", "value": "cwfx_index"},
-          {"name": "财务客群口径", "value": "cwfxkq_index"},
-          {"name": "统计同业口径", "value": "tj_ty_index"},
-          {"name": "管理会计口径", "value": "ncma_index"},
-          {"name": "监管口径", "value": "jg_index"},
+          {"name": "上市公司标准值口径", "value": "cwfx_index"},
+          {"name": "行内客户标准值口径", "value": "cwfxkq_index"},
+          {"name": "同业指标口径", "value": "tj_ty_index"},
+          {"name": "内部经营指标口径", "value": "ncma_index"},
+          {"name": "监管指标口径", "value": "jg_index"},
         ]
         multiple: false
         placeholder: "请选择口径标识"
