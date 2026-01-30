@@ -9,7 +9,7 @@ class BuildStatus(str, Enum):
     """构建状态"""
     BUILDING = "building"
     SUCCESS = "success"
-    FAILED = "failed"
+    FAILED = "fail"
 
 
 class OperatorBuildInfo(BaseModel):
@@ -21,6 +21,7 @@ class OperatorBuildInfo(BaseModel):
 
 class OperatorBuildRequest(BaseModel):
     """算子构建请求"""
+    trace_id: Optional[str] = Field(None, description="链路跟踪ID")
     build_version: str = Field(..., description="Wheel包版本号")
     operators: List[OperatorBuildInfo] = Field(..., description="算子列表")
 
