@@ -169,7 +169,7 @@ input_params:
             desc: "统计日期"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -182,7 +182,7 @@ input_params:
             desc: "知识类型标识"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -195,7 +195,7 @@ input_params:
             desc: "文档标识编号"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -208,7 +208,7 @@ input_params:
             desc: "文档名称"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -221,7 +221,7 @@ input_params:
             desc: "有效性标识"
             data_type: "string"
             type: "TYPE_SELECT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: [{"name": "有效", "value":"1"},{"name": "无效", "value":"0"}]
             multiple: false
@@ -234,7 +234,7 @@ input_params:
             desc: "一级场景分类名称"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -247,7 +247,7 @@ input_params:
             desc: "一级场景分类编号"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -260,14 +260,20 @@ input_params:
             desc: "二级场景分类名称"
             data_type: "string"
             type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
             options: []
-            items: []
+            multiple: false
+            placeholder: ""
+            required: false
+            disabled: false
+            preview: false
           - param_id: "label_2_id"
             param_name: "场景二级编号"
             desc: "二级场景分类编号"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -280,7 +286,7 @@ input_params:
             desc: "知识标识编号"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -293,7 +299,7 @@ input_params:
             desc: "知识内容"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -306,7 +312,7 @@ input_params:
             desc: "知识补充说明"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -319,7 +325,7 @@ input_params:
             desc: "查询方式标识"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -332,7 +338,7 @@ input_params:
             desc: "数据来源"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -345,7 +351,7 @@ input_params:
             desc: "主管部门"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -358,7 +364,7 @@ input_params:
             desc: "单位"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
@@ -371,7 +377,7 @@ input_params:
             desc: "数据日期范围"
             data_type: "string"
             type: "TYPE_INPUT"
-            default_value: {}
+            default_value: ""
             number_range: {}
             options: []
             multiple: false
