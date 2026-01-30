@@ -2,7 +2,7 @@
 
 import json
 from typing import Dict, Optional
-from datetime import datetime
+from ..utils.time_utils import TimeUtils
 
 
 class LogFormatter:
@@ -21,7 +21,7 @@ class LogFormatter:
     ) -> str:
         """格式化节点日志"""
         log_data = {
-            "timestamp": datetime.now().isoformat(),
+            "timestamp": TimeUtils.get_formatted_time_iso(),
             "node_id": node_id,
             "node_name": node_name,
             "operator_code": operator_code,
@@ -58,7 +58,7 @@ class LogFormatter:
     ) -> str:
         """格式化执行摘要"""
         return json.dumps({
-            "timestamp": datetime.now().isoformat(),
+            "timestamp": TimeUtils.get_formatted_time_iso(),
             "run_id": run_id,
             "trace_id": trace_id,
             "status": status,
@@ -81,7 +81,7 @@ class LogFormatter:
     ) -> str:
         """格式化缓存事件"""
         log_data = {
-            "timestamp": datetime.now().isoformat(),
+            "timestamp": TimeUtils.get_formatted_time_iso(),
             "operator_code": operator_code,
             "version": version,
             "event": event,

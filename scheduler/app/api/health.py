@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 
 from fastapi import APIRouter
-from datetime import datetime
 from loguru import logger
 
 from ..core.common.config_accessor import ConfigAccessor
 from ..core.common.minio_client import MinioClient
 from ..core.common.redis_logger import RedisLogger
+from ..core.utils.time_utils import TimeUtils
+
 
 router = APIRouter(prefix="/health", tags=["health"])
 
@@ -64,6 +65,6 @@ async def health_check():
 
     return {
         "status": status,
-        "timestamp": datetime.now().isoformat(),
+        "timestamp": TimeUtils.get_formatted_time_iso(),
         "services": services
     }

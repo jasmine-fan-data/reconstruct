@@ -12,6 +12,7 @@ from redis.cluster import RedisCluster, ClusterNode
 from loguru import logger as loguru_logger
 
 from .config_manager import ConfigManager
+from ..utils.time_utils import TimeUtils
 
 
 class RedisLogger:
@@ -201,7 +202,7 @@ class RedisLogger:
 
         log_entry = {
             'log_id': str(uuid.uuid4()),
-            'timestamp': datetime.now().isoformat(),
+            'timestamp': TimeUtils.get_formatted_time_iso(),
             'level': level,
             'service': service_name or self.service_name,
             'host': self.host_name,
@@ -222,7 +223,7 @@ class RedisLogger:
         # 将重要信息直接放在顶层字段中
         log_entry = {
             'log_id': str(uuid.uuid4()),
-            'timestamp': datetime.now(timezone.utc).isoformat(),
+            'timestamp': TimeUtils.get_formatted_time_iso(),
             'level': 'INFO',
             'service': service_name or self.service_name,
             'host': self.host_name,
@@ -248,7 +249,7 @@ class RedisLogger:
         """记录执行结束"""
         log_entry = {
             'log_id': str(uuid.uuid4()),
-            'timestamp': datetime.now(timezone.utc).isoformat(),
+            'timestamp': TimeUtils.get_formatted_time_iso(),
             'level': 'INFO',
             'service': service_name or self.service_name,
             'host': self.host_name,
@@ -276,7 +277,7 @@ class RedisLogger:
         """记录算子执行"""
         log_entry = {
             'log_id': str(uuid.uuid4()),
-            'timestamp': datetime.now(timezone.utc).isoformat(),
+            'timestamp': TimeUtils.get_formatted_time_iso(),
             'level': 'INFO' if status == 'success' else 'ERROR',
             'service': service_name or self.service_name,
             'host': self.host_name,

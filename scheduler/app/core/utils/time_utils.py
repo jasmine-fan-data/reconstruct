@@ -2,11 +2,14 @@
 
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
 
 class TimeUtils:
     """时间工具类"""
+
+    # 北京时区 (UTC+8)
+    BEIJING_TZ = timezone(timedelta(hours=8))
 
     @staticmethod
     def gen_run_id() -> str:
@@ -22,12 +25,18 @@ class TimeUtils:
 
     @staticmethod
     def get_formatted_time() -> str:
-        """获取格式化的时间字符串"""
-        return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        """获取格式化的时间字符串（北京时间）"""
+        # 使用北京时区
+        return datetime.now(TimeUtils.BEIJING_TZ).strftime("%Y-%m-%d %H:%M:%S")
+
+    @staticmethod
+    def get_formatted_time_iso() -> str:
+        """获取ISO格式的时间字符串（北京时间）"""
+        return datetime.now(TimeUtils.BEIJING_TZ).isoformat()
 
     @staticmethod
     def get_timestamp() -> float:
-        """获取当前时间戳"""
+        """获取当前时间戳（UTC时间，与时区无关）"""
         return time.time()
 
     @staticmethod
@@ -44,6 +53,11 @@ class TimeUtils:
             minutes = seconds // 60
             remaining_seconds = seconds % 60
             return f"{int(minutes)}m {remaining_seconds:.2f}s"
+
+    @staticmethod
+    def get_beijing_datetime() -> datetime:
+        """获取当前北京时间的datetime对象"""
+        return datetime.now(TimeUtils.BEIJING_TZ)
 
 
 class ExecutionTimer:
