@@ -283,8 +283,8 @@
                         "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
                         "source_sys_id": "03650005",
                         "consumer_id": "05600005",
-                        "rule_name": "get_ggxx_index",
-                        "token": "ggxx_token_yyyy"
+                        "rule_name": "{}",
+                        "token": "{}"
                     },
                     "call_esf_url": "http://localhost:8080",
                     "max_retry": 3,
