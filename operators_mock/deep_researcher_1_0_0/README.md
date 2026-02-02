@@ -268,31 +268,6 @@ inputs = {
 
 ## 📝 使用示例
 
-### 基本用法（直接调用核心函数）
-
-```python
-from core import agentic_rag_deep_research
-
-# 定义 LLM 配置
-llm_config = {
-    "base_url": "https://api.siliconflow.cn/v1",
-    "api_key": "your-api-key",
-    "model_name": "Qwen/Qwen2.5-7B-Instruct"
-}
-
-# 执行深度研究
-result = agentic_rag_deep_research(
-    query="养殖行业融资需求与普惠产品设计",
-    llm_config=llm_config,
-    config_path="config/config_local.yaml"
-)
-
-# 输出结果
-print("最终答案：", result["answer"])
-print("研究计划：", result["plan"])
-print("检索文档数：", len(result["retrieved_items"]))
-```
-
 ### 算子用法（通过 main.py 入口）
 
 ```python
@@ -304,6 +279,52 @@ inputs = {
         {"role": "user", "content": "养殖行业的融资需求是什么？"}
     ],
     "rewritten_query": "养殖行业融资需求与普惠产品设计",
+    "vector_store": {
+        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+        "TRS_DATABASE_DB": "index_qa_db",
+        "TRS_DATABASE_LICENSE": "xxxx"
+    },
+    "embedding_service": {
+        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+        "SourceSysId": "05600004",
+        "ConsumerId": "10890001",
+        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "ServiceAction": "AIIfcCptyGtwStmSvc",
+        "ApiName": "bge-m3-fengxian-new"
+    },
+    "rerank_service": {
+        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+        "SourceSysId": "05600004",
+        "ConsumerId": "10890001",
+        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "ServiceAction": "AIIfcCptyGtwStmSvc",
+        "ApiName": "bge-rerank-fengxian-new"
+    },
+    "index_config": [
+        {"index_name": "index_metadata", "top_k": 5}
+    ],
+    "rerank_num": 3,
+    "retrieval_score": 0.7,
+    "deep_research_config": {
+        "max_total_iterations": 5,
+        "max_step_iterations": 2,
+        "planning": {
+            "min_steps": 3,
+            "max_steps": 5
+        },
+        "reasoning": {
+            "max_answer_length": 500
+        },
+        "answer": {
+            "target_length": 800,
+            "max_length": 2000
+        },
+        "replanning": {
+            "enable_replan": True,
+            "max_replan_count": 2,
+            "replan_scope": "remaining"  # 可选: remaining(推荐)/step/reset
+        }
+    },
     "llm_service": {
         "base_url": "https://api.siliconflow.cn/v1",
         "api_key": "your-api-key",
