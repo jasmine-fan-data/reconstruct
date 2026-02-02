@@ -2994,6 +2994,178 @@ response = requests.post(
 audio_data = response.content  # MP3 格式音频二进制数据
 ```
 
+#### 3.3.6 深度调研算子
+
+**算子名称：** `deep_researcher`
+
+**功能说明：** Deep Researcher 是一个基于 **Agentic RAG（检索增强生成）** 架构的智能深度研究系统算子，使用 LangGraph 构建多步骤推理流程。系统能够自动规划研究步骤、迭代检索知识、执行深度推理，并根据执行质量进行反思和重新规划，最终生成高质量的研究报告。
+
+**输入参数：**
+
+| 参数名              | 类型   | 是否必填 | 默认值 | 说明                                                         | 来源     |
+| ------------------- | ------ | -------- | ------ | ------------------------------------------------------------ | -------- |
+| `messages`          | array  | 是       | []     | 用户输入消息历史，含上下文对话                               | 上游传入 |
+| `rewritten_query`   | string | 否       | ""     | 经过改写处理的用户查询，用于深度研究（若为空则使用最新用户提问） | 上游传入 |
+| `vector_store`      | object | 是       | {}     | 向量检索库连接信息（TRS数据库配置）                          | 本轮配置 |
+| `embedding_service` | object | 是       | {}     | Embedding服务连接信息（用于向量检索）                        | 本轮配置 |
+| `rerank_service`    | object | 是       | {}     | Rerank服务连接信息（用于重排序）                             | 本轮配置 |
+| `index_config`      | array  | 是       | []     | 向量库索引配置，包含索引名称和每个索引的召回数量             | 本轮配置 |
+| `rerank_num`        | int    | 否       | 5      | Rerank精排后取前N条结果                                      | 本轮配置 |
+| `retrieval_score`   | float  | 否       | 0.7    | 向量检索的相似度阈值，低于此值的结果将被过滤                 | 本轮配置 |
+| `llm_service`       | object | 是       | {}     | LLM服务连接信息（用于规划、推理、生成）                      | 本轮配置 |
+
+**index_config 数组元素结构：**
+
+| 字段名       | 类型   | 说明                 |
+| ------------ | ------ | -------------------- |
+| `index_name` | string | 向量库索引名称       |
+| `top_k`      | int    | 该索引召回的文档数量 |
+
+**输入示例：**
+
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "养殖行业的研究报告对于普惠业务有什么启示？"
+    }
+  ],
+  "rewritten_query": "养殖行业融资需求与普惠产品设计",
+  "vector_store": {
+    "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+    "TRS_DATABASE_DB": "index_qa_db",
+    "TRS_DATABASE_LICENSE": "xxxx"
+  },
+  "embedding_service": {
+    "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+    "SourceSysId": "05600004",
+    "ConsumerId": "10890001",
+    "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+    "ServiceAction": "AIIfcCptyGtwStmSvc",
+    "ApiName": "bge-m3-fengxian-new"
+  },
+  "rerank_service": {
+    "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+    "SourceSysId": "05600004",
+    "ConsumerId": "10890001",
+    "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+    "ServiceAction": "AIIfcCptyGtwStmSvc",
+    "ApiName": "bge-rerank-fengxian-new"
+  },
+  "index_config": [
+    {
+      "index_name": "index_metadata",
+      "top_k": 5
+    }
+  ],
+  "rerank_num": 3,
+  "retrieval_score": 0.7,
+  "llm_service": {
+    "base_url": "https://api.siliconflow.cn/v1",
+    "api_key": "your-api-key",
+    "model_name": "Qwen/Qwen2.5-7B-Instruct"
+  }
+}
+```
+
+**输出参数：**
+
+| 参数名   | 类型   | 说明                                     |
+| -------- | ------ | ---------------------------------------- |
+| `code`   | int    | 响应状态码（200为成功）                  |
+| `msg`    | string | 响应消息                                 |
+| `data`   | object | 研究结果数据                             |
+
+**data 对象结构：**
+
+| 参数名                 | 类型   | 说明                         |
+| ---------------------- | ------ | ---------------------------- |
+| `answer`               | string | 深度研究生成的最终报告/答案  |
+| `retrieved_items`      | array  | 研究过程中检索到的所有文档   |
+| `plan`                 | array  | 生成的分步研究计划           |
+| `intermediate_results` | object | 各研究步骤的中间推理结果     |
+
+**retrieved_items 数组元素结构：**
+
+| 字段名           | 类型   | 说明                            |
+| ---------------- | ------ | ------------------------------- |
+| `retriever_from` | string | 检索来源标识（如 emb_res）      |
+| `content_no`     | string | 文档唯一编号                    |
+| `content`        | string | 文档主要内容                    |
+| `score`          | float  | 相似度分数                      |
+| `metadata`       | object | 文档元信息（来源、时间、作者等） |
+
+**plan 数组元素结构：**
+
+| 字段名        | 类型   | 说明         |
+| ------------- | ------ | ------------ |
+| `step`        | string | 研究步骤名称 |
+| `description` | string | 步骤详细说明 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "answer": "### 摘要\n本报告旨在评估和优化针对中国养殖行业的普惠金融产品设计...",
+    "retrieved_items": [
+      {
+        "retriever_from": "emb_res",
+        "content_no": "chunk_deep_1002",
+        "content": "2023年中国养殖行业市场规模超过1.5万亿元...",
+        "score": 0.951,
+        "metadata": {
+          "doc_id": "doc_deep_1002",
+          "name": "养殖行业市场分析报告.pdf",
+          "corpus": "养殖行业是传统农业的重要组成部分...",
+          "department": "研究部门",
+          "knowledge_field": "行业研究",
+          "datetime": "2024-02-10 14:30:00"
+        }
+      }
+    ],
+    "plan": [
+      {
+        "step": "步骤1",
+        "description": "定义研究目标和范围"
+      },
+      {
+        "step": "步骤2",
+        "description": "收集养殖行业融资需求数据"
+      },
+      {
+        "step": "步骤3",
+        "description": "分析现有普惠金融产品特点"
+      },
+      {
+        "step": "步骤4",
+        "description": "设计针对性的普惠金融产品方案"
+      }
+    ],
+    "intermediate_results": {
+      "0": "当前步骤为定义研究目标和范围。基于检索信息...",
+      "1": "当前步骤为收集养殖行业融资需求数据...",
+      "2": "当前研究步骤为分析现有普惠金融产品特点...",
+      "3": "基于检索信息，设计普惠金融产品方案时应考虑..."
+    }
+  }
+}
+```
+
+**使用场景：**
+1. **深度行业研究**：对特定行业或主题进行全面、深入的调研，生成从现状到趋势的完整报告。
+2. **复杂问题解答**：针对需要多步推理、跨文档综合分析的复杂金融问题提供详尽解答。
+3. **竞品分析**：自动收集并对比竞争对手的产品、策略和市场表现。
+4. **辅助决策**：为管理层提供基于大量数据和逻辑推理的决策支持材料。
+
+**说明：**
+- 算子内部采用 **Agentic Workflow**，具有自我规划和反思能力，执行时间可能较长（通常30秒-2分钟）。
+- 若 `rewritten_query` 为空，系统会自动基于 `messages` 中的最后一条用户提问进行规划。
+- 输出的 `answer` 通常为 Markdown 格式的长文报告。
+
 ---
 
 ## 4. 附录

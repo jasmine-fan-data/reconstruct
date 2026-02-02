@@ -1,0 +1,50 @@
+# 日志配置
+logging:
+  level: INFO
+  file: logs/app.log
+  max_bytes: 1048576
+  backup_count: 3
+
+# 深度研究模块配置
+deep_research:
+  # 最大迭代次数控制
+  max_total_iterations: 5          # 总迭代轮次上限
+  max_step_iterations: 2            # 单个步骤迭代上限
+  
+  # 规划参数
+  planning:
+    min_steps: 3               # 最少推理步骤数
+    max_steps: 5               # 最多推理步骤数
+  
+  # 检索参数
+  retrieval:
+    rerank_k: 4                     # 重排后保留的文档数
+    recall_num: 20                  # 初始召回数量
+    min_context_count: 2            # 最少需要的检索结果数
+  
+  # 推理参数
+  reasoning:
+    max_answer_length: 500          # 单步推理答案长度限制
+    min_answer_length: 50           # 最小答案长度
+  
+  # 最终回答风格控制
+  answer:
+    style: 'comprehensive'          # 'comprehensive' | 'concise'
+    target_length: 800              # 目标字数
+    max_length: 2000                # 最大字数
+  
+  # 反思参数
+  reflection:
+    enable_llm_evaluation: true     # 是否使用LLM评估质量
+  
+  # 重规划参数
+  replanning:
+    enable_replan: true             # 是否启用重规划
+    max_replan_count: 2             # 最多重规划次数
+    replan_trigger_threshold: 2     # 触发重规划的阈值
+    early_replan_new_ratio: 0.2     # 早期重规划的新增率阈值
+  
+  # 性能参数
+  performance:
+    enable_time_tracking: true      # 是否追踪执行时间
+    enable_detailed_logging: true   # 是否输出详细日志
