@@ -25,7 +25,9 @@ def run(inputs: Dict[str, Any]):
         
         # LLM 服务配置
         llm_service = inputs.get("llm_service", {})
-        config_path =  "config/config_local.yaml"  # 深度检索中的参数配置文件路径
+        
+        # 深度研究配置（支持用户传入，否则使用默认值）
+        deep_research_config = inputs.get("deep_research_config", {})
         
         # 参数校验
         if not messages and not rewritten_query:
@@ -57,7 +59,7 @@ def run(inputs: Dict[str, Any]):
         result = agentic_rag_deep_research(
             query=query,
             llm_config=llm_service,
-            config_path=config_path,
+            deep_research_config=deep_research_config,
             vector_store=vector_store,
             embedding_service=embedding_service,
             rerank_service=rerank_service,
@@ -125,6 +127,26 @@ if __name__ == '__main__':
           ],
         "rerank_num": 3,
         "retrieval_score": 0.7,
+        "deep_research_config": {
+            "max_total_iterations": 5,
+            "max_step_iterations": 2,
+            "planning": {
+                "min_steps": 3,
+                "max_steps": 5
+            },
+            "reasoning": {
+                "max_answer_length": 500
+            },
+            "answer": {
+                "target_length": 800,
+                "max_length": 2000
+            },
+            "replanning": {
+                "enable_replan": True,
+                "max_replan_count": 2,
+                "replan_scope": "remaining"  # 可选: remaining(推荐)/step/reset
+            }
+        },
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",

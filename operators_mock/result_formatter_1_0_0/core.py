@@ -466,26 +466,26 @@ def generate_answer_with_tables(
     
     if not tables_content:
         logger.warning("表格内容为空，无法生成回答")
-        # 返回一个默认响应
-        return {
-            "id": f"chatcmpl-{uuid.uuid4()}",
-            "object": "chat.completion",
-            "model": llm_service.get("model_name", "qwen2.5-72b"),
-            "choices": [{
-                "index": 0,
-                "message": {
-                    "role": "assistant",
-                    "content": "抱歉，未能查询到相关数据。",
-                    "reference": []
-                },
-                "finish_reason": "stop"
-            }],
-            "usage": {
-                "prompt_tokens": 0,
-                "completion_tokens": 0,
-                "total_tokens": 0
-            }
-        }
+        # # 返回一个默认响应
+        # return {
+        #     "id": f"chatcmpl-{uuid.uuid4()}",
+        #     "object": "chat.completion",
+        #     "model": llm_service.get("model_name", "qwen2.5-72b"),
+        #     "choices": [{
+        #         "index": 0,
+        #         "message": {
+        #             "role": "assistant",
+        #             "content": "抱歉，未能查询到相关数据。",
+        #             "reference": []
+        #         },
+        #         "finish_reason": "stop"
+        #     }],
+        #     "usage": {
+        #         "prompt_tokens": 0,
+        #         "completion_tokens": 0,
+        #         "total_tokens": 0
+        #     }
+        # }
     
     # 2. 调用LLM生成回答
     try:

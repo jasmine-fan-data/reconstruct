@@ -188,8 +188,13 @@ replan_user: |
   - 已完成 {{completed_count}} 个步骤
   - 当前步骤索引: {{current_step_idx}}
   - 原计划总步骤数: {{original_plan_count}}
+  - 重规划原因: {{scope_instruction}}
 
-  【任务】基于以上信息，按 scope={{replan_scope}} 进行重规划（step=重写当前及其后；remaining=重写剩余；global=完全重写剩余）。
+  【任务】基于以上信息，按 scope={{replan_scope}} 进行重规划。
+  - remaining: 保留当前成果，优化后续研究方向
+  - step: 重新执行当前步骤，并调整后续方向
+  - reset: 完全推倒重来，基于原问题重新规划
+  
   【输出格式】
   [
     {"step": "步骤1", "description": "具体描述"},

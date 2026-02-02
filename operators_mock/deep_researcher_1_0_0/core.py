@@ -83,31 +83,79 @@ def normalize(text: str) -> str:
     return " ".join(text.split())
 
 
-def load_deep_research_config(config_path: str) -> Dict[str, Any]:
-    """加载深度调研专用配置"""
-    try:
-        with open(config_path, 'r', encoding='utf-8') as f:
-            config = yaml.safe_load(f)
-        return config.get('deep_research', {})
-    except Exception as e:
-        logger.warning(f"无法加载深度调研配置 {config_path}, 使用默认配置: {e}")
-        return {
-            'max_total_iterations': 5,
-            'max_step_iterations': 2,
-            'retrieval': {
-                'rerank_k': 4,
-                'recall_num': 20,
-                'min_context_count': 2
-            },
-            'reasoning': {'max_answer_length': 500, 'min_answer_length': 50},
-            'answer': {
-                'style': 'comprehensive',
-                'target_length': 800,
-                'max_length': 2000
-            },
-            'reflection': {'enable_llm_evaluation': True},
-            'replanning': {'enable_replan': True, 'max_replan_count': 2}
+def _get_default_deep_research_config() -> Dict[str, Any]:
+    """获取深度调研的默认配置"""
+    return {
+        'max_total_iterations': 5,
+        'max_step_iterations': 2,
+        'planning': {
+            'min_steps': 3,
+            'max_steps': 5
+        },
+        'reasoning': {'max_answer_length': 500},
+        'answer': {
+            'target_length': 800,
+            'max_length': 2000
+        },
+        'replanning': {
+            'enable_replan': True, 
+            'max_replan_count': 2,
+            'replan_scope': 'remaining'  # 可选: remaining(推荐)/step/reset
+            # remaining: 保留当前成果，优化后续方向（适用于方向微调）
+            # step: 重做当前步骤及后续（适用于当前步骤有问题）
+            # reset: 完全推倒重来（适用于方向完全错误）
         }
+    }
+
+
+def _merge_config(user_config: Dict[str, Any], default_config: Dict[str, Any]) -> Dict[str, Any]:
+    """递归合并用户配置和默认配置，用户配置优先
+    
+    合并规则：
+    1. 先复制所有默认配置，确保所有key都存在
+    2. 遍历用户配置，用传入的值覆盖默认值
+    3. 如果用户未传入某个key，保持默认值
+    4. 对于嵌套字典，递归合并，确保嵌套层级的未传入key也保持默认值
+    
+    示例：
+        default = {"a": 1, "b": {"c": 2, "d": 3}}
+        user = {"b": {"c": 10}}  # 缺少 "a" 和 "b.d"
+        结果 = {"a": 1, "b": {"c": 10, "d": 3}}  # 缺失的key使用默认值
+    """
+    # 先复制所有默认配置，确保所有必需的key都存在
+    merged = default_config.copy()
+    
+    # 遍历用户配置，用传入的值覆盖默认值
+    for key, value in user_config.items():
+        if key in merged and isinstance(merged[key], dict) and isinstance(value, dict):
+            # 递归合并嵌套字典，确保嵌套字典中未传入的key也保持默认值
+            merged[key] = _merge_config(value, merged[key])
+        else:
+            # 直接覆盖（用户传入的值，无论是什么）
+            merged[key] = value
+    
+    return merged
+
+
+def load_deep_research_config(user_config: Dict[str, Any] = None) -> Dict[str, Any]:
+    """加载深度调研专用配置，支持用户传入配置与默认配置合并
+    
+    Args:
+        user_config: 用户传入的配置字典，如果为空则使用默认配置
+    
+    Returns:
+        合并后的配置字典
+    """
+    default_config = _get_default_deep_research_config()
+    
+    if not user_config:
+        logger.info("未传入用户配置，使用默认配置")
+        return default_config
+    
+    # 合并用户配置和默认配置
+    merged_config = _merge_config(user_config, default_config)
+    logger.info(f"已合并用户配置和默认配置")
+    return merged_config
 
 
 # ========================================
@@ -250,8 +298,9 @@ def node_plan(state: ResearchState) -> ResearchState:
     logger.info(f"  用户问题: {state['query']}")
     
     llm_client = state.get('llm_client')
-    min_steps = 3
-    max_steps = 5
+    # 从配置中读取规划步骤数范围
+    min_steps = state.get("deep_research_config", {}).get("planning", {}).get("min_steps", 3)
+    max_steps = state.get("deep_research_config", {}).get("planning", {}).get("max_steps", 5)
     
     system_prompt = _get_prompt(
         "plan_system", {"min_steps": min_steps, "max_steps": max_steps},
@@ -330,10 +379,9 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
     sub_query = _build_focused_query(
         state["query"], 
         current_step, 
-        state["config_path"], 
         state.get("context", []), 
         step_iterations,
-        llm_client=llm_client  # <--- 显式传进去
+        llm_client=llm_client
     )
     
     logger.info(f"\n🔍 检索过程:")
@@ -346,6 +394,14 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
     rerank_num = state.get("rerank_num", 3)
     retrieval_score = state.get("retrieval_score", 0.7)
     
+    # 提取 index_config 中的 top_k
+    index_config = state.get("index_config", [])
+    top_k = 5  # 默认值
+    if index_config and isinstance(index_config, list) and len(index_config) > 0:
+        config_top_k = index_config[0].get("top_k")
+        if config_top_k:
+            top_k = int(config_top_k)
+
     # 混合检索
     new_context = _hybrid_retrieval(
         query=sub_query,
@@ -353,7 +409,8 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
         embedding_service=embedding_service,
         rerank_service=rerank_service,
         rerank_num=rerank_num,
-        retrieval_score=retrieval_score
+        retrieval_score=retrieval_score,
+        top_k=top_k
     )
     
     # 累积检索结果（去重）
@@ -386,7 +443,7 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
     }
 
 
-def _build_focused_query(original_query: str, current_step: Dict[str, str], config_path: str, 
+def _build_focused_query(original_query: str, current_step: Dict[str, str], 
                         previous_context: List[Dict[str, Any]] = None, iteration: int = 0,llm_client: Any = None) -> str:
     """
     构建聚焦的子查询，根据步骤内容提取关键信息；内部采用结构化 JSON 生成，
@@ -395,9 +452,9 @@ def _build_focused_query(original_query: str, current_step: Dict[str, str], conf
     Args:
         original_query: 原始问题
         current_step: 当前步骤信息
-        config_path: 配置文件路径
         previous_context: 之前的检索结果（用于调整查询）
         iteration: 当前迭代次数
+        llm_client: LLM客户端
     Returns:
         主查询字符串（≤20 字，优选 ≤15 字）。
     """
@@ -555,10 +612,13 @@ def _hybrid_retrieval(query: str, vector_store: Dict[str, Any] = None,
                 }
                 candidates.append(candidate)
         
-        # 排序并应用 rerank_num 限制
+        # 取前rerank_num 个高分文档
         sorted_candidates = sorted(candidates, key=lambda x: x["score"], reverse=True)
-        result = sorted_candidates[:min(rerank_num, top_k)]
-        
+        result = sorted_candidates[:top_k]
+        # 使用真实的重排序模型进行重排( ⚠️ 记得添加)
+        if rerank_num < len(result):
+            result = result[:rerank_num]
+             
         logger.info(f"✅ 混合检索完成，返回 {len(result)} 个候选文档")
         return result
     
@@ -589,6 +649,7 @@ def node_execute(state: ResearchState) -> ResearchState:
     logger.info(f"   📥 输入: 检索结果数量 {len(state.get('context', []))}")
     
     llm_client = state.get('llm_client')
+    # 从配置中读取推理答案的最大长度
     max_answer_length = state.get("deep_research_config", {}).get("reasoning", {}).get("max_answer_length", 500)
     
     system_prompt = _get_prompt(
@@ -660,10 +721,11 @@ def node_reflect_step(state: ResearchState) -> ResearchState:
     llm_client = state.get('llm_client')
     
     system_prompt = _get_prompt(
-         "critique_system", {},
+         "critique_system", {"min_context_count":min_context_count},
         default_text="你是研究质量评估专家。"
     )
     
+    ## 构建上下文块，提供给大模型做质量判断。但是目前没用到，保留以备后续扩展
     context_block = "\n\n".join([
         f"[#{item.get('content_no', 'unknown')}] {item.get('content', '')}"
         for item in context_items
@@ -672,7 +734,9 @@ def node_reflect_step(state: ResearchState) -> ResearchState:
     user_prompt = _get_prompt(
         "critique_user",
         {"current_step": f"{current_step['step']}: {current_step['description']}", 
-         "context_count": len(context_items), "current_answer_len": len(state.get('draft_answer_for_step', ''))},
+         "context_count": len(context_items), 
+         "current_answer_len": len(state.get('draft_answer_for_step', '')),
+         "step_iterations": step_iterations},
         default_text=f"评估步骤质量：{current_step['step']}"
     )
     
@@ -756,16 +820,44 @@ def node_replan(state: ResearchState) -> ResearchState:
             completed_summary += f"\n【{step_info['step']}】\n{result[:100]}...\n"
     
     llm_client = state.get('llm_client')
-    config_path = state.get('config_path')
+    
+    # 从配置中读取重规划相关参数
+    replanning_config = state.get("deep_research_config", {}).get("replanning", {})
+    max_replan_count = replanning_config.get("max_replan_count", 2)
+    replan_scope = replanning_config.get("replan_scope", "remaining")
+    
+    # 验证 replan_scope 的有效性（仅支持三种模式）
+    valid_scopes = ["step", "remaining", "reset"]
+    if replan_scope not in valid_scopes:
+        logger.warning(f"无效的 replan_scope: {replan_scope}，使用默认值 'remaining'")
+        replan_scope = "remaining"
+    
+    logger.info(f"  重规划范围: {replan_scope}")
+    
+    # 根据不同的 scope 调整 LLM 的重规划提示
+    scope_instructions = {
+        "step": "需要重新执行当前步骤并调整后续研究方向",
+        "remaining": "当前步骤已完成，需要基于当前成果优化后续研究方向", 
+        "reset": "发现研究方向完全偏离，需要基于原始问题完全重新规划"
+    }
+    scope_instruction = scope_instructions.get(replan_scope, scope_instructions["remaining"])
     
     system_prompt = _get_prompt(
-        "replan_system", {},
+        "replan_system", {"max_replan_count": max_replan_count},
         default_text="你是资深研究规划专家。"
     )
     
     user_prompt = _get_prompt(
         "replan_user",
-        {"query": state['query'], "completed_summary": completed_summary, "completed_count": len(completed_results)},
+        {
+            "query": state['query'], 
+            "completed_summary": completed_summary, 
+            "completed_count": len(completed_results),
+            "current_step_idx": current_step_idx,
+            "original_plan_count": len(original_plan),
+            "replan_scope": replan_scope,
+            "scope_instruction": scope_instruction  # 添加场景说明
+        },
         default_text=f"请重新规划剩余研究步骤。"
     )
     
@@ -788,9 +880,50 @@ def node_replan(state: ResearchState) -> ResearchState:
     logger.info(f"  新计划步骤数: {len(new_plan)}")
     logger.info(f"  状态: {'成功' if success else '失败，使用兜底'}")
     
-    # 合并计划：保留已完成，用新计划替换剩余
-    merged_plan = original_plan[:current_step_idx] + new_plan
-    new_start_idx = current_step_idx
+    # 根据 replan_scope 合并计划
+    if replan_scope == "step":
+        # step: 重写当前步骤及其后的所有步骤
+        # 保留当前步骤之前的已完成步骤，从当前步骤开始用新计划替换
+        merged_plan = original_plan[:current_step_idx] + new_plan
+        new_start_idx = current_step_idx
+        logger.info(f"   合并策略: 从当前步骤(索引{current_step_idx})开始重写")
+        
+    elif replan_scope == "remaining":
+        # remaining: 重写剩余步骤（保留当前步骤的执行结果）
+        # 保留当前步骤及之前的已完成步骤，从下一步开始用新计划替换
+        # 需要先完成当前步骤，然后移到下一步
+        if current_step_idx not in state.get("intermediate_results", {}):
+            # 如果当前步骤还没完成，保留当前步骤
+            merged_plan = original_plan[:current_step_idx + 1] + new_plan
+            new_start_idx = current_step_idx
+            logger.info(f"   合并策略: 保留到当前步骤(索引{current_step_idx})，从下一步开始重写")
+        else:
+            # 如果当前步骤已完成，从下一步开始
+            merged_plan = original_plan[:current_step_idx + 1] + new_plan
+            new_start_idx = current_step_idx + 1
+            logger.info(f"   合并策略: 当前步骤已完成，从下一步(索引{current_step_idx + 1})开始重写")
+    elif replan_scope == "reset":
+        # reset: 完全重写（不保留原计划，基于原始问题完全重新规划）
+        # 抛弃原计划，使用全新的计划，并清空已有的中间结果
+        merged_plan = new_plan
+        new_start_idx = 0
+        logger.info(f"   合并策略: 完全重置，废弃原计划，使用全新计划（共{len(new_plan)}步），从索引0开始")
+        logger.warning(f"   注意：原计划已废弃，已完成的 {len(state.get('intermediate_results', {}))} 个步骤结果将被清空")
+        # 清空中间结果和上下文
+        state["intermediate_results"] = {}
+        state["context"] = []
+        state["global_context"] = []
+        
+    else:
+        # 默认行为（兜底）
+        merged_plan = original_plan[:current_step_idx] + new_plan
+        new_start_idx = current_step_idx
+        logger.warning(f"   未知的 replan_scope: {replan_scope}，使用默认合并策略")
+    
+    # 递增重规划计数
+    replan_count = int(state.get("replan_count", 0)) + 1
+    logger.info(f"   重规划次数: {replan_count}")
+    logger.info(f"   新计划总步骤数: {len(merged_plan)}, 从索引 {new_start_idx} 继续执行")
     
     return {
         **state,
@@ -799,7 +932,8 @@ def node_replan(state: ResearchState) -> ResearchState:
         "step_iterations": 0,
         "context": [],
         "draft_answer_for_step": "",
-        "step_start_time": time.time()
+        "step_start_time": time.time(),
+        "replan_count": replan_count
     }
 
 
@@ -885,7 +1019,21 @@ def decide_after_reflect(state: ResearchState) -> str:
         logger.info(f"   🔄 重新检索")
         return "SUB_RETRIEVE"
     elif decision == "REPLAN":
-        logger.info(f"   🔄 重新规划")
+        # 检查重规划次数限制
+        replan_count = int(state.get("replan_count", 0))
+        max_replan_count = state.get("deep_research_config", {}).get("replanning", {}).get("max_replan_count", 2)
+        
+        if replan_count >= max_replan_count:
+            logger.warning(f"   ⚠️  达到重规划次数上限 ({replan_count}/{max_replan_count})，无法继续重规划")
+            # 降级处理：尝试进入下一步，如果没有下一步则总结
+            if current_step_idx + 1 < len(plan):
+                logger.info(f"   ➡️  强制进入下一步")
+                return "NEXT_STEP"
+            else:
+                logger.info(f"   ✅ 所有步骤完成，进入总结")
+                return "SYNTHESIZE"
+        
+        logger.info(f"   🔄 重新规划 (第{replan_count + 1}次)")
         return "REPLAN"
     else:
         # 检查是否还有更多步骤
@@ -898,7 +1046,7 @@ def decide_after_reflect(state: ResearchState) -> str:
 
 
 def agentic_rag_deep_research(query: str, llm_config: Dict[str, Any] = None,
-                              config_path: str = None,
+                              deep_research_config: Dict[str, Any] = None,
                               vector_store: Dict[str, Any] = None,
                               embedding_service: Dict[str, Any] = None,
                               rerank_service: Dict[str, Any] = None,
@@ -908,12 +1056,23 @@ def agentic_rag_deep_research(query: str, llm_config: Dict[str, Any] = None,
     """
     使用 LangGraph 构建的 Agentic RAG 深度研究流程。
     返回包含最终答案与中间产物的字典。
-    """
-    if config_path is None:
-        config_path = "./config/config_local.yaml"
     
+    Args:
+        query: 用户查询问题
+        llm_config: LLM服务配置
+        deep_research_config: 深度研究配置（可选，未传入则使用默认值）
+        vector_store: 向量存储配置
+        embedding_service: 向量化服务配置
+        rerank_service: 重排序服务配置
+        index_config: 索引配置
+        rerank_num: 重排序保留文档数
+        retrieval_score: 检索分数阈值
+    
+    Returns:
+        包含answer、plan、intermediate_results等的结果字典
+    """
     # 加载配置和初始化 LLM 客户端
-    deep_research_config = load_deep_research_config(config_path)
+    deep_research_config = load_deep_research_config(deep_research_config)
     llm_client = get_llm_client(llm_config)
     
     logger.info("[深研] 构建 LangGraph…")
@@ -962,6 +1121,7 @@ def agentic_rag_deep_research(query: str, llm_config: Dict[str, Any] = None,
         "query": query,
         "plan": [],
         "current_step_idx": 0,
+        "replan_count": 0,
         "sub_query": "",
         "context": [],
         "global_context": [],
@@ -972,7 +1132,6 @@ def agentic_rag_deep_research(query: str, llm_config: Dict[str, Any] = None,
         "final_answer": "",
         "total_iterations": 0,
         "step_iterations": 0,
-        "config_path": config_path,
         "deep_research_config": deep_research_config,
         "llm_client": llm_client,
         "vector_store": vector_store or {},

@@ -166,6 +166,27 @@ inputs = {
     "rerank_num": 3,                   # 重排序后保留的文档数量
     "retrieval_score": 0.7,             # 检索分数阈值（过滤低分文档）
     
+    "deep_research_config": {          # 深度研究配置（可选，未传入则使用默认值）
+        "max_total_iterations": 5,     # 总迭代轮次上限
+        "max_step_iterations": 2,      # 单个步骤迭代上限
+        "planning": {
+            "min_steps": 3,            # 最少推理步骤数
+            "max_steps": 5             # 最多推理步骤数
+        },
+        "reasoning": {
+            "max_answer_length": 500   # 单步推理答案长度限制
+        },
+        "answer": {
+            "target_length": 800,      # 目标字数
+            "max_length": 2000         # 最大字数
+        },
+        "replanning": {
+            "enable_replan": True,     # 是否启用重规划
+            "max_replan_count": 2,     # 最多重规划次数
+            "replan_scope": "remaining" # 重规划范围: remaining(仅调整剩余步骤,推荐)/step(只调整当前步骤)/reset(重置全部步骤)
+        }
+    },
+    
     "llm_service": {                   # LLM 服务配置
         "base_url": "https://api.siliconflow.cn/v1",
         "api_key": "your-api-key",
@@ -186,6 +207,7 @@ inputs = {
 | `index_config` | array | 是 | 检索索引配置 |
 | `rerank_num` | int | 否 | 重排序后保留文档数，默认 3 |
 | `retrieval_score` | float | 否 | 检索分数阈值，默认 0.7 |
+| `deep_research_config` | object | 否 | 深度研究配置（迭代次数、规划步骤、重规划范围等），未传入使用默认值 |
 | `llm_service` | object | 是 | LLM 服务配置（base_url, api_key, model_name） |
 
 ### 输出结构
