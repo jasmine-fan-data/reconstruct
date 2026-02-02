@@ -1,0 +1,359 @@
+operator_name: "文本转语音算子"
+operator_code: "tts_generator"
+operator_desc: "将文本内容转化为自然语言语音输出。使用外部 TTS API 服务进行语音合成，支持中文语音输出，可选多种语音角色（音色），支持语速控制。输出格式支持 URL（对象存储）、Base64 编码或本地音频文件。适用于语音问答、语音助手、无障碍服务等场景。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "text"
+    param_name: "待转换文本"
+    desc: "待转换为语音的文本内容"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入待转换的文本内容，例如：您好，欢迎使用智能语音助手。"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "voice"
+    param_name: "语音角色"
+    desc: "选择语音角色/音色"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "alloy"
+    number_range: {}
+    options: [
+      {"name": "Alloy（默认）", "value": "alloy"},
+      {"name": "Echo（男声）", "value": "echo"},
+      {"name": "Fable（英式男声）", "value": "fable"},
+      {"name": "Onyx（深沉男声）", "value": "onyx"},
+      {"name": "Nova（女声）", "value": "nova"},
+      {"name": "Shimmer（柔和女声）", "value": "shimmer"}
+    ]
+    multiple: false
+    placeholder: "请选择语音角色"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "speed"
+    param_name: "语速倍率"
+    desc: "语音播放速度倍率（0.25为慢速，1.0为正常，4.0为快速）"
+    data_type: "number"
+    type: "TYPE_NUMBER"
+    default_value: 1.0
+    number_range:
+      min: 0.25
+      max: 4.0
+    options: []
+    multiple: false
+    placeholder: "请输入语速倍率（0.25-4.0）"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "output_format"
+    param_name: "输出格式"
+    desc: "音频输出格式，url模式将上传至对象存储，base64模式直接返回编码数据，file模式保存到本地文件"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "url"
+    number_range: {}
+    options: [
+      {"name": "URL链接", "value": "url"},
+      {"name": "Base64编码", "value": "base64"},
+      {"name": "本地文件", "value": "file"}
+    ]
+    multiple: false
+    placeholder: "请选择输出格式"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "tts_service"
+    param_name: "TTS服务配置"
+    desc: "TTS 服务的连接配置"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置TTS服务"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "TTS API 服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://api.siliconflow.cn/v1/audio/speech"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：https://api.siliconflow.cn/v1/audio/speech"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "服务访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model"
+        param_name: "模型名称"
+        desc: "使用的 TTS 模型"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "fishaudio-1.4b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：fishaudio-1.4b"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "storage_service"
+    param_name: "对象存储服务配置"
+    desc: "对象存储服务配置（output_format为url时必填）"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置对象存储服务"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "endpoint"
+        param_name: "服务地址"
+        desc: "对象存储服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：https://s3.cn-north-1.amazonaws.com.cn"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "access_key"
+        param_name: "访问密钥"
+        desc: "对象存储访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入访问密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secret_key"
+        param_name: "密钥"
+        desc: "对象存储密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "bucket_name"
+        param_name: "存储桶名称"
+        desc: "对象存储桶名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入存储桶名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "audio_path"
+        param_name: "音频存储路径"
+        desc: "音频存储路径前缀"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "generated/audio/"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：generated/audio/"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secure"
+        param_name: "使用HTTPS"
+        desc: "是否使用HTTPS协议"
+        data_type: "boolean"
+        type: "TYPE_RADIO"
+        default_value: true
+        number_range: {}
+        options: [
+          {"name": "是", "value": true},
+          {"name": "否", "value": false}
+        ]
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "audio_data"
+    param_name: "生成的音频列表"
+    desc: "生成的音频数据列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "audio_url"
+        param_name: "音频URL"
+        desc: "音频URL（output_format为url时返回）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "audio_base64"
+        param_name: "Base64数据"
+        desc: "Base64编码的音频数据（output_format为base64时返回）"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "audio_file"
+        param_name: "本地文件路径"
+        desc: "本地音频文件路径（output_format为file时返回）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "audio_format"
+        param_name: "音频格式"
+        desc: "音频格式（mp3/wav）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "duration_ms"
+        param_name: "音频时长（毫秒）"
+        desc: "音频时长"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "text_segment"
+        param_name: "对应的文本"
+        desc: "该段音频对应的文本"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "segment_index"
+        param_name: "分段索引"
+        desc: "分段索引（从0开始）"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+
+  - param_id: "generation_info"
+    param_name: "生成信息"
+    desc: "语音生成相关信息"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "model"
+        param_name: "模型名称"
+        desc: "使用的模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "voice"
+        param_name: "语音角色"
+        desc: "使用的语音角色"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "speed"
+        param_name: "语速倍率"
+        desc: "使用的语速倍率"
+        data_type: "number"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "total_duration_ms"
+        param_name: "总音频时长（毫秒）"
+        desc: "总音频时长"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "segment_count"
+        param_name: "分段数量"
+        desc: "分段数量"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "text_length"
+        param_name: "文本长度"
+        desc: "输入文本长度（字符数）"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "created_at"
+        param_name: "创建时间"
+        desc: "音频创建时间"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "duration_ms"
+        param_name: "耗时（毫秒）"
+        desc: "语音生成耗时"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
