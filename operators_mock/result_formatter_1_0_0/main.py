@@ -46,13 +46,13 @@ def run(inputs):
                 "data": {}
             }
         
-        if not query_result:
-            logger.error("参数校验失败：query_result 不能为空")
-            return {
-                "code": ResponseCode.PARAM_FAIL,
-                "msg": "参数校验失败：query_result 不能为空",
-                "data": {}
-            }
+        # if not query_result:
+        #     logger.error("参数校验失败：query_result 不能为空")
+        #     return {
+        #         "code": ResponseCode.PARAM_FAIL,
+        #         "msg": "参数校验失败：query_result 不能为空",
+        #         "data": {}
+        #     }
         
         if not isinstance(query_result, list):
             logger.error("参数校验失败：query_result 必须是数组类型")
@@ -125,13 +125,13 @@ if __name__ == '__main__':
         ],
         "rewritten_query": "2023年上海分行和北京分行的营业收入和营业利润是多少？",
         "expanded_queries": [],
-        "query_result": [
-            {
-                "request_type": "mdi",
-                "scene": "ncma_index",
-                "data": "[{\"kpi_id\":\"营业收入\",\"org_name\":\"上海分行\",\"org_id\":\"310001\",\"area_name\":\"华东\",\"kpi_value\":1000000.0,\"statis_dt\":\"2023-12-31\",\"rank\":1},{\"kpi_id\":\"营业利润\",\"org_name\":\"上海分行\",\"org_id\":\"310001\",\"area_name\":\"华东\",\"kpi_value\":250000.0,\"statis_dt\":\"2023-12-31\",\"rank\":1},{\"kpi_id\":\"营业收入\",\"org_name\":\"北京分行\",\"org_id\":\"100001\",\"area_name\":\"华北\",\"kpi_value\":850000.0,\"statis_dt\":\"2023-12-31\",\"rank\":2}]"
-            }
-        ],
+        # "query_result": [
+        #     {
+        #         "request_type": "mdi",
+        #         "scene": "ncma_index",
+        #         "data": "[{\"kpi_id\":\"营业收入\",\"org_name\":\"上海分行\",\"org_id\":\"310001\",\"area_name\":\"华东\",\"kpi_value\":1000000.0,\"statis_dt\":\"2023-12-31\",\"rank\":1},{\"kpi_id\":\"营业利润\",\"org_name\":\"上海分行\",\"org_id\":\"310001\",\"area_name\":\"华东\",\"kpi_value\":250000.0,\"statis_dt\":\"2023-12-31\",\"rank\":1},{\"kpi_id\":\"营业收入\",\"org_name\":\"北京分行\",\"org_id\":\"100001\",\"area_name\":\"华北\",\"kpi_value\":850000.0,\"statis_dt\":\"2023-12-31\",\"rank\":2}]"
+        #     }
+        # ],
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
