@@ -21,7 +21,8 @@ class ConfigManager:
     def _load_config(self):
         """加载配置文件"""
         config_paths = [
-            Path(__file__).parent.parent.parent.parent / "config" / "config.yaml"
+            Path(__file__).parent.parent.parent.parent / "config" / "config.yaml",
+            Path(__file__).parent.parent.parent.parent.parent / "config" / "config.yaml"
         ]
 
         config_file = None
