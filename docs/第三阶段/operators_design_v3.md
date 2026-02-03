@@ -3010,9 +3010,10 @@ audio_data = response.content  # MP3 格式音频二进制数据
 | `embedding_service` | object | 是       | {}     | Embedding服务连接信息（用于向量检索）                        | 本轮配置 |
 | `rerank_service`    | object | 是       | {}     | Rerank服务连接信息（用于重排序）                             | 本轮配置 |
 | `index_config`      | array  | 是       | []     | 向量库索引配置，包含索引名称和每个索引的召回数量             | 本轮配置 |
-| `rerank_num`        | int    | 否       | 5      | Rerank精排后取前N条结果                                      | 本轮配置 |
-| `retrieval_score`   | float  | 否       | 0.7    | 向量检索的相似度阈值，低于此值的结果将被过滤                 | 本轮配置 |
-| `llm_service`       | object | 是       | {}     | LLM服务连接信息（用于规划、推理、生成）                      | 本轮配置 |
+| `rerank_num`          | int    | 否       | 5      | Rerank精排后取前N条结果                                      | 本轮配置 |
+| `retrieval_score`     | float  | 否       | 0.7    | 向量检索的相似度阈值，低于此值的结果将被过滤                 | 本轮配置 |
+| `deep_research_config`| object | 否       | {}     | 深度研究配置（迭代次数、规划步骤、答案长度、重规划范围等），未传入则使用默认值 | 本轮配置 |
+| `llm_service`         | object | 是       | {}     | LLM服务连接信息（用于规划、推理、生成）                      | 本轮配置 |
 
 **index_config 数组元素结构：**
 
@@ -3061,6 +3062,26 @@ audio_data = response.content  # MP3 格式音频二进制数据
   ],
   "rerank_num": 3,
   "retrieval_score": 0.7,
+  "deep_research_config": {
+    "max_total_iterations": 5,
+    "max_step_iterations": 2,
+    "planning": {
+      "min_steps": 3,
+      "max_steps": 5
+    },
+    "reasoning": {
+      "max_answer_length": 500
+    },
+    "answer": {
+      "target_length": 800,
+      "max_length": 2000
+    },
+    "replanning": {
+      "enable_replan": true,
+      "max_replan_count": 2,
+      "replan_scope": "remaining"
+    }
+  },
   "llm_service": {
     "base_url": "https://api.siliconflow.cn/v1",
     "api_key": "your-api-key",
