@@ -92,14 +92,12 @@ class OperatorBuildService:
                 # 4. 上传到OBS
                 BuildLogger.log_build_progress(trace_id, "上传阶段", "上传到OBS")
 
-                obs_path = await self._upload_to_obs(
-                    build_id, wheel_file
-                )
+                object_name = await self._upload_to_obs(build_id, wheel_file)
 
                 # 5. 更新响应
                 duration = int((datetime.now() - start_time).total_seconds() * 1000)
                 response.status = BuildStatus.SUCCESS
-                response.wheel_path = obs_path
+                response.wheel_path = object_name
                 response.wheel_name = wheel_file.name
                 response.duration_ms = duration
 
@@ -108,7 +106,7 @@ class OperatorBuildService:
                     status="success",
                     build_info={
                         'build_id': build_id,
-                        'wheel_path': obs_path,
+                        'wheel_path': object_name,
                         'wheel_name': wheel_file.name
                     },
                     duration_ms=duration
@@ -159,7 +157,7 @@ class OperatorBuildService:
             )
         )
 
-        obs_path = f"{bucket_name}/{object_name}"
-        logger.info(f"[{build_id}] 上传成功: {obs_path}")
+        obs_full_path = f"{bucket_name}/{object_name}"
+        logger.info(f"[{build_id}] 上传成功: {obs_full_path}")
 
-        return obs_path
+        return object_name
