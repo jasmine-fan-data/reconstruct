@@ -27,7 +27,8 @@ def call_image_generation(
     style: str = "default",
     resolution: str = "512x512",
     num_images: int = 1,
-    response_format: str = "url"
+    response_format: str = "url",
+    num_inference_steps: int = None
 ) -> List[Dict[str, Any]]:
     """
     调用图像生成 API
@@ -39,6 +40,7 @@ def call_image_generation(
         resolution: 输出分辨率 (如 "512x512", "1024x768")
         num_images: 生成图像数量
         response_format: 响应格式，"url" 或 "b64_json"
+        num_inference_steps: 推理步数（可选，用于控制生成质量）
 
     Returns:
         List[Dict]: 生成的图像列表，每个元素包含:
@@ -84,6 +86,10 @@ def call_image_generation(
         "size": size,
         "response_format": response_format
     }
+
+    # 如果指定了推理步数，添加到请求中
+    if num_inference_steps is not None:
+        payload["num_inference_steps"] = num_inference_steps
 
     logger.info(f"调用图像生成服务: model={model_name}, size={size}, n={num_images}")
 

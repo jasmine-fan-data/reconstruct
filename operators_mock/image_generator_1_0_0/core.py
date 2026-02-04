@@ -26,7 +26,8 @@ def generate_images(
     style: str = "default",
     resolution: str = "512x512",
     output_format: str = "url",
-    num_images: int = 1
+    num_images: int = 1,
+    num_inference_steps: int = None
 ) -> Dict[str, Any]:
     """
     核心业务流程编排：生成图像并根据输出格式处理
@@ -40,6 +41,7 @@ def generate_images(
         resolution: 输出分辨率
         output_format: 输出格式（url/base64）
         num_images: 生成图像数量
+        num_inference_steps: 推理步数（可选，用于控制生成质量）
 
     Returns:
         Dict: 包含 images 和 generation_info 的结果
@@ -67,7 +69,8 @@ def generate_images(
         style=style,
         resolution=resolution,
         num_images=num_images,
-        response_format=api_response_format
+        response_format=api_response_format,
+        num_inference_steps=num_inference_steps
     )
 
     # 处理生成结果

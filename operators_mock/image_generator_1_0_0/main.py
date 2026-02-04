@@ -25,6 +25,10 @@ VALID_RESOLUTIONS = {"256x256", "512x512", "1024x1024", "1024x768", "768x1024"}
 # 有效的输出格式
 VALID_OUTPUT_FORMATS = {"url", "base64"}
 
+# 有效的推理步数范围（1-100）
+MIN_INFERENCE_STEPS = 1
+MAX_INFERENCE_STEPS = 100
+
 
 def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -40,6 +44,7 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
             - resolution (str, 可选): 输出分辨率，默认 "512x512"
             - output_format (str, 可选): 输出格式，默认 "url"
             - num_images (int, 可选): 生成图像数量，默认 1
+            - num_inference_steps (int, 可选): 推理步数，默认 None（使用模型默认值）
             - image_service (dict, 必填): 图像生成服务配置
             - storage_service (dict, 条件必填): 对象存储服务配置
 
@@ -77,6 +82,7 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
         resolution = inputs.get("resolution", "512x512")
         output_format = inputs.get("output_format", "url")
         num_images = inputs.get("num_images", 1)
+        num_inference_steps = inputs.get("num_inference_steps")
         image_service = inputs.get("image_service", {})
         storage_service = inputs.get("storage_service")
 
@@ -89,7 +95,8 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
             style=style,
             resolution=resolution,
             output_format=output_format,
-            num_images=num_images
+            num_images=num_images,
+            num_inference_steps=num_inference_steps
         )
 
         resp.update(
@@ -184,6 +191,14 @@ def _validate_inputs(inputs: Dict[str, Any]) -> str:
     if not isinstance(num_images, int) or num_images < 1 or num_images > 4:
         return "参数 num_images 必须为 1-4 之间的整数"
 
+    # 校验 num_inference_steps（可选，1-100范围）
+    num_inference_steps = inputs.get("num_inference_steps")
+    if num_inference_steps is not None:
+        if not isinstance(num_inference_steps, int):
+            return "参数 num_inference_steps 必须为整数"
+        if num_inference_steps < MIN_INFERENCE_STEPS or num_inference_steps > MAX_INFERENCE_STEPS:
+            return f"参数 num_inference_steps 必须为 {MIN_INFERENCE_STEPS}-{MAX_INFERENCE_STEPS} 之间的整数"
+
     # 当 output_format 为 url 时，storage_service 必填
     if output_format == "url":
         storage_service = inputs.get("storage_service")
@@ -226,6 +241,7 @@ if __name__ == "__main__":
         "resolution": "1024x768",
         "output_format": "url",
         "num_images": 1,
+        "num_inference_steps": 50,
         "image_service": {
             "base_url": "https://api.siliconflow.cn/v1/images/generations",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",

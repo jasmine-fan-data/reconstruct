@@ -70,7 +70,7 @@ def upload_image_from_base64(
         image_format: 图像格式
 
     Returns:
-        str: 上传后的图像访问 URL
+        str: 上传后的对象存储路径（不含域名和bucket）
 
     Raises:
         StorageServiceError: 上传失败
@@ -98,7 +98,7 @@ def upload_image_from_url(
         image_format: 图像格式
 
     Returns:
-        str: 上传后的图像访问 URL
+        str: 上传后的对象存储路径（不含域名和bucket）
 
     Raises:
         StorageServiceError: 下载或上传失败
@@ -133,7 +133,7 @@ def _upload_bytes(
         image_format: 图像格式
 
     Returns:
-        str: 上传后的图像访问 URL
+        str: 上传后的对象存储路径（object_key）
 
     Raises:
         StorageServiceError: 上传失败
@@ -223,7 +223,7 @@ def _upload_with_minio(
         secure: 是否使用 HTTPS
 
     Returns:
-        str: 图像访问 URL
+        str: 对象存储路径（object_key）
 
     Raises:
         StorageServiceError: 上传失败
@@ -237,14 +237,14 @@ def _upload_with_minio(
         else:
             # 无协议前缀或非标准协议，直接使用原值
             endpoint_host = endpoint
-        
+
         # 验证 endpoint_host 不为空
         if not endpoint_host or endpoint_host.strip() == "":
             raise StorageServiceError(
                 "存储服务 endpoint 解析失败",
                 f"无法从 '{endpoint}' 中解析出有效的主机地址"
             )
-        
+
         logger.debug(f"MinIO endpoint 解析: 原始='{endpoint}', 解析后='{endpoint_host}', secure={secure}")
 
         # 创建 MinIO 客户端
@@ -260,7 +260,7 @@ def _upload_with_minio(
         # 上传文件（假设存储桶已存在）
         from io import BytesIO
         data = BytesIO(image_bytes)
-        
+
         minio_client.put_object(
             bucket_name=bucket_name,
             object_name=object_key,
@@ -269,12 +269,8 @@ def _upload_with_minio(
             content_type=content_type
         )
 
-        # 构建访问 URL
-        scheme = "https" if secure else "http"
-        image_url = f"{scheme}://{endpoint_host}/{bucket_name}/{object_key}"
-
-        logger.info(f"图像上传成功: {image_url}")
-        return image_url
+        logger.info(f"图像上传成功，路径: {object_key}")
+        return object_key
 
     except S3Error as e:
         raise StorageServiceError(
