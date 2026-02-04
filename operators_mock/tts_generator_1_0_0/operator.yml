@@ -245,8 +245,8 @@ output_params:
     options: []
     items:
       - param_id: "audio_url"
-        param_name: "音频URL"
-        desc: "音频URL（output_format为url时返回）"
+        param_name: "音频路径"
+        desc: "音频对象存储路径（output_format为url时返回，私有桶返回路径而非URL）"
         data_type: "string"
         type: "TYPE_INPUT"
         options: []

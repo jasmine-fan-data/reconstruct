@@ -69,7 +69,7 @@ def upload_audio_from_bytes(
         audio_format: 音频格式（mp3/wav）
 
     Returns:
-        str: 音频文件的访问 URL
+        str: 音频文件的对象存储路径（object_key）
 
     Raises:
         StorageServiceError: 上传失败
@@ -158,7 +158,7 @@ def _upload_with_minio(
         secure: 是否使用 HTTPS
 
     Returns:
-        str: 音频访问 URL
+        str: 对象存储路径（object_key）
 
     Raises:
         StorageServiceError: 上传失败
@@ -204,12 +204,8 @@ def _upload_with_minio(
             content_type=content_type
         )
 
-        # 构建访问 URL
-        scheme = "https" if secure else "http"
-        audio_url = f"{scheme}://{endpoint_host}/{bucket_name}/{object_key}"
-
-        logger.info(f"音频上传成功: {audio_url}")
-        return audio_url
+        logger.info(f"音频上传成功，对象路径: {object_key}")
+        return object_key
 
     except S3Error as e:
         raise StorageServiceError(

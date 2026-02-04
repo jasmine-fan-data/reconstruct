@@ -17,7 +17,7 @@ from response import (
 )
 
 
-def handler(input_data: Dict[str, Any]) -> Dict[str, Any]:
+def run(input_data: Dict[str, Any]) -> Dict[str, Any]:
     """
     算子主入口函数
 
@@ -203,6 +203,6 @@ if __name__ == "__main__":
         }
     }
 
-    result = handler(test_input)
+    result = run(test_input)
     print("测试结果:")
     print(result)

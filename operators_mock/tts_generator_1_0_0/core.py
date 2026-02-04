@@ -173,13 +173,13 @@ def _process_audio_result(
         if not storage_service:
             raise StorageServiceError("输出格式为 url 但未配置对象存储服务")
 
-        audio_url = upload_audio_from_bytes(
+        audio_path = upload_audio_from_bytes(
             storage_service=storage_service,
             audio_data=audio_data,
             audio_format="mp3"
         )
-        result["audio_url"] = audio_url
-        logger.info(f"音频已上传到对象存储: {audio_url}")
+        result["audio_url"] = audio_path
+        logger.info(f"音频已上传到对象存储，路径: {audio_path}")
 
     elif output_format == "file":
         # 保存到本地文件
@@ -238,9 +238,9 @@ def _generate_mock_speech(
         logger.info("[MOCK] 返回 base64 格式音频")
 
     elif output_format == "url":
-        # Mock 模式下直接返回一个假的 URL
-        audio_result["audio_url"] = f"mock://audio/mock_{int(time.time())}.mp3"
-        logger.info("[MOCK] 返回 mock 音频 URL")
+        # Mock 模式下直接返回一个假的路径
+        audio_result["audio_url"] = f"generated/audio/mock_{int(time.time())}.mp3"
+        logger.info("[MOCK] 返回 mock 音频路径")
 
     elif output_format == "file":
         audio_result["audio_file"] = f"/tmp/mock_audio_{int(time.time())}.mp3"
