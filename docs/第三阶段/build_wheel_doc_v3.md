@@ -37,14 +37,15 @@ $ uv pip install build hatchling
 - 将 cache.enable_obs_download 的值改为 false
 - 将 redis_logs.enabled 的值改为 false 
 
-执行 ./build_wheel/build_wheels.py 即可。
+执行 ./scripts/local_build_wheels.py 即可。
 
-目录结构：
+打包的核心逻辑在 ./scheduler/app/core/build，目录结构如下：
 
 ```INI
 .
-├── build_wheel_doc.md
-├── build_wheels.py
+├── build_service.py
+├── wheel_builder.py
+├── build_logger.py
 ├── build_templates
 │   ├── znwd_dependencies
 │   │   └── znwd_dependencies.toml
