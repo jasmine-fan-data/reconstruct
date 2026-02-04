@@ -60,15 +60,14 @@ input_params:
 
   - param_id: "output_format"
     param_name: "输出格式"
-    desc: "音频输出格式，url模式将上传至对象存储，base64模式直接返回编码数据，file模式保存到本地文件"
+    desc: "音频输出格式，url模式将上传至对象存储，base64模式直接返回编码数据"
     data_type: "string"
     type: "TYPE_SELECT"
     default_value: "url"
     number_range: {}
     options: [
       {"name": "URL链接", "value": "url"},
-      {"name": "Base64编码", "value": "base64"},
-      {"name": "本地文件", "value": "file"}
+      {"name": "Base64编码", "value": "base64"}
     ]
     multiple: false
     placeholder: "请选择输出格式"
@@ -244,9 +243,9 @@ output_params:
     type: "TYPE_FORM_LIST"
     options: []
     items:
-      - param_id: "audio_url"
+      - param_id: "audio_path"
         param_name: "音频路径"
-        desc: "音频对象存储路径（output_format为url时返回，私有桶返回路径而非URL）"
+        desc: "音频对象存储路径（output_format为url时返回L）"
         data_type: "string"
         type: "TYPE_INPUT"
         options: []
@@ -256,13 +255,6 @@ output_params:
         desc: "Base64编码的音频数据（output_format为base64时返回）"
         data_type: "string"
         type: "TYPE_TEXTAREA"
-        options: []
-        items: []
-      - param_id: "audio_file"
-        param_name: "本地文件路径"
-        desc: "本地音频文件路径（output_format为file时返回）"
-        data_type: "string"
-        type: "TYPE_INPUT"
         options: []
         items: []
       - param_id: "audio_format"

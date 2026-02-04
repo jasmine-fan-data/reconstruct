@@ -328,9 +328,9 @@ output_params:
     type: "TYPE_FORM_LIST"
     options: []
     items:
-      - param_id: "image_url"
-        param_name: "图像URL"
-        desc: "图像URL（output_format为url时返回）"
+      - param_id: "image_path"
+        param_name: "图像路径"
+        desc: "图像路径（output_format为url时返回）"
         data_type: "string"
         type: "TYPE_INPUT"
         options: []

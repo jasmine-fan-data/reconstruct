@@ -14,7 +14,6 @@ from log import logger
 from tts_service import call_tts_generation, TTSServiceError
 from storage_service import (
     upload_audio_from_bytes,
-    save_audio_to_file,
     StorageServiceError
 )
 from response import ResponseCode, ResponseMessage
@@ -53,7 +52,7 @@ def generate_speech(
         storage_service: 对象存储服务配置（output_format为url时必填）
         voice: 语音角色
         speed: 语速倍率
-        output_format: 输出格式（url/base64/file）
+        output_format: 输出格式（url/base64）
 
     Returns:
         Dict: 包含 audio_data 和 generation_info 的结果
@@ -154,9 +153,8 @@ def _process_audio_result(
         StorageServiceError: 上传失败
     """
     result = {
-        "audio_url": "",
+        "audio_path": "",
         "audio_base64": "",
-        "audio_file": "",
         "audio_format": "mp3",
         "duration_ms": 0,  # 这里简化处理，实际应该解析音频获取时长
         "text_segment": text,
@@ -178,20 +176,11 @@ def _process_audio_result(
             audio_data=audio_data,
             audio_format="mp3"
         )
-        result["audio_url"] = audio_path
+        result["audio_path"] = audio_path
         logger.info(f"音频已上传到对象存储，路径: {audio_path}")
 
-    elif output_format == "file":
-        # 保存到本地文件
-        audio_file = save_audio_to_file(
-            audio_data=audio_data,
-            audio_format="mp3"
-        )
-        result["audio_file"] = audio_file
-        logger.info(f"音频已保存到本地文件: {audio_file}")
-
     else:
-        raise ValueError(f"不支持的输出格式: {output_format}")
+        raise ValueError(f"不支持的输出格式: {output_format}，仅支持 url 或 base64")
 
     return result
 
@@ -223,9 +212,8 @@ def _generate_mock_speech(
 
     # 构建 audio_result
     audio_result = {
-        "audio_url": "",
+        "audio_path": "",
         "audio_base64": "",
-        "audio_file": "",
         "audio_format": "mp3",
         "duration_ms": estimated_duration_ms,
         "text_segment": text,
@@ -239,12 +227,8 @@ def _generate_mock_speech(
 
     elif output_format == "url":
         # Mock 模式下直接返回一个假的路径
-        audio_result["audio_url"] = f"generated/audio/mock_{int(time.time())}.mp3"
+        audio_result["audio_path"] = f"generated/audio/mock_{int(time.time())}.mp3"
         logger.info("[MOCK] 返回 mock 音频路径")
-
-    elif output_format == "file":
-        audio_result["audio_file"] = f"/tmp/mock_audio_{int(time.time())}.mp3"
-        logger.info("[MOCK] 返回 mock 音频文件路径")
 
     # 组装生成信息
     generation_info = {

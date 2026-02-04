@@ -173,7 +173,7 @@ def _process_image_result(
             image_format = "webp"
 
     result = {
-        "image_url": "",
+        "image_path": "",
         "image_base64": "",
         "image_format": image_format,
         "revised_prompt": revised_prompt
@@ -210,7 +210,7 @@ def _process_image_result(
         else:
             raise StorageServiceError("图像生成服务未返回有效数据")
 
-        result["image_url"] = image_url
+        result["image_path"] = image_url
         logger.info(f"图像 {index + 1} 已上传到对象存储: {image_url}")
 
     return result
