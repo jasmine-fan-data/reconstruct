@@ -2,7 +2,7 @@
     "trace_id": "trace_1763913018290_4451dda2",
     "template": {
         "id": "2233e0f6068da2267fd2cd03ee2ba923",
-        "name": "二期问答编排模板",
+        "name": "二期完整问答编排模板",
         "description": "完整的问答编排流程，包含开放问答、知识问答、指标问答三个意图分支",
         "version": "1.0.0"
     },
@@ -539,8 +539,8 @@
                         "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
                         "source_sys_id": "03650005",
                         "consumer_id": "05600005",
-                        "rule_name": "get_ggxx_index",
-                        "token": "ggxx_token_yyyy"
+                        "rule_name": "{}",
+                        "token": "{}"
                     },
                     "call_esf_url": "http://localhost:8080",
                     "max_retry": 3,
