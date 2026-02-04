@@ -1932,21 +1932,23 @@ index_config示例：
 **功能说明：** 根据自然语言指令生成符合语义描述的图像内容，作为文本问答的补充表达方式。支持中文指令输入，可选风格控制（示意图、流程图、写实、插画等），支持与上下文结合生成"解释型图片"，可输出多分辨率、多风格结果。
 
 **输出格式说明：**
-- `url` 模式：生成的图像将自动上传至配置的对象存储服务（如 S3、阿里云OSS、MinIO等），返回可公开访问的图像链接。适用于需要持久化存储和分享的场景。
+
+- `url` 模式：生成的图像将自动上传至配置的对象存储服务（如 S3、阿里云OSS、MinIO等），返回对象存储中的文件路径（不含域名和bucket）。适用于需要持久化存储和分享的场景。
 - `base64` 模式：图像以 Base64 编码格式直接返回，适用于即时展示或临时使用的场景。
 
 **输入参数：**
 
-| 参数名          | 类型   | 是否必填 | 默认值    | 取值范围                                                | 说明                               | 来源                    |
-| --------------- | ------ | -------- | --------- | ------------------------------------------------------- | ---------------------------------- | ---------------------------- |
-| `prompt`        | string | 是       | 无        | -                                                       | 图像描述文本（中文或英文）         | 上游传入或用户输入           |
-| `messages`      | array  | 否       | []        | -                                                       | 历史对话消息（用于上下文理解）     | 上游传入 |
-| `style`         | string | 否       | "default" | default/diagram/flowchart/realistic/illustration/sketch | 图像风格                           | 本轮配置                     |
-| `resolution`    | string | 否       | "512x512" | 256x256/512x512/1024x1024/1024x768/768x1024             | 输出分辨率                         | 本轮配置                     |
-| `output_format` | string | 否       | "url"     | url/base64                                              | 输出格式                           | 本轮配置                     |
-| `num_images`    | int    | 否       | 1         | 1-4                                                     | 生成图像数量                       | 本轮配置                     |
-| `image_service` | json   | 是       | 无        | -                                                       | 图像生成服务配置                   | 本轮配置                     |
-| `storage_service` | json | 否       | 无        | -                                                       | 对象存储服务配置（output_format为url时必填） | 本轮配置                     |
+| 参数名               | 类型   | 是否必填 | 默认值    | 取值范围                                                | 说明                                                     | 来源           |
+| -------------------- | ------ | -------- | --------- | ------------------------------------------------------- | -------------------------------------------------------- | -------------- |
+| `prompt`             | string | 是       | 无        | -                                                       | 图像描述文本（中文或英文）                                     | 上游传入或用户输入 |
+| `messages`           | array  | 否       | []        | -                                                       | 历史对话消息（用于上下文理解）                                   | 上游传入       |
+| `style`              | string | 否       | "default" | default/diagram/flowchart/realistic/illustration/sketch | 图像风格                                                   | 本轮配置       |
+| `resolution`         | string | 否       | "512x512" | 256x256/512x512/1024x1024/1024x768/768x1024             | 输出分辨率                                                   | 本轮配置       |
+| `output_format`      | string | 否       | "url"     | url/base64                                              | 输出格式                                                   | 本轮配置       |
+| `num_images`         | int    | 否       | 1         | 1-4                                                     | 生成图像数量                                               | 本轮配置       |
+| `num_inference_steps` | int    | 否       | null      | 1-100                                                   | 推理步数（可选，步数越多质量越高但速度越慢，留空使用模型默认值） | 本轮配置       |
+| `image_service`      | json   | 是       | 无        | -                                                       | 图像生成服务配置                                           | 本轮配置       |
+| `storage_service`    | json   | 否       | 无        | -                                                       | 对象存储服务配置（output_format为url时必填）                   | 本轮配置       |
 
 **image_service 结构：**
 
@@ -2024,12 +2026,12 @@ index_config示例：
 
 **images 数组元素结构：**
 
-| 字段名         | 类型   | 说明                                        |
-| -------------- | ------ | ------------------------------------------- |
-| `image_url`    | string | 图像URL（output_format为url时返回，上传至对象存储后的访问链接） |
-| `image_base64` | string | Base64编码图像数据（output_format为base64时返回） |
-| `image_format` | string | 图像格式（png/jpg/webp）                    |
-| `revised_prompt`| string | 模型优化后的提示词（如有）                  |
+| 字段名          | 类型   | 说明                                                         |
+| --------------- | ------ | ------------------------------------------------------------ |
+| `image_url`     | string | 对象存储路径（output_format为url时返回，上传至对象存储后的文件路径，不含域名和bucket） |
+| `image_base64`  | string | Base64编码图像数据（output_format为base64时返回）             |
+| `image_format`  | string | 图像格式（png/jpg/webp）                                      |
+| `revised_prompt`| string | 模型优化后的提示词（如有）                                    |
 
 **输出示例：**
 
@@ -2037,7 +2039,7 @@ index_config示例：
 {
   "images": [
     {
-      "image_url": "https://s3.cn-north-1.amazonaws.com.cn/znwd-images/generated/images/img_20250128_001.png",
+      "image_url": "generated/images/img_20250128_101530_a1b2c3d4.png",
       "image_base64": "",
       "image_format": "png",
       "revised_prompt": "A flowchart diagram showing bank loan approval process with three main steps: application submission, review and approval, and loan disbursement, in a clean professional style"
@@ -2828,7 +2830,7 @@ index_config示例：
 
 | 字段名          | 类型   | 说明                                                         |
 | --------------- | ------ | ------------------------------------------------------------ |
-| `audio_url`     | string | 音频URL（output_format为url时返回）                          |
+| `audio_url`     | string | 对象存储路径（output_format为url时返回，上传至对象存储后的文件路径，不含域名和bucket） |
 | `audio_base64`  | string | Base64编码音频数据（output_format为base64时返回）            |
 | `audio_file`    | string | 本地音频文件路径（output_format为file时返回，.mp3格式）       |
 | `audio_format`  | string | 音频格式（固定为mp3）                                        |
@@ -2855,7 +2857,7 @@ index_config示例：
 {
   "audio_data": [
     {
-      "audio_url": "https://s3.cn-north-1.amazonaws.com.cn/znwd-audio/generated/audio/audio_20250130_001.mp3",
+      "audio_url": "generated/audio/audio_20250130_143000_a1b2c3d4.mp3",
       "audio_base64": "",
       "audio_file": "",
       "audio_format": "mp3",
@@ -3179,6 +3181,181 @@ audio_data = response.content  # MP3 格式音频二进制数据
 - 算子内部采用 Agentic Workflow，具有自我规划和反思能力，执行时间可能较长（通常30秒-2分钟）。
 - 若 `rewritten_query` 为空，系统会自动基于 `messages` 中的最后一条用户提问进行规划。
 - 输出的 `answer` 通常为 Markdown 格式的长文报告。
+
+#### 3.3.7 文本归纳总结算子
+
+**算子名称：** `text_summarizer`
+
+**功能说明：** 对长文本或多段内容进行语义压缩与重点提炼。支持两种总结形式：摘要型总结（对原文进行高度压缩，突出重点内容）和要点型总结（以条目化的树形结构组织提炼出的要点）。适用于文档总结、内容压缩等场景，帮助用户快速获取长文档的核心信息。
+
+**输入参数：**
+
+| 参数名           | 类型   | 是否必填 | 默认值   | 取值范围        | 说明                                       | 来源     |
+| ---------------- | ------ | -------- | -------- | --------------- | ------------------------------------------ | -------- |
+| `summary_type`   | string | 是       | 无       | summary/tree    | 总结类型：summary为摘要型，tree为要点型    | 上游传入 |
+| `content`        | array  | 是       | []       | -               | 待总结的文档内容列表                       | 上游传入 |
+| `llm_service`    | object | 是       | {}       | -               | LLM服务连接信息（用于生成总结）            | 本轮配置 |
+| `summary_config` | object | 否       | {}       | -               | 总结配置参数                               | 本轮配置 |
+
+**content 数组元素结构：**
+
+| 字段名     | 类型   | 说明                           |
+| ---------- | ------ | ------------------------------ |
+| `content`  | string | 文档的文本内容                 |
+| `doc_name` | string | 文档名称（用于标识文档来源）   |
+
+**llm_service 结构：**
+
+| 字段名       | 类型   | 说明               |
+| ------------ | ------ | ------------------ |
+| `base_url`   | string | LLM API 服务地址   |
+| `api_key`    | string | API 密钥           |
+| `model_name` | string | LLM 模型名称       |
+
+**summary_config 结构：**
+
+| 字段名              | 类型   | 默认值 | 说明                                         |
+| ------------------- | ------ | ------ | -------------------------------------------- |
+| `summary_max_len`   | string | 25000  | 总结输出的最大字符长度                       |
+| `summary_max_words` | string | 51000  | 输入文本的最大字数                       |
+| `summary_min_words` | string | 100    | 输入文本的最小字数                           |
+| `summary_min_workers` | string | 1    | 并行处理的最小工作线程数                     |
+| `tree_level`        | string | 3      | 要点型总结的层级深度（仅tree类型有效）       |
+
+**输入示例1：摘要型总结**
+
+```json
+{
+    "summary_type": "summary",
+    "content": [
+        {
+            "content": "2023年度财务报告显示，公司总营收达到150亿元，同比增长15%。其中，主营业务收入120亿元，占比80%...",
+            "doc_name": "财务对比分析v1"
+        },
+        {
+            "content": "慢性病管理市场规模持续扩大，预计2025年将突破5000亿元。糖尿病、高血压等疾病的患病人数逐年上升...",
+            "doc_name": "慢性病行业研究报告"
+        }
+    ],
+    "llm_service": {
+        "base_url": "http://10.144.48.55:8080/09t2ly/v1/chat/completions",
+        "api_key": "635fo1etlyc00lggzq8892xgbrm53h93",
+        "model_name": "qwen"
+    },
+    "summary_config": {
+        "summary_max_len": "25000",
+        "summary_max_words": "51000",
+        "summary_min_words": "100",
+        "summary_min_workers": "1",
+        "tree_level": "3"
+    }
+}
+```
+
+**输入示例2：要点型总结**
+
+```json
+{
+    "summary_type": "tree",
+    "content": [
+        {
+            "content": "智能制造行业报告：工业4.0推动制造业数字化转型，智能工厂建设加速，预计2025年市场规模超过4万亿元...",
+            "doc_name": "智能制造行业研究报告"
+        }
+    ],
+    "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-xxxx",
+        "model_name": "Qwen/Qwen2.5-7B-Instruct"
+    },
+    "summary_config": {
+        "summary_max_len": "20000",
+        "summary_max_words": "40000",
+        "summary_min_words": "200",
+        "summary_min_workers": "2",
+        "tree_level": "4"
+    }
+}
+```
+
+**输出参数：**
+
+| 参数名         | 类型    | 说明                                           |
+| -------------- | ------- | ---------------------------------------------- |
+| `success`      | boolean | 处理是否成功                                   |
+| `summary_type` | string  | 总结类型（与输入一致）                         |
+| `summary`      | array   | 摘要型总结结果列表（summary类型时返回）        |
+| `tree_summary` | array   | 要点型总结结果列表（tree类型时返回）           |
+
+**summary 数组元素结构（摘要型）：**
+
+| 字段名 | 类型   | 说明                                   |
+| ------ | ------ | -------------------------------------- |
+| -      | string | 对应文档的摘要总结内容（JSON字符串）   |
+
+**tree_summary 数组元素结构（要点型）：**
+
+| 字段名 | 类型   | 说明                                               |
+| ------ | ------ | -------------------------------------------------- |
+| -      | string | 对应文档的要点总结（条目化树形结构的JSON字符串）   |
+
+**输出示例1：摘要型总结**
+
+```json
+{
+    "success": true,
+    "summary_type": "summary",
+    "summary": [
+        "{\"doc_name\": \"财务对比分析v1\", \"summary\": \"公司2023年总营收150亿元，同比增长15%，主营业务收入120亿元占比80%，盈利能力持续增强，净利润率达12%。\"}",
+        "{\"doc_name\": \"慢性病行业研究报告\", \"summary\": \"慢性病管理市场2025年将突破5000亿元，糖尿病、高血压患病人数逐年上升，数字化健康管理成为重要趋势。\"}"
+    ],
+    "tree_summary": []
+}
+```
+
+**输出示例2：要点型总结**
+
+```json
+{
+    "success": true,
+    "summary_type": "tree",
+    "summary": [],
+    "tree_summary": [
+        "{\"doc_name\": \"智能制造行业研究报告\", \"key_points\": [{\"level\": 1, \"title\": \"市场概况\", \"children\": [{\"level\": 2, \"title\": \"市场规模\", \"content\": \"2025年市场规模超过4万亿元\"}, {\"level\": 2, \"title\": \"增长驱动\", \"content\": \"工业4.0推动数字化转型\"}]}, {\"level\": 1, \"title\": \"发展趋势\", \"children\": [{\"level\": 2, \"title\": \"智能工厂\", \"content\": \"智能工厂建设加速推进\"}, {\"level\": 2, \"title\": \"技术融合\", \"content\": \"AI、IoT与制造业深度融合\"}]}]}"
+    ]
+}
+```
+
+**输出示例3：处理失败**
+
+```json
+{
+    "success": false,
+    "summary_type": "summary",
+    "summary": [],
+    "tree_summary": [],
+    "error": {
+        "code": "LLM_SERVICE_ERROR",
+        "message": "LLM服务调用失败：连接超时"
+    }
+}
+```
+
+**使用场景：**
+
+1. **文档总结**：对长篇研究报告、分析文档进行快速总结，提取核心观点和结论。
+2. **内容压缩**：将多份相关文档压缩为简洁的摘要，便于快速阅读和决策参考。
+3. **会议纪要**：对会议记录进行结构化总结，提炼讨论要点和决议事项。
+4. **知识提取**：从大量文档中提取关键知识点，构建结构化的知识条目。
+
+**说明：**
+
+- **摘要型总结（summary）**：对原文进行高度压缩，生成连贯的总结文本，突出文档的核心内容和主要观点，适合需要快速了解文档大意的场景。
+- **要点型总结（tree）**：以条目化的树形结构组织要点，按层级展示关键信息，适合需要结构化提取文档要点的场景。
+- 支持批量处理多个文档，每个文档独立生成对应的总结结果。
+- `summary_config` 中的参数用于控制总结的长度和质量，可根据实际需求调整。
+- `tree_level` 参数控制要点型总结的层级深度，层级越深，提取的信息越细致。
+- 对于超长文本，系统会自动进行分段处理和合并，确保总结质量。
 
 ## 4. 附录
 

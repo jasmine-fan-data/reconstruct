@@ -144,6 +144,23 @@ input_params:
     preview: true
     items: []
 
+  - param_id: "num_inference_steps"
+    param_name: "推理步数"
+    desc: "图像生成时的推理步数，步数越多质量越高但速度越慢，默认使用模型推荐值"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: null
+    number_range:
+      min: 1
+      max: 100
+    options: []
+    multiple: false
+    placeholder: "请输入推理步数（1-100），留空使用默认值"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
   - param_id: "image_service"
     param_name: "图像生成服务配置"
     desc: "图像生成服务的连接配置"
