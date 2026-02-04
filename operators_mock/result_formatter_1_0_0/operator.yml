@@ -1,100 +1,9 @@
 operator_name: "结果格式化算子"
 operator_code: "result_formatter"
-operator_desc: "根据指标查询结果调用LLM模型生成自然语言回答，并在答案后附带渲染的表格内容"
+operator_desc: "将指标查询结果转换为表格格式（支持Markdown和HTML），同时生成原始文本输出供下游算子使用"
 operator_version: "1.0.0"
 
 input_params:
-  - param_id: "messages"
-    param_name: "用户消息"
-    desc: "用户输入消息历史，含上下文对话"
-    data_type: "array"
-    type: "TYPE_FORM_LIST"
-    default_value: []
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入用户消息"
-    required: true
-    disabled: false
-    preview: false
-    items:
-      - param_id: "role"
-        param_name: "角色"
-        desc: "消息发送者角色"
-        data_type: "string"
-        type: "TYPE_SELECT"
-        default_value: "user"
-        number_range: {}
-        options: [
-          {"name": "system", "value": "system"},
-          {"name": "user", "value": "user"},
-          {"name": "assistant", "value": "assistant"}
-        ]
-        multiple: false
-        placeholder: "请选择角色"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "content"
-        param_name: "内容"
-        desc: "消息内容"
-        data_type: "string"
-        type: "TYPE_TEXTAREA"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "消息内容"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-
-  - param_id: "rewritten_query"
-    param_name: "重写后的问题"
-    desc: "重写后的问题"
-    data_type: "string"
-    type: "TYPE_TEXTAREA"
-    default_value: ""
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入重写后的问题"
-    required: false
-    disabled: false
-    preview: false
-    items: []
-
-  - param_id: "expanded_queries"
-    param_name: "扩展后的问题"
-    desc: "扩展后的问题列表"
-    data_type: "array"
-    type: "TYPE_FORM_LIST"
-    default_value: []
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入扩展后的问题"
-    required: false
-    disabled: false
-    preview: false
-    items:
-      - param_id: "query"
-        param_name: "扩展查询"
-        desc: "扩展查询内容"
-        data_type: "string"
-        type: "TYPE_TEXTAREA"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "扩展查询内容"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-
   - param_id: "query_result"
     param_name: "指标查询结果"
     desc: "index_query_caller算子的输出结果"
@@ -152,159 +61,68 @@ input_params:
         preview: false
         items: []
 
-  - param_id: "llm_service"
-    param_name: "LLM调用配置"
-    desc: "LLM 调用配置，用于生成最终答案"
-    data_type: "object"
+  - param_id: "output_format"
+    param_name: "输出格式"
+    desc: "表格输出格式，支持Markdown或HTML"
+    data_type: "string"
     type: "TYPE_SELECT"
-    default_value: {}
+    default_value: "markdown"
     number_range: {}
-    options: []
+    options: [{"name": "Markdown表格", "value": "markdown"}, {"name": "HTML表格", "value": "html"}]
     multiple: false
-    placeholder: "LLM调用配置"
+    placeholder: "请选择输出格式"
     required: true
     disabled: false
     preview: true
-    items:
-      - param_id: "base_url"
-        param_name: "服务地址"
-        desc: "LLM 服务地址"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "https://api.xxx.com/v1"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "LLM服务地址"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "api_key"
-        param_name: "API密钥"
-        desc: "LLM 调用密钥"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "API密钥"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "model_name"
-        param_name: "模型名称"
-        desc: "模型名称"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "qwen2.5-7b"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "模型名称"
-        required: true
-        disabled: false
-        preview: true
-        items: []
+    items: []
 
 output_params:
-  - param_id: "id"
-    param_name: "响应ID"
-    desc: "响应唯一 ID"
-    data_type: "string"
-    type: "TYPE_INPUT"
-    options: []
-    items: []
-  - param_id: "object"
-    param_name: "对象类型"
-    desc: "响应对象类型，通常为 chat.completion"
-    data_type: "string"
-    type: "TYPE_INPUT"
-    options: []
-    items: []
-  - param_id: "model"
-    param_name: "模型名称"
-    desc: "本次调用使用的模型名称"
-    data_type: "string"
-    type: "TYPE_INPUT"
-    options: []
-    items: []
-  - param_id: "choices"
-    param_name: "回答内容"
-    desc: "模型生成的回答内容列表"
-    data_type: "array"
+  - param_id: "formatted_output"
+    param_name: "格式化输出"
+    desc: "结构化的表格输出，包含各场景的表格内容"
+    data_type: "object"
     type: "TYPE_FORM_LIST"
     options: []
     items:
-      - param_id: "index"
-        param_name: "序号"
-        desc: "当前回答项的下标"
-        data_type: "integer"
-        type: "TYPE_NUMBER"
-        options: []
-        items: []
-      - param_id: "message"
-        param_name: "消息内容"
-        desc: "回答主体内容"
-        data_type: "object"
+      - param_id: "tables"
+        param_name: "表格列表"
+        desc: "各场景的表格内容列表"
+        data_type: "array"
         type: "TYPE_FORM_LIST"
         options: []
         items:
-          - param_id: "role"
-            param_name: "角色"
-            desc: "该段内容角色，通常为 assistant"
+          - param_id: "scene"
+            param_name: "场景标识"
+            desc: "指标查询场景标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "scene_name"
+            param_name: "场景名称"
+            desc: "场景的中文描述"
             data_type: "string"
             type: "TYPE_INPUT"
             options: []
             items: []
           - param_id: "content"
-            param_name: "内容"
-            desc: "生成的自然语言文本答案（包含表格的Markdown格式）"
+            param_name: "表格内容"
+            desc: "Markdown或HTML格式的表格字符串"
             data_type: "string"
             type: "TYPE_TEXTAREA"
             options: []
             items: []
-          - param_id: "reference"
-            param_name: "参考文档"
-            desc: "参考来源文档列表（指标查询场景可为空）"
-            data_type: "array"
-            type: "TYPE_FORM_LIST"
-            options: []
-            items: []
-      - param_id: "finish_reason"
-        param_name: "结束原因"
-        desc: "回答结果结束原因（如 stop = 正常结束）"
+      - param_id: "format"
+        param_name: "输出格式"
+        desc: "实际使用的输出格式（markdown或html）"
         data_type: "string"
         type: "TYPE_INPUT"
         options: []
         items: []
-  - param_id: "usage"
-    param_name: "使用统计"
-    desc: "Token 计费相关信息"
-    data_type: "object"
-    type: "TYPE_FORM_LIST"
+  - param_id: "raw_output"
+    param_name: "原始文本输出"
+    desc: "各场景数据的原始文本拼接，可直接传给下游算子（如answer_aggregator）用于LLM生成自然语言回答"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
     options: []
-    items:
-      - param_id: "prompt_tokens"
-        param_name: "提示Token"
-        desc: "本次请求消耗的提示 Token 数"
-        data_type: "integer"
-        type: "TYPE_NUMBER"
-        options: []
-        items: []
-      - param_id: "completion_tokens"
-        param_name: "生成Token"
-        desc: "模型生成的 Token 数"
-        data_type: "integer"
-        type: "TYPE_NUMBER"
-        options: []
-        items: []
-      - param_id: "total_tokens"
-        param_name: "总Token"
-        desc: "提示和生成 Token 总数"
-        data_type: "integer"
-        type: "TYPE_NUMBER"
-        options: []
-        items: []
+    items: []
