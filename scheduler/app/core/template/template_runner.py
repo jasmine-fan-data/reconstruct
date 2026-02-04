@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 
-import asyncio
 import time
 import json
 from loguru import logger
@@ -80,7 +79,7 @@ class TemplateRunner:
                 log["output"] = {"skipped": True, "message": "node_skipped_by_config"}
                 log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
 
-            return {"current_node": node.id}
+            return {"node_id": node.id}
 
         logger.info(f"===== 执行节点：{node.name} ({node.id}) =====")
         logger.info(f"算子 ID: {node.operator_id}")
@@ -247,7 +246,8 @@ class TemplateRunner:
             logger.info(f"超时次数：{timeout_count}")
             logger.info(f"===== 节点结束：{node.name} ({node.id}) =====")
 
-        return {"current_node": node.id}
+        # 返回节点执行结果
+        return {"node_id": node.id}
 
     def _get_trace_id(self):
         """获取trace_id"""
