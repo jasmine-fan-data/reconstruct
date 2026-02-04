@@ -1,0 +1,449 @@
+operator_name: "通用知识检索算子"
+operator_code: "generic_knowledge_retriever"
+operator_desc: "通用知识检索算子，支持多表配置、灵活过滤条件、多种检索策略（向量/全文/混合）、阈值控制，结果以JSON字符串透传"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "用户消息历史"
+    desc: "用户输入消息历史，含上下文对话"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话消息列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "rewritten_query"
+    param_name: "重写后的问题"
+    desc: "问题重写后的输入"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "重写后的问题"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "expanded_queries"
+    param_name: "扩展后的问题"
+    desc: "问题扩展后的输入"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入扩展问题列表"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "query"
+        param_name: "扩展查询"
+        desc: "扩展查询内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "扩展查询内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "vector_store"
+    param_name: "向量检索库连接信息"
+    desc: "向量检索库连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入向量检索库连接信息"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "TRS_DATABASE_HOSTS"
+        param_name: "向量数据库连接地址"
+        desc: "向量数据库地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "http://127.0.0.1:8088"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "向量数据库连接地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_USER"
+        param_name: "用户名"
+        desc: "数据库用户名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "root"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "数据库用户名"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_PD"
+        param_name: "密码"
+        desc: "数据库密码"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "数据库密码"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_DB"
+        param_name: "向量库名"
+        desc: "向量数据库名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "向量数据库名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_LICENSE"
+        param_name: "访问令牌"
+        desc: "数据库访问令牌"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "访问令牌"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "embedding_service"
+    param_name: "Embedding服务配置"
+    desc: "Embedding服务连接信息，用于向量检索"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入Embedding服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "ModelSDKUrl"
+        param_name: "模型SDK地址"
+        desc: "模型SDK地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型SDK地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "SourceSysId"
+        param_name: "源系统ID"
+        desc: "源系统标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "05600004"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "源系统ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ConsumerId"
+        param_name: "消费者ID"
+        desc: "服务消费者标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "10890001"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消费者ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAdr"
+        param_name: "服务地址"
+        desc: "ESB服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "http://esb.spdbbiz.com:7603/services/S120021484"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "ESB服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAction"
+        param_name: "服务动作"
+        desc: "服务动作标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务动作"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ApiName"
+        param_name: "API名称"
+        desc: "API接口名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "bge-m3-fengxian-new"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "index_config"
+    param_name: "索引配置列表"
+    desc: "多个向量库索引的检索配置，每个索引可独立设置检索参数"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置索引检索参数"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "向量库索引名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "索引名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "top_k"
+        param_name: "返回数量"
+        desc: "检索返回的最大结果数量"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 5
+        number_range:
+          min: 1
+          max: 100
+        options: []
+        multiple: false
+        placeholder: "返回结果数量"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "threshold"
+        param_name: "相似度阈值"
+        desc: "相似度得分阈值，低于此值的结果将被过滤（0.0-1.0）"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0.8
+        number_range:
+          min: 0
+          max: 1
+        options: []
+        multiple: false
+        placeholder: "相似度阈值"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "retrieval_mode"
+        param_name: "检索模式"
+        desc: "检索策略：vector-仅向量检索，fulltext-仅全文检索，hybrid-混合检索"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "hybrid"
+        number_range: {}
+        options: [
+          {"name": "向量检索", "value": "vector"},
+          {"name": "全文检索", "value": "fulltext"},
+          {"name": "混合检索", "value": "hybrid"}
+        ]
+        multiple: false
+        placeholder: "请选择检索模式"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "vector_field"
+        param_name: "向量字段名"
+        desc: "向量/混合检索时使用的向量字段名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "feature"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "向量字段名"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "remove_vector_field"
+        param_name: "去除向量字段"
+        desc: "是否从检索结果中移除向量字段内容"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: true
+        number_range: {}
+        options: [
+          {"name": "是", "value": true},
+          {"name": "否", "value": false}
+        ]
+        multiple: false
+        placeholder: "是否去除向量字段"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "filter"
+        param_name: "过滤条件"
+        desc: "向量库过滤表达式，直接透传给向量库，如：is_valid:'有效' AND department:'风险部'"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "输入过滤条件表达式"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "retrieval_results"
+    param_name: "检索结果列表"
+    desc: "各索引的检索结果列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "检索的索引名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "retrieval_mode"
+        param_name: "检索模式"
+        desc: "使用的检索模式"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "count"
+        param_name: "结果数量"
+        desc: "该索引返回的结果数量"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "raw_results"
+        param_name: "原始结果"
+        desc: "JSON字符串格式的原始检索结果，透传向量库返回的完整数据"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "total_count"
+    param_name: "总结果数"
+    desc: "所有索引检索结果的总数量"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
