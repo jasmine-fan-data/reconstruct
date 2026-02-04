@@ -21,34 +21,45 @@
 ```
 project/
 ├── docs/                                     # 文档资源目录
-├── build_wheel                               # whl打包构建
-│   ├── build_wheel_doc.md                    # 打包构建文档
-│   ├── build_wheels.py                       # 打包构建主程序
-│   ├── templates                             # 打包引入额外文件
-│   └── wheel_builder                         # 打包构建实现
 ├── operators/                                # 算子实现目录
-│   ├── answer_aggregator/                    # 答案聚合算子
-│   ├── data_filter/                          # 数据过滤算子
-│   ├── doc_reranker/                         # 文档重排序算子
-│   ├── entity_extractor/                     # 实体提取算子
+│   ├── query_rewriter/                       # 重写扩展算子
+│   ├── intent_classifier/                    # 意图识别算子
 │   ├── faq_retriever/                        # FAQ检索算子
-│   ├── function_call_operator/               # 函数调用算子
 │   ├── hybrid_retriever/                     # 混合检索算子
+│   ├── doc_reranker/                         # 文档重排序算子
+│   ├── data_filter/                          # 数据过滤算子
+│   ├── answer_aggregator/                    # 答案聚合算子
+│   ├── entity_extractor/                     # 实体提取算子
+│   ├── function_call_operator/               # 函数调用算子
 │   ├── index_mapper/                         # 索引映射算子
 │   ├── index_query_caller/                   # 索引查询调用算子
-│   ├── intent_classifier/                    # 意图分类算子
 │   ├── parameter_normalizer/                 # 参数规范化算子
-│   ├── query_rewriter/                       # 查询重写算子
-│   └── result_formatter/                     # 结果格式化算子
+│   ├── result_formatter/                     # 结果格式化算子
+│   ├── image_generator/                      # 文生图算子
+│   ├── ner_extractor/                        # 命名实体识别算子
+│   ├── text_analyzer/                        # 文本分析算子
+│   ├── doc_meta_searcher/                    # 文档元信息查询算子
+│   ├── tts_generator/                        # 文本转语音算子
+│   ├── deep_researcher/                      # 深度研究算子
+│   ├── text_summarizer/                      # 文本归纳总结算子
+│   └── generic_knowledge_retriever/          # 通用知识检索算子
 ├── scheduler/                                # 调度器目录
 │   ├── app/                                  # 应用核心代码
 │   │   ├── api/                              # API接口层
 │   │   │   ├── health.py                     # 健康检查接口
+│   │   │   ├── build_operator.py             # whl打包执行接口
 │   │   │   ├── execute_operator.py           # 算子单独执行接口
-│   │   │   └── execute_graph.py              # 流程执行接口
+│   │   │   └── execute_graph.py              # 编排流程执行接口
 │   │   ├── core/                             # 核心业务逻辑层
 │   │   │   ├── base_executor.py              # 基础执行器
+│   │   │   ├── build/                        # 打包模块
+│   │   │   │   ├── build_templates           # 打包额外引入的文件
+│   │   │   │   ├── wheel_builder_core        # 打包核心实现逻辑
+│   │   │   │   ├── build_logger.py           # 打包日志
+│   │   │   │   ├── build_service.py          # 打包服务
+│   │   │   │   └── wheel_builder.py          # whl包构建器
 │   │   │   ├── common/                       # 公共模块
+│   │   │   │   ├── build_config_accessor.py  # 打包配置访问器
 │   │   │   │   ├── config_accessor.py        # 配置访问器
 │   │   │   │   ├── config_manager.py         # 配置管理
 │   │   │   │   ├── constants.py              # 常量定义
@@ -58,6 +69,7 @@ project/
 │   │   │   │   ├── logger_formatter.py       # 日志格式化
 │   │   │   │   ├── redis_logger.py           # Redis日志客户端
 │   │   │   │   ├── unified_logger.py         # 统一日志管理器
+│   │   │   │   ├── server_logger.py          # 服务日志管理器
 │   │   │   │   ├── retry_timeout_handler.py  # 重试与超时处理
 │   │   │   │   └── minio_client.py           # MinIO/S3客户端
 │   │   │   ├── utils/                        # 工具函数层
@@ -82,6 +94,7 @@ project/
 │   │   │       └── template_runner.py        # 模板节点运行器
 │   │   └── models/                           # 数据模型层
 │   │       ├── base.py                       # 基础模型类
+│   │       ├── build_models.py               # 打包模型类
 │   │       └── schemas.py                    # API数据模型
 │   ├── config/                               # 配置文件目录
 │   │   └── config.yaml                       # 应用配置文件
@@ -92,15 +105,22 @@ project/
 ├── main.py                                   # 函数调用入口
 └── server.py                                 # FastAPI服务启动器
 ├── engine_tests/                             # 测试目录
-│   ├── scheduler_test.sh                     # 调度器测试脚本
-│   ├── test_case.txt                         # 测试问题用例
+│   ├── template_batch_test                   # 模板编排批量跑数据集测试
+│   ├── scheduler_test.sh                     # 算子与模板接口测试脚本
 │   ├── test_operators.json                   # 算子单独运行的输入
 │   ├── test_knowledge_template_v1.json       # 知识问答模板编排输入
 │   ├── test_index_template_v2.json           # 指标问答模板编排输入
-│   └── test_whole_template_v2.json           # 完整模板编排输入
+│   ├── test_whole_template_v2.json           # 完整模板编排输入
+│   ├── test_parallel_template_v3.json        # 算子并行执行编排模板输入
+│   ├── test_api_concurrency.py               # API方式请求模板压力测试
+│   ├── test_def_concurrency.py               # 函数方式请求模板压力测试
+│   └── test_whl_build.sh                     # whl打包接口测试脚本
 ├── scripts/                                  # 工具脚本
+│   ├── cat_redis_log.py                      # 查看Redis实时日志脚本
+│   ├── local_build_wheels.py                 # 本地whl打包脚本
 │   ├── check_operators_spec.py               # 算子格式检查脚本
-│   └── zip_operators.py                      # 算子压缩备份脚本
+│   ├── zip_operators.py                      # 算子压缩备份脚本
+│   └── llm_stress_test.py                    # 大模型服务压力测试脚本
 ├── deploy.sh                                 # Docker部署脚本
 ├── Dockerfile                                # Docker镜像构建
 ├── scheduler_main.py                         # 编排执行器的函数调用

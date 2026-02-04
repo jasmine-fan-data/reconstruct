@@ -85,7 +85,7 @@ class OperatorBuildService:
                     operators_dir=operators_dir,
                     version=request.build_version,
                     build_id=build_id,
-                    use_uv=None,  # 使用默认配置
+                    use_uv=None,
                     output_dir=temp_dir / "dist"
                 )
 
