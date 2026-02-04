@@ -7,13 +7,13 @@ from typing import Dict, Any
 from loguru import logger
 import shutil
 
-from scheduler.build_whl.wheel_builder.config import BuildConfig
-from scheduler.build_whl.wheel_builder.templates import load_templates
-from scheduler.build_whl.wheel_builder.utils import ensure_build_tools
-from scheduler.build_whl.wheel_builder.builders.dependencies_wheel import build_dependencies_wheel
-from scheduler.build_whl.wheel_builder.builders.operators_wheel import build_operators_wheel
-from scheduler.build_whl.wheel_builder.builders.scheduler_wheel import build_scheduler_wheel
-from scheduler.build_whl.wheel_builder.validator import validate_inputs
+from scheduler.app.core.build.wheel_builder_core.config import BuildConfig
+from scheduler.app.core.build.wheel_builder_core.templates import load_templates
+from scheduler.app.core.build.wheel_builder_core.utils import ensure_build_tools
+from scheduler.app.core.build.wheel_builder_core.builders.dependencies_wheel import build_dependencies_wheel
+from scheduler.app.core.build.wheel_builder_core.builders.operators_wheel import build_operators_wheel
+from scheduler.app.core.build.wheel_builder_core.builders.scheduler_wheel import build_scheduler_wheel
+from scheduler.app.core.build.wheel_builder_core.validator import validate_inputs
 
 
 class BuildAll:
@@ -226,15 +226,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="构建Wheel包")
     parser.add_argument("--version", default="1.0.0", help="版本号")
     parser.add_argument("--operators-dir", type=Path,
-                        default=Path.cwd() / "../../operators",
+                        default=Path.cwd() / "../operators",
                         help="算子目录路径")
     parser.add_argument("--use-uv", default=None,
                         help="使用uv进行构建 (如果未指定，将自动检测)")
     parser.add_argument("--dist-dir", type=Path,
-                        default=Path.cwd() / "../../dist_wheels",
+                        default=Path.cwd() / "../dist_wheels",
                         help="输出目录")
     parser.add_argument("--tmp-root", type=Path,
-                        default=Path.cwd() / "../../.build_tmp",
+                        default=Path.cwd() / "../.build_tmp",
                         help="临时目录")
 
     args = parser.parse_args()

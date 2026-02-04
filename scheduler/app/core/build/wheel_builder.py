@@ -4,7 +4,6 @@ import asyncio
 import shutil
 from typing import List, Optional
 from loguru import logger
-import sys
 import zipfile
 from pathlib import Path
 
@@ -146,19 +145,9 @@ class WheelBuilder:
     ) -> Path:
         """构建Wheel包"""
 
-        # 找到build_whl目录
-        current_file = Path(__file__).resolve()
-        build_whl_path = current_file.parent.parent.parent.parent / "build_whl"
-
-        if not build_whl_path.exists():
-            raise RuntimeError(f"未找到build_whl目录: {build_whl_path}")
-
-        if str(build_whl_path) not in sys.path:
-            sys.path.insert(0, str(build_whl_path))
-
         try:
-            from wheel_builder.api_builder import build_operators_wheel
-        except ImportError:
+            from .wheel_builder_core.api_builder import build_operators_wheel
+        except ImportError as e:
             raise RuntimeError(f"导入构建模块失败: {e}")
 
         # 创建配置
