@@ -134,10 +134,10 @@
                 [Index Query Caller 查询调用算子]（调用MDI/GGXX接口，完成指标值查询）
                         │
                         ▼
-                [Result Formatter 结果格式化算子]（渲染表格，调用LLM生成自然语言回答，附带表格内容）
+                [Result Formatter 结果格式化算子]（将查询结果转换为表格格式，支持Markdown/HTML）
                         │
                         ▼
-                    输出答案（LLM回答 + Markdown表格数据）
+                    输出答案（表格数据）
 ```
 
 #### 1.2.3 完整问答流程
@@ -223,10 +223,10 @@
                 [Index Query Caller 查询调用算子]（调用MDI/GGXX接口，完成指标值查询）
                         │
                         ▼
-                [Result Formatter 结果格式化算子]（渲染表格，调用LLM生成自然语言回答，附带表格内容）
+                [Result Formatter 结果格式化算子]（将查询结果转换为表格格式，支持Markdown/HTML）
                         │
                         ▼
-                    输出答案（LLM回答 + Markdown表格数据）
+                    输出答案（表格数据）
 ```
 
 ## 2. 公共服务
@@ -1814,120 +1814,95 @@ index_config示例：
 
 **算子名称：** `result_formatter`
 
-**功能说明：** 根据指标查询结果调用LLM模型生成自然语言回答，并在答案后附带渲染的表格内容。输出格式与 `answer_aggregator` 完全一致，可直接作为最终响应返回。
+**功能说明：** 将指标查询结果转换为表格格式（支持 Markdown 和 HTML），用于数据可视化展示。每个场景的查询结果会独立生成一个表格，并包含场景名称描述。
 
 **输入参数：**
 
-| 参数名             | 类型   | 是否必填 | 默认值 | 说明                           | 来源                         |
-| ------------------ | ------ | -------- | ------ | ------------------------------ | ---------------------------- |
-| `rewritten_query`  | string | 否       | 无     | 重写后的问题                   | 上游传入（来自重写扩展算子） |
-| `expanded_queries` | array  | 否       | 无     | 扩展后的问题                   | 上游传入（来自重写扩展算子） |
-| `messages`         | array  | 是       | 无     | 原始输入（支持多轮会话）       | 上游传入（来自用户原始对话） |
-| `query_result`     | array  | 是       | 无     | 指标检索结果，用于最终答案生成 | 上游传入（来自查询调用算子） |
-| `llm_service`      | json   | 是       | 无     | LLM 调用配置，用于生成最终答案 | 本轮配置                     |
+| 参数名          | 类型   | 是否必填 | 默认值     | 取值范围        | 说明                                 | 来源                         |
+| --------------- | ------ | -------- | ---------- | --------------- | ------------------------------------ | ---------------------------- |
+| `query_result`  | array  | 是       | 无         | -               | 指标检索结果，用于生成表格           | 上游传入（来自查询调用算子） |
+| `output_format` | string | 是       | "markdown" | markdown / html | 表格输出格式，支持 Markdown 或 HTML  | 本轮配置                     |
 
-**index_query_result 数组元素结构：**
+**query_result 数组元素结构：**
 
 | 字段名         | 类型   | 说明                                                         |
 | -------------- | ------ | ------------------------------------------------------------ |
 | `request_type` | string | 接口类型（mdi/ggxx）                                         |
 | `scene`        | string | 场景标识（ncma_index/cwfx_index/cwfxkq_index/jg_index/tj_ty_index） |
-| `data`         | string | 标准化后的数据                                               |
+| `data`         | string | 标准化后的数据（JSON字符串格式）                             |
 
 **输入示例：**
 
 ```json
 {
-  "rewritten_query": "2023年设备制造业小型企业的流动资产客群均值是多少？",
-  "expanded_queries": [],
-  "messages": [
-    {
-      "role": "user",
-      "content": "2024年设备制造业大型企业流动资产客群均值是多少？"
-    }
-  ],
   "query_result": [
     {
       "request_type": "mdi",
-      "scene": "cwfx",
-      "data": "[{\"kpi_name\":\"流动资产周转率客群均值\",\"kpi_value\":\"100万元\",\"industry_name\":\"通用设备制造业\",\"cust_scale_name\":\"小型\",\"statis_dt\":\"2023-12-31\"}]"
+      "scene": "cwfx_index",
+      "data": "[{\"idx_name\":\"资产收益率\",\"idy_name\":\"零售业\",\"COCAZ00010013BA1001M\":12.5,\"idx_dt\":\"2023-12-31\",\"RANK\":1}]"
+    },
+    {
+      "request_type": "mdi",
+      "scene": "ncma_index",
+      "data": "[{\"kpi_id\":\"营业收入\",\"org_name\":\"上海分行\",\"kpi_value\":1000000.0,\"statis_dt\":\"2023-12-31\",\"rank\":1}]"
     }
   ],
-  "llm_service": {
-    "base_url": "https://api.xxx.com/v1/chat/completions",
-    "api_key": "sk-xxxx",
-    "model_name": "qwen2.5-72b"
-  }
+  "output_format": "markdown"
 }
 ```
 
 **输出参数：**
 
-| 参数名    | 类型   | 说明                                 |
-| --------- | ------ | ------------------------------------ |
-| `id`      | string | 响应唯一 ID                          |
-| `object`  | string | 响应对象类型，固定为 chat.completion |
-| `model`   | string | 本次调用使用的模型名称               |
-| `choices` | array  | 回答内容列表                         |
-| `usage`   | object | Token 使用统计                       |
+| 参数名             | 类型   | 说明                                                         |
+| ------------------ | ------ | ------------------------------------------------------------ |
+| `formatted_output` | object | 结构化的表格输出，包含 tables 数组和 format 字段             |
+| `raw_output`       | string | 各场景数据的原始文本拼接，可直接传给下游算子用于 LLM 生成回答 |
 
-**choices 数组元素结构：**
+**formatted_output 结构：**
 
-| 字段名          | 类型   | 说明                               |
-| --------------- | ------ | ---------------------------------- |
-| `index`         | int    | 当前回答项的下标                   |
-| `message`       | object | 回答主体内容                       |
-| `finish_reason` | string | 回答结束原因（如 stop = 正常结束） |
+| 字段名   | 类型   | 说明                                   |
+| -------- | ------ | -------------------------------------- |
+| `tables` | array  | 各场景的表格内容列表                   |
+| `format` | string | 实际使用的输出格式（markdown 或 html） |
 
-**message 对象结构：**
+**tables 数组元素结构：**
 
-| 字段名      | 类型   | 说明                                               |
-| ----------- | ------ | -------------------------------------------------- |
-| `role`      | string | 角色，固定为 assistant                             |
-| `content`   | string | LLM生成的自然语言答案（包含表格的Markdown格式）    |
-| `reference` | array  | 参考文档列表（可为空，指标查询场景可不填充此字段） |
-
-**usage 对象结构：**
-
-| 字段名              | 类型 | 说明                      |
-| ------------------- | ---- | ------------------------- |
-| `prompt_tokens`     | int  | 本次请求消耗的提示Token数 |
-| `completion_tokens` | int  | 模型生成的Token数         |
-| `total_tokens`      | int  | 提示和生成Token总数       |
+| 字段名       | 类型   | 说明                              |
+| ------------ | ------ | --------------------------------- |
+| `scene`      | string | 场景标识                          |
+| `scene_name` | string | 场景的中文描述                    |
+| `content`    | string | Markdown 或 HTML 格式的表格字符串 |
 
 **输出示例：**
 
 ```json
 {
-  "id": "chatcmpl-9f8e2b1d-4a3c-4f5e-8b9a-1c2d3e4f5a6b",
-  "object": "chat.completion",
-  "model": "qwen2.5-72b",
-  "choices": [
-    {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "根据查询结果，2023年通用设备制造业小型企业的流动资产周转率客群均值为100万元。\n\n以下是详细数据：\n\n| 指标名称 | 指标值 | 行业名称 | 客群规模 | 统计日期 |\n| --- | --- | --- | --- | --- |\n| 流动资产周转率客群均值 | 100万元 | 通用设备制造业 | 小型 | 2023-12-31 |",
-        "reference": []
+  "formatted_output": {
+    "tables": [
+      {
+        "scene": "cwfx_index",
+        "scene_name": "上市公司标准值口径，来源于财务分析组件",
+        "content": "| 指标名 | 行业名 | 指标值 | 数据日期 | 排名 |\n| --- | --- | --- | --- | --- |\n| 资产收益率 | 零售业 | 12.5 | 2023-12-31 | 1 |"
       },
-      "finish_reason": "stop"
-    }
-  ],
-  "usage": {
-    "prompt_tokens": 256,
-    "completion_tokens": 128,
-    "total_tokens": 384
-  }
+      {
+        "scene": "ncma_index",
+        "scene_name": "内部经营指标口径，来源于管理会计系统",
+        "content": "| 指标名 | 机构名 | 指标值 | 数据日期 | 排名 |\n| --- | --- | --- | --- | --- |\n| 营业收入 | 上海分行 | 1000000.0 | 2023-12-31 | 1 |"
+      }
+    ],
+    "format": "markdown"
+  },
+  "raw_output": "**上市公司标准值口径，来源于财务分析组件**\n\n   指标名 行业名  指标值       数据日期  排名\n 资产收益率 零售业  12.5 2023-12-31   1\n\n**内部经营指标口径，来源于管理会计系统**\n\n   指标名    机构名      指标值       数据日期  排名\n 营业收入 上海分行 1000000.0 2023-12-31   1"
 }
 ```
 
 **说明：**
 
-- 算子内部首先将查询结果转换为Markdown表格
-- 然后调用LLM模型，将用户问题和表格数据作为上下文生成自然语言回答
-- LLM生成的回答会自动在文本后附带表格内容
-- `reference` 字段可以为空（指标查询场景不需要文档引用）
-- 输出格式与 `answer_aggregator` 完全一致，可直接返回给用户
+- 算子将查询结果中每个场景的数据独立转换为表格，便于下游按需展示
+- 支持 Markdown 和 HTML 两种输出格式，通过 `output_format` 参数控制
+- 自动将英文字段名转换为中文（如 `idx_name` → `指标名`）
+- 自动处理日期格式（截取前10位）、百分比格式化、金额换算等
+- `raw_output` 字段包含各场景的原始数据文本拼接，可直接传给 `answer_aggregator` 等下游算子作为 LLM 生成自然语言回答的输入上下文
 
 ### 3.3 多模态与分析算子
 
