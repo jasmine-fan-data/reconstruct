@@ -199,9 +199,9 @@ output_params:
       },
       "options": [],                        // array类型，下拉框选项列表（type为TYPE_SELECT生效，里面是{key,value})
       "multiple": false,                    // boolean类型，下拉框是否多选（type为TYPE_SELECT生效）
-      "placeholder": "请输入原始查询语句",     // string类型，输入框占位文本【看看是否需要】
+      "placeholder": "请输入原始查询语句",     // string类型，输入框占位文本
       "required": true,                     // boolean类型，是否必填
-      "disabled": false,                    // boolean类型，是否禁止编辑【看看是否需要】
+      "disabled": false,                    // boolean类型，是否禁止编辑
       "preview": true,                      // boolean类型，是否在前端显示（有些参数是不需要在编排时用户输入的，来自上游节点）
       "items": []                           // array类型，子项参数列表（跟外层是保持一致的，type为TYPE_FORM_LIST、TYPE_FORM_OBJECT生效）
     },
