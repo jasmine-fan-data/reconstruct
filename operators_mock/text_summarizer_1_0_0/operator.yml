@@ -1,0 +1,255 @@
+operator_name: "文本归纳总结算子"
+operator_code: "text_summarizer"
+operator_desc: "对长文本或多段内容进行语义压缩与重点提炼。支持摘要型总结（对原文进行高度压缩，突出重点内容）和要点型总结（以条目化的树形结构组织提炼出的要点）两种形式。适用于文档总结、内容压缩等场景，帮助用户快速获取长文档的核心信息。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "summary_type"
+    param_name: "总结类型"
+    desc: "选择总结类型：summary为摘要型，tree为要点型"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "summary"
+    number_range: {}
+    options: [
+      {"name": "摘要型总结", "value": "summary"},
+      {"name": "要点型总结", "value": "tree"}
+    ]
+    multiple: false
+    placeholder: "请选择总结类型"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "content"
+    param_name: "待总结的文档内容列表"
+    desc: "待总结的文档内容列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请添加待总结的文档"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "content"
+        param_name: "文档内容"
+        desc: "文档的文本内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入文档内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "doc_name"
+        param_name: "文档名称"
+        desc: "文档名称（用于标识文档来源）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入文档名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "LLM 服务的连接配置"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置LLM服务"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM API 服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：https://api.xxx.com/v1/chat/completions"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "服务访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "使用的 LLM 模型"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：qwen2.5-7b"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "summary_config"
+    param_name: "总结配置参数"
+    desc: "总结生成的配置参数"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置总结参数"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "summary_max_len"
+        param_name: "最大输出长度"
+        desc: "总结输出的最大字符长度"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "25000"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "默认为25000"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "summary_max_words"
+        param_name: "最大输入词数"
+        desc: "输入文本的最大词数限制"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "51000"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "默认为51000"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "summary_min_words"
+        param_name: "最小输出词数"
+        desc: "总结输出的最小词数"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "100"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "默认为100"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "summary_min_workers"
+        param_name: "最小工作线程数"
+        desc: "并行处理的最小工作线程数"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "1"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "默认为1"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "tree_level"
+        param_name: "树形层级深度"
+        desc: "要点型总结的层级深度（仅tree类型有效）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "3"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "默认为3"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "success"
+    param_name: "处理是否成功"
+    desc: "标识总结处理是否成功"
+    data_type: "boolean"
+    type: "TYPE_RADIO"
+    options: []
+    items: []
+
+  - param_id: "summary_type"
+    param_name: "总结类型"
+    desc: "实际执行的总结类型（与输入一致）"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "summary"
+    param_name: "摘要型总结结果"
+    desc: "摘要型总结结果列表（summary类型时返回）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "item"
+        param_name: "摘要项"
+        desc: "单个文档的摘要总结（JSON字符串）"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "tree_summary"
+    param_name: "要点型总结结果"
+    desc: "要点型总结结果列表（tree类型时返回）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "item"
+        param_name: "要点项"
+        desc: "单个文档的要点总结（JSON字符串，条目化树形结构）"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
