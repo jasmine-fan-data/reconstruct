@@ -71,8 +71,15 @@ class TemplateExecutor:
         self.timer.start()
 
         try:
-            # 运行流程
-            await self._run_graph()
+            # 检查是否有并行结构
+            has_parallel = self._check_parallel_structure()
+
+            if has_parallel:
+                logger.info("检测到并行结构，使用并行执行模式")
+                await self._run_graph_parallel()
+            else:
+                logger.info("没有并行结构，使用简单执行模式")
+                await self._run_graph()
 
             # 记录结束时间
             self.timer.end()
@@ -144,6 +151,24 @@ class TemplateExecutor:
             except Exception as e:
                 logger.debug(f"清理进程池失败: {e}")
 
+    def _check_parallel_structure(self):
+        """检查流程是否有并行结构"""
+        # 检查是否有节点有多个出边
+        for node in self.flow.nodes:
+            outgoing_edges = [e for e in self.flow.edges if e.source == node.id]
+            if len(outgoing_edges) > 1:
+                logger.info(f"节点 {node.id} 有 {len(outgoing_edges)} 个出边，检测到并行结构")
+                return True
+
+        # 检查是否有节点有多个入边（汇聚点）
+        for node in self.flow.nodes:
+            incoming_edges = [e for e in self.flow.edges if e.target == node.id]
+            if len(incoming_edges) > 1:
+                logger.info(f"节点 {node.id} 有 {len(incoming_edges)} 个入边，检测到汇聚结构")
+                return True
+
+        return False
+
     def _process_internal_flow_structure(self):
         """处理流程结构，确保entry_node和output_nodes格式正确"""
 
@@ -210,8 +235,8 @@ class TemplateExecutor:
         logger.info(f"节点统计 - 总数: {len(self.logs)}, 成功: {success_count}, 失败: {fail_count}, 跳过: {skipped_count}")
 
     async def _run_graph(self):
-        """内部通用的流程执行入口"""
-        logger.info("===== 流程开始 =====")
+        """内部通用的流程执行入口（顺序执行）"""
+        logger.info("===== 流程开始（顺序执行） =====")
         logger.info(f"Run ID: {self.run_id}")
         logger.info(f"Trace ID: {self.trace_id}")
         if self.template:
@@ -223,7 +248,7 @@ class TemplateExecutor:
 
         self.ctx.set_execution_context('executor', self)
 
-        app = TemplateBuilder(self.flow, self.ctx, self.logs).build()
+        app = TemplateBuilder(self.flow, self.ctx, self.logs).build_simple()
 
         await app.ainvoke(
             {
@@ -231,3 +256,34 @@ class TemplateExecutor:
                 "should_stop": False,
             }
         )
+
+    async def _run_graph_parallel(self):
+        """并行执行流程"""
+        logger.info("===== 流程开始（并行执行） =====")
+        logger.info(f"Run ID: {self.run_id}")
+        logger.info(f"Trace ID: {self.trace_id}")
+        if self.template:
+            logger.info(
+                f"模板: {self.template.get('name') if isinstance(self.template, dict) else getattr(self.template, 'name', 'Unknown')}")
+        logger.info(f"入口节点: {self.flow.entry_node}")
+        logger.info(f"输出节点: self.flow.output_nodes")
+        logger.info(f"输入消息: {self.original_messages}")
+
+        self.ctx.set_execution_context('executor', self)
+
+        # 构建并行执行图
+        app = TemplateBuilder(self.flow, self.ctx, self.logs).build()
+
+        # 初始化状态
+        initial_state = {
+            "active_nodes": self.flow.entry_node,  # 入口节点作为初始活跃节点
+            "pending_nodes": [],  # 初始时没有待处理节点
+            "completed_nodes": [],  # 初始时没有完成节点
+            "should_stop": False,
+            "node_results": {}
+        }
+
+        logger.info(f"初始状态: {initial_state}")
+
+        # 执行图
+        await app.ainvoke(initial_state)

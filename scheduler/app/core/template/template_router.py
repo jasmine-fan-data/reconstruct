@@ -2,9 +2,10 @@
 
 import re
 import traceback
+from typing import List
 from loguru import logger
 
-from ...models.schemas import RouterConstants
+from ...models.schemas import RouterConstants, FlowEdge
 from ..common.constants import NodeStatus
 from ..utils.data_utils import DataUtils
 from ..utils.expression_utils import ExpressionEvaluator
@@ -28,7 +29,8 @@ class TemplateRouter:
             if hasattr(self.ctx, 'node_logs'):
                 for log in self.ctx.node_logs:
                     if isinstance(log, dict):
-                        if log.get("node_id") == current and log.get("status") not in [NodeStatus.SUCCESS, NodeStatus.FAIL]:
+                        if log.get("node_id") == current and log.get("status") not in [NodeStatus.SUCCESS,
+                                                                                       NodeStatus.FAIL]:
                             log["status"] = NodeStatus.SKIPPED
                             log["end_time"] = TimeUtils.get_formatted_time()
                     elif hasattr(log, 'node_id'):
@@ -65,6 +67,56 @@ class TemplateRouter:
                         log.end_time = TimeUtils.get_formatted_time()
 
         return RouterConstants.FLOW_END
+
+    def next_parallel(self, current, edges: List[FlowEdge] = None):
+        """并行路由 - 返回所有满足条件的目标节点列表"""
+        if edges is None:
+            edges = [e for e in self.flow.edges if e.source == current]
+
+        logger.info(f"[并行路由] 当前节点: {current}, 出边数量: {len(edges)}")
+
+        if not edges:
+            logger.info(f"[并行路由] 无出边 → [{RouterConstants.FLOW_END}]")
+
+            # 获取节点日志并更新状态
+            if hasattr(self.ctx, 'node_logs'):
+                for log in self.ctx.node_logs:
+                    if isinstance(log, dict):
+                        if log.get("node_id") == current and log.get("status") not in [NodeStatus.SUCCESS,
+                                                                                       NodeStatus.FAIL]:
+                            log["status"] = NodeStatus.SKIPPED
+                            log["end_time"] = TimeUtils.get_formatted_time()
+                    elif hasattr(log, 'node_id'):
+                        if log.node_id == current and log.status not in [NodeStatus.SUCCESS, NodeStatus.FAIL]:
+                            log.status = NodeStatus.SKIPPED
+                            log.end_time = TimeUtils.get_formatted_time()
+
+            return [RouterConstants.FLOW_END]
+
+        # 收集所有满足条件的边
+        targets = []
+
+        # 首先添加所有无条件边
+        for e in edges:
+            if not e.condition:
+                logger.info(f"[并行路由] 无条件边 → 添加 {e.target}")
+                if e.target not in targets:
+                    targets.append(e.target)
+
+        # 然后添加所有条件满足的边
+        for e in edges:
+            if e.condition and self._eval_condition(e.condition, current):
+                logger.info(f"[并行路由] 条件满足 → 添加 {e.target}")
+                if e.target not in targets:
+                    targets.append(e.target)
+
+        # 如果没有满足条件的边，返回FLOW_END
+        if not targets:
+            logger.info(f"[并行路由] 无满足条件的边 → [{RouterConstants.FLOW_END}]")
+            return [RouterConstants.FLOW_END]
+
+        logger.info(f"[并行路由] 返回目标节点列表: {targets}")
+        return targets
 
     def _eval_condition(self, cond, node_id):
         """安全评估条件表达式"""
