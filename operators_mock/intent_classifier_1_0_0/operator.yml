@@ -167,6 +167,91 @@ input_params:
     preview: true
     items: []
 
+  - param_id: "custom_intents"
+    param_name: "自定义意图"
+    desc: "用户自定义的意图配置，作为内置意图的补充"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置自定义意图"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "label"
+        param_name: "意图标签"
+        desc: "意图唯一标识符（英文，如 product_inquiry）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入意图标签"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "name"
+        param_name: "意图名称"
+        desc: "意图显示名称（如 产品咨询）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入意图名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "description"
+        param_name: "意图描述"
+        desc: "意图的详细描述，用于 LLM 理解该意图的含义"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入意图描述"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "few_shots"
+        param_name: "示例"
+        desc: "该意图的示例问题列表"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请配置示例问题"
+        required: false
+        disabled: false
+        preview: false
+        items:
+          - param_id: "query"
+            param_name: "示例问题"
+            desc: "示例问题内容"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "请输入示例问题"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+
 output_params:
   - param_id: "intent_label"
     param_name: "意图类型"

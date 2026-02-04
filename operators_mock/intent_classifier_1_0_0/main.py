@@ -28,6 +28,7 @@ def run(inputs: Dict[str, Any]):
         llm_service = inputs.get("llm_service", {})
 
         intents = inputs.get("intents", [])
+        custom_intents = inputs.get("custom_intents", [])
 
         # 参数校验
         if not messages or not llm_service:
@@ -43,7 +44,8 @@ def run(inputs: Dict[str, Any]):
             messages=messages,
             rewritten_query=rewritten_query,
             expanded_queries=expanded_queries,
-            intents=intents
+            intents=intents,
+            custom_intents=custom_intents,
         )
 
         # 确保输出格式符合规范
@@ -115,6 +117,76 @@ if __name__ == "__main__":
         "intents": ["open_domain", "knowledge_base", "index_base"]
     }
 
+    # 测试用例4：自定义意图测试 - 产品咨询
+    demo_input_custom_intent_test = {
+        "messages": [
+            {"role": "user", "content": "信用卡年费是多少？"}
+        ],
+        "rewritten_query": "",
+        "expanded_queries": [],
+        "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+        },
+        "intents": ["open_domain", "knowledge_base", "index_base"],
+        "custom_intents": [
+            {
+                "label": "product_inquiry",
+                "name": "产品咨询",
+                "description": "用户询问银行产品的详细信息、办理条件、收费标准等",
+                "few_shots": [
+                    {"query": "信用卡年费是多少？"},
+                    {"query": "理财产品的收益率怎么样？"}
+                ]
+            },
+            {
+                "label": "complaint",
+                "name": "投诉建议",
+                "description": "用户对服务不满意或提出改进建议",
+                "few_shots": [
+                    {"query": "你们的客服态度太差了"},
+                    {"query": "建议增加夜间服务窗口"}
+                ]
+            }
+        ]
+    }
+
+    # 测试用例5：自定义意图测试 - 投诉建议
+    demo_input_complaint_test = {
+        "messages": [
+            {"role": "user", "content": "你们的服务太慢了，建议改进一下"}
+        ],
+        "rewritten_query": "",
+        "expanded_queries": [],
+        "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+        },
+        "intents": ["open_domain", "knowledge_base", "index_base"],
+        "custom_intents": [
+            {
+                "label": "product_inquiry",
+                "name": "产品咨询",
+                "description": "用户询问银行产品的详细信息、办理条件、收费标准等",
+                "few_shots": [
+                    {"query": "信用卡年费是多少？"},
+                    {"query": "理财产品的收益率怎么样？"}
+                ]
+            },
+            {
+                "label": "complaint",
+                "name": "投诉建议",
+                "description": "用户对服务不满意或提出改进建议",
+                "few_shots": [
+                    {"query": "你们的客服态度太差了"},
+                    {"query": "建议增加夜间服务窗口"}
+                ]
+            }
+        ]
+    }
+
     print("=" * 50)
     print("测试用例1：指标查询")
     print("输入:", json.dumps(demo_input_index_test["messages"], ensure_ascii=False))
@@ -132,3 +204,15 @@ if __name__ == "__main__":
     print("输入:", json.dumps(demo_input_open_domain_test["messages"], ensure_ascii=False))
     result3 = run(demo_input_open_domain_test)
     print("输出:", json.dumps(result3, ensure_ascii=False, indent=2))
+
+    print("\n" + "=" * 50)
+    print("测试用例4：自定义意图 - 产品咨询")
+    print("输入:", json.dumps(demo_input_custom_intent_test["messages"], ensure_ascii=False))
+    result4 = run(demo_input_custom_intent_test)
+    print("输出:", json.dumps(result4, ensure_ascii=False, indent=2))
+
+    print("\n" + "=" * 50)
+    print("测试用例5：自定义意图 - 投诉建议")
+    print("输入:", json.dumps(demo_input_complaint_test["messages"], ensure_ascii=False))
+    result5 = run(demo_input_complaint_test)
+    print("输出:", json.dumps(result5, ensure_ascii=False, indent=2))
