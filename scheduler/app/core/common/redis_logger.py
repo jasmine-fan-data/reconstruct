@@ -3,7 +3,6 @@
 import json
 import threading
 import time
-import uuid
 from queue import Queue, Empty
 from typing import Dict, Any, List
 import socket
@@ -197,7 +196,7 @@ class RedisLogger:
             return
 
         log_entry = {
-            'log_id': str(uuid.uuid4()),
+            'log_id': str(time.time_ns()),
             'timestamp': TimeUtils.get_formatted_time_iso(),
             'level': level,
             'service': service_name or self.service_name,
@@ -218,7 +217,7 @@ class RedisLogger:
         """记录执行开始"""
         # 将重要信息直接放在顶层字段中
         log_entry = {
-            'log_id': str(uuid.uuid4()),
+            'log_id': str(time.time_ns()),
             'timestamp': TimeUtils.get_formatted_time_iso(),
             'level': 'INFO',
             'service': service_name or self.service_name,
@@ -244,7 +243,7 @@ class RedisLogger:
                           duration_ms: int, details: Dict[str, Any], service_name: str = None):
         """记录执行结束"""
         log_entry = {
-            'log_id': str(uuid.uuid4()),
+            'log_id': str(time.time_ns()),
             'timestamp': TimeUtils.get_formatted_time_iso(),
             'level': 'INFO',
             'service': service_name or self.service_name,
@@ -272,7 +271,7 @@ class RedisLogger:
                                status: str, duration_ms: int, error: str = None, service_name: str = None):
         """记录算子执行"""
         log_entry = {
-            'log_id': str(uuid.uuid4()),
+            'log_id': str(time.time_ns()),
             'timestamp': TimeUtils.get_formatted_time_iso(),
             'level': 'INFO' if status == 'success' else 'ERROR',
             'service': service_name or self.service_name,
