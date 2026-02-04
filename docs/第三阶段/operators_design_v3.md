@@ -1932,21 +1932,23 @@ index_config示例：
 **功能说明：** 根据自然语言指令生成符合语义描述的图像内容，作为文本问答的补充表达方式。支持中文指令输入，可选风格控制（示意图、流程图、写实、插画等），支持与上下文结合生成"解释型图片"，可输出多分辨率、多风格结果。
 
 **输出格式说明：**
-- `url` 模式：生成的图像将自动上传至配置的对象存储服务（如 S3、阿里云OSS、MinIO等），返回可公开访问的图像链接。适用于需要持久化存储和分享的场景。
+
+- `url` 模式：生成的图像将自动上传至配置的对象存储服务（如 S3、阿里云OSS、MinIO等），返回对象存储中的文件路径（不含域名和bucket）。适用于需要持久化存储和分享的场景。
 - `base64` 模式：图像以 Base64 编码格式直接返回，适用于即时展示或临时使用的场景。
 
 **输入参数：**
 
-| 参数名          | 类型   | 是否必填 | 默认值    | 取值范围                                                | 说明                               | 来源                    |
-| --------------- | ------ | -------- | --------- | ------------------------------------------------------- | ---------------------------------- | ---------------------------- |
-| `prompt`        | string | 是       | 无        | -                                                       | 图像描述文本（中文或英文）         | 上游传入或用户输入           |
-| `messages`      | array  | 否       | []        | -                                                       | 历史对话消息（用于上下文理解）     | 上游传入 |
-| `style`         | string | 否       | "default" | default/diagram/flowchart/realistic/illustration/sketch | 图像风格                           | 本轮配置                     |
-| `resolution`    | string | 否       | "512x512" | 256x256/512x512/1024x1024/1024x768/768x1024             | 输出分辨率                         | 本轮配置                     |
-| `output_format` | string | 否       | "url"     | url/base64                                              | 输出格式                           | 本轮配置                     |
-| `num_images`    | int    | 否       | 1         | 1-4                                                     | 生成图像数量                       | 本轮配置                     |
-| `image_service` | json   | 是       | 无        | -                                                       | 图像生成服务配置                   | 本轮配置                     |
-| `storage_service` | json | 否       | 无        | -                                                       | 对象存储服务配置（output_format为url时必填） | 本轮配置                     |
+| 参数名               | 类型   | 是否必填 | 默认值    | 取值范围                                                | 说明                                                     | 来源           |
+| -------------------- | ------ | -------- | --------- | ------------------------------------------------------- | -------------------------------------------------------- | -------------- |
+| `prompt`             | string | 是       | 无        | -                                                       | 图像描述文本（中文或英文）                                     | 上游传入或用户输入 |
+| `messages`           | array  | 否       | []        | -                                                       | 历史对话消息（用于上下文理解）                                   | 上游传入       |
+| `style`              | string | 否       | "default" | default/diagram/flowchart/realistic/illustration/sketch | 图像风格                                                   | 本轮配置       |
+| `resolution`         | string | 否       | "512x512" | 256x256/512x512/1024x1024/1024x768/768x1024             | 输出分辨率                                                   | 本轮配置       |
+| `output_format`      | string | 否       | "url"     | url/base64                                              | 输出格式                                                   | 本轮配置       |
+| `num_images`         | int    | 否       | 1         | 1-4                                                     | 生成图像数量                                               | 本轮配置       |
+| `num_inference_steps` | int    | 否       | null      | 1-100                                                   | 推理步数（可选，步数越多质量越高但速度越慢，留空使用模型默认值） | 本轮配置       |
+| `image_service`      | json   | 是       | 无        | -                                                       | 图像生成服务配置                                           | 本轮配置       |
+| `storage_service`    | json   | 否       | 无        | -                                                       | 对象存储服务配置（output_format为url时必填）                   | 本轮配置       |
 
 **image_service 结构：**
 
@@ -2024,12 +2026,12 @@ index_config示例：
 
 **images 数组元素结构：**
 
-| 字段名         | 类型   | 说明                                        |
-| -------------- | ------ | ------------------------------------------- |
-| `image_url`    | string | 图像URL（output_format为url时返回，上传至对象存储后的访问链接） |
-| `image_base64` | string | Base64编码图像数据（output_format为base64时返回） |
-| `image_format` | string | 图像格式（png/jpg/webp）                    |
-| `revised_prompt`| string | 模型优化后的提示词（如有）                  |
+| 字段名          | 类型   | 说明                                                         |
+| --------------- | ------ | ------------------------------------------------------------ |
+| `image_url`     | string | 对象存储路径（output_format为url时返回，上传至对象存储后的文件路径，不含域名和bucket） |
+| `image_base64`  | string | Base64编码图像数据（output_format为base64时返回）             |
+| `image_format`  | string | 图像格式（png/jpg/webp）                                      |
+| `revised_prompt`| string | 模型优化后的提示词（如有）                                    |
 
 **输出示例：**
 
@@ -2037,7 +2039,7 @@ index_config示例：
 {
   "images": [
     {
-      "image_url": "https://s3.cn-north-1.amazonaws.com.cn/znwd-images/generated/images/img_20250128_001.png",
+      "image_url": "generated/images/img_20250128_101530_a1b2c3d4.png",
       "image_base64": "",
       "image_format": "png",
       "revised_prompt": "A flowchart diagram showing bank loan approval process with three main steps: application submission, review and approval, and loan disbursement, in a clean professional style"
@@ -2828,7 +2830,7 @@ index_config示例：
 
 | 字段名          | 类型   | 说明                                                         |
 | --------------- | ------ | ------------------------------------------------------------ |
-| `audio_url`     | string | 音频URL（output_format为url时返回）                          |
+| `audio_url`     | string | 对象存储路径（output_format为url时返回，上传至对象存储后的文件路径，不含域名和bucket） |
 | `audio_base64`  | string | Base64编码音频数据（output_format为base64时返回）            |
 | `audio_file`    | string | 本地音频文件路径（output_format为file时返回，.mp3格式）       |
 | `audio_format`  | string | 音频格式（固定为mp3）                                        |
@@ -2855,7 +2857,7 @@ index_config示例：
 {
   "audio_data": [
     {
-      "audio_url": "https://s3.cn-north-1.amazonaws.com.cn/znwd-audio/generated/audio/audio_20250130_001.mp3",
+      "audio_url": "generated/audio/audio_20250130_143000_a1b2c3d4.mp3",
       "audio_base64": "",
       "audio_file": "",
       "audio_format": "mp3",
