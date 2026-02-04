@@ -19,53 +19,6 @@ input_params:
     preview: false
     items: []
 
-  - param_id: "messages"
-    param_name: "历史对话消息"
-    desc: "历史对话消息（用于上下文理解）"
-    data_type: "array"
-    type: "TYPE_FORM_LIST"
-    default_value: []
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入历史对话消息"
-    required: false
-    disabled: false
-    preview: false
-    items:
-      - param_id: "role"
-        param_name: "角色"
-        desc: "消息发送者角色"
-        data_type: "string"
-        type: "TYPE_SELECT"
-        default_value: "user"
-        number_range: {}
-        options: [
-          {"name": "用户", "value": "user"},
-          {"name": "助手", "value": "assistant"},
-          {"name": "系统", "value": "system"}
-        ]
-        multiple: false
-        placeholder: "请选择角色"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "content"
-        param_name: "内容"
-        desc: "消息内容"
-        data_type: "string"
-        type: "TYPE_TEXTAREA"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "请输入消息内容"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-
   - param_id: "style"
     param_name: "图像风格"
     desc: "图像风格选择"

@@ -39,7 +39,6 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
     Args:
         inputs: 输入参数字典，包含：
             - prompt (str, 必填): 图像描述文本
-            - messages (list, 可选): 历史对话消息
             - style (str, 可选): 图像风格，默认 "default"
             - resolution (str, 可选): 输出分辨率，默认 "512x512"
             - output_format (str, 可选): 输出格式，默认 "url"
@@ -77,7 +76,6 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
 
         # ========== 提取参数 ==========
         prompt = inputs.get("prompt")
-        messages = inputs.get("messages", [])
         style = inputs.get("style", "default")
         resolution = inputs.get("resolution", "512x512")
         output_format = inputs.get("output_format", "url")
@@ -91,7 +89,6 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
             prompt=prompt,
             image_service=image_service,
             storage_service=storage_service,
-            messages=messages,
             style=style,
             resolution=resolution,
             output_format=output_format,
@@ -215,11 +212,6 @@ def _validate_inputs(inputs: Dict[str, Any]) -> str:
         if not storage_service.get("bucket_name"):
             return "storage_service.bucket_name 不能为空"
 
-    # 校验 messages（可选，但如果提供必须是数组）
-    messages = inputs.get("messages")
-    if messages is not None and not isinstance(messages, list):
-        return "参数 messages 必须是数组类型"
-
     return ""
 
 
@@ -227,16 +219,6 @@ if __name__ == "__main__":
     # 测试示例
     demo_input = {
         "prompt": "请生成一张银行贷款审批流程的示意图，包含申请、审核、放款三个主要步骤",
-        "messages": [
-            {
-                "role": "user",
-                "content": "贷款审批流程是怎样的？"
-            },
-            {
-                "role": "assistant",
-                "content": "贷款审批流程主要包括：1. 客户提交申请材料；2. 银行进行资质审核；3. 审批通过后放款。"
-            }
-        ],
         "style": "flowchart",
         "resolution": "1024x768",
         "output_format": "url",

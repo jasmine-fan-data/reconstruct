@@ -7,7 +7,7 @@
 
 import time
 from datetime import datetime
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 from log import logger
 from image_service import call_image_generation, ImageServiceError
@@ -22,7 +22,6 @@ def generate_images(
     prompt: str,
     image_service: Dict[str, Any],
     storage_service: Dict[str, Any] = None,
-    messages: List[Dict[str, Any]] = None,
     style: str = "default",
     resolution: str = "512x512",
     output_format: str = "url",
@@ -36,7 +35,6 @@ def generate_images(
         prompt: 图像描述文本
         image_service: 图像生成服务配置
         storage_service: 对象存储服务配置（output_format为url时必填）
-        messages: 历史对话消息（用于上下文理解）
         style: 图像风格
         resolution: 输出分辨率
         output_format: 输出格式（url/base64）
@@ -52,9 +50,6 @@ def generate_images(
     """
     start_time = time.time()
 
-    # 如果有历史消息，可以结合上下文增强提示词
-    enhanced_prompt = _enhance_prompt_with_context(prompt, messages)
-
     # 根据 output_format 决定调用图像服务时的响应格式
     # 如果 output_format 为 url，先获取 base64 或 url，然后上传到自定义存储
     # 这里统一先请求 url 格式（大多数服务默认返回临时 url）
@@ -65,7 +60,7 @@ def generate_images(
     # 调用图像生成服务
     raw_images = call_image_generation(
         image_service=image_service,
-        prompt=enhanced_prompt,
+        prompt=prompt,
         style=style,
         resolution=resolution,
         num_images=num_images,
@@ -102,40 +97,6 @@ def generate_images(
         "images": images,
         "generation_info": generation_info
     }
-
-
-def _enhance_prompt_with_context(
-    prompt: str,
-    messages: List[Dict[str, Any]] = None
-) -> str:
-    """
-    结合历史对话上下文增强提示词
-
-    Args:
-        prompt: 原始提示词
-        messages: 历史对话消息
-
-    Returns:
-        str: 增强后的提示词
-    """
-    if not messages:
-        return prompt
-
-    # 提取最近的对话上下文
-    context_parts = []
-    for msg in messages[-3:]:  # 最多取最近3轮
-        role = msg.get("role", "")
-        content = msg.get("content", "")
-        if role == "user":
-            context_parts.append(f"用户问: {content}")
-        elif role == "assistant":
-            context_parts.append(f"回答: {content}")
-
-    if context_parts:
-        context_text = "; ".join(context_parts)
-        return f"基于以下对话背景生成图像 - {context_text}。具体要求: {prompt}"
-
-    return prompt
 
 
 def _process_image_result(
