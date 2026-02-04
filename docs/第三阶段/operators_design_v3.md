@@ -368,6 +368,7 @@
 | `messages`         | array  | 是       | 无     | -        | 原始输入（支持多轮会话） | 上游传入（来自用户原始对话） |
 | `llm_service`      | json   | 是       | 无     | -        | LLM 服务连接信息         | 本轮配置                     |
 | `intents`          | array  | 否       | 固定值 | -        | 意图类别集合             | 本轮配置                     |
+| `custom_intents`   | array  | 否       | []     | -        | 自定义意图配置列表       | 本轮配置                     |
 
 intents取值返回：
 
@@ -380,6 +381,15 @@ intents取值返回：
 | 1    | `open_domain`    | 开放问答 | 处理广泛的、非限定领域的通用问题。 |
 | 2    | `knowledge_base` | 知识问答 | 基于内部知识库与FAQ内容进行回答。  |
 | 3    | `index_base`     | 指标问答 | 基于特定的业务指标进行查询和回答。 |
+
+custom_intents 结构说明：
+
+| 字段          | 类型   | 是否必填 | 说明                             |
+| ------------- | ------ | -------- | -------------------------------- |
+| `label`       | string | 是       | 意图唯一标识符（英文）           |
+| `name`        | string | 是       | 意图显示名称                     |
+| `description` | string | 是       | 意图描述，用于 LLM 理解           |
+| `few_shots`   | array  | 否       | 示例问题列表（每项包含 query）    |
 
 **输入示例：**
 
@@ -413,6 +423,17 @@ intents取值返回：
         "open_domain",
         "knowledge_base",
         "index_base"
+    ],
+    "custom_intents": [
+        {
+            "label": "product_inquiry",
+            "name": "产品咨询",
+            "description": "用户询问银行产品的详细信息、办理条件、收费标准等",
+            "few_shots": [
+                {"query": "信用卡年费是多少？"},
+                {"query": "理财产品的收益率怎么样？"}
+            ]
+        }
     ]
 }
 ```
@@ -2029,7 +2050,7 @@ index_config示例：
 
 | 字段名          | 类型   | 说明                                                         |
 | --------------- | ------ | ------------------------------------------------------------ |
-| `image_url`     | string | 对象存储路径（output_format为url时返回，上传至对象存储后的文件路径，不含域名和bucket） |
+| `image_path`    | string | 对象存储路径（output_format为url时返回，上传至对象存储后的文件路径，不含域名和bucket） |
 | `image_base64`  | string | Base64编码图像数据（output_format为base64时返回）             |
 | `image_format`  | string | 图像格式（png/jpg/webp）                                      |
 | `revised_prompt`| string | 模型优化后的提示词（如有）                                    |
@@ -2040,7 +2061,7 @@ index_config示例：
 {
   "images": [
     {
-      "image_url": "generated/images/img_20250128_101530_a1b2c3d4.png",
+      "image_path": "generated/images/img_20250128_101530_a1b2c3d4.png",
       "image_base64": "",
       "image_format": "png",
       "revised_prompt": "A flowchart diagram showing bank loan approval process with three main steps: application submission, review and approval, and loan disbursement, in a clean professional style"
@@ -2707,7 +2728,7 @@ index_config示例：
 
 **算子名称：** `tts_generator`
 
-**功能说明：** 将文本内容转化为自然语言语音输出。使用外部 TTS API 服务进行语音合成，支持中文语音输出，可选多种语音角色（音色），支持语速控制。输出格式支持 URL（对象存储）、Base64 编码或本地音频文件。适用于语音问答、语音助手、无障碍服务等场景。
+**功能说明：** 将文本内容转化为自然语言语音输出。使用外部 TTS API 服务进行语音合成，支持中文语音输出，可选多种语音角色（音色），支持语速控制。输出格式支持 URL（对象存储）或 Base64 编码。适用于语音问答、语音助手、无障碍服务等场景。
 
 **输入参数：**
 
@@ -2716,7 +2737,7 @@ index_config示例：
 | `text`            | string  | 是       | 无          | -                | 待转换的文本内容                               | 上游传入   |
 | `voice`           | string  | 否       | "alloy"     | alloy/echo/fable/onyx/nova/shimmer | 语音角色/音色    | 本轮配置   |
 | `speed`           | float   | 否       | 1.0         | 0.25-4.0         | 语速倍率（0.25为慢速，1.0为正常，4.0为快速）    | 本轮配置   |
-| `output_format`   | string  | 否       | "url"       | url/base64/file  | 输出格式                                      | 本轮配置   |
+| `output_format`   | string  | 否       | "url"       | url/base64  | 输出格式                                      | 本轮配置   |
 | `storage_service` | json    | 条件必填 | 无          | -                | 对象存储服务配置（output_format为url时必填）   | 本轮配置   |
 | `tts_service`     | json    | 是       | 无          | -                | TTS服务连接信息（外部API）                     | 本轮配置   |
 
@@ -2804,22 +2825,6 @@ index_config示例：
 }
 ```
 
-**输入示例3：本地文件输出**
-
-```json
-{
-  "text": "这是测试语音合成。",
-  "voice": "echo",
-  "speed": 1.0,
-  "output_format": "file",
-  "tts_service": {
-    "base_url": "https://api.siliconflow.cn/v1/audio/speech",
-    "api_key": "sk-xxxx",
-    "model": "fishaudio-1.4b"
-  }
-}
-```
-
 **输出参数：**
 
 | 参数名            | 类型   | 说明                                     |
@@ -2831,9 +2836,8 @@ index_config示例：
 
 | 字段名          | 类型   | 说明                                                         |
 | --------------- | ------ | ------------------------------------------------------------ |
-| `audio_url`     | string | 对象存储路径（output_format为url时返回，上传至对象存储后的文件路径，不含域名和bucket） |
+| `audio_path`    | string | 对象存储路径（output_format为url时返回，上传至对象存储后的文件路径，不含域名和bucket） |
 | `audio_base64`  | string | Base64编码音频数据（output_format为base64时返回）            |
-| `audio_file`    | string | 本地音频文件路径（output_format为file时返回，.mp3格式）       |
 | `audio_format`  | string | 音频格式（固定为mp3）                                        |
 | `duration_ms`   | int    | 音频时长（毫秒）                                             |
 | `text_segment`  | string | 该段音频对应的文本（固定返回完整输入文本）                   |
@@ -2858,7 +2862,7 @@ index_config示例：
 {
   "audio_data": [
     {
-      "audio_url": "generated/audio/audio_20250130_143000_a1b2c3d4.mp3",
+      "audio_path": "generated/audio/audio_20250130_143000_a1b2c3d4.mp3",
       "audio_base64": "",
       "audio_file": "",
       "audio_format": "mp3",
@@ -2886,7 +2890,7 @@ index_config示例：
 {
   "audio_data": [
     {
-      "audio_url": "",
+      "audio_path": "",
       "audio_base64": "//NkxAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NkxAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
       "audio_file": "",
       "audio_format": "mp3",
@@ -2908,35 +2912,7 @@ index_config示例：
 }
 ```
 
-**输出示例3：本地文件输出**
-
-```json
-{
-  "audio_data": [
-    {
-      "audio_url": "",
-      "audio_base64": "",
-      "audio_file": "/tmp/tts_output/audio_20250130_003.mp3",
-      "audio_format": "mp3",
-      "duration_ms": 2500,
-      "text_segment": "这是测试语音合成。",
-      "segment_index": 0
-    }
-  ],
-  "generation_info": {
-    "model": "fishaudio-1.4b",
-    "voice": "echo",
-    "speed": 1.0,
-    "total_duration_ms": 2500,
-    "segment_count": 1,
-    "text_length": 9,
-    "created_at": "2025-01-30T14:32:00Z",
-    "duration_ms": 400
-  }
-}
-```
-
-**输出示例4：错误响应（文本超长）**
+**输出示例3：错误响应（文本超长）**
 
 ```json
 {
@@ -2964,10 +2940,9 @@ index_config示例：
 - 通过 HTTP POST 请求调用语音合成接口，支持 API Key 认证
 - 音频格式为 MP3（采样率 24kHz），压缩率高，传输带宽占用小
 - 不支持长文本分段合成，超过 2000 字符的文本直接返回错误，由上游控制文本长度
-- 与文生图算子类似，支持三种输出格式：
+- 支持两种输出格式：
   - **url**：上传至对象存储，返回访问链接（持久化存储）
   - **base64**：直接返回 Base64 编码的音频数据（临时使用）
-  - **file**：保存到本地临时文件，返回文件路径（调试和批量处理）
 - 支持多种语音角色，涵盖男声、女声、不同风格的声音
 
 **API 调用示例（伪代码）：**
