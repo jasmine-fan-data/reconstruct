@@ -27,7 +27,7 @@
 | 5    | 查询调用算子   | `index_query_caller`     | 数据检索   | 二期     |
 | 6    | 结果格式化算子 | `result_formatter`       | 回答生成   | 二期     |
 
-#### 1.1.3 多模态与分析类别
+#### 1.1.3 多模态与复杂分析类别
 
 | 序号 | 算子名称           | 算子编号              | 算子组成               | 开发阶段 |
 | ---- | ------------------ | --------------------- | ---------------------- | -------- |
@@ -36,7 +36,9 @@
 | 3    | 文本分析算子       | `text_analyzer`       | 分词、关键词、主题分析 | 三期     |
 | 4    | 文档元信息查询算子 | `doc_meta_searcher`  | 文档列举、资产统计     | 三期     |
 | 5    | 文本转语音算子     | `tts_generator`       | 语音合成               | 三期     |
-| 6 | 深度研究算子 | `deep_researcher` | 多步骤推理、自动规划、迭代反思 | 三期 |
+| 6    | 深度研究算子       | `deep_researcher`      | 多步骤推理、自动规划、迭代反思 | 三期 |
+| 7    | 文本归纳总结算子   | `text_summarizer`      | 文本归纳总结           | 三期 |
+| 8    | 通用知识检索算子   | `generic_knowledge_retriever` | 多表检索、灵活过滤、多策略 | 三期 |
 
 ### 1.2 编排流程
 
@@ -718,7 +720,6 @@ index_config示例：
 ```
 
 注：corpus是带上下文的切片，是实际给大模型用于总结的字段。
-
 #### 3.1.5 重排序算子
 
 **算子名称：**doc_reranker
@@ -3356,6 +3357,164 @@ audio_data = response.content  # MP3 格式音频二进制数据
 - `summary_config` 中的参数用于控制总结的长度和质量，可根据实际需求调整。
 - `tree_level` 参数控制要点型总结的层级深度，层级越深，提取的信息越细致。
 - 对于超长文本，系统会自动进行分段处理和合并，确保总结质量。
+
+#### 3.3.8 通用知识检索算子
+
+**算子名称：**generic_knowledge_retriever
+
+**功能说明**：通用知识检索算子，支持多表配置、灵活过滤条件、多种检索策略（向量/全文/混合）、阈值控制。与 `hybrid_retriever` 相比，提供更灵活的配置能力，结果以 JSON 字符串透传，适配不同表结构。
+
+**设计特点：**
+
+1. **多表独立配置**：每张表可独立设置 `top_k`、`threshold`、`retrieval_mode`、`filter`
+2. **灵活过滤条件**：`filter` 为字符串类型，直接透传向量库过滤表达式
+3. **多检索策略**：支持 `vector`（向量）、`fulltext`（全文）、`hybrid`（混合）三种模式
+4. **结果透传**：`raw_results` 以 JSON 字符串返回，保留原始表结构
+
+**输入参数：**
+
+| 参数名              | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                           | 来源                         |
+| ------------------- | ------ | -------- | ------ | -------- | ------------------------------ | ---------------------------- |
+| `rewritten_query`   | string | 否       | 无     | -        | 问题重写后的输入               | 上游传入（来自重写扩展算子） |
+| `expanded_queries`  | array  | 否       | 无     | -        | 问题扩展后的输入               | 上游传入（来自重写扩展算子） |
+| `messages`          | array  | 是       | 无     | -        | 原始输入（支持多轮会话）       | 上游传入（来自用户原始对话） |
+| `vector_store`      | json   | 是       | 无     | -        | 向量检索库连接信息             | 本轮配置                     |
+| `embedding_service` | json   | 是       | 无     | -        | Embedding服务连接信息          | 本轮配置                     |
+| `index_config`      | array  | 是       | 无     | -        | 索引配置列表（见下方详细说明） | 本轮配置                     |
+
+**index_config 配置项说明：**
+
+| 字段名           | 类型    | 是否必填 | 默认值   | 说明                                       |
+| ---------------- | ------- | -------- | -------- | ------------------------------------------ |
+| `index_name`     | string  | 是       | -        | 索引名称                                   |
+| `top_k`          | integer | 否       | 5        | 返回结果数量                               |
+| `threshold`      | float   | 否       | 0.0      | 相似度阈值，低于此值的结果将被过滤（0-1） |
+| `retrieval_mode` | string  | 否       | hybrid   | 检索模式：vector/fulltext/hybrid           |
+| `vector_field`   | string  | 否       | feature  | 向量/混合检索时使用的向量字段名            |
+| `remove_vector_field` | boolean | 否   | true     | 是否从结果中移除向量字段内容               |
+| `filter`         | string  | 否       | 空字符串 | 过滤条件表达式，直接透传给向量库           |
+
+index_config 示例：
+
+```json
+{
+  "index_config": [
+    {
+      "index_name": "knowledge_base_1",
+      "top_k": 5,
+      "threshold": 0.75,
+      "retrieval_mode": "hybrid",
+      "vector_field": "feature",
+      "remove_vector_field": true,
+      "filter": "is_valid='有效' AND sharing_scope IN ('面向客户','面向员工')"
+    },
+    {
+      "index_name": "faq_index",
+      "top_k": 3,
+      "threshold": 0.85,
+      "retrieval_mode": "vector",
+      "vector_field": "feature",
+      "remove_vector_field": true,
+      "filter": ""
+    }
+  ]
+}
+```
+
+**输入示例：**
+
+```json
+{
+    "messages": [
+        {
+            "role": "user",
+            "content": "信用卡被冻结了怎么办？"
+        }
+    ],
+    "rewritten_query": "信用卡冻结解除方法",
+    "expanded_queries": [
+        {"query": "如何解冻信用卡"},
+        {"query": "信用卡被冻结的原因"}
+    ],
+    "vector_store": {
+        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+        "TRS_DATABASE_DB": "index_qa_db",
+        "TRS_DATABASE_LICENSE": "xxxx"
+    },
+    "embedding_service": {
+        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+        "SourceSysId": "05600004",
+        "ConsumerId": "10890001",
+        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "ServiceAction": "sk-xxxx",
+        "ApiName": "bge-m3-fengxian-new"
+    },
+    "index_config": [
+        {
+            "index_name": "knowledge_base_1",
+            "top_k": 5,
+            "threshold": 0.75,
+            "retrieval_mode": "hybrid",
+            "vector_field": "feature",
+            "remove_vector_field": true,
+            "filter": "is_valid='有效'"
+        },
+        {
+            "index_name": "faq_index",
+            "top_k": 3,
+            "threshold": 0.85,
+            "retrieval_mode": "vector",
+            "vector_field": "feature",
+            "remove_vector_field": true,
+            "filter": ""
+        }
+    ]
+}
+```
+
+**输出参数：**
+
+| 参数名              | 类型          | 说明                               |
+| ------------------- | ------------- | ---------------------------------- |
+| `retrieval_results` | array[json]   | 各索引的检索结果列表               |
+| `total_count`       | integer       | 所有索引检索结果的总数量           |
+
+retrieval_results 中每项包含：
+
+| 字段名           | 类型    | 说明                                     |
+| ---------------- | ------- | ---------------------------------------- |
+| `index_name`     | string  | 检索的索引名称                           |
+| `retrieval_mode` | string  | 使用的检索模式                           |
+| `count`          | integer | 该索引返回的结果数量                     |
+| `raw_results`    | string  | JSON字符串格式的原始检索结果（透传）     |
+
+**输出示例：**
+
+```json
+{
+    "code": 200,
+    "msg": "请求成功",
+    "data": {
+        "retrieval_results": [
+            {
+                "index_name": "knowledge_base_1",
+                "retrieval_mode": "hybrid",
+                "count": 4,
+                "raw_results": "[{\"doc_id\":\"doc_001\",\"content\":\"信用卡被冻结通常是由于风险监控触发...\",\"score\":0.92,\"sharing_scope\":\"面向员工知识\"},{...}]"
+            },
+            {
+                "index_name": "faq_index",
+                "retrieval_mode": "vector",
+                "count": 2,
+                "raw_results": "[{\"faq_id\":\"faq_101\",\"question\":\"信用卡冻结怎么办\",\"answer\":\"可通过以下方式解冻...\",\"score\":0.88}]"
+            }
+        ],
+        "total_count": 6
+    }
+}
+```
+
+注：`raw_results` 使用 JSON 字符串格式透传原始检索结果，下游算子可根据需要自行解析，适配不同表结构。若 `remove_vector_field=true`，结果中将移除向量字段，避免输出过大的字符串。
 
 ## 4. 附录
 
