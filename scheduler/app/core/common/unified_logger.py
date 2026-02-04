@@ -66,7 +66,7 @@ class UnifiedLogger:
 
                 # 构建日志条目
                 log_entry = {
-                    "log_id": f"{int(time.time() * 1000)}",
+                    "log_id": f"{int(time.time_ns() * 1000)}",
                     'timestamp': TimeUtils.get_formatted_time_iso(),
                     "level": message.record["level"].name,
                     "service": service_name,
