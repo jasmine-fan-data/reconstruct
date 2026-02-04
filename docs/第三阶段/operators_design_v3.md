@@ -18,14 +18,14 @@
 
 #### 1.1.2 指标问答类别
 
-| 序号 | 算子名称       | 算子编号                 | 算子组成   | 开发阶段 |
-| ---- | -------------- | ------------------------ | ---------- | -------- |
-| 1    | 实体抽取算子   | `entity_extractor`       | 问题理解   | 二期     |
-| 2    | 指标映射算子   | `index_mapper`           | 数据检索   | 二期     |
-| 3    | 函数调用算子   | `function_call_operator` | 数据检索   | 二期     |
-| 4    | 参数标准化算子 | `parameter_normalizer`   | 信息格式化 | 二期     |
-| 5    | 查询调用算子   | `index_query_caller`     | 数据检索   | 二期     |
-| 6    | 结果格式化算子 | `result_formatter`       | 回答生成   | 二期     |
+| 序号 | 算子名称       | 算子编号               | 算子组成   | 开发阶段 |
+| ---- | -------------- | ---------------------- | ---------- | -------- |
+| 1    | 实体抽取算子   | `entity_extractor`     | 实体抽取   | 二期     |
+| 2    | 指标映射算子   | `index_mapper`         | 指标映射   | 二期     |
+| 3    | 函数调用算子   | `function_call`        | 函数调用   | 二期     |
+| 4    | 参数标准化算子 | `parameter_normalizer` | 信息格式化 | 二期     |
+| 5    | 查询调用算子   | `index_query_caller`   | 查询调用   | 二期     |
+| 6    | 结果格式化算子 | `result_formatter`     | 结果格式化 | 二期     |
 
 #### 1.1.3 多模态与复杂分析类别
 
@@ -293,7 +293,7 @@
 
 #### 3.1.1 重写扩展算子
 
-**算子名称：**query_rewriter
+**算子名称：** query_rewriter
 
 **功能说明**：对用户输入进行重写（多轮对话指代消歧），提高检索的准确率。对问题进行扩展，可以走多数投票，并提高检索的召回率。
 
@@ -325,7 +325,7 @@
     }
   ],
   "llm_service": {
-    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
     "model_name": "qwen2.5-7b"
   },
@@ -405,7 +405,7 @@ intents取值返回：
         {"query": "想不起来银行卡密码了"}
     ],
     "llm_service": {
-        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
         "api_key": "sk-xxxx",
         "model_name": "qwen2.5-7b"
     },
@@ -1027,22 +1027,6 @@ index_config示例：
 | `candidate_docs`   | array[json] | 是       | 无     | 筛选后的候选文档，用于最终答案生成 | 上游传入（来自FAQ检索/混合检索算子） |
 | `llm_service`      | json        | 是       | 无     | LLM 调用配置，用于生成最终答案     | 本轮配置                             |
 
-注：llm_service 的结构如下，会包含 stream、temperature、is_think、system_prompt 等参数。
-
-```json
-"llm_service": {
-    "base_url": "https://api.xxx.com/v1/chat/completions",
-    "api_key": "sk-xxxx",
-    "model_name": "qwen2.5-7b"
-}
-```
-
-| 字段名       | 类型   | 必填 | 默认值 | 说明         |
-| ------------ | ------ | ---- | ------ | ------------ |
-| `base_url`   | string | 是   | 无     | LLM 服务地址 |
-| `api_key`    | string | 是   | 无     | LLM 调用密钥 |
-| `model_name` | string | 是   | 无     | 模型名称     |
-
 **输入示例：**
 
 ```json
@@ -1416,7 +1400,7 @@ index_config示例：
 
 #### 3.2.3 函数调用算子
 
-**算子名称：** `function_call_operator`
+**算子名称：** `function_call`
 
 **功能说明：** 使用LLM的Function Call能力，根据用户问题和指标映射结果，自动识别所有涉及的场景，为每个场景规划API调用方案并提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）的自动处理，每个场景选择最合适的一个函数。支持通过 `sense_list` 参数进行用户权限控制，过滤不允许查询的口径。
 
@@ -1939,12 +1923,12 @@ index_config示例：
 
 **输入参数：**
 
-| 参数名               | 类型   | 是否必填 | 默认值    | 取值范围                                                | 说明                                                     | 来源           |
+| 参数名               | 类型   | 是否必填<br> | 默认值    | 取值范围                                                | 说明                                                     | 来源<br>      |
 | -------------------- | ------ | -------- | --------- | ------------------------------------------------------- | -------------------------------------------------------- | -------------- |
-| `prompt`             | string | 是       | 无        | -                                                       | 图像描述文本（中文或英文）                                     | 上游传入或用户输入 |
-| `messages`           | array  | 否       | []        | -                                                       | 历史对话消息（用于上下文理解）                                   | 上游传入       |
-| `style`              | string | 否       | "default" | default/diagram/flowchart/realistic/illustration/sketch | 图像风格                                                   | 本轮配置       |
-| `resolution`         | string | 否       | "512x512" | 256x256/512x512/1024x1024/1024x768/768x1024             | 输出分辨率                                                   | 本轮配置       |
+| `prompt`             | string | 是       | 无        | -                                                       | 图像描述（中文或英文）                                     | 上游传入/本轮配置 |
+| `messages`           | array  | 否       | []        | -                                                       | 历史对话消息                                   | 上游传入       |
+| `style`              | string | 否       | "default" | default/diagram/flowchart/<br>realistic/illustration/sketch | 图像风格                                                   | 本轮配置       |
+| `resolution`         | string | 否       | "512x512" | 256x256/512x512/1024x1024/<br>1024x768/768x1024         | 输出分辨率                                                   | 本轮配置       |
 | `output_format`      | string | 否       | "url"     | url/base64                                              | 输出格式                                                   | 本轮配置       |
 | `num_images`         | int    | 否       | 1         | 1-4                                                     | 生成图像数量                                               | 本轮配置       |
 | `num_inference_steps` | int    | 否       | null      | 1-100                                                   | 推理步数（可选，步数越多质量越高但速度越慢，留空使用模型默认值） | 本轮配置       |
