@@ -10,19 +10,30 @@ if __name__ == "__main__":
     backup_dir = "../operators_bak"
 
     directories_to_zip = [
+        # 知识问答
         "answer_aggregator_1_0_0",
         "data_filter_1_0_0",
         "doc_reranker_1_0_0",
-        "entity_extractor_1_0_0",
-        "faq_retriever_1_0_0",
-        "function_call_operator_1_0_0",
         "hybrid_retriever_1_0_0",
+        "faq_retriever_1_0_0",
+        "query_rewriter_1_0_0",
+        "intent_classifier_1_0_0",
+        # 指标问答
+        "entity_extractor_1_0_0",
+        "function_call_operator_1_0_0",
         "index_mapper_1_0_0",
         "index_query_caller_1_0_0",
-        "intent_classifier_1_0_0",
         "parameter_normalizer_1_0_0",
-        "query_rewriter_1_0_0",
-        "result_formatter_1_0_0"
+        "result_formatter_1_0_0",
+        # 多模态与分析
+        "doc_meta_searcher_1_0_0",
+        "generic_knowledge_retriever_1_0_0",
+        "image_generator_1_0_0",
+        "ner_extractor_1_0_0",
+        "text_analyzer_1_0_0",
+        "text_summarizer_1_0_0",
+        "tts_generator_1_0_0",
+        "deep_researcher_1_0_0"
     ]
 
     os.makedirs(backup_dir, exist_ok=True)
