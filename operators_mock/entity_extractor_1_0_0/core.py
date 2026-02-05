@@ -35,7 +35,7 @@ def get_quarter_end_date(year: int, quarter: int) -> datetime:
         month = 9
     else:  # quarter == 4
         month = 12
-    
+
     last_day = get_month_last_day(year, month)
     return datetime(year, month, last_day).date()
 
@@ -44,7 +44,7 @@ def get_time_context() -> Dict[str, str]:
     """
     计算时间上下文，支持相对日期转绝对日期
     日期格式为 yyyyMMdd（8位数字）
-    
+
     返回：
     {
         "today": "20251223",
@@ -67,15 +67,15 @@ def get_time_context() -> Dict[str, str]:
     """
     today = datetime.now().date()
     yesterday = today - timedelta(days=1)
-    
+
     # 计算上月末
     first_day_this_month = today.replace(day=1)
     last_month_end = first_day_this_month - timedelta(days=1)
-    
+
     # 计算上上月末
     first_day_last_month = last_month_end.replace(day=1)
     last_2month_end = first_day_last_month - timedelta(days=1)
-    
+
     # 计算上季度末
     current_quarter = (today.month - 1) // 3 + 1
     if current_quarter == 1:
@@ -85,7 +85,7 @@ def get_time_context() -> Dict[str, str]:
         last_quarter = current_quarter - 1
         last_quarter_year = today.year
     last_quarter_end = get_quarter_end_date(last_quarter_year, last_quarter)
-    
+
     # 计算上上季度末
     if last_quarter == 1:
         last_2quarter = 4
@@ -94,24 +94,24 @@ def get_time_context() -> Dict[str, str]:
         last_2quarter = last_quarter - 1
         last_2quarter_year = last_quarter_year
     last_2quarter_end = get_quarter_end_date(last_2quarter_year, last_2quarter)
-    
+
     # 今年各季度末
     this_year_q1_end = get_quarter_end_date(today.year, 1)
     this_year_q2_end = get_quarter_end_date(today.year, 2)
     this_year_q3_end = get_quarter_end_date(today.year, 3)
     this_year_q4_end = get_quarter_end_date(today.year, 4)
-    
+
     # 去年各季度末
     last_year = today.year - 1
     last_year_q1_end = get_quarter_end_date(last_year, 1)
     last_year_q2_end = get_quarter_end_date(last_year, 2)
     last_year_q3_end = get_quarter_end_date(last_year, 3)
     last_year_q4_end = get_quarter_end_date(last_year, 4)
-    
+
     # 去年末和前年末
     last_year_end = datetime(today.year - 1, 12, 31).date()
     last_2year_end = datetime(today.year - 2, 12, 31).date()
-    
+
     # 格式化为 yyyyMMdd
     return {
         "today": today.strftime("%Y%m%d"),
@@ -129,66 +129,58 @@ def get_time_context() -> Dict[str, str]:
         "last_year_q1_end": last_year_q1_end.strftime("%Y%m%d"),
         "last_year_q2_end": last_year_q2_end.strftime("%Y%m%d"),
         "last_year_q3_end": last_year_q3_end.strftime("%Y%m%d"),
-        "last_year_q4_end": last_year_q4_end.strftime("%Y%m%d")
+        "last_year_q4_end": last_year_q4_end.strftime("%Y%m%d"),
     }
 
 
-def request_llm(llm: Dict[str, Any], messages: List[Dict[str, str]], 
-                temperature: float = 0.3) -> Dict[str, Any]:
+def request_llm(llm: Dict[str, Any], messages: List[Dict[str, str]], temperature: float = 0.3) -> Dict[str, Any]:
     """
     调用 LLM 服务
     """
     base_url = llm.get("base_url")
     api_key = llm.get("api_key")
     model = llm.get("model_name") or llm.get("model")
-    
+
     if not base_url or not api_key or not model:
         raise ValueError("缺少 llm_service 配置项（base_url、api_key、model_name）")
-    
+
     base_url = base_url.rstrip("/")
     if base_url.endswith("/chat/completions"):
         url = base_url
     else:
         url = base_url + "/chat/completions"
-    
-    payload = {
-        "model": model,
-        "messages": messages,
-        "temperature": temperature,
-        "stream": False
-    }
-    
+
+    payload = {"model": model, "messages": messages, "temperature": temperature, "stream": False}
+
     logger.info(f"LLM request ===> url: {url}, model: {model}")
-    
+
     try:
         r = requests.post(
             url,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json"
-            },
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             json=payload,
-            timeout=60
+            timeout=60,
         )
-        
+
         if r.status_code != 200:
             logger.error(f"LLM request failed: {r.text}")
             raise RuntimeError(f"LLM请求失败: {r.text}")
-        
+
         return r.json()
     except Exception as e:
         logger.exception("LLM请求异常")
         raise e
 
 
-def build_entity_extraction_prompt(query: str, time_context: Dict[str, str], 
-                                   messages: List[Dict[str, str]] = None) -> str:
+def build_entity_extraction_prompt(
+    query: str, time_context: Dict[str, str], messages: List[Dict[str, str]] = None
+) -> str:
     """
     构建实体抽取的系统提示词
     """
     # 格式化时间上下文
     time_info = "\n".join([f"- {k}: {v}" for k, v in time_context.items()])
-    
+
     # 构建历史对话文本（用于指代消解）
     history_text = ""
     if messages:
@@ -199,7 +191,7 @@ def build_entity_extraction_prompt(query: str, time_context: Dict[str, str],
             history_items.append(f"{role}: {content}")
         if history_items:
             history_text = "\n历史对话：\n" + "\n".join(history_items)
-    
+
     system_prompt = f"""你是一个专业的实体抽取助手，负责从银行业务问题中提取关键实体信息。
 
 **当前时间上下文**：
@@ -209,7 +201,7 @@ def build_entity_extraction_prompt(query: str, time_context: Dict[str, str],
 1. **kpi_name**（指标名称列表）：
    - 识别所有财务指标、业务指标（如：流动资产周转率客群均值、存货周转率客群均值、营业利润、营业收入等）
    - 注意区分指标和机构名称（如"浦发银行营业收入"中，"营业收入"是指标，"浦发银行"是机构）
-   - 例如：['流动资产周转率客群均值', '存货周转率客群均值']
+   - 示例：[{{"item": "流动资产周转率客群均值"}}, {{"item": "存货周转率客群均值"}}]
 
 2. **statis_dt**（日期列表）：
    - **重要**：返回的是日期列表，不是日期范围
@@ -234,39 +226,40 @@ def build_entity_extraction_prompt(query: str, time_context: Dict[str, str],
    - **闰年处理**：
      * 闰年2月有29天，平年2月有28天
      * 能被4整除且不能被100整除，或能被400整除的年份为闰年
+   - 示例：[{{"item": "20231231"}}]
 
 3. **hy_name**（行业名称列表）：
-   - 行业分类，如：['通用设备制造业', '零售业', '制造业']
+   - 行业分类，如：[{{"item": "通用设备制造业"}}, {{"item": "零售业"}}]
    - 如果问题中没有提到行业，返回空列表
 
 4. **cust_scale_name**（客群规模名称列表）：
    - 客户规模类型，可选值：'小型', '中型', '大型'
-   - 例如：['小型', '中型', '大型']
+   - 例如：[{{"item": "小型"}}, {{"item": "中型"}}]
    - 如果问题中没有提到客群规模，返回空列表
 
 5. **org_name**（机构名称列表）：
-   - 银行机构名称，如：['招商银行', '浦发银行', '建设银行']
+   - 银行机构名称，如：[{{"item": "招商银行"}}]
    - 注意：不包括分行名称（分行名称在 branch_name 字段）
    - 如果问题中没有提到机构，返回空列表
 
-6. **meter**（单位）：
+6. **meter**（单位列表）：
    - 问题中要求返回的金额单位
-   - 默认值："元"
+   - 默认值：[{{"item": "元"}}]
    - 可选值：元、十元、百元、千元、万元、十万元、百万元、千万元、亿元等
    - 注意识别问题中的"以XX为单位"、"单位：XX"等表述
+   - 示例：[{{"item": "万元"}}]
 
 7. **province_name**（省份或直辖市名称列表）：
-   - 省份或直辖市名称，如：['上海市', '江苏省', '浙江省']
+   - 省份或直辖市名称，如：[{{"item": "上海市"}}]
    - 如果问题中没有提到省份，返回空列表
 
 8. **area_name**（区域名称列表）：
    - **可选区域范围**：长三角地区、东北地区、环渤海地区、西部地区、中部地区、珠三角及海西地区、非沪长三角地区
-   - 例如1：['长三角地区', '珠三角及海西地区']
-   - 例如2：[]（问题中没有提及）
+   - 例如：[{{"item": "长三角地区"}}]
    - 只从上述可选区域中提取，如果问题中没有提到这些区域，返回空列表
 
 9. **branch_name**（分行名称列表）：
-   - 分行名称，如：['苏州分行', '南京分行', '上海分行']
+   - 分行名称，如：[{{"item": "苏州分行"}}]
    - 如果问题中没有提到分行，返回空列表
 
 **多轮对话指代消解**：
@@ -276,66 +269,65 @@ def build_entity_extraction_prompt(query: str, time_context: Dict[str, str],
 **输出格式**：
 请严格按照以下 JSON 格式输出，不要添加任何额外说明：
 {{
-  "kpi_name": [],
-  "statis_dt": [],
-  "hy_name": [],
-  "cust_scale_name": [],
-  "org_name": [],
-  "meter": "元",
-  "province_name": [],
-  "area_name": [],
-  "branch_name": []
+  "kpi_name": [{{ "item": "..." }}],
+  "statis_dt": [{{ "item": "..." }}],
+  "hy_name": [{{ "item": "..." }}],
+  "cust_scale_name": [{{ "item": "..." }}],
+  "org_name": [{{ "item": "..." }}],
+  "meter": [{{ "item": "..." }}],
+  "province_name": [{{ "item": "..." }}],
+  "area_name": [{{ "item": "..." }}],
+  "branch_name": [{{ "item": "..." }}]
 }}
 
 **提取示例**：
 - "2023年通用设备制造业的流动资产周转率客群均值" 
-  -> {{"kpi_name": ["流动资产周转率客群均值"], "statis_dt": ["20231231"], "hy_name": ["通用设备制造业"], "cust_scale_name": [], "org_name": [], "meter": "元", "province_name": [], "area_name": [], "branch_name": []}}
+  -> {{"kpi_name": [{{"item": "流动资产周转率客群均值"}}], "statis_dt": [{{"item": "20231231"}}], "hy_name": [{{"item": "通用设备制造业"}}], "cust_scale_name": [], "org_name": [], "meter": [{{"item": "元"}}], "province_name": [], "area_name": [], "branch_name": []}}
 
 - "上海市小型和中型企业的存货周转率，单位为万元"
-  -> {{"kpi_name": ["存货周转率客群均值"], "statis_dt": ["{time_context.get('yesterday')}"], "hy_name": [], "cust_scale_name": ["小型", "中型"], "org_name": [], "meter": "万元", "province_name": ["上海市"], "area_name": [], "branch_name": []}}
+  -> {{"kpi_name": [{{"item": "存货周转率客群均值"}}], "statis_dt": [{{"item": "{time_context.get("yesterday")}"}}], "hy_name": [], "cust_scale_name": [{{"item": "小型"}}, {{"item": "中型"}}], "org_name": [], "meter": [{{"item": "万元"}}], "province_name": [{{"item": "上海市"}}], "area_name": [], "branch_name": []}}
 
 - "长三角地区和珠三角及海西地区招商银行苏州分行的营业收入"
-  -> {{"kpi_name": ["营业收入"], "statis_dt": ["{time_context.get('yesterday')}"], "hy_name": [], "cust_scale_name": [], "org_name": ["招商银行"], "meter": "元", "province_name": [], "area_name": ["长三角地区", "珠三角及海西地区"], "branch_name": ["苏州分行"]}}
+  -> {{"kpi_name": [{{"item": "营业收入"}}], "statis_dt": [{{"item": "{time_context.get("yesterday")}"}}], "hy_name": [], "cust_scale_name": [], "org_name": [{{"item": "招商银行"}}], "meter": [{{"item": "元"}}], "province_name": [], "area_name": [{{"item": "长三角地区"}}, {{"item": "珠三角及海西地区"}}], "branch_name": [{{"item": "苏州分行"}}]}}
 
-如果某个字段没有对应实体，请保持为空列表[]或默认值。
+如果某个字段没有对应实体，请保持为空列表[]。
 """
-    
+
     return system_prompt
 
 
-def extract_entities(llm_service: Dict[str, Any], query: str, 
-                    messages: List[Dict[str, str]] = None) -> Dict[str, Any]:
+def extract_entities(llm_service: Dict[str, Any], query: str, messages: List[Dict[str, str]] = None) -> Dict[str, Any]:
     """
     从问题中提取实体
-    
+
     参数：
     - llm_service: LLM服务配置
     - query: 用户问题
     - messages: 历史对话消息
-    
+
     返回：
     实体字典
     """
     # 获取时间上下文
     time_context = get_time_context()
-    
+
     # 构建提示词
     system_prompt = build_entity_extraction_prompt(query, time_context, messages)
-    
+
     # 构建消息
     llm_messages = [
         {"role": "system", "content": system_prompt},
-        {"role": "user", "content": f"请从以下问题中提取实体：\n\n{query}"}
+        {"role": "user", "content": f"请从以下问题中提取实体：\n\n{query}"},
     ]
-    
+
     # 调用LLM
     try:
         response = request_llm(llm_service, llm_messages, temperature=0.1)
-        
+
         # 提取结果
         content = response["choices"][0]["message"]["content"].strip()
         logger.info(f"LLM 原始输出: {content}")
-        
+
         # 尝试解析JSON
         # 处理可能的markdown代码块包裹
         if content.startswith("```"):
@@ -343,25 +335,42 @@ def extract_entities(llm_service: Dict[str, Any], query: str,
             lines = content.split("\n")
             content = "\n".join([line for line in lines if not line.startswith("```")])
             content = content.strip()
-        
+
         entities = json.loads(content)
-        
+
         # 验证必需字段
-        required_fields = ["kpi_name", "statis_dt", "hy_name", "cust_scale_name", 
-                          "org_name", "meter", "province_name", "area_name", "branch_name"]
-        
+        required_fields = [
+            "kpi_name",
+            "statis_dt",
+            "hy_name",
+            "cust_scale_name",
+            "org_name",
+            "meter",
+            "province_name",
+            "area_name",
+            "branch_name",
+        ]
+
         for field in required_fields:
             if field not in entities:
-                if field in ["kpi_name", "statis_dt", "hy_name", "cust_scale_name", 
-                            "org_name", "province_name", "area_name", "branch_name"]:
+                if field in [
+                    "kpi_name",
+                    "statis_dt",
+                    "hy_name",
+                    "cust_scale_name",
+                    "org_name",
+                    "province_name",
+                    "area_name",
+                    "branch_name",
+                ]:
                     entities[field] = []
                 elif field == "meter":
-                    entities[field] = "元"
-        
+                    entities[field] = [{"item": "元"}]
+
         logger.info(f"提取的实体: {json.dumps(entities, ensure_ascii=False)}")
-        
+
         return entities
-        
+
     except json.JSONDecodeError as e:
         logger.error(f"JSON解析失败: {e}, 原始内容: {content}")
         # 返回空实体结构
@@ -371,12 +380,11 @@ def extract_entities(llm_service: Dict[str, Any], query: str,
             "hy_name": [],
             "cust_scale_name": [],
             "org_name": [],
-            "meter": "元",
+            "meter": [{"item": "元"}],
             "province_name": [],
             "area_name": [],
-            "branch_name": []
+            "branch_name": [],
         }
     except Exception as e:
         logger.exception("实体提取异常")
         raise e
-
