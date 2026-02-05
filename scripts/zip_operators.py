@@ -20,7 +20,7 @@ if __name__ == "__main__":
         "intent_classifier_1_0_0",
         # 指标问答
         "entity_extractor_1_0_0",
-        "function_call_1_0_0",
+        "function_caller_1_0_0",
         "index_mapper_1_0_0",
         "index_query_caller_1_0_0",
         "parameter_normalizer_1_0_0",
