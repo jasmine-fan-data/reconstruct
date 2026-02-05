@@ -1435,6 +1435,7 @@ index_config示例：
 | `mapped_indices`   | array  | 是       | 无     | -        | 指标映射结果（包含场景信息）                           | 上游传入（来自指标映射算子） |
 | `emp_id`           | string | 是       | 无     | -        | 员工ID                                                 | 本轮配置                     |
 | `sense_list`       | array  | 否       | []     | -        | 允许查询的口径列表，为空或不传参时代表可以查询所有口径 | 本轮配置                     |
+| `custom_scenes`    | array  | 否       | []     | -        | 自定义场景函数识别配置列表，支持用户扩展新的业务场景   | 本轮配置                     |
 | `llm_service`      | json   | 是       | 无     | -        | LLM服务连接信息                                        | 本轮配置                     |
 
 **输入示例：**
@@ -1496,6 +1497,33 @@ index_config示例：
   - 示例：`[{"sense": "cwfx_index"}]` - 只允许查询财务分析口径
 - **口径格式**：支持 `cwfx_index` 或 `cwfx` 两种格式（算子内部会自动标准化）
 
+**custom_scenes 参数说明：**
+
+支持传入自定义场景配置列表，每个元素包含以下字段：
+
+| 字段名          | 类型   | 是否必填 | 说明                                                                      |
+| --------------- | ------ | -------- | ------------------------------------------------------------------------- |
+| `scene_id`      | string | 是       | 场景唯一标识（英文），用于匹配 mapped_indices 中的 scene 字段，如 `my_scene` |
+| `scene_name`    | string | 是       | 场景显示名称                                                              |
+| `functions`     | string | 是       | OpenAI Function Calling 格式的函数定义JSON字符串（key=函数名）              |
+| `few_shots`     | string | 否       | 示例问答对JSON字符串（key=函数名）                                          |
+| `system_prompt` | string | 是       | 系统提示词模板，支持变量 `{function_list}`, `{few_shots}` 等                |
+| `user_prompt`   | string | 否       | 用户提示词模板，默认：用户问题：`{query_input}`\n参考指标：`{index_list}`\n回答： |
+
+**custom_scenes 示例：**
+
+```json
+[
+  {
+    "scene_id": "my_custom_scene",
+    "scene_name": "自定义场景",
+    "functions": "{\"get_custom_data\": {\"type\": \"function\", \"function\": {\"name\": \"get_custom_data\", \"description\": \"自定义查询函数\", \"parameters\": {\"type\": \"object\", \"properties\": {\"param1\": {\"type\": \"string\", \"description\": \"参数1\"}, \"param2\": {\"type\": \"string\", \"description\": \"参数2\"}}, \"required\": [\"param1\"]}}}}",
+    "few_shots": "{\"get_custom_data\": [{\"用户问题\": \"查询示例\", \"参考指标\": [\"指标A\"], \"回答\": {\"function\": \"get_custom_data\", \"parameters\": {\"param1\": \"value\"}}}]}",
+    "system_prompt": "你是自定义场景专家。\n\n## 函数列表:\n{function_list}\n\n## 样例:\n{few_shots}"
+  }
+]
+```
+
 **输出参数：**
 
 | 参数名            | 类型  | 说明                                       |
@@ -1530,7 +1558,7 @@ index_config示例：
     {
       "function": "get_index_cwfx",
       "arguments": "{\"kpi_name\": \"营业利润行业均值\", \"statis_dt\": \"20231231\", \"hy_name\": \"零售业\", \"cust_scale_name\": \"\", \"idx_val\": \"\", \"orderBy\": \"\", \"limit\": \"\", \"meter\": \"万元\"}",
-      "scene": "cwfx"
+      "scene": "cwfx_index"
     }
   ]
 }
@@ -1926,7 +1954,7 @@ index_config示例：
 | `resolution`         | string | 否       | "512x512" | 256x256/512x512/1024x1024/1024x768/768x1024         | 输出分辨率                                                   | 本轮配置       |
 | `output_format`      | string | 否       | "url"     | url/base64                                              | 输出格式                                                   | 本轮配置       |
 | `num_images`         | int    | 否       | 1         | 1-4                                                     | 生成图像数量                                               | 本轮配置       |
-| `num_inference_steps` | int    | 否       | null      | 1-100                                                   | 推理步数（可选，步数越多质量越高但速度越慢，留空使用模型默认值） | 本轮配置       |
+| `num_inference_steps` | int    | 否       | null      | 1-100                                                   | 推理步数（可选，步数越多质量越高但速度越慢，默认值为1） | 本轮配置       |
 | `image_service`      | json   | 是       | 无        | -                                                       | 图像生成服务配置                                           | 本轮配置       |
 | `storage_service`    | json   | 否       | 无        | -                                                       | 对象存储服务配置（output_format为url时必填）                   | 本轮配置       |
 
