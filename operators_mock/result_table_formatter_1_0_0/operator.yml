@@ -1,0 +1,128 @@
+operator_name: "结果格式化算子"
+operator_code: "result_formatter"
+operator_desc: "将指标查询结果转换为表格格式（支持Markdown和HTML），同时生成原始文本输出供下游算子使用"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "query_result"
+    param_name: "指标查询结果"
+    desc: "index_query_caller算子的输出结果"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "查询结果列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "request_type"
+        param_name: "接口类型"
+        desc: "接口类型（mdi/ggxx）"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "mdi"
+        number_range: {}
+        options: [{"name": "MDI接口", "value": "mdi"}, {"name": "管会接口", "value": "ggxx"}]
+        multiple: false
+        placeholder: "请选择接口类型"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "指标查询场景标识"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: ""
+        number_range: {}
+        options: [{"name": "内部经营指标口径", "value": "ncma_index"}, {"name": "上市公司标准值口径", "value": "cwfx_index"}, {"name": "行内客户标准值口径", "value": "cwfxkq_index"}, {"name": "监管指标", "value": "jg_index"}, {"name": "同业指标", "value": "tj_ty_index"}]
+        multiple: false
+        placeholder: "请选择场景标识"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "data"
+        param_name: "标准化数据"
+        desc: "标准化后的数据"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "标准化数据"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "output_format"
+    param_name: "输出格式"
+    desc: "表格输出格式，支持Markdown或HTML"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "markdown"
+    number_range: {}
+    options: [{"name": "Markdown表格", "value": "markdown"}, {"name": "HTML表格", "value": "html"}]
+    multiple: false
+    placeholder: "请选择输出格式"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "formatted_output"
+    param_name: "格式化输出"
+    desc: "结构化的表格输出，包含各场景的表格内容"
+    data_type: "object"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "tables"
+        param_name: "表格列表"
+        desc: "各场景的表格内容列表"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        options: []
+        items:
+          - param_id: "scene"
+            param_name: "场景标识"
+            desc: "指标查询场景标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "scene_name"
+            param_name: "场景名称"
+            desc: "场景的中文描述"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "content"
+            param_name: "表格内容"
+            desc: "Markdown或HTML格式的表格字符串"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            options: []
+            items: []
+      - param_id: "format"
+        param_name: "输出格式"
+        desc: "实际使用的输出格式（markdown或html）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+  - param_id: "raw_output"
+    param_name: "原始文本输出"
+    desc: "各场景数据的原始文本拼接，可直接传给下游算子（如answer_aggregator）用于LLM生成自然语言回答"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
