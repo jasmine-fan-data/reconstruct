@@ -22,7 +22,7 @@
 | ---- | -------------- | ---------------------- | ---------- | -------- |
 | 1    | 实体抽取算子   | `entity_extractor`     | 实体抽取   | 二期     |
 | 2    | 指标映射算子   | `index_mapper`         | 指标映射   | 二期     |
-| 3    | 函数调用算子   | `function_call`        | 函数调用   | 二期     |
+| 3    | 函数调用算子   | `function_caller`        | 函数调用   | 二期     |
 | 4    | 参数标准化算子 | `parameter_normalizer` | 信息格式化 | 二期     |
 | 5    | 查询调用算子   | `index_query_caller`   | 查询调用   | 二期     |
 | 6    | 结果格式化算子 | `result_formatter`     | 结果格式化 | 二期     |
@@ -125,7 +125,7 @@
                   [Index Mapper 指标映射算子]
                         │
                         ▼
-                  [Function Call Operator 函数调用算子]（自动识别所有场景，串行处理，每个场景选择最合适的函数）
+                  [Function Caller函数调用算子]（自动识别所有场景，串行处理，每个场景选择最合适的函数）
                         │
                         ▼
                   [Parameter Normalizer 参数标准化算子]（标准化参数、收集实体映射、构建API请求）
@@ -214,7 +214,7 @@
                   [Index Mapper 指标映射算子]
                         │
                         ▼
-                  [Function Call Operator 函数调用算子]（自动识别所有场景，串行处理，每个场景选择最合适的函数）
+                  [Function Caller 函数调用算子]（自动识别所有场景，串行处理，每个场景选择最合适的函数）
                         │
                         ▼
                   [Parameter Normalizer 参数标准化算子]（标准化参数、收集实体映射、构建API请求）
@@ -1421,7 +1421,7 @@ index_config示例：
 
 #### 3.2.3 函数调用算子
 
-**算子名称：** `function_call`
+**算子名称：** `function_caller`
 
 **功能说明：** 使用LLM的Function Call能力，根据用户问题和指标映射结果，自动识别所有涉及的场景，为每个场景规划API调用方案并提取函数参数。支持5个场景（财务分析、财务客群、同业、管会、监管）的自动处理，每个场景选择最合适的一个函数。支持通过 `sense_list` 参数进行用户权限控制，过滤不允许查询的口径。
 
