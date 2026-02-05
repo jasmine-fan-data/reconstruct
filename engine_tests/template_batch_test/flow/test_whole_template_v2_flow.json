@@ -395,14 +395,14 @@
                 }
             },
             {
-                "id": "n12_function_call_operator",
+                "id": "n12_function_caller",
                 "name": "函数调用器",
                 "operator_id": "118d5de0f70361888e21725a868bba3e",
-                "operator_code": "function_call_operator",
+                "operator_code": "function_caller",
                 "operator_name": "函数调用算子",
                 "operator_version_id": "847c2b2d03193c126499926a3120ab94",
                 "operator_version": "1.0.0",
-                "published_path": "operators/function_call_operator_1_0_0.zip",
+                "published_path": "operators/function_caller_1_0_0.zip",
                 "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b712",
                 "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
                 "operators_type_name": "指标问答类别",
@@ -433,7 +433,7 @@
                 "operators_type_id": "27ce6cfbbb3bce184fdf7a7e3cb1d582",
                 "operators_type_name": "指标问答类别",
                 "inputs": {
-                    "function_params": "${n12_function_call_operator.data.function_params}",
+                    "function_params": "${n12_function_caller.data.function_params}",
                     "mapped_indices": "${n11_index_mapper.data.mapped_indices}",
                     "emp_id": "12056243",
                     "vector_store": {
@@ -575,10 +575,10 @@
             },
             {
                 "source": "n11_index_mapper",
-                "target": "n12_function_call_operator"
+                "target": "n12_function_caller"
             },
             {
-                "source": "n12_function_call_operator",
+                "source": "n12_function_caller",
                 "target": "n13_parameter_normalizer"
             },
             {
