@@ -18,7 +18,7 @@ input_params:
     disabled: false
     preview: false
     items:
-      - param_id: "kpi_name"
+      - param_id: "item"
         param_name: "指标名称"
         desc: "单个指标名称"
         data_type: "string"
@@ -465,7 +465,11 @@ output_params:
             desc: "有效性标识"
             data_type: "string"
             type: "TYPE_SELECT"
-            options: [{"name": "有效", "value":"1"},{"name": "无效", "value":"0"}]
+            options:
+              [
+                { "name": "有效", "value": "1" },
+                { "name": "无效", "value": "0" },
+              ]
             items: []
           - param_id: "label_1_name"
             param_name: "场景一级分类"
@@ -551,4 +555,3 @@ output_params:
             type: "TYPE_INPUT"
             options: []
             items: []
-

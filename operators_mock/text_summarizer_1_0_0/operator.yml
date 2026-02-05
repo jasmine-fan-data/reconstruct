@@ -11,10 +11,11 @@ input_params:
     type: "TYPE_SELECT"
     default_value: "summary"
     number_range: {}
-    options: [
-      {"name": "摘要型总结", "value": "summary"},
-      {"name": "要点型总结", "value": "tree"}
-    ]
+    options:
+      [
+        { "name": "摘要型总结", "value": "summary" },
+        { "name": "要点型总结", "value": "tree" },
+      ]
     multiple: false
     placeholder: "请选择总结类型"
     required: true
@@ -231,7 +232,7 @@ output_params:
     type: "TYPE_FORM_LIST"
     options: []
     items:
-      - param_id: "item"
+      - param_id: "result"
         param_name: "摘要项"
         desc: "单个文档的摘要总结（JSON字符串）"
         data_type: "string"
@@ -246,7 +247,7 @@ output_params:
     type: "TYPE_FORM_LIST"
     options: []
     items:
-      - param_id: "item"
+      - param_id: "result"
         param_name: "要点项"
         desc: "单个文档的要点总结（JSON字符串，条目化树形结构）"
         data_type: "string"

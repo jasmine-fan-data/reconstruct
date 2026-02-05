@@ -38,8 +38,8 @@ def run(inputs):
                     "meter": "元",
                     "province_name": [],
                     "area_name": [],
-                    "branch_name": []
-                }
+                    "branch_name": [],
+                },
             }
 
         if not llm_service:
@@ -56,8 +56,8 @@ def run(inputs):
                     "meter": "元",
                     "province_name": [],
                     "area_name": [],
-                    "branch_name": []
-                }
+                    "branch_name": [],
+                },
             }
 
         # 优先使用rewritten_query，否则使用messages中最后一条用户消息
@@ -65,8 +65,9 @@ def run(inputs):
             query = rewritten_query
         elif expanded_queries and len(expanded_queries) > 0:
             # 如果有扩展查询，使用第一个扩展查询作为输入
-            query = expanded_queries[0].get("query", "") if isinstance(expanded_queries[0], dict) else expanded_queries[
-                0]
+            query = (
+                expanded_queries[0].get("query", "") if isinstance(expanded_queries[0], dict) else expanded_queries[0]
+            )
         else:
             # 从messages中提取最后一条用户消息
             user_messages = [msg for msg in messages if msg.get("role") == "user"]
@@ -89,26 +90,18 @@ def run(inputs):
                     "meter": "元",
                     "province_name": [],
                     "area_name": [],
-                    "branch_name": []
-                }
+                    "branch_name": [],
+                },
             }
 
         # 打印输入日志
         logger.info(f"entity_extractor 输入参数 ===> query: {query}, messages: {len(messages)} 条")
 
         # 执行实体抽取
-        entities = extract_entities(
-            llm_service=llm_service,
-            query=query,
-            messages=messages
-        )
+        entities = extract_entities(llm_service=llm_service, query=query, messages=messages)
 
         # 返回成功结果
-        return {
-            "code": ResponseCode.SUCCESS,
-            "msg": ResponseMessage.SUCCESS,
-            "data": entities
-        }
+        return {"code": ResponseCode.SUCCESS, "msg": ResponseMessage.SUCCESS, "data": entities}
 
     except Exception as e:
         logger.exception("entity_extractor 执行异常")
@@ -125,34 +118,28 @@ def run(inputs):
                 "meter": "元",
                 "province_name": [],
                 "area_name": [],
-                "branch_name": []
-            }
+                "branch_name": [],
+            },
         }
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     demo_input = {
         "messages": [
             {
                 "role": "user",
-                "content": "2023年通用设备制造业小型和中型企业在长三角地区的流动资产周转率客群均值怎么样？单位为万元"
+                "content": "2023年通用设备制造业小型和中型企业在长三角地区的流动资产周转率客群均值怎么样？单位为万元",
             },
-            {
-                "role": "assistant",
-                "content": "我可以帮您查询这个数据，请稍等"
-            },
-            {
-                "role": "user",
-                "content": "帮我看一下去年的数据"
-            }
+            {"role": "assistant", "content": "我可以帮您查询这个数据，请稍等"},
+            {"role": "user", "content": "帮我看一下去年的数据"},
         ],
-        "rewritten_query": "2023年通用设备制造业小型和中型企业在长三角地区的流动资产周转率客群均值怎么样？单位为万元",
+        "rewritten_query": "2023年通用设备制造业小型和中型企业在长三角以及华南地区的流动资产周转率客群均值怎么样？单位为万元",
         "expanded_queries": [],
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "Qwen/Qwen3-14B"
-        }
+            "model_name": "Qwen/Qwen3-14B",
+        },
     }
 
     result = run(demo_input)

@@ -12,10 +12,7 @@ from loguru import logger
 
 
 def generate_summary(
-    summary_type: str,
-    content: List[Dict[str, str]],
-    llm_service: Dict[str, str],
-    summary_config: Dict[str, Any] = None
+    summary_type: str, content: List[Dict[str, str]], llm_service: Dict[str, str], summary_config: Dict[str, Any] = None
 ) -> Dict[str, Any]:
     """
     生成文本总结（Mock 实现）
@@ -61,17 +58,13 @@ def _generate_abstract_summary(content: List[Dict[str, str]]) -> Dict[str, Any]:
 
         # Mock: 固定返回摘要型总结
         mock_summary = {
-            "doc_name": doc_name,
-            "summary": _extract_mock_summary(doc_content)
+            "result": json.dumps(
+                {"doc_name": doc_name, "summary": _extract_mock_summary(doc_content)}, ensure_ascii=False
+            )
         }
-        summary_list.append(json.dumps(mock_summary, ensure_ascii=False))
+        summary_list.append(mock_summary)
 
-    return {
-        "success": True,
-        "summary_type": "summary",
-        "summary": summary_list,
-        "tree_summary": []
-    }
+    return {"success": True, "summary_type": "summary", "summary": summary_list, "tree_summary": []}
 
 
 def _generate_tree_summary(content: List[Dict[str, str]]) -> Dict[str, Any]:
@@ -91,45 +84,33 @@ def _generate_tree_summary(content: List[Dict[str, str]]) -> Dict[str, Any]:
 
         # Mock: 固定返回要点型总结（树形结构）
         mock_tree_summary = {
-            "doc_name": doc_name,
-            "key_points": [
+            "result": json.dumps(
                 {
-                    "level": 1,
-                    "title": "核心要点",
-                    "children": [
+                    "doc_name": doc_name,
+                    "key_points": [
                         {
-                            "level": 2,
-                            "title": "主要观点",
-                            "content": "这是从文档中提取的主要观点和结论"
+                            "level": 1,
+                            "title": "核心要点",
+                            "children": [
+                                {"level": 2, "title": "主要观点", "content": "这是从文档中提取的主要观点和结论"},
+                                {"level": 2, "title": "关键信息", "content": "文档包含的重要信息和数据"},
+                            ],
                         },
                         {
-                            "level": 2,
-                            "title": "关键信息",
-                            "content": "文档包含的重要信息和数据"
-                        }
-                    ]
+                            "level": 1,
+                            "title": "总结建议",
+                            "children": [
+                                {"level": 2, "title": "行动建议", "content": "基于文档内容提出的具体建议和行动项"}
+                            ],
+                        },
+                    ],
                 },
-                {
-                    "level": 1,
-                    "title": "总结建议",
-                    "children": [
-                        {
-                            "level": 2,
-                            "title": "行动建议",
-                            "content": "基于文档内容提出的具体建议和行动项"
-                        }
-                    ]
-                }
-            ]
+                ensure_ascii=False,
+            )
         }
-        tree_summary_list.append(json.dumps(mock_tree_summary, ensure_ascii=False))
+        tree_summary_list.append(mock_tree_summary)
 
-    return {
-        "success": True,
-        "summary_type": "tree",
-        "summary": [],
-        "tree_summary": tree_summary_list
-    }
+    return {"success": True, "summary_type": "tree", "summary": [], "tree_summary": tree_summary_list}
 
 
 def _extract_mock_summary(text: str) -> str:

@@ -40,16 +40,18 @@ input_params:
         type: "TYPE_SELECT"
         default_value: "PER"
         number_range: {}
-        options: [
-          {"name": "人名(PER)", "value": "PER"},
-          {"name": "机构名(ORG)", "value": "ORG"},
-          {"name": "地点(LOC)", "value": "LOC"},
-          {"name": "时间(TIME)", "value": "TIME"},
-          {"name": "金额(MONEY)", "value": "MONEY"},
-          {"name": "编号(NUM)", "value": "NUM"},
-          {"name": "产品(PRODUCT)", "value": "PRODUCT"},
-          {"name": "事件(EVENT)", "value": "EVENT"}
-        ]
+        options:
+          [
+            { "name": "人名(PER)", "value": "PER" },
+            { "name": "机构名(ORG)", "value": "ORG" },
+            { "name": "地点(LOC)", "value": "LOC" },
+            { "name": "时间(TIME)", "value": "TIME" },
+            { "name": "金额(MONEY)", "value": "MONEY" },
+            { "name": "编号(NUM)", "value": "NUM" },
+            { "name": "产品(PRODUCT)", "value": "PRODUCT" },
+            { "name": "事件(EVENT)", "value": "EVENT" },
+            { "name": "指标(KPI)", "value": "KPI" },
+          ]
         multiple: false
         placeholder: "请选择实体类型"
         required: true
@@ -113,7 +115,7 @@ input_params:
         disabled: false
         preview: true
         items:
-          - param_id: "example"
+          - param_id: "item"
             param_name: "示例"
             desc: "实体示例"
             data_type: "string"
@@ -149,10 +151,8 @@ input_params:
     type: "TYPE_RADIO"
     default_value: true
     number_range: {}
-    options: [
-      {"name": "是", "value": "true"},
-      {"name": "否", "value": "false"}
-    ]
+    options:
+      [{ "name": "是", "value": "true" }, { "name": "否", "value": "false" }]
     multiple: false
     placeholder: ""
     required: false
@@ -167,10 +167,8 @@ input_params:
     type: "TYPE_RADIO"
     default_value: true
     number_range: {}
-    options: [
-      {"name": "是", "value": "true"},
-      {"name": "否", "value": "false"}
-    ]
+    options:
+      [{ "name": "是", "value": "true" }, { "name": "否", "value": "false" }]
     multiple: false
     placeholder: ""
     required: false
@@ -185,10 +183,8 @@ input_params:
     type: "TYPE_RADIO"
     default_value: false
     number_range: {}
-    options: [
-      {"name": "是", "value": "true"},
-      {"name": "否", "value": "false"}
-    ]
+    options:
+      [{ "name": "是", "value": "true" }, { "name": "否", "value": "false" }]
     multiple: false
     placeholder: ""
     required: false

@@ -6,39 +6,40 @@
 
 #### 1.1.1 知识问答类别
 
-| 序号 | 算子名称     | 算子编号            | 算子组成             | 开发阶段 |
-| ---- | ------------ | ------------------- | -------------------- | -------- |
-| 1    | 重写扩展算子 | `query_rewriter`    | 上下文重写、问题扩展 | 一期     |
-| 2    | 意图识别算子 | `intent_classifier` | 意图识别             | 一期     |
-| 3    | FAQ 检索算子 | `faq_retriever`     | FAQ匹配、FAQ召回     | 一期     |
-| 4    | 混合检索算子 | `hybrid_retriever`  | 全文检索、向量检索   | 一期     |
-| 5    | 重排序算子   | `doc_reranker`      | 重排序               | 一期     |
-| 6    | 筛选过滤算子 | `data_filter`       | 相关性判断、合规筛查 | 一期     |
-| 7    | 答案聚合算子 | `answer_aggregator` | 答案聚合             | 一期     |
+| 序号 | 算子名称     | 算子编号            | 算子组成             | 开发阶段 | 本期状态 |
+| ---- | ------------ | ------------------- | -------------------- | -------- | -------- |
+| 1    | 重写扩展算子 | `query_rewriter`    | 上下文重写、问题扩展 | 一期     | 优化     |
+| 2    | 意图识别算子 | `intent_classifier` | 意图识别             | 一期     | 优化     |
+| 3    | FAQ 检索算子 | `faq_retriever`     | FAQ匹配、FAQ召回     | 一期     |          |
+| 4    | 混合检索算子 | `hybrid_retriever`  | 全文检索、向量检索   | 一期     |          |
+| 5    | 重排序算子   | `doc_reranker`      | 重排序               | 一期     |          |
+| 6    | 筛选过滤算子 | `data_filter`       | 相关性判断、合规筛查 | 一期     |          |
+| 7    | 答案聚合算子 | `answer_aggregator` | 答案聚合             | 一期     |          |
 
 #### 1.1.2 指标问答类别
 
-| 序号 | 算子名称       | 算子编号               | 算子组成   | 开发阶段 |
-| ---- | -------------- | ---------------------- | ---------- | -------- |
-| 1    | 实体抽取算子   | `entity_extractor`     | 实体抽取   | 二期     |
-| 2    | 指标映射算子   | `index_mapper`         | 指标映射   | 二期     |
-| 3    | 函数调用算子   | `function_caller`        | 函数调用   | 二期     |
-| 4    | 参数标准化算子 | `parameter_normalizer` | 信息格式化 | 二期     |
-| 5    | 查询调用算子   | `index_query_caller`   | 查询调用   | 二期     |
-| 6    | 结果格式化算子 | `result_formatter`     | 结果格式化 | 二期     |
+| 序号 | 算子名称       | 算子编号               | 算子组成   | 开发阶段 | 本期状态 |
+| ---- | -------------- | ---------------------- | ---------- | -------- | -------- |
+| 1    | 实体抽取算子   | `entity_extractor`     | 实体抽取   | 二期     |          |
+| 2    | 指标映射算子   | `index_mapper`         | 指标映射   | 二期     |          |
+| 3    | 函数调用算子   | `function_caller`        | 函数调用   | 二期     | 优化     |
+| 4    | 参数标准化算子 | `parameter_normalizer` | 信息格式化 | 二期     |          |
+| 5    | 查询调用算子   | `index_query_caller`   | 查询调用   | 二期     |          |
+| 6    | 结果格式化算子 | `result_formatter`     | 结果格式化 | 二期     |          |
 
 #### 1.1.3 多模态与复杂分析类别
 
-| 序号 | 算子名称           | 算子编号              | 算子组成               | 开发阶段 |
-| ---- | ------------------ | --------------------- | ---------------------- | -------- |
-| 1    | 文生图算子         | `image_generator`     | 图像生成               | 三期     |
-| 2    | 命名实体识别算子   | `ner_extractor`       | 通用实体抽取           | 三期     |
-| 3    | 文本分析算子       | `text_analyzer`       | 分词、关键词、主题分析 | 三期     |
-| 4    | 文档元信息查询算子 | `doc_meta_searcher`  | 文档列举、资产统计     | 三期     |
-| 5    | 文本转语音算子     | `tts_generator`       | 语音合成               | 三期     |
-| 6    | 深度研究算子       | `deep_researcher`      | 多步骤推理、自动规划、迭代反思 | 三期 |
-| 7    | 文本归纳总结算子   | `text_summarizer`      | 文本归纳总结           | 三期 |
-| 8    | 通用知识检索算子   | `generic_knowledge_retriever` | 多表检索、灵活过滤、多策略 | 三期 |
+| 序号 | 算子名称           | 算子编号              | 算子组成               | 开发阶段 | 本期状态 |
+| ---- | ------------------ | --------------------- | ---------------------- | -------- | -------- |
+| 1    | 文生图算子         | `image_generator`     | 图像生成               | 三期     | 新增     |
+| 2    | 命名实体识别算子   | `ner_extractor`       | 通用实体抽取           | 三期     | 新增     |
+| 3    | 文本分析算子       | `text_analyzer`       | 分词、关键词、主题分析 | 三期     | 新增     |
+| 4    | 文档元信息查询算子 | `doc_meta_searcher`  | 文档列举、资产统计     | 三期     | 新增     |
+| 5    | 文本转语音算子     | `tts_generator`       | 语音合成               | 三期     | 新增     |
+| 6    | 深度研究算子       | `deep_researcher`      | 多步骤推理、自动规划、迭代反思 | 三期 | 新增     |
+| 7    | 文本归纳总结算子   | `text_summarizer`      | 文本归纳总结           | 三期     | 新增     |
+| 8    | 通用知识检索算子   | `generic_knowledge_retriever` | 多表检索、灵活过滤、多策略 | 三期 | 新增     |
+| 9    | 结果表格格式化算子 | `result_table_formatter`     | 结果格式化为表格 | 三期     | 新增     |
 
 ### 1.2 编排流程
 
@@ -134,10 +135,10 @@
                 [Index Query Caller 查询调用算子]（调用MDI/GGXX接口，完成指标值查询）
                         │
                         ▼
-                [Result Formatter 结果格式化算子]（将查询结果转换为表格格式，支持Markdown/HTML）
+                [Result Formatter 结果格式化算子]（渲染表格，调用LLM生成自然语言回答，附带表格内容）
                         │
                         ▼
-                    输出答案（表格数据）
+                    输出答案（LLM回答 + Markdown表格数据）
 ```
 
 #### 1.2.3 完整问答流程
@@ -1226,7 +1227,7 @@ index_config示例：
 | `hy_name`         | array  | 行业名称列表，例如：['通用设备制造业']                       |
 | `cust_scale_name` | array  | 客群规模名称列表，可选：小型、中型、大型，如无则为空         |
 | `org_name`        | array  | 机构名称列表，例如：['招商银行', '浦发银行']，如无则为空     |
-| `meter`           | string | 单位，默认：元，可选：十元、百元、千元、万元、百万元等       |
+| `meter`           | array | 单位，默认：元，可选：十元、百元、千元、万元、百万元等       |
 | `province_name`   | array  | 省份或直辖市名称列表，例如：['上海市', '江苏省']，如无则为空 |
 | `area_name`       | array  | 区域名称列表，如：['长三角地区', '东北地区']，如无则为空     |
 | `branch_name`     | array  | 分行名称列表，例如：['苏州分行', '南京分行']，如无则为空     |
@@ -1235,14 +1236,14 @@ index_config示例：
 
 ```json
 {
-    "kpi_name": ["流动资产周转率客群均值"],
-    "statis_dt": ["20231231"],
-    "hy_name": ["通用设备制造业"],
-    "cust_scale_name": ["小型", "中型"],
+    "kpi_name": [{"item": "流动资产周转率客群均值"}],
+    "statis_dt": [{"item": "  20231231"}],
+    "hy_name": [{"item": "通用设备制造业"}],
+    "cust_scale_name": [{"item": "小型"}, {"item": "中型"}],
     "org_name": [],
-    "meter": "万元",
+    "meter": [{"item": "万元"}],
     "province_name": [],
-    "area_name": ["长三角地区"],
+    "area_name": [{"item": "长三角地区"}],
     "branch_name": []
 }
 ```
@@ -1270,7 +1271,7 @@ index_config示例：
 
 ```json
 {
-  "kpi_name": ["营业利润", "营业收入"],
+  "kpi_name": [{"item": "营业利润"}, {"item": "营业收入"}],
   "emp_id": "12056243",
   "vector_store": {
     "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
@@ -1435,6 +1436,7 @@ index_config示例：
 | `mapped_indices`   | array  | 是       | 无     | -        | 指标映射结果（包含场景信息）                           | 上游传入（来自指标映射算子） |
 | `emp_id`           | string | 是       | 无     | -        | 员工ID                                                 | 本轮配置                     |
 | `sense_list`       | array  | 否       | []     | -        | 允许查询的口径列表，为空或不传参时代表可以查询所有口径 | 本轮配置                     |
+| `custom_scenes`    | array  | 否       | []     | -        | 自定义场景函数识别配置列表，支持用户扩展新的业务场景   | 本轮配置                     |
 | `llm_service`      | json   | 是       | 无     | -        | LLM服务连接信息                                        | 本轮配置                     |
 
 **输入示例：**
@@ -1496,6 +1498,33 @@ index_config示例：
   - 示例：`[{"sense": "cwfx_index"}]` - 只允许查询财务分析口径
 - **口径格式**：支持 `cwfx_index` 或 `cwfx` 两种格式（算子内部会自动标准化）
 
+**custom_scenes 参数说明：**
+
+支持传入自定义场景配置列表，每个元素包含以下字段：
+
+| 字段名          | 类型   | 是否必填 | 说明                                                                      |
+| --------------- | ------ | -------- | ------------------------------------------------------------------------- |
+| `scene_id`      | string | 是       | 场景唯一标识（英文），用于匹配 mapped_indices 中的 scene 字段，如 `my_scene` |
+| `scene_name`    | string | 是       | 场景显示名称                                                              |
+| `functions`     | string | 是       | OpenAI Function Calling 格式的函数定义JSON字符串（key=函数名）              |
+| `few_shots`     | string | 否       | 示例问答对JSON字符串（key=函数名）                                          |
+| `system_prompt` | string | 是       | 系统提示词模板，支持变量 `{function_list}`, `{few_shots}` 等                |
+| `user_prompt`   | string | 否       | 用户提示词模板，默认：用户问题：`{query_input}`\n参考指标：`{index_list}`\n回答： |
+
+**custom_scenes 示例：**
+
+```json
+[
+  {
+    "scene_id": "my_custom_scene",
+    "scene_name": "自定义场景",
+    "functions": "{\"get_custom_data\": {\"type\": \"function\", \"function\": {\"name\": \"get_custom_data\", \"description\": \"自定义查询函数\", \"parameters\": {\"type\": \"object\", \"properties\": {\"param1\": {\"type\": \"string\", \"description\": \"参数1\"}, \"param2\": {\"type\": \"string\", \"description\": \"参数2\"}}, \"required\": [\"param1\"]}}}}",
+    "few_shots": "{\"get_custom_data\": [{\"用户问题\": \"查询示例\", \"参考指标\": [\"指标A\"], \"回答\": {\"function\": \"get_custom_data\", \"parameters\": {\"param1\": \"value\"}}}]}",
+    "system_prompt": "你是自定义场景专家。\n\n## 函数列表:\n{function_list}\n\n## 样例:\n{few_shots}"
+  }
+]
+```
+
 **输出参数：**
 
 | 参数名            | 类型  | 说明                                       |
@@ -1517,7 +1546,7 @@ index_config示例：
   {
     "function": "get_index_cwfx",
     "arguments": "{\"kpi_name\": \"营业利润行业均值\", \"statis_dt\": \"20231231\", \"hy_name\": \"零售业\", \"cust_scale_name\": \"\", \"idx_val\": \"\", \"orderBy\": \"\", \"limit\": \"\", \"meter\": \"万元\"}",
-    "scene": "cwfx"
+    "scene": "cwfx_index"
   }
 ]
 ```
@@ -1530,7 +1559,7 @@ index_config示例：
     {
       "function": "get_index_cwfx",
       "arguments": "{\"kpi_name\": \"营业利润行业均值\", \"statis_dt\": \"20231231\", \"hy_name\": \"零售业\", \"cust_scale_name\": \"\", \"idx_val\": \"\", \"orderBy\": \"\", \"limit\": \"\", \"meter\": \"万元\"}",
-      "scene": "cwfx"
+      "scene": "cwfx_index"
     }
   ]
 }
@@ -1735,13 +1764,13 @@ index_config示例：
             "function": "get_index_cwfxkq",
             "request_type": "mdi",
             "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"selectWD\": \"idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt\", \"selectDL\": \"000\", \"whereParam\": {\"idx_cd\":[\"COCAZ00010013BA1001M_001\"],\"idy_cd\":[\"HY001\"],\"cust_scale_name\":[\"小型\"],\"idx_dt\":[\"2023-12-31\"]}, \"orderBy\": \"\", \"limit\": \"\"}}",
-            "scene": "cwfx"
+            "scene": "cwfx_index"
         },
         {
             "function": "get_index_cwfxkq",
             "request_type": "ggxx",
             "api_params": "{\"indexId\": \"NCMA_001\", \"selectFields\": \"idx_name,idx_cd,branch_name,branch_cd,idx_dt\", \"queryConditions\": {\"idx_cd\": \"NCMA_001\", \"branch_cd\": \"BR001\", \"idx_dt\": \"2023-12-31\"}, \"orderBy\": \"\", \"limit\": 100}}",
-            "scene": "ncma"
+            "scene": "ncma_index"
         }
         ],
         "entities_mapping": "{\"entities_mapping\": {\"index_dict\": {\"流动资产周转率客群均值\": \"COCAZ00010013BA1001M_001\", \"某管会指标\": \"NCMA_001\"}}}",
@@ -1814,95 +1843,120 @@ index_config示例：
 
 **算子名称：** `result_formatter`
 
-**功能说明：** 将指标查询结果转换为表格格式（支持 Markdown 和 HTML），用于数据可视化展示。每个场景的查询结果会独立生成一个表格，并包含场景名称描述。
+**功能说明：** 根据指标查询结果调用LLM模型生成自然语言回答，并在答案后附带渲染的表格内容。输出格式与 `answer_aggregator` 完全一致，可直接作为最终响应返回。
 
 **输入参数：**
 
-| 参数名          | 类型   | 是否必填 | 默认值     | 取值范围        | 说明                                 | 来源                         |
-| --------------- | ------ | -------- | ---------- | --------------- | ------------------------------------ | ---------------------------- |
-| `query_result`  | array  | 是       | 无         | -               | 指标检索结果，用于生成表格           | 上游传入（来自查询调用算子） |
-| `output_format` | string | 是       | "markdown" | markdown / html | 表格输出格式，支持 Markdown 或 HTML  | 本轮配置                     |
+| 参数名             | 类型   | 是否必填 | 默认值 | 说明                           | 来源                         |
+| ------------------ | ------ | -------- | ------ | ------------------------------ | ---------------------------- |
+| `rewritten_query`  | string | 否       | 无     | 重写后的问题                   | 上游传入（来自重写扩展算子） |
+| `expanded_queries` | array  | 否       | 无     | 扩展后的问题                   | 上游传入（来自重写扩展算子） |
+| `messages`         | array  | 是       | 无     | 原始输入（支持多轮会话）       | 上游传入（来自用户原始对话） |
+| `query_result`     | array  | 是       | 无     | 指标检索结果，用于最终答案生成 | 上游传入（来自查询调用算子） |
+| `llm_service`      | json   | 是       | 无     | LLM 调用配置，用于生成最终答案 | 本轮配置                     |
 
-**query_result 数组元素结构：**
+**index_query_result 数组元素结构：**
 
 | 字段名         | 类型   | 说明                                                         |
 | -------------- | ------ | ------------------------------------------------------------ |
 | `request_type` | string | 接口类型（mdi/ggxx）                                         |
 | `scene`        | string | 场景标识（ncma_index/cwfx_index/cwfxkq_index/jg_index/tj_ty_index） |
-| `data`         | string | 标准化后的数据（JSON字符串格式）                             |
+| `data`         | string | 标准化后的数据                                               |
 
 **输入示例：**
 
 ```json
 {
+  "rewritten_query": "2023年设备制造业小型企业的流动资产客群均值是多少？",
+  "expanded_queries": [],
+  "messages": [
+    {
+      "role": "user",
+      "content": "2024年设备制造业大型企业流动资产客群均值是多少？"
+    }
+  ],
   "query_result": [
     {
       "request_type": "mdi",
-      "scene": "cwfx_index",
-      "data": "[{\"idx_name\":\"资产收益率\",\"idy_name\":\"零售业\",\"COCAZ00010013BA1001M\":12.5,\"idx_dt\":\"2023-12-31\",\"RANK\":1}]"
-    },
-    {
-      "request_type": "mdi",
-      "scene": "ncma_index",
-      "data": "[{\"kpi_id\":\"营业收入\",\"org_name\":\"上海分行\",\"kpi_value\":1000000.0,\"statis_dt\":\"2023-12-31\",\"rank\":1}]"
+      "scene": "cwfx",
+      "data": "[{\"kpi_name\":\"流动资产周转率客群均值\",\"kpi_value\":\"100万元\",\"industry_name\":\"通用设备制造业\",\"cust_scale_name\":\"小型\",\"statis_dt\":\"2023-12-31\"}]"
     }
   ],
-  "output_format": "markdown"
+  "llm_service": {
+    "base_url": "https://api.xxx.com/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "qwen2.5-72b"
+  }
 }
 ```
 
 **输出参数：**
 
-| 参数名             | 类型   | 说明                                                         |
-| ------------------ | ------ | ------------------------------------------------------------ |
-| `formatted_output` | object | 结构化的表格输出，包含 tables 数组和 format 字段             |
-| `raw_output`       | string | 各场景数据的原始文本拼接，可直接传给下游算子用于 LLM 生成回答 |
+| 参数名    | 类型   | 说明                                 |
+| --------- | ------ | ------------------------------------ |
+| `id`      | string | 响应唯一 ID                          |
+| `object`  | string | 响应对象类型，固定为 chat.completion |
+| `model`   | string | 本次调用使用的模型名称               |
+| `choices` | array  | 回答内容列表                         |
+| `usage`   | object | Token 使用统计                       |
 
-**formatted_output 结构：**
+**choices 数组元素结构：**
 
-| 字段名   | 类型   | 说明                                   |
-| -------- | ------ | -------------------------------------- |
-| `tables` | array  | 各场景的表格内容列表                   |
-| `format` | string | 实际使用的输出格式（markdown 或 html） |
+| 字段名          | 类型   | 说明                               |
+| --------------- | ------ | ---------------------------------- |
+| `index`         | int    | 当前回答项的下标                   |
+| `message`       | object | 回答主体内容                       |
+| `finish_reason` | string | 回答结束原因（如 stop = 正常结束） |
 
-**tables 数组元素结构：**
+**message 对象结构：**
 
-| 字段名       | 类型   | 说明                              |
-| ------------ | ------ | --------------------------------- |
-| `scene`      | string | 场景标识                          |
-| `scene_name` | string | 场景的中文描述                    |
-| `content`    | string | Markdown 或 HTML 格式的表格字符串 |
+| 字段名      | 类型   | 说明                                               |
+| ----------- | ------ | -------------------------------------------------- |
+| `role`      | string | 角色，固定为 assistant                             |
+| `content`   | string | LLM生成的自然语言答案（包含表格的Markdown格式）    |
+| `reference` | array  | 参考文档列表（可为空，指标查询场景可不填充此字段） |
+
+**usage 对象结构：**
+
+| 字段名              | 类型 | 说明                      |
+| ------------------- | ---- | ------------------------- |
+| `prompt_tokens`     | int  | 本次请求消耗的提示Token数 |
+| `completion_tokens` | int  | 模型生成的Token数         |
+| `total_tokens`      | int  | 提示和生成Token总数       |
 
 **输出示例：**
 
 ```json
 {
-  "formatted_output": {
-    "tables": [
-      {
-        "scene": "cwfx_index",
-        "scene_name": "上市公司标准值口径，来源于财务分析组件",
-        "content": "| 指标名 | 行业名 | 指标值 | 数据日期 | 排名 |\n| --- | --- | --- | --- | --- |\n| 资产收益率 | 零售业 | 12.5 | 2023-12-31 | 1 |"
+  "id": "chatcmpl-9f8e2b1d-4a3c-4f5e-8b9a-1c2d3e4f5a6b",
+  "object": "chat.completion",
+  "model": "qwen2.5-72b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "根据查询结果，2023年通用设备制造业小型企业的流动资产周转率客群均值为100万元。\n\n以下是详细数据：\n\n| 指标名称 | 指标值 | 行业名称 | 客群规模 | 统计日期 |\n| --- | --- | --- | --- | --- |\n| 流动资产周转率客群均值 | 100万元 | 通用设备制造业 | 小型 | 2023-12-31 |",
+        "reference": []
       },
-      {
-        "scene": "ncma_index",
-        "scene_name": "内部经营指标口径，来源于管理会计系统",
-        "content": "| 指标名 | 机构名 | 指标值 | 数据日期 | 排名 |\n| --- | --- | --- | --- | --- |\n| 营业收入 | 上海分行 | 1000000.0 | 2023-12-31 | 1 |"
-      }
-    ],
-    "format": "markdown"
-  },
-  "raw_output": "**上市公司标准值口径，来源于财务分析组件**\n\n   指标名 行业名  指标值       数据日期  排名\n 资产收益率 零售业  12.5 2023-12-31   1\n\n**内部经营指标口径，来源于管理会计系统**\n\n   指标名    机构名      指标值       数据日期  排名\n 营业收入 上海分行 1000000.0 2023-12-31   1"
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 256,
+    "completion_tokens": 128,
+    "total_tokens": 384
+  }
 }
 ```
 
 **说明：**
 
-- 算子将查询结果中每个场景的数据独立转换为表格，便于下游按需展示
-- 支持 Markdown 和 HTML 两种输出格式，通过 `output_format` 参数控制
-- 自动将英文字段名转换为中文（如 `idx_name` → `指标名`）
-- 自动处理日期格式（截取前10位）、百分比格式化、金额换算等
-- `raw_output` 字段包含各场景的原始数据文本拼接，可直接传给 `answer_aggregator` 等下游算子作为 LLM 生成自然语言回答的输入上下文
+- 算子内部首先将查询结果转换为Markdown表格
+- 然后调用LLM模型，将用户问题和表格数据作为上下文生成自然语言回答
+- LLM生成的回答会自动在文本后附带表格内容
+- `reference` 字段可以为空（指标查询场景不需要文档引用）
+- 输出格式与 `answer_aggregator` 完全一致，可直接返回给用户
 
 ### 3.3 多模态与分析算子
 
@@ -1926,7 +1980,7 @@ index_config示例：
 | `resolution`         | string | 否       | "512x512" | 256x256/512x512/1024x1024/1024x768/768x1024         | 输出分辨率                                                   | 本轮配置       |
 | `output_format`      | string | 否       | "url"     | url/base64                                              | 输出格式                                                   | 本轮配置       |
 | `num_images`         | int    | 否       | 1         | 1-4                                                     | 生成图像数量                                               | 本轮配置       |
-| `num_inference_steps` | int    | 否       | null      | 1-100                                                   | 推理步数（可选，步数越多质量越高但速度越慢，留空使用模型默认值） | 本轮配置       |
+| `num_inference_steps` | int    | 否       | null      | 1-100                                                   | 推理步数（可选，步数越多质量越高但速度越慢，默认值为1） | 本轮配置       |
 | `image_service`      | json   | 是       | 无        | -                                                       | 图像生成服务配置                                           | 本轮配置       |
 | `storage_service`    | json   | 否       | 无        | -                                                       | 对象存储服务配置（output_format为url时必填）                   | 本轮配置       |
 
@@ -2067,6 +2121,8 @@ index_config示例：
 | `NUM`    | 编号     | 各类编号，如：身份证号、合同编号、订单号     |
 | `PRODUCT`| 产品     | 产品名称，如：信用卡、理财产品               |
 | `EVENT`  | 事件     | 事件名称，如：年度报告、股东大会             |
+| `KPI`  | 指标     | 指标名称，如：营业收入、净利润               |
+
 
 **custom_entities 结构：**
 
@@ -2075,13 +2131,21 @@ index_config示例：
   {
     "type_id": "ASSET",
     "type_name": "资产类型",
-    "examples": ["固定资产", "流动资产", "无形资产"],
+    "examples": [
+      {"item": "固定资产"}, 
+      {"item""流动资产"}, 
+      {"item""无形资产"}
+    ],
     "description": "企业资产分类"
   },
   {
     "type_id": "SYSTEM",
     "type_name": "系统名称",
-    "examples": ["OA系统", "CRM系统", "核心系统"],
+    "examples": [
+      {"item": "OA系统"}, 
+      {"item": "CRM系统"}, 
+      {"item": "核心系统"}
+    ],
     "description": "企业内部系统名称"
   }
 ]
@@ -2097,7 +2161,11 @@ index_config示例：
     {
       "type_id": "ASSET",
       "type_name": "资产类型",
-      "examples": ["固定资产", "流动资产", "无形资产"],
+      "examples": [
+        {"item": "固定资产"}, 
+        {"item": "流动资产"}, 
+        {"item": "无形资产"}
+      ],
       "description": "企业资产分类"
     }
   ],
@@ -2257,13 +2325,26 @@ index_config示例：
 **topic_options 示例：**
 
 ```json
-["贷款业务", "理财产品", "账户管理", "风险控制", "合规监管", "其他"]
+[
+  {"option": "贷款业务"}, 
+  {"option": "理财产品"}, 
+  {"option": "账户管理"}, 
+  {"option": "风险控制"}, 
+  {"option": "合规监管"}, 
+  {"option": "其他"}
+]
 ```
 
 **intent_options 示例：**
 
 ```json
-["查询信息", "办理业务", "投诉建议", "咨询问题", "其他"]
+[
+  {"option": "查询信息"}, 
+  {"option": "办理业务"}, 
+  {"option": "投诉建议"}, 
+  {"option": "咨询问题"}, 
+  {"option": "其他"}
+]
 ```
 
 **输入示例：**
@@ -2273,8 +2354,20 @@ index_config示例：
   "text": "我想了解一下你们银行的信用卡分期手续费是怎么计算的，最近有什么优惠活动吗？",
   "analysis_types": ["tokenization", "pos_tagging", "keywords", "topic", "intent", "sentiment"],
   "top_k_keywords": 5,
-  "topic_options": ["信用卡业务", "贷款业务", "理财产品", "账户管理", "其他"],
-  "intent_options": ["查询信息", "办理业务", "投诉建议", "咨询问题"],
+  "topic_options": [
+    {"option": "信用卡业务"}, 
+    {"option": "贷款业务"}, 
+    {"option": "理财产品"}, 
+    {"option": "账户管理"}, 
+    {"option": "其他"}
+  ],
+  "intent_options": [
+    {"option": "查询信息"}, 
+    {"option": "办理业务"}, 
+    {"option": "投诉建议"}, 
+    {"option": "咨询问题"}, 
+    {"option": "其他"}
+  ],
   "llm_service": {
     "base_url": "https://api.xxx.com/v1/chat/completions",
     "api_key": "sk-xxxx",
@@ -3230,8 +3323,8 @@ audio_data = response.content  # MP3 格式音频二进制数据
     "success": true,
     "summary_type": "summary",
     "summary": [
-        "{\"doc_name\": \"财务对比分析v1\", \"summary\": \"公司2023年总营收150亿元，同比增长15%，主营业务收入120亿元占比80%，盈利能力持续增强，净利润率达12%。\"}",
-        "{\"doc_name\": \"慢性病行业研究报告\", \"summary\": \"慢性病管理市场2025年将突破5000亿元，糖尿病、高血压患病人数逐年上升，数字化健康管理成为重要趋势。\"}"
+        {"result": "{\"doc_name\": \"财务对比分析v1\", \"summary\": \"公司2023年总营收150亿元，同比增长15%，主营业务收入120亿元占比80%，盈利能力持续增强，净利润率达12%。\"}"},
+        {"result": "{\"doc_name\": \"慢性病行业研究报告\", \"summary\": \"慢性病管理市场2025年将突破5000亿元，糖尿病、高血压患病人数逐年上升，数字化健康管理成为重要趋势。\"}"}
     ],
     "tree_summary": []
 }
@@ -3245,23 +3338,8 @@ audio_data = response.content  # MP3 格式音频二进制数据
     "summary_type": "tree",
     "summary": [],
     "tree_summary": [
-        "{\"doc_name\": \"智能制造行业研究报告\", \"key_points\": [{\"level\": 1, \"title\": \"市场概况\", \"children\": [{\"level\": 2, \"title\": \"市场规模\", \"content\": \"2025年市场规模超过4万亿元\"}, {\"level\": 2, \"title\": \"增长驱动\", \"content\": \"工业4.0推动数字化转型\"}]}, {\"level\": 1, \"title\": \"发展趋势\", \"children\": [{\"level\": 2, \"title\": \"智能工厂\", \"content\": \"智能工厂建设加速推进\"}, {\"level\": 2, \"title\": \"技术融合\", \"content\": \"AI、IoT与制造业深度融合\"}]}]}"
+        {"result": "{\"doc_name\": \"智能制造行业研究报告\", \"key_points\": [{\"level\": 1, \"title\": \"市场概况\", \"children\": [{\"level\": 2, \"title\": \"市场规模\", \"content\": \"2025年市场规模超过4万亿元\"}, {\"level\": 2, \"title\": \"增长驱动\", \"content\": \"工业4.0推动数字化转型\"}]}, {\"level\": 1, \"title\": \"发展趋势\", \"children\": [{\"level\": 2, \"title\": \"智能工厂\", \"content\": \"智能工厂建设加速推进\"}, {\"level\": 2, \"title\": \"技术融合\", \"content\": \"AI、IoT与制造业深度融合\"}]}]}"}
     ]
-}
-```
-
-**输出示例3：处理失败**
-
-```json
-{
-    "success": false,
-    "summary_type": "summary",
-    "summary": [],
-    "tree_summary": [],
-    "error": {
-        "code": "LLM_SERVICE_ERROR",
-        "message": "LLM服务调用失败：连接超时"
-    }
 }
 ```
 
@@ -3438,6 +3516,100 @@ retrieval_results 中每项包含：
 ```
 
 注：`raw_results` 使用 JSON 字符串格式透传原始检索结果，下游算子可根据需要自行解析，适配不同表结构。若 `remove_vector_field=true`，结果中将移除向量字段，避免输出过大的字符串。
+
+#### 3.3.9 结果表格格式化算子
+
+**算子名称：** `result_table_formatter`
+
+**功能说明：** 将指标查询结果转换为表格格式（支持 Markdown 和 HTML），用于数据可视化展示。每个场景的查询结果会独立生成一个表格，并包含场景名称描述。
+
+**输入参数：**
+
+| 参数名          | 类型   | 是否必填 | 默认值     | 取值范围        | 说明                                 | 来源                         |
+| --------------- | ------ | -------- | ---------- | --------------- | ------------------------------------ | ---------------------------- |
+| `query_result`  | array  | 是       | 无         | -               | 指标检索结果，用于生成表格           | 上游传入（来自查询调用算子） |
+| `output_format` | string | 是       | "markdown" | markdown / html | 表格输出格式，支持 Markdown 或 HTML  | 本轮配置                     |
+
+**query_result 数组元素结构：**
+
+| 字段名         | 类型   | 说明                                                         |
+| -------------- | ------ | ------------------------------------------------------------ |
+| `request_type` | string | 接口类型（mdi/ggxx）                                         |
+| `scene`        | string | 场景标识（ncma_index/cwfx_index/cwfxkq_index/jg_index/tj_ty_index） |
+| `data`         | string | 标准化后的数据（JSON字符串格式）                             |
+
+**输入示例：**
+
+```json
+{
+  "query_result": [
+    {
+      "request_type": "mdi",
+      "scene": "cwfx_index",
+      "data": "[{\"idx_name\":\"资产收益率\",\"idy_name\":\"零售业\",\"COCAZ00010013BA1001M\":12.5,\"idx_dt\":\"2023-12-31\",\"RANK\":1}]"
+    },
+    {
+      "request_type": "mdi",
+      "scene": "ncma_index",
+      "data": "[{\"kpi_id\":\"营业收入\",\"org_name\":\"上海分行\",\"kpi_value\":1000000.0,\"statis_dt\":\"2023-12-31\",\"rank\":1}]"
+    }
+  ],
+  "output_format": "markdown"
+}
+```
+
+**输出参数：**
+
+| 参数名             | 类型   | 说明                                                         |
+| ------------------ | ------ | ------------------------------------------------------------ |
+| `formatted_output` | object | 结构化的表格输出，包含 tables 数组和 format 字段             |
+| `raw_output`       | string | 各场景数据的原始文本拼接，可直接传给下游算子用于 LLM 生成回答 |
+
+**formatted_output 结构：**
+
+| 字段名   | 类型   | 说明                                   |
+| -------- | ------ | -------------------------------------- |
+| `tables` | array  | 各场景的表格内容列表                   |
+| `format` | string | 实际使用的输出格式（markdown 或 html） |
+
+**tables 数组元素结构：**
+
+| 字段名       | 类型   | 说明                              |
+| ------------ | ------ | --------------------------------- |
+| `scene`      | string | 场景标识                          |
+| `scene_name` | string | 场景的中文描述                    |
+| `content`    | string | Markdown 或 HTML 格式的表格字符串 |
+
+**输出示例：**
+
+```json
+{
+  "formatted_output": {
+    "tables": [
+      {
+        "scene": "cwfx_index",
+        "scene_name": "上市公司标准值口径，来源于财务分析组件",
+        "content": "| 指标名 | 行业名 | 指标值 | 数据日期 | 排名 |\n| --- | --- | --- | --- | --- |\n| 资产收益率 | 零售业 | 12.5 | 2023-12-31 | 1 |"
+      },
+      {
+        "scene": "ncma_index",
+        "scene_name": "内部经营指标口径，来源于管理会计系统",
+        "content": "| 指标名 | 机构名 | 指标值 | 数据日期 | 排名 |\n| --- | --- | --- | --- | --- |\n| 营业收入 | 上海分行 | 1000000.0 | 2023-12-31 | 1 |"
+      }
+    ],
+    "format": "markdown"
+  },
+  "raw_output": "**上市公司标准值口径，来源于财务分析组件**\n\n   指标名 行业名  指标值       数据日期  排名\n 资产收益率 零售业  12.5 2023-12-31   1\n\n**内部经营指标口径，来源于管理会计系统**\n\n   指标名    机构名      指标值       数据日期  排名\n 营业收入 上海分行 1000000.0 2023-12-31   1"
+}
+```
+
+**说明：**
+
+- 算子将查询结果中每个场景的数据独立转换为表格，便于下游按需展示
+- 支持 Markdown 和 HTML 两种输出格式，通过 `output_format` 参数控制
+- 自动将英文字段名转换为中文（如 `idx_name` → `指标名`）
+- 自动处理日期格式（截取前10位）、百分比格式化、金额换算等
+- `raw_output` 字段包含各场景的原始数据文本拼接，可直接传给 `answer_aggregator` 等下游算子作为 LLM 生成自然语言回答的输入上下文
 
 ## 4. 附录
 
