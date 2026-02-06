@@ -3,8 +3,11 @@ FROM python:3.10-slim AS builder
 
 WORKDIR /app
 
-RUN pip config set global.index-url https://mirrors.cloud.tencent.com/pypi/simple \
-    && pip config set install.trusted-host mirrors.cloud.tencent.com
+#RUN pip config set global.index-url https://mirrors.cloud.tencent.com/pypi/simple \
+#    && pip config set install.trusted-host mirrors.cloud.tencent.com
+
+RUN pip config set global.index-url https://mirrors.aliyun.com/pypi/simple \
+    && pip config set install.trusted-host mirrors.aliyun.com
 
 RUN pip install uv
 
