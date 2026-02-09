@@ -611,7 +611,7 @@ output_params:
       - param_id: "api_params"
         param_name: "接口参数"
         desc: "具体的接口请求参数"
-        data_type: "object"
+        data_type: "string"
         type: "TYPE_INPUT"
         options: []
         items: []
