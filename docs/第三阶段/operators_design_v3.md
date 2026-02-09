@@ -7,6 +7,12 @@
     - [1.2.1 知识问答流程](#121-知识问答流程)
     - [1.2.2 指标问答流程](#122-指标问答流程)
     - [1.2.3 完整问答流程](#123-完整问答流程)
+  - [1.3 算子统一返回结构](#13-算子统一返回结构)
+    - [1.3.1 返回结构格式](#131-返回结构格式)
+    - [1.3.2 标准状态码](#132-标准状态码)
+    - [1.3.3 response.py 标准实现](#133-responsepy-标准实现)
+    - [1.3.4 自定义错误代码](#134-自定义错误代码)
+    - [1.3.5 异常处理要求](#135-异常处理要求)
 - [2. 公共服务](#2-公共服务)
   - [2.1 模型服务](#21-模型服务)
     - [2.1.1 LLM服务](#211-llm服务)
@@ -274,6 +280,114 @@
                         ▼
                     输出答案（表格数据）
 ```
+
+### 1.3 算子统一返回结构
+
+所有算子必须遵循统一的返回结构规范，确保算子之间的数据交互一致性和可预测性。
+
+#### 1.3.1 返回结构格式
+
+所有算子的 `run()` 函数必须返回包含以下三个字段的字典：
+
+```python
+{
+    "code": 200,              # 状态码（int）
+    "msg": "请求成功",         # 响应消息（str）
+    "data": {...}             # 业务数据（dict/list/any）
+}
+```
+
+**字段说明：**
+
+- **code**：状态码，用于标识请求处理结果的状态
+- **msg**：响应消息，提供状态码对应的文字说明或详细错误信息
+- **data**：业务数据，包含算子的实际输出结果，字段结构应与 `operator.yml` 中定义的 `output_params` 一致
+
+#### 1.3.2 标准状态码
+
+系统定义了以下标准状态码，所有算子应优先使用这些标准状态码：
+
+| 状态码 | 说明             | 使用场景                                      |
+| ------ | ---------------- | --------------------------------------------- |
+| 200    | 请求成功         | 算子执行成功，返回完整的预期结果              |
+| 206    | 请求部分成功     | 算子部分执行成功，如多索引检索时部分索引失败  |
+| 400    | 参数校验失败     | 输入参数缺失、格式错误或不符合校验规则        |
+| 500    | 业务处理失败     | 算子执行过程中发生异常或业务逻辑处理失败      |
+
+#### 1.3.3 response.py 标准实现
+
+每个算子目录应包含 `response.py` 文件，定义标准的响应代码和消息常量：
+
+```python
+# -*- coding: utf-8 -*-
+
+class ResponseCode(object):
+    """响应状态码常量"""
+    SUCCESS = 200           # 请求成功
+    PARTIAL_SUCCESS = 206   # 请求部分成功
+    PARAM_FAIL = 400        # 参数校验失败
+    BUSINESS_FAIL = 500     # 业务处理失败
+
+
+class ResponseMessage(object):
+    """响应消息常量"""
+    SUCCESS = "请求成功"
+    PARTIAL_SUCCESS = "请求部分成功"
+    PARAM_FAIL = "参数校验失败"
+    BUSINESS_FAIL = "业务处理失败"
+
+
+class ResMsg(object):
+    """
+    标准响应结构封装（可选使用）
+    返回结构格式:
+    {
+        "code": 200,
+        "msg": "请求成功",
+        "data": {...},
+        ...  # 可扩展字段
+    }
+    """
+```
+
+#### 1.3.4 自定义错误代码
+
+对于需要更细粒度错误分类的算子，可以在 `response.py` 中定义自定义错误代码：
+
+```python
+class ResponseCode(object):
+    # 标准状态码
+    SUCCESS = 200
+    PARTIAL_SUCCESS = 206
+    PARAM_FAIL = 400
+    BUSINESS_FAIL = 500
+    
+    # 自定义错误代码（建议从 501 开始，避免与标准代码冲突）
+    INDEX_CONNECTION_ERROR = 510     # 索引连接错误
+    INDEX_NOT_FOUND = 511            # 索引不存在
+    INDEX_TIMEOUT = 512              # 索引检索超时
+    EMBEDDING_SERVICE_ERROR = 513    # Embedding服务错误
+    VECTOR_STORE_ERROR = 514         # 向量库错误
+    FILTER_EXPRESSION_ERROR = 515    # 过滤条件表达式错误
+    UNKNOWN_ERROR = 599              # 未知错误
+```
+
+**自定义错误代码使用规范：**
+
+- 错误代码建议从 501 开始，避免与标准代码（200/206/400/500）冲突
+- 5xx 系列用于服务端错误的细分，如外部服务调用失败、超时等
+- 每个自定义错误代码应有清晰的注释说明其含义
+- 在 `ResponseMessage` 中同步定义对应的错误消息
+
+#### 1.3.5 异常处理要求
+
+所有算子必须遵循以下异常处理规范：
+
+1. **禁止向外抛出异常**：算子的 `run()` 函数不得向外部抛出任何异常
+2. **最外层捕获所有异常**：使用 `try-except Exception:` 包裹整个函数逻辑
+3. **使用 logger 记录异常**：使用 `logger.exception()` 记录完整异常堆栈
+4. **返回标准错误格式**：异常时返回 `ResponseCode.BUSINESS_FAIL` 和合适的默认数据
+5. **提供详细错误信息**：在 `msg` 字段中包含具体错误原因，便于问题定位
 
 ## 2. 公共服务
 
@@ -2042,7 +2156,7 @@ index_config示例：
 **storage_service 结构：**
 
 ```json
-{
+{ 
   "endpoint": "https://s3.cn-north-1.amazonaws.com.cn",
   "access_key": "your-access-key",
   "secret_key": "your-secret-key",
@@ -3412,10 +3526,12 @@ audio_data = response.content  # MP3 格式音频二进制数据
 
 **设计特点：**
 
-1. **多表独立配置**：每张表可独立设置 `top_k`、`threshold`、`retrieval_mode`、`filter`
-2. **灵活过滤条件**：`filter` 为字符串类型，直接透传向量库过滤表达式
+1. **多表独立配置**：每张表可独立设置 `top_k`、`threshold`、`retrieval_mode`、`vector_field`、`text_field`
+2. **灵活过滤条件**：`filter_emb` 和 `filter_text` 分别用于向量和全文过滤，直接透传给向量库和全文库
 3. **多检索策略**：支持 `vector`（向量）、`fulltext`（全文）、`hybrid`（混合）三种模式
 4. **结果透传**：`raw_results` 以 JSON 字符串返回，保留原始表结构
+5. **部分失败容错**：支持部分索引失败场景，失败的索引不影响其他索引的检索结果
+6. **字段级控制**：可配置向量字段名、文本字段名，支持从结果中移除向量字段
 
 **输入参数：**
 
@@ -3430,15 +3546,22 @@ audio_data = response.content  # MP3 格式音频二进制数据
 
 **index_config 配置项说明：**
 
-| 字段名           | 类型    | 是否必填 | 默认值   | 说明                                       |
-| ---------------- | ------- | -------- | -------- | ------------------------------------------ |
-| `index_name`     | string  | 是       | -        | 索引名称                                   |
-| `top_k`          | integer | 否       | 5        | 返回结果数量                               |
-| `threshold`      | float   | 否       | 0.0      | 相似度阈值，低于此值的结果将被过滤（0-1） |
-| `retrieval_mode` | string  | 否       | hybrid   | 检索模式：vector/fulltext/hybrid           |
-| `vector_field`   | string  | 否       | feature  | 向量/混合检索时使用的向量字段名            |
-| `remove_vector_field` | boolean | 否   | true     | 是否从结果中移除向量字段内容               |
-| `filter`         | string  | 否       | 空字符串 | 过滤条件表达式，直接透传给向量库           |
+| 字段名                | 类型    | 是否必填 | 默认值   | 说明                                       |
+| --------------------- | ------- | -------- | -------- | ------------------------------------------ |
+| `index_name`          | string  | 是       | -        | 索引名称                                   |
+| `top_k`               | integer | 否       | 5        | 返回结果数量                               |
+| `threshold`           | float   | 否       | 0.7      | 相似度阈值，低于此值的结果将被过滤（0-1） |
+| `retrieval_mode`      | string  | 否       | vector   | 检索模式：vector/fulltext/hybrid           |
+| `vector_field`        | string  | 否       | feature  | 向量/混合检索时使用的向量字段名            |
+| `text_field`          | string  | 否       | content  | 全文检索时使用的文本字段名                  |
+| `remove_vector_field` | boolean | 否       | true     | 是否从结果中移除向量字段内容               |
+| `filter_emb`          | string  | 否       | 空字符串 | 向量过滤条件表达式，直接透传给向量库           |
+| `filter_text`         | string  | 否       | 空字符串 | 全文过滤条件表达式，直接透传给全文库           |
+
+**参数校验规则：**
+
+1. 当 `retrieval_mode` 为 `vector` 或 `hybrid` 时，`vector_field` 必须不为空
+2. 当 `retrieval_mode` 为 `fulltext` 时，`text_field` 或 `filter_text` 至少有一项不能为空
 
 index_config 示例：
 
@@ -3448,20 +3571,24 @@ index_config 示例：
     {
       "index_name": "knowledge_base_1",
       "top_k": 5,
-      "threshold": 0.75,
+      "threshold": 0.7,
       "retrieval_mode": "hybrid",
       "vector_field": "feature",
+      "text_field": "content",
       "remove_vector_field": true,
-      "filter": "is_valid='有效' AND sharing_scope IN ('面向客户','面向员工')"
+      "filter_emb": "is_valid='有效' AND sharing_scope IN ('面向客户','面向员工')",
+      "filter_text": ""
     },
     {
       "index_name": "faq_index",
       "top_k": 3,
-      "threshold": 0.85,
+      "threshold": 0.8,
       "retrieval_mode": "vector",
       "vector_field": "feature",
+      "text_field": "content",
       "remove_vector_field": true,
-      "filter": ""
+      "filter_emb": "",
+      "filter_text": ""
     }
   ]
 }
@@ -3499,20 +3626,24 @@ index_config 示例：
         {
             "index_name": "knowledge_base_1",
             "top_k": 5,
-            "threshold": 0.75,
+            "threshold": 0.7,
             "retrieval_mode": "hybrid",
             "vector_field": "feature",
+            "text_field": "content",
             "remove_vector_field": true,
-            "filter": "is_valid='有效'"
+            "filter_emb": "is_valid='有效'",
+            "filter_text": ""
         },
         {
             "index_name": "faq_index",
             "top_k": 3,
-            "threshold": 0.85,
+            "threshold": 0.8,
             "retrieval_mode": "vector",
             "vector_field": "feature",
+            "text_field": "content",
             "remove_vector_field": true,
-            "filter": ""
+            "filter_emb": "",
+            "filter_text": ""
         }
     ]
 }
@@ -3522,19 +3653,33 @@ index_config 示例：
 
 | 参数名              | 类型          | 说明                               |
 | ------------------- | ------------- | ---------------------------------- |
+| `code`              | integer       | HTTP状态码：200（全部成功）/206（部分成功）/400（参数错误）/500（全部失败或业务错误） |
+| `msg`               | string        | 响应消息                           |
 | `retrieval_results` | array[json]   | 各索引的检索结果列表               |
 | `total_count`       | integer       | 所有索引检索结果的总数量           |
 
-retrieval_results 中每项包含：
+**状态码说明：**
 
-| 字段名           | 类型    | 说明                                     |
+| 状态码 | 含义         | 说明                           |
+| ------ | ------------ | ------------------------------ |
+| 200    | 全部成功     | 所有索引都检索成功             |
+| 206    | 部分成功     | 部分索引检索成功，部分失败     |
+| 400    | 参数错误     | 必填参数缺失或格式错误         |
+| 500    | 全部失败     | 所有索引检索失败或业务异常     |
+
+retrieval_results 中每项包含：
+类型
+| 字段名           |     | 说明                                     |
 | ---------------- | ------- | ---------------------------------------- |
 | `index_name`     | string  | 检索的索引名称                           |
 | `retrieval_mode` | string  | 使用的检索模式                           |
-| `count`          | integer | 该索引返回的结果数量                     |
+| `count`          | integer | 该索引返回的结果数量（失败时为0）      |
 | `raw_results`    | string  | JSON字符串格式的原始检索结果（透传）     |
+| `error`          | object  | 错误信息对象：成功时为 `{}`，失败时包含错误代码和消息 |
 
 **输出示例：**
+
+**场景 1：全部成功（code=200）**
 
 ```json
 {
@@ -3546,13 +3691,15 @@ retrieval_results 中每项包含：
                 "index_name": "knowledge_base_1",
                 "retrieval_mode": "hybrid",
                 "count": 4,
-                "raw_results": "[{\"doc_id\":\"doc_001\",\"content\":\"信用卡被冻结通常是由于风险监控触发...\",\"score\":0.92,\"sharing_scope\":\"面向员工知识\"},{...}]"
+                "raw_results": "[{\"doc_id\":\"doc_001\",\"content\":\"信用卡被冻结通常是由于风险监控触发...\",\"score\":0.92}]",
+                "error": {}
             },
             {
                 "index_name": "faq_index",
                 "retrieval_mode": "vector",
                 "count": 2,
-                "raw_results": "[{\"faq_id\":\"faq_101\",\"question\":\"信用卡冻结怎么办\",\"answer\":\"可通过以下方式解冻...\",\"score\":0.88}]"
+                "raw_results": "[{\"faq_id\":\"faq_101\",\"question\":\"信用卡冻结怎么办\",\"answer\":\"可通过以下方式解冻...\",\"score\":0.88}]",
+                "error": {}
             }
         ],
         "total_count": 6
@@ -3560,7 +3707,78 @@ retrieval_results 中每项包含：
 }
 ```
 
-注：`raw_results` 使用 JSON 字符串格式透传原始检索结果，下游算子可根据需要自行解析，适配不同表结构。若 `remove_vector_field=true`，结果中将移除向量字段，避免输出过大的字符串。
+**场景 2：部分成功（code=206）**
+
+```json
+{
+    "code": 206,
+    "msg": "部分成功: 1/2 个索引检索完成",
+    "data": {
+        "retrieval_results": [
+            {
+                "index_name": "knowledge_base_1",
+                "retrieval_mode": "hybrid",
+                "count": 4,
+                "raw_results": "[{\"doc_id\":\"doc_001\",\"content\":\"信用卡被冻结通常是由于风险监控触发...\",\"score\":0.92}]",
+                "error": {}
+            },
+            {
+                "index_name": "faq_index",
+                "retrieval_mode": "vector",
+                "count": 0,
+                "raw_results": "[]",
+                "error": {
+                    "code": 510,
+                    "message": "ConnectionError: 索引连接超时"
+                }
+            }
+        ],
+        "total_count": 4
+    }
+}
+```
+
+**场景 3：全部失败（code=500）**
+
+```json
+{
+    "code": 500,
+    "msg": "所有索引检索失败",
+    "data": {
+        "retrieval_results": [
+            {
+                "index_name": "knowledge_base_1",
+                "retrieval_mode": "hybrid",
+                "count": 0,
+                "raw_results": "[]",
+                "error": {
+                    "code": 513,
+                    "message": "ValueError: Embedding服务调用失败"
+                }
+            },
+            {
+                "index_name": "faq_index",
+                "retrieval_mode": "vector",
+                "count": 0,
+                "raw_results": "[]",
+                "error": {
+                    "code": 511,
+                    "message": "IndexError: 索引不存在"
+                }
+            }
+        ],
+        "total_count": 0
+    }
+}
+```
+
+**说明：**
+
+- `raw_results` 使用 JSON 字符串格式透传原始检索结果，下游算子可根据需要自行解析，适配不同表结构
+- `error` 字段在成功时为空对象 `{}`，失败时包含错误代码和消息
+- `error` 字段的结构：`{"code": int, "message": string}`，其中 `code` 对应错误代码（510-515, 599）
+- 若 `remove_vector_field=true`，结果中将移除向量字段，避免输出过大的字符串
+- 部分失败时，成功的检索结果不会丢失，上层系统可以选择使用所有成功的结果或只使用没有错误的结果
 
 #### 3.3.9 结果表格格式化算子
 
