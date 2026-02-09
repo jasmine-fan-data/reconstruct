@@ -8,12 +8,14 @@ class NodeStatus(str, Enum):
     SUCCESS = "success"
     FAIL = "fail"
     SKIPPED = "skipped"
+    RISK = "risk"
 
 
 class ExecutionStatus(str, Enum):
     """执行状态"""
     SUCCESS = "success"
     FAIL = "fail"
+    RISK = "risk"
 
 
 class OperatorPathFormat(str, Enum):

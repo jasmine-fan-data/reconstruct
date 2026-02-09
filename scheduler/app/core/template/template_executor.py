@@ -85,8 +85,7 @@ class TemplateExecutor:
             self.timer.end()
 
             # 判断整体执行状态
-            execution_status = ExecutionStatus.SUCCESS if all(
-                l.status != NodeStatus.FAIL for l in self.logs) else ExecutionStatus.FAIL
+            execution_status = self._determine_execution_status()
 
             template_info = self._get_template_info_with_original_data()
 
@@ -150,6 +149,18 @@ class TemplateExecutor:
                 logger.debug("流程执行完成，进程池已清理")
             except Exception as e:
                 logger.debug(f"清理进程池失败: {e}")
+
+    def _determine_execution_status(self):
+        """确定整体执行状态"""
+        has_fail = any(log.status == NodeStatus.FAIL for log in self.logs)
+        has_risk = any(log.status == NodeStatus.RISK for log in self.logs)
+
+        if has_fail:
+            return ExecutionStatus.FAIL
+        elif has_risk:
+            return ExecutionStatus.RISK
+        else:
+            return ExecutionStatus.SUCCESS
 
     def _check_parallel_structure(self):
         """检查流程是否有并行结构"""
@@ -230,9 +241,11 @@ class TemplateExecutor:
 
         success_count = sum(1 for log in self.logs if log.status == NodeStatus.SUCCESS)
         fail_count = sum(1 for log in self.logs if log.status == NodeStatus.FAIL)
+        risk_count = sum(1 for log in self.logs if log.status == NodeStatus.RISK)
         skipped_count = sum(1 for log in self.logs if log.status == NodeStatus.SKIPPED)
 
-        logger.info(f"节点统计 - 总数: {len(self.logs)}, 成功: {success_count}, 失败: {fail_count}, 跳过: {skipped_count}")
+        logger.info(
+            f"节点统计 - 总数: {len(self.logs)}, 成功: {success_count}, 有风险: {risk_count}, 失败: {fail_count}, 跳过: {skipped_count}")
 
     async def _run_graph(self):
         """内部通用的流程执行入口（顺序执行）"""

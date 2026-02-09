@@ -81,22 +81,36 @@ class OperatorExecutor:
             # 8. 异步执行算子
             result = await runner.run_operator(operator_func, resolved_inputs)
 
-            # 9. 存储输出到上下文
+            # 9. 检查算子返回状态码，确定执行状态
+            execution_status = ExecutionStatus.SUCCESS
+            if isinstance(result, dict):
+                code = result.get('code')
+                if code not in [200, 206, None]:
+                    error_msg = result.get('msg', '算子执行失败')
+                    raise RuntimeError(f"算子执行失败: {error_msg}")
+                elif code == 206:
+                    # 有风险的状态
+                    execution_status = ExecutionStatus.RISK
+                    risk_message = result.get('msg', '算子执行有风险')
+                    logger.warning(f"算子执行有风险: {self.operator_config.operator_code} - {risk_message}")
+
+            # 10. 存储输出到上下文
             ctx.set_node_output(temp_node.id, result)
 
-            # 10. 更新结束时间
+            # 11. 更新结束时间
             self.end_time = TimeUtils.get_formatted_time()
             self.end_timestamp = TimeUtils.get_timestamp()
 
-            # 11. 更新日志状态为成功
-            self._update_log_success(node_log, result)
+            # 12. 更新日志状态为成功或有风险
+            self._update_log_status(node_log, result, execution_status)
 
-            # 12. 构建响应
-            response_data = self._build_success_response(result, original_inputs, node_logs)
+            # 13. 构建响应
+            response_data = self._build_response(result, original_inputs, node_logs, execution_status)
 
             logger.info(
                 f"算子执行完成 - operator_code: {self.operator_config.operator_code}, "
                 f"版本: {self.operator_config.operator_version or 'default'}, "
+                f"状态: {execution_status}, "
                 f"耗时: {node_log.latency_ms}ms"
             )
 
@@ -164,9 +178,9 @@ class OperatorExecutor:
             package_file_hash=temp_node.package_file_hash
         )
 
-    def _update_log_success(self, log: NodeExecutionLog, result: Dict[str, Any]):
-        """更新日志为成功状态"""
-        log.status = NodeStatus.SUCCESS
+    def _update_log_status(self, log: NodeExecutionLog, result: Dict[str, Any], status: ExecutionStatus):
+        """更新日志状态"""
+        log.status = status
         log.end_time = self.end_time
         log.latency_ms = TimeUtils.calculate_latency_ms(self.start_timestamp, self.end_timestamp)
         log.output = result
@@ -178,13 +192,13 @@ class OperatorExecutor:
         log.error = error
         log.latency_ms = TimeUtils.calculate_latency_ms(self.start_timestamp, self.end_timestamp)
 
-    def _build_success_response(self, result: Dict[str, Any], inputs: Dict[str, Any],
-                                logs: list) -> OperatorExecuteResponseData:
-        """构建成功响应"""
+    def _build_response(self, result: Dict[str, Any], inputs: Dict[str, Any],
+                       logs: list, status: ExecutionStatus) -> OperatorExecuteResponseData:
+        """构建响应"""
         return OperatorExecuteResponseData(
             run_id=self.run_id,
             trace_id=self.trace_id,
-            status=ExecutionStatus.SUCCESS,
+            status=status,
             start_time=self.start_time,
             end_time=self.end_time,
             latency_ms=TimeUtils.calculate_latency_ms(self.start_timestamp, self.end_timestamp),
