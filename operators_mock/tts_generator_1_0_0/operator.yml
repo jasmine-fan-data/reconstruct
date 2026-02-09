@@ -44,7 +44,7 @@ input_params:
   - param_id: "speed"
     param_name: "语速倍率"
     desc: "语音播放速度倍率（0.25为慢速，1.0为正常，4.0为快速）"
-    data_type: "number"
+    data_type: "float"
     type: "TYPE_NUMBER"
     default_value: 1.0
     number_range:
@@ -310,7 +310,7 @@ output_params:
       - param_id: "speed"
         param_name: "语速倍率"
         desc: "使用的语速倍率"
-        data_type: "number"
+        data_type: "float"
         type: "TYPE_NUMBER"
         options: []
         items: []

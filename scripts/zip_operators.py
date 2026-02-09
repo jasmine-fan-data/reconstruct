@@ -33,7 +33,8 @@ if __name__ == "__main__":
         "text_analyzer_1_0_0",
         "text_summarizer_1_0_0",
         "tts_generator_1_0_0",
-        "deep_researcher_1_0_0"
+        "deep_researcher_1_0_0",
+        "result_table_formatter_1_0_0"
     ]
 
     os.makedirs(backup_dir, exist_ok=True)

@@ -1,6 +1,39 @@
-## 算子规范
+## 算子开发规范
 
-## 1. 算子目录结构
+## 1. 算子开发要求
+
+1、Python版本要求为3.10.16，依赖只能使用镜像预装提供的，见 pyproject.toml，如要调整依赖，请联系管理员。
+
+2、算子开发遵循高内聚、低耦合的设计理念，每个算子包都是可以独立运行的，不要将公共方法或配置放到外面。
+
+3、算子开发时不要有硬编码，要适配各环境的运行，引用路径时不要写绝对路径，要以如下这种方式写相对路径。
+
+```python
+current_dir = os.path.dirname(os.path.abspath(__file__))   # 当前代码文件的所在目录（与程序在哪一级运行无关）
+print(os.path.join(current_dir, '../config/config.py'))    # 基于当前代码文件的所在目录来写相对路径（./当前级 ../上级）
+```
+
+4、算子的引包方式，应当采用相对路径的方式，不要使用绝对路径。算子的返回值带一层code、data、msg封装。
+
+```python
+from log import logger
+from core import _call_llm
+from response import ResponseCode, ResponseMessage
+```
+
+注：对于异常情况，建议在msg将用于定位问题的具体报错抛出来，不要笼统，平台运行编排时会将其可视化展现出来。
+
+5、接入的模型服务、知识库等信息，不要写死在代码里，应该暴露为输入传参，按统一规定，动态获取连接信息。
+
+6、输入参数如果是数组类型，需要用 [{"key":"value"},{"key":"value"}] 格式来写，不要直接用 ["value","value"] 形式。
+
+7、"llm_service", "embedding_service", "rerank_service", "vector_store"作为公共服务保留字段，其他含义请勿使用。
+
+8、一定要有符合格式规范的算子描述文件 operator.yml，它将用于平台页面上的参数动态渲染、参数格式校验判断。
+
+9、一定要在根目录有main.py（名不能变），里面用run()函数作为入口，否则执行器找不到运行入口，无法运行算子。
+
+## 2. 算子目录结构
 
 ```ini
 query_rewriter
@@ -9,7 +42,9 @@ query_rewriter
 └── operator.yml   // 算子描述文件，里面是算子基本信息以及输入输出的描述【需要与run()的实际输入输出一致】
 ```
 
-## 2. 算子描述文件
+## 3. 算子描述文件
+
+**描述文件示例：**
 
 ```yml
 operator_name: "重写扩展算子"
@@ -181,7 +216,7 @@ output_params:
         items: []
 ```
 
-## 3. 参数含义说明
+**参数含义说明：**
 
 ```json
 {
@@ -336,38 +371,116 @@ data_type枚举表（实际数据类型）：
 | 2    | TRS_DATABASE_DB      | schema名 |
 | 3    | TRS_DATABASE_LICENSE | 许可证   |
 
-## 5. 算子开发要求
+## 5. 结果格式返回
 
-1、Python版本要求为3.10.16，依赖只能使用镜像预装提供的，见 pyproject.toml，如要调整依赖，请联系管理员。
+所有算子必须遵循统一的返回结构规范，确保算子之间的数据交互一致性和可预测性。
 
-2、算子开发遵循高内聚、低耦合的设计理念，每个算子包都是可以独立运行的，不要将公共方法或配置放到外面。
+**[1] 返回结构格式**
 
-3、算子开发时不要有硬编码，要适配各环境的运行，引用路径时不要写绝对路径，要以如下这种方式写相对路径。
-
-```python
-current_dir = os.path.dirname(os.path.abspath(__file__))   # 当前代码文件的所在目录（与程序在哪一级运行无关）
-print(os.path.join(current_dir, '../config/config.py'))    # 基于当前代码文件的所在目录来写相对路径（./当前级 ../上级）
-```
-
-4、算子的引包方式，应当采用相对路径的方式，不要使用绝对路径。算子的返回值带一层code、data、msg封装。
+所有算子的 `run()` 函数必须返回包含以下三个字段的字典：
 
 ```python
-from log import logger
-from core import _call_llm
-from response import ResponseCode, ResponseMessage
+{
+    "code": 200,              # 状态码（int）
+    "msg": "请求成功",         # 响应消息（str）
+    "data": {...}             # 业务数据（dict/list/any）
+}
 ```
 
-注：对于异常情况，建议在msg将用于定位问题的具体报错抛出来，不要笼统，平台运行编排时会将其可视化展现出来。
+字段说明：
 
-5、接入的模型服务、知识库等信息，不要写死在代码里，应该暴露为输入传参，按统一规定，动态获取连接信息。
+- code：状态码，用于标识请求处理结果的状态
+- msg：响应消息，提供状态码对应的文字说明或详细错误信息
+- data：业务数据，包含算子的实际输出结果，字段结构应与 `operator.yml` 中定义的 `output_params` 一致
 
-6、输入参数如果是数组类型，需要用 [{"key":"value"},{"key":"value"}] 格式来写，不要直接用 ["value","value"] 形式。
+**[2] 标准状态码**
 
-7、"llm_service", "embedding_service", "rerank_service", "vector_store"作为公共服务保留字段，其他含义请勿使用。
+定义了以下标准状态码，其中200、206会用于编排里判断算子执行状态。所有算子应优先使用如下定义，可按需扩展。
 
-8、一定要有符合格式规范的算子描述文件 operator.yml，它将用于平台页面上的参数动态渲染、参数格式校验判断。
+| 状态码 | 说明         | 使用场景                                                     |
+| ------ | ------------ | ------------------------------------------------------------ |
+| 200    | 请求成功     | 算子执行成功，返回完整的预期结果                             |
+| 206    | 请求部分成功 | 算子部分执行成功，代表着执行存在风险，如多索引检索时部分索引失败 |
+| 400    | 参数校验失败 | 输入参数缺失、格式错误或不符合校验规则                       |
+| 500    | 业务处理失败 | 算子执行过程中发生异常或业务逻辑处理失败                     |
 
-9、一定要在根目录有main.py（名不能变），里面用run()函数作为入口，否则执行器找不到运行入口，无法运行算子。
+**[3] 标准返回实现**
+
+每个算子目录应包含 `response.py` 文件，定义标准的响应代码和消息常量：
+
+```python
+# -*- coding: utf-8 -*-
+
+class ResponseCode(object):
+    """响应状态码常量"""
+    SUCCESS = 200           # 请求成功
+    PARTIAL_SUCCESS = 206   # 请求部分成功
+    PARAM_FAIL = 400        # 参数校验失败
+    BUSINESS_FAIL = 500     # 业务处理失败
+
+
+class ResponseMessage(object):
+    """响应消息常量"""
+    SUCCESS = "请求成功"
+    PARTIAL_SUCCESS = "请求部分成功"
+    PARAM_FAIL = "参数校验失败"
+    BUSINESS_FAIL = "业务处理失败"
+
+
+class ResMsg(object):
+    """
+    标准响应结构封装（可选使用）
+    返回结构格式:
+    {
+        "code": 200,
+        "msg": "请求成功",
+        "data": {...},
+        ...  # 可扩展字段
+    }
+    """
+```
+
+**[4] 自定义错误代码**
+
+对于需要更细粒度错误分类的算子，可以在 `response.py` 中定义自定义错误代码：
+
+```python
+class ResponseCode(object):
+    # 标准状态码
+    SUCCESS = 200
+    PARTIAL_SUCCESS = 206
+    PARAM_FAIL = 400
+    BUSINESS_FAIL = 500
+    
+    # 自定义错误代码（建议从 501 开始，避免与标准代码冲突）
+    INDEX_CONNECTION_ERROR = 510     # 索引连接错误
+    INDEX_NOT_FOUND = 511            # 索引不存在
+    INDEX_TIMEOUT = 512              # 索引检索超时
+    EMBEDDING_SERVICE_ERROR = 513    # Embedding服务错误
+    VECTOR_STORE_ERROR = 514         # 向量库错误
+    FILTER_EXPRESSION_ERROR = 515    # 过滤条件表达式错误
+    UNKNOWN_ERROR = 599              # 未知错误
+```
+
+自定义错误代码规范：
+
+- 自定义的要避免与标准代码（200/206/400/500）冲突
+- 4xx 系列的用于客户端错的细分，比如参数校验失败
+- 5xx 系列用于服务端错误的细分，如外部服务调用失败、超时等
+- 每个自定义错误代码应有清晰的注释说明其含义
+- 在 `ResponseMessage` 中同步定义对应的错误消息
+
+**[5] 异常处理要求**
+
+所有算子必须遵循以下异常处理规范：
+
+- 禁止向外抛出异常：算子的 `run()` 函数不得向外部抛出任何异常
+- 最外层捕获所有异常：使用 `try-except Exception:` 包裹整个函数逻辑
+- 使用 logger 记录异常：使用 `logger.exception()` 记录完整异常堆栈
+- 返回标准错误格式：异常时返回 `ResponseCode.BUSINESS_FAIL` 和合适的默认数据
+- 提供详细错误信息：在 `msg` 字段中包含具体错误原因，便于问题定位
+
+
 
 ## 6. 算子格式校验
 
