@@ -405,7 +405,7 @@ input_params:
     param_name: "深度研究配置"
     desc: "深度研究流程参数配置，支持自定义迭代次数、规划步骤等"
     data_type: "object"
-    type: "TYPE_SELECT"
+    type: "TYPE_FORM_OBJECT"
     default_value: {}
     number_range: {}
     options: []
@@ -587,10 +587,10 @@ input_params:
             param_name: "是否启用重规划"
             desc: "当步骤执行失败或偏离目标时是否重新规划"
             data_type: "boolean"
-            type: "TYPE_SWITCH"
-            default_value: true
+            type: "TYPE_SELECT"
+            default_value: True
             number_range: {}
-            options: []
+            options: [{"name": "是", "value": True}, {"name": "否", "value": False}]
             multiple: false
             placeholder: "启用重规划"
             required: false
@@ -620,41 +620,9 @@ input_params:
             type: "TYPE_SELECT"
             default_value: "remaining"
             number_range: {}
-            options:
-              - {"name": "仅调整剩余步骤(推荐)", "value": "remaining"}
-              - {"name": "只调整当前步骤", "value": "step"}
-              - {"name": "重置全部步骤", "value": "reset"}
+            options: [{"name": "仅调整剩余步骤(推荐)", "value": "remaining"}, {"name": "只调整当前步骤", "value": "step"}, {"name": "重置全部步骤", "value": "reset"}]
             multiple: false
             placeholder: "请选择重规划范围"
-            required: false
-            disabled: false
-            preview: true
-            items: []
-            param_name: "是否启用重规划"
-            desc: "是否允许系统在必要时重新规划研究步骤"
-            data_type: "boolean"
-            type: "TYPE_SWITCH"
-            default_value: true
-            number_range: {}
-            options: []
-            multiple: false
-            placeholder: "是否启用重规划"
-            required: false
-            disabled: false
-            preview: true
-            items: []
-          - param_id: "max_replan_count"
-            param_name: "最多重规划次数"
-            desc: "允许的最大重规划次数"
-            data_type: "integer"
-            type: "TYPE_NUMBER"
-            default_value: 2
-            number_range:
-              min: 0
-              max: 5
-            options: []
-            multiple: false
-            placeholder: "最多重规划次数"
             required: false
             disabled: false
             preview: true

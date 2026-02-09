@@ -253,6 +253,7 @@ if __name__ == "__main__":
     # 指定要检测的算子包目录
     BASE_DIR = "../operators_mock"
     operator_packages = [
+        # 知识问答
         f"{BASE_DIR}/query_rewriter_1_0_0",
         f"{BASE_DIR}/intent_classifier_1_0_0",
         f"{BASE_DIR}/hybrid_retriever_1_0_0",
@@ -260,12 +261,23 @@ if __name__ == "__main__":
         f"{BASE_DIR}/doc_reranker_1_0_0",
         f"{BASE_DIR}/data_filter_1_0_0",
         f"{BASE_DIR}/answer_aggregator_1_0_0",
+        # 指标问答
         f"{BASE_DIR}/index_query_caller_1_0_0",
         f"{BASE_DIR}/entity_extractor_1_0_0",
         f"{BASE_DIR}/index_mapper_1_0_0",
-        f"{BASE_DIR}/function_call_operator_1_0_0",
+        f"{BASE_DIR}/function_caller_1_0_0",
         f"{BASE_DIR}/parameter_normalizer_1_0_0",
-        f"{BASE_DIR}/result_formatter_1_0_0"
+        f"{BASE_DIR}/result_formatter_1_0_0",
+        # 多模态与分析
+        f"{BASE_DIR}/doc_meta_searcher_1_0_0",
+        f"{BASE_DIR}/generic_knowledge_retriever_1_0_0",
+        f"{BASE_DIR}/image_generator_1_0_0",
+        f"{BASE_DIR}/ner_extractor_1_0_0",
+        f"{BASE_DIR}/text_analyzer_1_0_0",
+        f"{BASE_DIR}/text_summarizer_1_0_0",
+        f"{BASE_DIR}/tts_generator_1_0_0",
+        f"{BASE_DIR}/deep_researcher_1_0_0",
+        f"{BASE_DIR}/result_table_formatter_1_0_0"
     ]
 
     if not operator_packages:

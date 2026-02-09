@@ -304,7 +304,7 @@ input_params:
         desc: "密码是否为Base64编码"
         data_type: "boolean"
         type: "TYPE_SELECT"
-        default_value: false
+        default_value: False
         number_range: {}
         options: [{"name": "是", "value": True}, {"name": "否", "value": False}]
         multiple: false
