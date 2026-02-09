@@ -691,14 +691,7 @@ output_params:
     desc: "深度研究生成的最终答案"
     data_type: "string"
     type: "TYPE_TEXTAREA"
-    default_value: ""
-    number_range: {}
     options: []
-    multiple: false
-    placeholder: "研究答案"
-    required: true
-    disabled: false
-    preview: false
     items: []
 
   - param_id: "retrieved_items"
@@ -706,86 +699,42 @@ output_params:
     desc: "深度研究过程中检索到的所有文档"
     data_type: "array"
     type: "TYPE_FORM_LIST"
-    default_value: []
-    number_range: {}
     options: []
-    multiple: false
-    placeholder: "检索文档列表"
-    required: false
-    disabled: false
-    preview: false
     items:
       - param_id: "retriever_from"
         param_name: "检索来源"
         desc: "检索来源标识（如 emb_res, text_res）"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
         options: []
-        multiple: false
-        placeholder: "检索来源"
-        required: true
-        disabled: false
-        preview: false
         items: []
       - param_id: "content_no"
         param_name: "文档编号"
         desc: "文档的唯一编号"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
         options: []
-        multiple: false
-        placeholder: "文档编号"
-        required: true
-        disabled: false
-        preview: false
         items: []
       - param_id: "content"
         param_name: "文档内容"
         desc: "文档的主要内容"
         data_type: "string"
         type: "TYPE_TEXTAREA"
-        default_value: ""
-        number_range: {}
         options: []
-        multiple: false
-        placeholder: "文档内容"
-        required: true
-        disabled: false
-        preview: false
         items: []
       - param_id: "score"
         param_name: "相似度分数"
         desc: "检索相似度分数"
         data_type: "float"
         type: "TYPE_NUMBER"
-        default_value: 0.0
-        number_range:
-          min: 0.0
-          max: 1.0
         options: []
-        multiple: false
-        placeholder: "相似度分数"
-        required: true
-        disabled: false
-        preview: false
         items: []
       - param_id: "metadata"
         param_name: "文档元信息"
         desc: "文档的元数据"
         data_type: "object"
         type: "TYPE_FORM_OBJECT"
-        default_value: {}
-        number_range: {}
         options: []
-        multiple: false
-        placeholder: "元信息"
-        required: false
-        disabled: false
-        preview: false
         items: []
 
   - param_id: "plan"
@@ -793,42 +742,21 @@ output_params:
     desc: "生成的分步研究计划"
     data_type: "array"
     type: "TYPE_FORM_LIST"
-    default_value: []
-    number_range: {}
     options: []
-    multiple: false
-    placeholder: "研究步骤列表"
-    required: false
-    disabled: false
-    preview: false
     items:
       - param_id: "step"
         param_name: "步骤名称"
         desc: "研究的具体步骤"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
         placeholder: "步骤名称"
-        required: true
-        disabled: false
-        preview: false
         items: []
       - param_id: "description"
         param_name: "步骤描述"
         desc: "步骤的详细说明"
         data_type: "string"
         type: "TYPE_TEXTAREA"
-        default_value: ""
-        number_range: {}
         options: []
-        multiple: false
-        placeholder: "步骤描述"
-        required: true
-        disabled: false
-        preview: false
         items: []
 
   - param_id: "intermediate_results"
@@ -836,12 +764,5 @@ output_params:
     desc: "各研究步骤的中间结果"
     data_type: "object"
     type: "TYPE_FORM_OBJECT"
-    default_value: {}
-    number_range: {}
     options: []
-    multiple: false
-    placeholder: "中间结果字典"
-    required: false
-    disabled: false
-    preview: false
     items: []
