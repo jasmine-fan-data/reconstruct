@@ -81,7 +81,7 @@ output_params:
     param_name: "格式化输出"
     desc: "结构化的表格输出，包含各场景的表格内容"
     data_type: "object"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_FORM_OBJECT"
     options: []
     items:
       - param_id: "tables"

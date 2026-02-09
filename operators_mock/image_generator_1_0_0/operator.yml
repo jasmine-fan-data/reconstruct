@@ -259,7 +259,7 @@ input_params:
         param_name: "使用HTTPS"
         desc: "是否使用HTTPS协议"
         data_type: "boolean"
-        type: "TYPE_RADIO"
+        type: "TYPE_SELECT"
         default_value: true
         number_range: {}
         options: [

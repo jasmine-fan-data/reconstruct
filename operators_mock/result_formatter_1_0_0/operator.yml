@@ -249,7 +249,7 @@ output_params:
         param_name: "消息内容"
         desc: "回答主体内容"
         data_type: "object"
-        type: "TYPE_FORM_LIST"
+        type: "TYPE_FORM_OBJECT"
         options: []
         items:
           - param_id: "role"
@@ -272,7 +272,119 @@ output_params:
             data_type: "array"
             type: "TYPE_FORM_LIST"
             options: []
-            items: []
+            items:
+              - param_id: "retriever_from"
+                param_name: "检索来源"
+                desc: "文档检索来源"
+                data_type: "string"
+                type: "TYPE_INPUT"
+                options: []
+                items: []
+              - param_id: "content_no"
+                param_name: "内容编号"
+                desc: "文档内容编号"
+                data_type: "string"
+                type: "TYPE_INPUT"
+                options: []
+                items: []
+              - param_id: "content"
+                param_name: "内容"
+                desc: "文档片段内容"
+                data_type: "string"
+                type: "TYPE_TEXTAREA"
+                options: []
+                items: []
+              - param_id: "score"
+                param_name: "评分"
+                desc: "文档相关度评分"
+                data_type: "float"
+                type: "TYPE_NUMBER"
+                options: []
+                items: []
+              - param_id: "metadata"
+                param_name: "元数据"
+                desc: "文档元数据信息"
+                data_type: "object"
+                type: "TYPE_FORM_OBJECT"
+                options: []
+                items:
+                  - param_id: "doc_id"
+                    param_name: "文档ID"
+                    desc: "文档唯一标识"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    options: []
+                    items: []
+                  - param_id: "name"
+                    param_name: "文档名称"
+                    desc: "文档来源文件名称"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    options: []
+                    items: []
+                  - param_id: "corpus"
+                    param_name: "上下文内容"
+                    desc: "文档片段带上下文的内容"
+                    data_type: "string"
+                    type: "TYPE_TEXTAREA"
+                    options: []
+                    items: []
+                  - param_id: "sharing_scope"
+                    param_name: "共享范围"
+                    desc: "知识共享范围"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    options: []
+                    items: []
+                  - param_id: "department"
+                    param_name: "部门"
+                    desc: "所属部门"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    options: []
+                    items: []
+                  - param_id: "knowledge_field"
+                    param_name: "知识领域"
+                    desc: "知识所属领域"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    options: []
+                    items: []
+                  - param_id: "knowledge_type"
+                    param_name: "知识类型"
+                    desc: "知识类型"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    options: []
+                    items: []
+                  - param_id: "knowledge_column"
+                    param_name: "知识栏目"
+                    desc: "知识栏目"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    options: []
+                    items: []
+                  - param_id: "type"
+                    param_name: "类型"
+                    desc: "文档类型"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    options: []
+                    items: []
+                  - param_id: "is_valid"
+                    param_name: "是否有效"
+                    desc: "是否有效"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    options: []
+                    items: []
+                  - param_id: "datetime"
+                    param_name: "日期时间"
+                    desc: "日期时间"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    options: []
+                    items: []
       - param_id: "finish_reason"
         param_name: "结束原因"
         desc: "回答结果结束原因（如 stop = 正常结束）"
@@ -284,7 +396,7 @@ output_params:
     param_name: "使用统计"
     desc: "Token 计费相关信息"
     data_type: "object"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_FORM_OBJECT"
     options: []
     items:
       - param_id: "prompt_tokens"
