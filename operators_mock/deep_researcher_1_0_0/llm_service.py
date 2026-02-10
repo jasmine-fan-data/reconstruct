@@ -70,10 +70,10 @@ class LLMClient:
         try:
             # 尝试直接解析 JSON
             result = json.loads(response_text)
-            logger.info(f"✅ JSON 解析成功")
+            logger.info(f"[JSON解析成功]")
             return result
         except json.JSONDecodeError as e:
-            logger.warning(f"⚠️ JSON 解析失败: {str(e)[:50]}，尝试提取...")
+            logger.warning(f"[JSON解析失败] {str(e)[:50]}，尝试提取...")
             
             # 首先尝试列表格式 [...]  
             list_start = response_text.find('[')
@@ -82,10 +82,10 @@ class LLMClient:
             if list_start != -1 and list_end != -1 and list_end > list_start:
                 try:
                     result = json.loads(response_text[list_start:list_end+1])
-                    logger.info(f"✅ 从列表格式提取 JSON 成功")
+                    logger.info(f"[从列表格式提取JSON成功]")
                     return result
                 except json.JSONDecodeError as e2:
-                    logger.warning(f"⚠️ 列表格式提取失败: {str(e2)[:50]}")
+                    logger.warning(f"[列表格式提取失败] {str(e2)[:50]}")
             
             # 再尝试对象格式 {...}
             obj_start = response_text.find('{')
@@ -94,13 +94,13 @@ class LLMClient:
             if obj_start != -1 and obj_end != -1 and obj_end > obj_start:
                 try:
                     result = json.loads(response_text[obj_start:obj_end+1])
-                    logger.info(f"✅ 从对象格式提取 JSON 成功")
+                    logger.info(f"[从对象格式提取JSON成功]")
                     return result
                 except json.JSONDecodeError as e3:
-                    logger.warning(f"⚠️ 对象格式提取失败: {str(e3)[:50]}")
+                    logger.warning(f"[对象格式提取失败] {str(e3)[:50]}")
             
             # 回退方案
-            logger.error(f"❌ 无法解析 JSON，响应文本: {response_text[:150]}")
+            logger.error(f"[无法解析JSON] 响应文本: {response_text[:150]}")
             return []
     
     def _call_api(self, system_prompt: str, user_prompt: str,
@@ -132,7 +132,7 @@ class LLMClient:
                 "stream": False
             }
             
-            logger.info(f"🔄 调用 LLM: {self.model_name}")
+            logger.info(f"[调用LLM] {self.model_name}")
             
             response = requests.post(
                 url,
@@ -144,26 +144,26 @@ class LLMClient:
             if response.status_code == 200:
                 result = response.json()
                 content = result.get("choices", [{}])[0].get("message", {}).get("content", "")
-                logger.info(f"✅ LLM 响应成功，生成长度: {len(content)} 字符")
+                logger.info(f"[LLM响应成功] 生成长度: {len(content)} 字符")
                 return content
             else:
                 error_msg = f"LLM API 返回错误: {response.status_code} - {response.text}"
-                logger.error(f"❌ {error_msg}")
+                logger.error(f"[LLM API错误] {error_msg}")
                 raise RuntimeError(error_msg)
         
         except requests.exceptions.Timeout as e:
             error_msg = f"LLM API 调用超时（60秒）"
-            logger.error(f"❌ {error_msg}")
+            logger.error(f"[错误] {error_msg}")
             raise TimeoutError(error_msg)
         
         except requests.exceptions.RequestException as e:
             error_msg = f"LLM API 调用异常: {str(e)}"
-            logger.error(f"❌ {error_msg}")
+            logger.error(f"[错误] {error_msg}")
             raise
         
         except Exception as e:
             error_msg = f"LLM 处理异常: {str(e)}"
-            logger.error(f"❌ {error_msg}")
+            logger.error(f"[错误] {error_msg}")
             raise
     
     # 移除 _fallback_response 方法 - 不再使用回退，所有错误直接抛出

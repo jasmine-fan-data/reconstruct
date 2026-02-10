@@ -31,7 +31,7 @@ def _get_prompt(key: str, variables: Dict[str, Any] = None,
         return format_prompt(template, variables)
 
     except (KeyError, ValueError) as e:
-        logger.warning(f"获取提示词失败: {e}，使用默认提示词")
+        logger.warning(f"[获取提示词失败] {e}，使用默认提示词")
         return default_text
 
 
@@ -58,7 +58,7 @@ def _normalize_plan(obj: Any) -> List[Dict[str, Any]]:
                 return v
     
     # 如果转换失败
-    logger.warning(f"规范化失败，对象类型: {type(obj).__name__}，内容: {str(obj)[:100]}")
+    logger.warning(f"[规范化失败] 对象类型: {type(obj).__name__}，内容: {str(obj)[:100]}")
     return []
 
 
@@ -277,11 +277,11 @@ _KNOWLEDGE_STORE = [
 def node_plan(state: ResearchState) -> ResearchState:
     """计划节点：根据用户问题生成结构化的研究计划"""
     logger.info("\n" + "="*60)
-    logger.info("🧠 计划阶段")
+    logger.info("计划阶段")
     logger.info("="*60)
     
-    logger.info(f"📥 输入信息:")
-    logger.info(f"  用户问题: {state['query']}")
+    logger.info(f"输入信息:")
+    logger.info(f"用户问题: {state['query']}")
     
     llm_client = state.get('llm_client')
     # 从配置中读取规划步骤数范围
@@ -300,7 +300,7 @@ def node_plan(state: ResearchState) -> ResearchState:
     success = False
     try:
         plan_raw = llm_client.invoke_json(system_prompt, user_prompt)
-        logger.info(f"📥 LLM 规划返回类型: {type(plan_raw).__name__}")
+        logger.info(f"LLM 规划返回类型: {type(plan_raw).__name__}")
         plan = _normalize_plan(plan_raw)
         
         # 验证规划
@@ -314,18 +314,18 @@ def node_plan(state: ResearchState) -> ResearchState:
                 raise ValueError(f"步骤 {i} 缺少必要字段")
         
         success = True
-        logger.info(f"✅ 规划生成成功，包含 {len(plan)} 个步骤")
+        logger.info(f"规划生成成功，包含 {len(plan)} 个步骤")
     except Exception as e:
-        logger.error(f"❌ LLM规划失败: {e}，使用兜底计划")
+        logger.error(f"LLM规划失败: {e}，使用兜底计划")
         plan = [
             {"step": "步骤1", "description": "分析问题背景和定义"},
             {"step": "步骤2", "description": "检索相关实践和案例"},
             {"step": "步骤3", "description": "总结关键要点和建议"}
         ]
     
-    logger.info(f"\n📤 输出信息:")
-    logger.info(f"  计划步骤数: {len(plan)}")
-    logger.info(f"  LLM生成状态: {'成功' if success else '失败，使用兜底计划'}")
+    logger.info(f"\n输出信息:")
+    logger.info(f"计划步骤数: {len(plan)}")
+    logger.info(f"LLM生成状态: {'成功' if success else '失败，使用兜底计划'}")
     
     for i, step in enumerate(plan, 1):
         step_title = step.get('step', f'步骤{i}')
@@ -342,7 +342,7 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
     
     # 防御性检查：确保索引在范围内
     if current_step_idx >= len(plan):
-        logger.error(f"❌ 步骤索引越界: current_step_idx={current_step_idx}, plan_length={len(plan)}")
+        logger.error(f"步骤索引越界: current_step_idx={current_step_idx}, plan_length={len(plan)}")
         # 返回空结果并触发合成
         return {**state, "decision": "SYNTHESIZE"}
     
@@ -351,13 +351,13 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
     step_iterations = int(state.get("step_iterations", 0))
     
     logger.info(f"\n{'='*60}")
-    logger.info(f"🔍 步骤{step_num} - 检索阶段")
+    logger.info(f"步骤{step_num} - 检索阶段")
     logger.info(f"{'='*60}")
     
-    logger.info(f"📥 输入信息:")
-    logger.info(f"  原问题: {state['query']}")
-    logger.info(f"  当前步骤: {current_step['step']}")
-    logger.info(f"  步骤迭代: {step_iterations + 1}")
+    logger.info(f"输入信息:")
+    logger.info(f"原问题: {state['query']}")
+    logger.info(f"当前步骤: {current_step['step']}")
+    logger.info(f"步骤迭代: {step_iterations + 1}")
     
     # 构建聚焦查询
     llm_client = state.get('llm_client') # 获取 state 中的 client
@@ -370,8 +370,8 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
         llm_client=llm_client
     )
     
-    logger.info(f"\n🔍 检索过程:")
-    logger.info(f"  生成子查询: {sub_query}")
+    logger.info(f"\n检索过程:")
+    logger.info(f"生成子查询: {sub_query}")
     
     # 获取检索配置
     vector_store = state.get("vector_store", {})
@@ -416,9 +416,9 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
         if isinstance(item, dict) and item.get('content_no') not in global_ids:
             updated_global_context.append(item)
     
-    logger.info(f"\n📤 检索结果:")
-    logger.info(f"  本次获取: {len(new_context)} 个相关片段")
-    logger.info(f"  累计结果: {len(accumulated_context)} 个相关片段")
+    logger.info(f"\n[检索结果]")
+    logger.info(f"本次获取: {len(new_context)} 个相关片段")
+    logger.info(f"累计结果: {len(accumulated_context)} 个相关片段")
     
     return {
         **state,
@@ -489,7 +489,13 @@ def _build_focused_query(original_query: str, current_step: Dict[str, str],
             {"original_query": original_query, "step_name": step_name, "step_desc": step_desc},
             default_text=f"原问题: {original_query}\n当前步骤: {step_name}: {step_desc}\n请产出上述 JSON 对象。",
         )
-        return _try_json_rewrite(prompt, system_prompt)
+        try:
+            return _try_json_rewrite(prompt, system_prompt)
+        except Exception as e:
+            logger.warning(f"子查询生成失败(初次迭代): {e}, 使用兜底查询")
+            # 兜底：拼接步骤名称和描述的前20字
+            fallback = normalize(f"{step_name} {step_desc}")
+            return fallback[:20] if len(fallback) > 20 else fallback
 
     # 后续迭代：基于已有检索上下文做差异化改写
     else:
@@ -518,7 +524,13 @@ def _build_focused_query(original_query: str, current_step: Dict[str, str],
             },
             default_text=f"原问题: {original_query}\n当前步骤: {step_name}: {step_desc}\n当前迭代: 第{iteration + 1}次\n{context_summary}\n请产出上述 JSON 对象，并确保 query 不超过15字，且与前次查询形成差异化。",
         )
-        return _try_json_rewrite(prompt, system_prompt)
+        try:
+            return _try_json_rewrite(prompt, system_prompt)
+        except Exception as e:
+            logger.warning(f"子查询生成失败(第{iteration + 1}次迭代): {e}, 使用兜底查询")
+            # 兜底：拼接步骤名称和描述的前20字
+            fallback = normalize(f"{step_name} {step_desc}")
+            return fallback[:20] if len(fallback) > 20 else fallback
 
 
 def _hybrid_retrieval(query: str, vector_store: Dict[str, Any] = None, 
@@ -544,16 +556,16 @@ def _hybrid_retrieval(query: str, vector_store: Dict[str, Any] = None,
     """
 
     try:
-        logger.info(f"🔍 执行混合检索，查询: {query}")
+        logger.info(f"[执行混合检索] 查询: {query}")
         
         # 打印配置信息（仅用于调试）
         if vector_store:
-            logger.info(f"  向量存储: {vector_store.get('TRS_DATABASE_DB', 'N/A')}")
+            logger.info(f"向量存储: {vector_store.get('TRS_DATABASE_DB', 'N/A')}")
         if embedding_service:
-            logger.info(f"  向量化服务: {embedding_service.get('ApiName', 'N/A')}")
+            logger.info(f"向量化服务: {embedding_service.get('ApiName', 'N/A')}")
         if rerank_service:
-            logger.info(f"  重排序服务: {rerank_service.get('ApiName', 'N/A')}")
-        logger.info(f"  重排序数量: {rerank_num}, 分数阈值: {retrieval_score}")
+            logger.info(f"重排序服务: {rerank_service.get('ApiName', 'N/A')}")
+        logger.info(f"重排序数量: {rerank_num}, 分数阈值: {retrieval_score}")
         
         # TODO: 接入真实的向量检索服务
         # 1. 使用 embedding_service 将 query 向量化
@@ -605,11 +617,11 @@ def _hybrid_retrieval(query: str, vector_store: Dict[str, Any] = None,
         if rerank_num < len(result):
             result = result[:rerank_num]
              
-        logger.info(f"✅ 混合检索完成，返回 {len(result)} 个候选文档")
+        logger.info(f"[混合检索完成] 返回 {len(result)} 个候选文档")
         return result
     
     except Exception as e:
-        logger.exception("❌ 混合检索失败")
+        logger.exception("[混合检索失败]")
         raise
 
 
@@ -620,7 +632,7 @@ def node_execute(state: ResearchState) -> ResearchState:
     
     # 防御性检查：确保索引在范围内
     if current_step_idx >= len(plan):
-        logger.error(f"❌ 步骤索引越界: current_step_idx={current_step_idx}, plan_length={len(plan)}")
+        logger.error(f"[步骤索引越界] current_step_idx={current_step_idx}, plan_length={len(plan)}")
         # 返回空结果
         return {**state, "draft_answer_for_step": ""}
     
@@ -628,11 +640,11 @@ def node_execute(state: ResearchState) -> ResearchState:
     step_num = current_step_idx + 1
     
     logger.info(f"\n{'='*60}")
-    logger.info(f"🧩 步骤{step_num} - 推理阶段")
+    logger.info(f"步骤{step_num} - 推理阶段")
     logger.info(f"{'='*60}")
     
-    logger.info(f"   任务: {current_step['step']} - {current_step['description']}")
-    logger.info(f"   📥 输入: 检索结果数量 {len(state.get('context', []))}")
+    logger.info(f"任务: {current_step['step']} - {current_step['description']}")
+    logger.info(f"输入: 检索结果数量 {len(state.get('context', []))}")
     
     llm_client = state.get('llm_client')
     # 从配置中读取推理答案的最大长度
@@ -660,7 +672,7 @@ def node_execute(state: ResearchState) -> ResearchState:
     step_iterations = int(state.get("step_iterations", 0)) + 1
     total_iterations = int(state.get("total_iterations", 0)) + 1
     
-    logger.info(f"   📤 输出: 推理结果 {len(draft_answer)} 字符")
+    logger.info(f"   输出: 推理结果 {len(draft_answer)} 字符")
     
     return {
         **state,
@@ -677,7 +689,7 @@ def node_reflect_step(state: ResearchState) -> ResearchState:
     
     # 防御性检查：确保索引在范围内
     if current_step_idx >= len(plan):
-        logger.error(f"❌ 步骤索引越界: current_step_idx={current_step_idx}, plan_length={len(plan)}")
+        logger.error(f"[步骤索引越界] current_step_idx={current_step_idx}, plan_length={len(plan)}")
         # 返回决策为SYNTHESIZE以进入总结阶段
         return {**state, "decision": "SYNTHESIZE"}
     
@@ -686,21 +698,21 @@ def node_reflect_step(state: ResearchState) -> ResearchState:
     step_iterations = int(state.get("step_iterations", 0))
     
     logger.info(f"\n{'='*60}")
-    logger.info(f"🤔 步骤{step_num} - 反思阶段")
+    logger.info(f"步骤{step_num} - 反思阶段")
     logger.info(f"{'='*60}")
     
-    logger.info(f"   📥 输入: 迭代={step_iterations}, 检索={len(state.get('context', []))}")
+    logger.info(f"   输入: 迭代={step_iterations}, 检索={len(state.get('context', []))}")
     
     # 检查检索结果数量
     min_context_count = 2
     context_items = state.get("context", [])
     if len(context_items) < min_context_count:
-        logger.info(f"   📤 输出: 检索结果不足，触发SUB_RETRIEVE")
+        logger.info(f"输出: 检索结果不足，触发SUB_RETRIEVE")
         return {**state, "critique": f"检索结果不足（{len(context_items)}<{min_context_count}）", "decision": "SUB_RETRIEVE"}
     
     # 检查迭代次数
     if step_iterations >= state.get("max_step_iters", 2):
-        logger.info(f"   📤 输出: 达到迭代上限，触发NEXT_STEP")
+        logger.info(f"输出: 达到迭代上限，触发NEXT_STEP")
         return {**state, "critique": "达到迭代上限", "decision": "NEXT_STEP"}
     
     # LLM评估
@@ -738,7 +750,7 @@ def node_reflect_step(state: ResearchState) -> ResearchState:
     elif "REPLAN" in critique.upper():
         decision = "REPLAN"
     
-    logger.info(f"   📤 输出: 决策={decision}")
+    logger.info(f"输出: 决策={decision}")
     
     return {**state, "critique": critique, "decision": decision}
 
@@ -749,7 +761,7 @@ def node_next_step(state: ResearchState) -> ResearchState:
     next_step_idx = current_step_idx + 1
     
     logger.info(f"\n{'='*60}")
-    logger.info(f"🔁 步骤{current_step_idx + 1} → 步骤{next_step_idx + 1}")
+    logger.info(f"步骤{current_step_idx + 1} → 步骤{next_step_idx + 1}")
     logger.info(f"{'='*60}")
     
     # 记录耗时
@@ -764,7 +776,7 @@ def node_next_step(state: ResearchState) -> ResearchState:
     intermediate_results = state.get("intermediate_results", {})
     intermediate_results[current_step_idx] = state.get("draft_answer_for_step", "")
     
-    logger.info(f"   📤 输出: 步骤{current_step_idx + 1}完成，耗时{step_duration:.2f}秒")
+    logger.info(f"输出: 步骤{current_step_idx + 1}完成，耗时{step_duration:.2f}秒")
     
     return {
         **state,
@@ -783,17 +795,17 @@ def node_replan(state: ResearchState) -> ResearchState:
     current_step_idx = int(state.get("current_step_idx", 0))
     
     logger.info(f"\n{'='*60}")
-    logger.info(f"🔄 重新规划阶段")
+    logger.info(f"重新规划阶段")
     logger.info(f"{'='*60}")
     
-    logger.info(f"📥 输入信息:")
-    logger.info(f"  已完成步骤: {len(state.get('intermediate_results', {}))}")
-    logger.info(f"  当前步骤索引: {current_step_idx}")
+    logger.info(f"输入信息:")
+    logger.info(f"已完成步骤: {len(state.get('intermediate_results', {}))}")
+    logger.info(f"当前步骤索引: {current_step_idx}")
     
     # 检查重新规划是否启用
     enable_replan = state.get("deep_research_config", {}).get("replanning", {}).get("enable_replan", True)
     if not enable_replan:
-        logger.warning("   重新规划已禁用")
+        logger.warning("重新规划已禁用")
         return {**state, "decision": "NEXT_STEP"}
     
     # 构建已完成步骤的总结
@@ -862,9 +874,9 @@ def node_replan(state: ResearchState) -> ResearchState:
             {"step": "步骤2", "description": "总结关键发现"}
         ]
     
-    logger.info(f"📤 输出信息:")
-    logger.info(f"  新计划步骤数: {len(new_plan)}")
-    logger.info(f"  状态: {'成功' if success else '失败，使用兜底'}")
+    logger.info(f"输出信息:")
+    logger.info(f"新计划步骤数: {len(new_plan)}")
+    logger.info(f"状态: {'成功' if success else '失败，使用兜底'}")
     
     # 根据 replan_scope 合并计划
     if replan_scope == "step":
@@ -872,7 +884,7 @@ def node_replan(state: ResearchState) -> ResearchState:
         # 保留当前步骤之前的已完成步骤，从当前步骤开始用新计划替换
         merged_plan = original_plan[:current_step_idx] + new_plan
         new_start_idx = current_step_idx
-        logger.info(f"   合并策略: 从当前步骤(索引{current_step_idx})开始重写")
+        logger.info(f"合并策略: 从当前步骤(索引{current_step_idx})开始重写")
         
     elif replan_scope == "remaining":
         # remaining: 重写剩余步骤（保留当前步骤的执行结果）
@@ -882,36 +894,41 @@ def node_replan(state: ResearchState) -> ResearchState:
             # 如果当前步骤还没完成，保留当前步骤
             merged_plan = original_plan[:current_step_idx + 1] + new_plan
             new_start_idx = current_step_idx
-            logger.info(f"   合并策略: 保留到当前步骤(索引{current_step_idx})，从下一步开始重写")
+            logger.info(f"合并策略: 保留到当前步骤(索引{current_step_idx})，从下一步开始重写")
         else:
             # 如果当前步骤已完成，从下一步开始
             merged_plan = original_plan[:current_step_idx + 1] + new_plan
             new_start_idx = current_step_idx + 1
-            logger.info(f"   合并策略: 当前步骤已完成，从下一步(索引{current_step_idx + 1})开始重写")
+            logger.info(f"合并策略: 当前步骤已完成，从下一步(索引{current_step_idx + 1})开始重写")
     elif replan_scope == "reset":
         # reset: 完全重写（不保留原计划，基于原始问题完全重新规划）
         # 抛弃原计划，使用全新的计划，并清空已有的中间结果
         merged_plan = new_plan
         new_start_idx = 0
-        logger.info(f"   合并策略: 完全重置，废弃原计划，使用全新计划（共{len(new_plan)}步），从索引0开始")
-        logger.warning(f"   注意：原计划已废弃，已完成的 {len(state.get('intermediate_results', {}))} 个步骤结果将被清空")
+        logger.info(f"合并策略: 完全重置，废弃原计划，使用全新计划（共{len(new_plan)}步），从索引0开始")
+        logger.warning(f"注意：原计划已废弃，已完成的 {len(state.get('intermediate_results', {}))} 个步骤结果将被清空")
         # 清空中间结果和上下文
-        state["intermediate_results"] = {}
-        state["context"] = []
-        state["global_context"] = []
+        # state["intermediate_results"] = {}
+        # state["context"] = []
+        # state["global_context"] = []
+        reset_fields = {
+            "intermediate_results": {},
+            "context": [],
+            "global_context": [],
+        }
         
     else:
         # 默认行为（兜底）
         merged_plan = original_plan[:current_step_idx] + new_plan
         new_start_idx = current_step_idx
-        logger.warning(f"   未知的 replan_scope: {replan_scope}，使用默认合并策略")
+        logger.warning(f"未知的 replan_scope: {replan_scope}，使用默认合并策略")
     
     # 递增重规划计数
     replan_count = int(state.get("replan_count", 0)) + 1
-    logger.info(f"   重规划次数: {replan_count}")
-    logger.info(f"   新计划总步骤数: {len(merged_plan)}, 从索引 {new_start_idx} 继续执行")
+    logger.info(f"重规划次数: {replan_count}")
+    logger.info(f"新计划总步骤数: {len(merged_plan)}, 从索引 {new_start_idx} 继续执行")
     
-    return {
+    replan_state = {
         **state,
         "plan": merged_plan,
         "current_step_idx": new_start_idx,
@@ -922,11 +939,16 @@ def node_replan(state: ResearchState) -> ResearchState:
         "replan_count": replan_count
     }
 
+    if reset_fields:
+        replan_state.update(reset_fields)
+
+    return replan_state
+
 
 def node_synthesize(state: ResearchState) -> ResearchState:
     """总结节点：整合所有步骤的中间结果，生成最终答案"""
     logger.info("\n" + "="*60)
-    logger.info("✅ 最终回答 - 整合总结")
+    logger.info("最终回答 - 整合总结")
     logger.info("="*60)
     
     # 记录最后的耗时
@@ -946,12 +968,17 @@ def node_synthesize(state: ResearchState) -> ResearchState:
     
     llm_client = state.get('llm_client')
     
-    logger.info(f"\n📊 步骤汇总: {len(intermediate_results)} 个步骤已完成")
+    logger.info(f"\n[步骤汇总] {len(intermediate_results)} 个步骤已完成")
     
     # 构建中间结果摘要
     intermediate_summary = ""
     for step_idx, result in intermediate_results.items():
-        step_info = state["plan"][int(step_idx)]
+        idx = int(step_idx)
+        if idx < len(state["plan"]):
+            step_info = state["plan"][idx]
+        else:
+            step_info = {"step": f"步骤{idx + 1}", "description": "（已被重规划替代）"}
+
         intermediate_summary += f"\n【{step_info['step']}】\n{result}\n"
     target_length = state.get("deep_research_config", {}).get("answer", {}).get("target_length", 800)
     max_length = state.get("deep_research_config", {}).get("answer", {}).get("max_length", 2000)
@@ -969,7 +996,7 @@ def node_synthesize(state: ResearchState) -> ResearchState:
     
     final_answer = llm_client.invoke_text(system_prompt, user_prompt)
     
-    logger.info(f"✅ 总结完成: {len(final_answer)} 字符")
+    logger.info(f"总结完成: {len(final_answer)} 字符")
     
     return {**state, "final_answer": final_answer, "intermediate_results": intermediate_results}
 
@@ -986,23 +1013,23 @@ def decide_after_reflect(state: ResearchState) -> str:
     
     # 检查总迭代限制
     if total_iterations >= max_total_iters:
-        logger.warning(f"   达到最大总迭代次数，进入总结")
+        logger.warning(f"达到最大总迭代次数，进入总结")
         return "SYNTHESIZE"
     
     # 检查步骤迭代限制
     if step_iterations >= max_step_iters:
-        logger.warning(f"   达到步骤最大迭代次数，检查是否还有下一步")
+        logger.warning(f"达到步骤最大迭代次数，检查是否还有下一步")
         # 如果还有更多步骤，进入下一步；否则进入总结
         if current_step_idx + 1 < len(plan):
-            logger.info(f"   ➡️  进入下一步")
+            logger.info(f"进入下一步")
             return "NEXT_STEP"
         else:
-            logger.info(f"   ✅ 所有步骤完成，进入总结")
+            logger.info(f"所有步骤完成，进入总结")
             return "SYNTHESIZE"
     
     # 根据反思决策
     if decision == "SUB_RETRIEVE":
-        logger.info(f"   🔄 重新检索")
+        logger.info(f"重新检索")
         return "SUB_RETRIEVE"
     elif decision == "REPLAN":
         # 检查重规划次数限制
@@ -1010,24 +1037,24 @@ def decide_after_reflect(state: ResearchState) -> str:
         max_replan_count = state.get("deep_research_config", {}).get("replanning", {}).get("max_replan_count", 2)
         
         if replan_count >= max_replan_count:
-            logger.warning(f"   ⚠️  达到重规划次数上限 ({replan_count}/{max_replan_count})，无法继续重规划")
+            logger.warning(f"达到重规划次数上限 ({replan_count}/{max_replan_count})，无法继续重规划")
             # 降级处理：尝试进入下一步，如果没有下一步则总结
             if current_step_idx + 1 < len(plan):
-                logger.info(f"   ➡️  强制进入下一步")
+                logger.info(f"强制进入下一步")
                 return "NEXT_STEP"
             else:
-                logger.info(f"   ✅ 所有步骤完成，进入总结")
+                logger.info(f"所有步骤完成，进入总结")
                 return "SYNTHESIZE"
         
-        logger.info(f"   🔄 重新规划 (第{replan_count + 1}次)")
+        logger.info(f"重新规划 (第{replan_count + 1}次)")
         return "REPLAN"
     else:
         # 检查是否还有更多步骤
         if current_step_idx + 1 < len(plan):
-            logger.info(f"   ➡️  进入下一步")
+            logger.info(f"进入下一步")
             return "NEXT_STEP"
         else:
-            logger.info(f"   ✅ 所有步骤完成，进入总结")
+            logger.info(f"所有步骤完成，进入总结")
             return "SYNTHESIZE"
 
 
