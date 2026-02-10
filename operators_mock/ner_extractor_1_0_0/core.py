@@ -20,18 +20,66 @@ from log import logger
 from response import LLMServiceError, EntityParseError
 
 
-# 预定义实体类型映射
-ENTITY_TYPE_MAP = {
-    "PER": "人名",
-    "ORG": "机构名",
-    "LOC": "地点",
-    "TIME": "时间",
-    "MONEY": "金额",
-    "NUM": "编号",
-    "PRODUCT": "产品",
-    "EVENT": "事件",
-    "KPI": "指标",
+# 预定义实体类型配置
+PREDEFINED_ENTITY_TYPES = {
+    "PER": {
+        "type_id": "PER",
+        "type_name": "人名",
+        "description": "人物的姓名，包括中文姓名、英文姓名、昵称等",
+        "examples": ["张三", "李四", "王五", "John Smith", "Alice"]
+    },
+    "ORG": {
+        "type_id": "ORG",
+        "type_name": "机构名",
+        "description": "组织机构、公司、政府部门、学校、社团等名称",
+        "examples": ["阿里巴巴", "腾讯", "北京大学", "财政部", "红十字会"]
+    },
+    "LOC": {
+        "type_id": "LOC",
+        "type_name": "地点",
+        "description": "地理位置，包括国家、城市、地区、街道、建筑物等",
+        "examples": ["北京市", "上海市", "纽约", "长城", "故宫", "南京路"]
+    },
+    "TIME": {
+        "type_id": "TIME",
+        "type_name": "时间",
+        "description": "时间表达，包括具体日期、时间点、时间段、年份、季节等",
+        "examples": ["2024年", "今天", "昨天", "上周", "下午3点", "2024年3月15日"]
+    },
+    "MONEY": {
+        "type_id": "MONEY",
+        "type_name": "金额",
+        "description": "货币金额，包括人民币、美元等货币数值",
+        "examples": ["100元", "50万美元", "¥200", "$1000", "一千五百万"]
+    },
+    "NUM": {
+        "type_id": "NUM",
+        "type_name": "编号",
+        "description": "编号、序列号、证件号、电话号码等数字标识",
+        "examples": ["身份证号110101199001011234", "电话13800138000", "订单号20240315001"]
+    },
+    "PRODUCT": {
+        "type_id": "PRODUCT",
+        "type_name": "产品",
+        "description": "产品、商品、服务的名称",
+        "examples": ["iPhone", "华为Mate60", "Windows 11", "Office 365", "阿里云"]
+    },
+    "EVENT": {
+        "type_id": "EVENT",
+        "type_name": "事件",
+        "description": "事件、活动、会议、项目等命名",
+        "examples": ["北京奥运会", "G20峰会", "春节", "双十一购物节", "项目启动会"]
+    },
+    "KPI": {
+        "type_id": "KPI",
+        "type_name": "指标",
+        "description": "业务指标、绩效指标、统计数据名称",
+        "examples": ["利润率", "营业收入", "转化率", "客户满意度", "月活跃用户数"]
+    },
 }
+
+# 保留向后兼容的简单映射
+ENTITY_TYPE_MAP = {type_id: config["type_name"] for type_id, config in PREDEFINED_ENTITY_TYPES.items()}
 
 # 默认实体类型
 DEFAULT_ENTITY_TYPES = ["PER", "ORG", "LOC", "TIME", "MONEY", "KPI"]
@@ -52,9 +100,20 @@ def build_extraction_prompt(text: str, entity_types: List[str], custom_entities:
     # 构建预定义实体类型说明
     type_descriptions = []
     for type_id in entity_types:
-        if type_id in ENTITY_TYPE_MAP:
-            type_name = ENTITY_TYPE_MAP[type_id]
-            type_descriptions.append(f"- {type_id}（{type_name}）")
+        if type_id in PREDEFINED_ENTITY_TYPES:
+            entity_config = PREDEFINED_ENTITY_TYPES[type_id]
+            type_name = entity_config["type_name"]
+            description = entity_config.get("description", "")
+            examples = entity_config.get("examples", [])
+
+            # 处理示例
+            example_str = "、".join(examples[:5]) if examples else "无"
+
+            # 构建完整的实体类型描述
+            if description:
+                type_descriptions.append(f"- {type_id}（{type_name}）：{description}，示例：{example_str}")
+            else:
+                type_descriptions.append(f"- {type_id}（{type_name}），示例：{example_str}")
 
     # 构建自定义实体类型说明
     custom_descriptions = []
