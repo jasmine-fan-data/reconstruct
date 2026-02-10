@@ -490,7 +490,7 @@ input_params:
         desc: "OpenAI Function Calling 格式的函数定义，请直接输入JSON对象（key为函数名，value为函数定义）"
         data_type: "string"
         type: "TYPE_TEXTAREA"
-        default_value: "{}"
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
@@ -504,7 +504,7 @@ input_params:
         desc: "示例问答对，请直接输入JSON对象（key为函数名，value为示例列表）"
         data_type: "string"
         type: "TYPE_TEXTAREA"
-        default_value: "{}"
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
