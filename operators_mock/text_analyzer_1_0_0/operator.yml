@@ -82,7 +82,7 @@ input_params:
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请输入主题候选选项"
+    placeholder: "请选择主题候选选项"
     required: false
     disabled: false
     preview: true
@@ -91,13 +91,24 @@ input_params:
         param_name: "主题选项"
         desc: "主题候选项"
         data_type: "string"
-        type: "TYPE_INPUT"
+        type: "TYPE_SELECT"
         default_value: ""
         number_range: {}
-        options: []
-        multiple: false
-        placeholder: "请输入主题选项"
-        required: true
+        options: [
+          {"name": "贷款业务", "value": "贷款业务"},
+          {"name": "理财产品", "value": "理财产品"},
+          {"name": "账户管理", "value": "账户管理"},
+          {"name": "风险控制", "value": "风险控制"},
+          {"name": "合规监管", "value": "合规监管"},
+          {"name": "信用卡业务", "value": "信用卡业务"},
+          {"name": "存款业务", "value": "存款业务"},
+          {"name": "转账汇款", "value": "转账汇款"},
+          {"name": "投资理财", "value": "投资理财"},
+          {"name": "其他", "value": "其他"}
+        ]
+        multiple: true
+        placeholder: "请选择主题选项"
+        required: falses
         disabled: false
         preview: true
         items: []
@@ -111,7 +122,7 @@ input_params:
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请输入意图候选选项"
+    placeholder: "请选择意图候选选项"
     required: false
     disabled: false
     preview: true
@@ -120,13 +131,23 @@ input_params:
         param_name: "意图选项"
         desc: "意图候选项"
         data_type: "string"
-        type: "TYPE_INPUT"
+        type: "TYPE_SELECT"
         default_value: ""
         number_range: {}
-        options: []
-        multiple: false
-        placeholder: "请输入意图选项"
-        required: true
+        options: [
+          {"name": "查询信息", "value": "查询信息"},
+          {"name": "办理业务", "value": "办理业务"},
+          {"name": "投诉建议", "value": "投诉建议"},
+          {"name": "咨询问题", "value": "咨询问题"},
+          {"name": "故障报修", "value": "故障报修"},
+          {"name": "申请服务", "value": "申请服务"},
+          {"name": "修改信息", "value": "修改信息"},
+          {"name": "取消业务", "value": "取消业务"},
+          {"name": "其他", "value": "其他"}
+        ]
+        multiple: true
+        placeholder: "请选择意图选项"
+        required: false
         disabled: false
         preview: true
         items: []
