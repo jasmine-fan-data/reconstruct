@@ -1,50 +1,36 @@
 # -*- coding: utf-8 -*-
 
 import random
-import yaml
 import time
 from typing import List, Dict, Any, Optional
 from log import logger
 from llm_service import LLMClient, get_llm_client
 from langgraph.graph import StateGraph, END
+from deep_research_prompt import get_prompt_template, format_prompt
 
 
-def _get_prompt( key: str, variables: Dict[str, Any] = None,
+def _get_prompt(key: str, variables: Dict[str, Any] = None,
                 default_text: str = "") -> str:
     """
-    从 YAML 配置文件获取提示词，支持变量替换。
-    
+    从提示词配置模块获取提示词，支持变量替换。
+
     Args:
-        config_path: YAML 配置文件路径
         key: 提示词键名（如 'plan_system'）
-        variables: 用于 {{}} 替换的变量字典
+        variables: 用于 {key} 替换的变量字典
         default_text: 如果无法获取时的默认文本
-    
+
     Returns:
         渲染后的提示词
     """
-    prompt_path = "config/deep_research_prompt.yaml"
     try:
-        with open(prompt_path, 'r', encoding='utf-8') as f:
-            config = yaml.safe_load(f)
-        
-        if key not in config:
-            return default_text
-        
-        template = config[key]
-        
+        template = get_prompt_template(key)
+
         if not variables:
             return template
-        
-        # 进行变量替换（{{key}} 格式）
-        result = template
-        for var_name, var_value in variables.items():
-            placeholder = "{{" + var_name + "}}"
-            result = result.replace(placeholder, str(var_value))
-        
-        return result
-    
-    except Exception as e:
+
+        return format_prompt(template, variables)
+
+    except (KeyError, ValueError) as e:
         logger.warning(f"获取提示词失败: {e}，使用默认提示词")
         return default_text
 

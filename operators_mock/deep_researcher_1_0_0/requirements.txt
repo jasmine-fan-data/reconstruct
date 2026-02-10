@@ -1,9 +1,0 @@
-# HTTP客户端
-requests>=2.32
-
-# YAML配置文件解析
-PyYAML>=6.0
-
-# LangGraph工作流引擎
-langgraph>=0.6.6
-langchain-core>=0.3.0
