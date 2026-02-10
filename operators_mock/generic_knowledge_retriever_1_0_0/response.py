@@ -5,6 +5,18 @@ class ResponseCode(object):
     PARAM_FAIL = 400
     BUSINESS_FAIL = 500
 
+    # 部分成功（使用 HTTP 标准 206 状态码）
+    PARTIAL_SUCCESS = 206
+
+    # 详细的索引错误代码
+    INDEX_CONNECTION_ERROR = 510     # 索引连接错误
+    INDEX_NOT_FOUND = 511            # 索引不存在
+    INDEX_TIMEOUT = 512              # 索引检索超时
+    EMBEDDING_SERVICE_ERROR = 513    # Embedding服务错误
+    VECTOR_STORE_ERROR = 514         # 向量库错误
+    FILTER_EXPRESSION_ERROR = 515    # 过滤条件表达式错误
+    UNKNOWN_ERROR = 599              # 未知错误
+
 
 class ResponseMessage(object):
     SUCCESS = "请求成功"

@@ -71,7 +71,7 @@ def generic_search(
 ) -> Dict[str, Any]:
     """
     根据配置执行通用检索（Mock实现）
-    
+
     Args:
         query: 检索查询文本
         expanded_queries: 扩展查询列表
@@ -81,33 +81,43 @@ def generic_search(
             - top_k: 返回数量
             - threshold: 相似度阈值
             - retrieval_mode: 检索模式 (vector/fulltext/hybrid)
-            - filter: 过滤条件字符串
             - vector_field: 向量字段名（默认 feature）
+            - text_field: 文本字段名（默认 content）
+            - id_field: 主键字段名（默认 content_no）
             - remove_vector_field: 是否去除向量字段（默认 True）
-    
+            - filter_emb: 向量过滤条件表达式（默认空字符串）
+            - filter_text: 全文过滤条件表达式（默认空字符串）
+
     Returns:
         {
             "index_name": str,
             "retrieval_mode": str,
             "count": int,
-            "raw_results": str  # JSON 字符串
+            "raw_results": List[Dict]  # 数组，每项包含 {"id": str, "relevance": float, "raw": str}
         }
     """
     index_name = index_config.get("index_name", "unknown")
     top_k = index_config.get("top_k", 5)
     threshold = index_config.get("threshold", 0.0)
-    retrieval_mode = index_config.get("retrieval_mode", "hybrid")
-    filter_expr = index_config.get("filter", "")
+    retrieval_mode = index_config.get("retrieval_mode", "vector")
     vector_field = index_config.get("vector_field", "feature")
+    text_field = index_config.get("text_field", "content")
+    id_field = index_config.get("id_field", "content_no")
     remove_vector_field = index_config.get("remove_vector_field", True)
-    
+    filter_emb = index_config.get("filter_emb", "")
+    filter_text = index_config.get("filter_text", "")
+
     logger.info(f"开始检索索引: {index_name}")
     logger.info(f"检索模式: {retrieval_mode}, top_k: {top_k}, threshold: {threshold}")
     logger.info(f"查询: {query}")
-    if filter_expr:
-        logger.info(f"过滤条件: {filter_expr}")
     if retrieval_mode in ["vector", "hybrid"]:
         logger.info(f"向量字段: {vector_field}, 去除向量字段: {remove_vector_field}")
+        if filter_emb:
+            logger.info(f"向量过滤条件: {filter_emb}")
+    if retrieval_mode in ["fulltext", "hybrid"]:
+        logger.info(f"文本字段: {text_field}")
+        if filter_text:
+            logger.info(f"全文过滤条件: {filter_text}")
     if expanded_queries:
         logger.info(f"扩展查询数量: {len(expanded_queries)}")
     
@@ -166,13 +176,33 @@ def generic_search(
             item.pop(vector_field, None)
 
     logger.info(f"索引 {index_name} 检索完成，返回 {len(results)} 条结果")
-    
-    # 将结果序列化为 JSON 字符串
-    raw_results = json.dumps(results, ensure_ascii=False)
-    
+
+    # 构建 raw_results 数组，每项包含 {"id": 主键值, "relevance": 相关度, "raw": 原始记录JSON字符串}
+    raw_results = []
+    for item in results:
+        # 获取主键值
+        item_id = item.get(id_field, item.get("doc_id", item.get("chunk_id", "")))
+
+        # 获取相关度分数
+        relevance = item.get("score", 0.0)
+
+        # 构建原始记录（去除向量字段如果需要）
+        raw_item = item.copy()
+        if remove_vector_field and retrieval_mode in ["vector", "hybrid"]:
+            raw_item.pop(vector_field, None)
+
+        # 序列化为 JSON 字符串
+        raw = json.dumps(raw_item, ensure_ascii=False)
+
+        raw_results.append({
+            "id": item_id,
+            "relevance": relevance,
+            "raw": raw
+        })
+
     return {
         "index_name": index_name,
         "retrieval_mode": retrieval_mode,
-        "count": len(results),
+        "count": len(raw_results),
         "raw_results": raw_results
     }
