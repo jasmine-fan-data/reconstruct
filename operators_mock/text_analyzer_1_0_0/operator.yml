@@ -49,7 +49,7 @@ input_params:
           {"name": "情感分析(sentiment)", "value": "sentiment"},
           {"name": "风险分析(risk)", "value": "risk"}
         ]
-        multiple: false
+        multiple: true
         placeholder: "请选择分析类型"
         required: true
         disabled: false
@@ -108,7 +108,7 @@ input_params:
         ]
         multiple: true
         placeholder: "请选择主题选项"
-        required: falses
+        required: false
         disabled: false
         preview: true
         items: []
