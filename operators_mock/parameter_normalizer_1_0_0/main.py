@@ -19,7 +19,7 @@ def run(inputs: Dict[str, Any]):
     - embedding_service: json, 可选, Embedding服务连接信息
     
     输出参数：
-    - api_requests: array, API请求参数列表（包含function, request_type, api_params, scene）
+    - api_requests: array, API请求参数列表（每项含 function, request_type, api_params, scene；api_params 为 JSON 字符串）
     - entities_mapping: string, 分类的ID-名称映射关系（按实体类型组织）
     """
     try:
@@ -137,18 +137,19 @@ def run(inputs: Dict[str, Any]):
             if cust_scale_names:
                 where_param["cust_scale_name"] = [cust_scale_names[0]]
             
-            # 构建API请求（固定格式的Mock数据）
+            # 构建API请求（固定格式的Mock数据）；api_params 以 JSON 字符串形式输出
+            api_params_obj = {
+                "mdiId": "COCAZ00010013BA1001M",
+                "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
+                "selectDL": "000",
+                "whereParam": json.dumps(where_param, ensure_ascii=False),
+                "orderBy": "",
+                "limit": ""
+            }
             api_request = {
                 "function": function_name,
                 "request_type": "mdi",
-                "api_params": {
-                    "mdiId": "COCAZ00010013BA1001M",
-                    "selectWD": "idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt",
-                    "selectDL": "000",
-                    "whereParam": json.dumps(where_param, ensure_ascii=False),
-                    "orderBy": "",
-                    "limit": ""
-                },
+                "api_params": json.dumps(api_params_obj, ensure_ascii=False),
                 "scene": scene.replace("_index", "")  # cwfx_index -> cwfx
             }
             
