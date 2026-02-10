@@ -182,81 +182,83 @@ if __name__ == "__main__":
         },
     }
 
-    # result = run(demo_input)
-    # print(json.dumps(result, ensure_ascii=False, indent=2))
-    test_inputs_custom = {
-        "rewritten_query": "查询自定义业务数据",
-        "mapped_indices": [
-            {
-                "kpi_name": "自定义指标",
-                "scene": "my_custom_scene",
-            }
-        ],
-        "emp_id": "123456",
-        "sense_list": [],
-        "llm_service": {
-            "base_url": "http://123.123.123.123:8080/v1/chat/completions",
-            "api_key": "sk-xxxxxx",
-            "model_name": "qwen2.5-72b-instruct",
-        },
-        "custom_scenes": [
-            {
-                "scene_id": "my_custom_scene",
-                "scene_name": "自定义场景测试",
-                "functions": json.dumps(
-                    {
-                        "get_custom_data": {
-                            "type": "function",
-                            "function": {
-                                "name": "get_custom_data",
-                                "description": "自定义查询",
-                                "parameters": {
-                                    "type": "object",
-                                    "properties": {"param1": {"type": "string", "description": "测试参数"}},
-                                    "required": ["param1"],
-                                },
-                            },
-                        }
-                    },
-                    ensure_ascii=False,
-                ),
-                "few_shots": json.dumps(
-                    {
-                        "get_custom_data": [
-                            {
-                                "用户问题": "测试",
-                                "参考指标": ["自定义指标"],
-                                "回答": {"function": "get_custom_data", "parameters": {"param1": "test"}},
-                            }
-                        ]
-                    },
-                    ensure_ascii=False,
-                ),
-                "system_prompt": "自定义系统提示词\n{function_list}\n{few_shots}",
-            }
-        ],
-    }
+    result = run(demo_input)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
-    # 模拟运行
-    print("\n=== Running Custom Scene Test ===")
-    try:
-        # 这里仅验证参数解析和场景注册是否成功，实际运行会失败因为没有真实的LLM服务
-        # 直接调用内部函数来验证注册表
-        from core import custom_scene_registry
+    
+    # test_inputs_custom = {
+    #     "rewritten_query": "查询自定义业务数据",
+    #     "mapped_indices": [
+    #         {
+    #             "kpi_name": "自定义指标",
+    #             "scene": "my_custom_scene",
+    #         }
+    #     ],
+    #     "emp_id": "123456",
+    #     "sense_list": [],
+    #     "llm_service": {
+    #         "base_url": "http://123.123.123.123:8080/v1/chat/completions",
+    #         "api_key": "sk-xxxxxx",
+    #         "model_name": "qwen2.5-72b-instruct",
+    #     },
+    #     "custom_scenes": [
+    #         {
+    #             "scene_id": "my_custom_scene",
+    #             "scene_name": "自定义场景测试",
+    #             "functions": json.dumps(
+    #                 {
+    #                     "get_custom_data": {
+    #                         "type": "function",
+    #                         "function": {
+    #                             "name": "get_custom_data",
+    #                             "description": "自定义查询",
+    #                             "parameters": {
+    #                                 "type": "object",
+    #                                 "properties": {"param1": {"type": "string", "description": "测试参数"}},
+    #                                 "required": ["param1"],
+    #                             },
+    #                         },
+    #                     }
+    #                 },
+    #                 ensure_ascii=False,
+    #             ),
+    #             "few_shots": json.dumps(
+    #                 {
+    #                     "get_custom_data": [
+    #                         {
+    #                             "用户问题": "测试",
+    #                             "参考指标": ["自定义指标"],
+    #                             "回答": {"function": "get_custom_data", "parameters": {"param1": "test"}},
+    #                         }
+    #                     ]
+    #                 },
+    #                 ensure_ascii=False,
+    #             ),
+    #             "system_prompt": "自定义系统提示词\n{function_list}\n{few_shots}",
+    #         }
+    #     ],
+    # }
 
-        custom_scene_registry.register_all(test_inputs_custom["custom_scenes"])
-        print(f"Registered Scenes: {custom_scene_registry.list_scenes()}")
+    # # 模拟运行
+    # print("\n=== Running Custom Scene Test ===")
+    # try:
+    #     # 这里仅验证参数解析和场景注册是否成功，实际运行会失败因为没有真实的LLM服务
+    #     # 直接调用内部函数来验证注册表
+    #     from core import custom_scene_registry
 
-        config = custom_scene_registry.get_config("my_custom_scene")
-        if config:
-            print("Custom Scene Loaded Successfully")
-            print(f"Scene Name: {config['scene_name']}")
-            print(f"Functions: {list(config['function_list'].keys())}")
-        else:
-            print("Failed to load custom scene")
+    #     custom_scene_registry.register_all(test_inputs_custom["custom_scenes"])
+    #     print(f"Registered Scenes: {custom_scene_registry.list_scenes()}")
 
-    except Exception as e:
-        print(f"Error: {e}")
+    #     config = custom_scene_registry.get_config("my_custom_scene")
+    #     if config:
+    #         print("Custom Scene Loaded Successfully")
+    #         print(f"Scene Name: {config['scene_name']}")
+    #         print(f"Functions: {list(config['function_list'].keys())}")
+    #     else:
+    #         print("Failed to load custom scene")
 
-    # run(test_inputs_custom) # 注释掉实际运行，避免网络请求错误
-    # print(json.dumps(result, ensure_ascii=False, indent=2))
+    # except Exception as e:
+    #     print(f"Error: {e}")
+
+    # # run(test_inputs_custom) # 注释掉实际运行，避免网络请求错误
+    # # print(json.dumps(result, ensure_ascii=False, indent=2))
