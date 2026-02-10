@@ -5,16 +5,258 @@ from response import ResponseCode, ResponseMessage
 from core import agentic_rag_deep_research
 
 
+def _validate_inputs(inputs: Dict[str, Any]) -> tuple[bool, str]:
+    """
+    校验输入参数的完整性和有效性
+
+    Args:
+        inputs: 输入参数字典
+
+    Returns:
+        tuple[bool, str]: (是否校验通过, 错误信息)
+            - 校验通过时返回 (True, "")
+            - 校验失败时返回 (False, 具体错误信息)
+    """
+    # 1. 校验 messages 或 rewritten_query（至少需要一个）
+    messages = inputs.get("messages", [])
+    rewritten_query = inputs.get("rewritten_query", "")
+
+    if not messages and not rewritten_query:
+        error_msg = "参数校验失败: messages 和 rewritten_query 不能同时为空，至少需要提供一个"
+        logger.error(error_msg)
+        return False, error_msg
+
+    # 2. 如果提供了 messages，校验格式是否正确
+    if messages:
+        if not isinstance(messages, list):
+            error_msg = f"参数校验失败: messages 类型错误，期望为 list，实际为 {type(messages).__name__}"
+            logger.error(error_msg)
+            return False, error_msg
+
+        if not messages:
+            error_msg = "参数校验失败: messages 不能为空列表"
+            logger.error(error_msg)
+            return False, error_msg
+
+    # 3. 校验 vector_store（必需）
+    vector_store = inputs.get("vector_store", {})
+    if not vector_store or not isinstance(vector_store, dict):
+        error_msg = "参数校验失败: vector_store 不能为空，且必须为对象类型"
+        logger.error(error_msg)
+        return False, error_msg
+
+    # 校验 vector_store 必需字段
+    required_vector_fields = ["TRS_DATABASE_HOSTS", "TRS_DATABASE_DB", "TRS_DATABASE_LICENSE"]
+    for field in required_vector_fields:
+        if not vector_store.get(field):
+            error_msg = f"参数校验失败: vector_store 缺少必需字段 '{field}' 或该字段为空"
+            logger.error(error_msg)
+            return False, error_msg
+
+    # 4. 校验 embedding_service（必需）
+    embedding_service = inputs.get("embedding_service", {})
+    if not embedding_service or not isinstance(embedding_service, dict):
+        error_msg = "参数校验失败: embedding_service 不能为空，且必须为对象类型"
+        logger.error(error_msg)
+        return False, error_msg
+
+    # 校验 embedding_service 必需字段
+    required_embedding_fields = ["ModelSDKUrl", "SourceSysId", "ConsumerId", "ServiceAdr", "ServiceAction", "ApiName"]
+    for field in required_embedding_fields:
+        if not embedding_service.get(field):
+            error_msg = f"参数校验失败: embedding_service 缺少必需字段 '{field}' 或该字段为空"
+            logger.error(error_msg)
+            return False, error_msg
+
+    # 5. 校验 llm_service（必需）
+    llm_service = inputs.get("llm_service", {})
+    if not llm_service or not isinstance(llm_service, dict):
+        error_msg = "参数校验失败: llm_service 不能为空，且必须为对象类型"
+        logger.error(error_msg)
+        return False, error_msg
+
+    # 校验 llm_service 必需字段
+    required_llm_fields = ["base_url", "api_key", "model_name"]
+    for field in required_llm_fields:
+        if not llm_service.get(field):
+            error_msg = f"参数校验失败: llm_service 缺少必需字段 '{field}' 或该字段为空"
+            logger.error(error_msg)
+            return False, error_msg
+
+    # 6. 校验 index_config（必需）
+    index_config = inputs.get("index_config", [])
+    if not index_config:
+        error_msg = "参数校验失败: index_config 不能为空"
+        logger.error(error_msg)
+        return False, error_msg
+
+    if not isinstance(index_config, list):
+        error_msg = f"参数校验失败: index_config 类型错误，期望为 list，实际为 {type(index_config).__name__}"
+        logger.error(error_msg)
+        return False, error_msg
+
+    # 校验 index_config 列表中的每一项
+    for idx, config in enumerate(index_config):
+        if not isinstance(config, dict):
+            error_msg = f"参数校验失败: index_config[{idx}] 必须是对象类型"
+            logger.error(error_msg)
+            return False, error_msg
+
+        # 校验必需字段
+        index_name = config.get("index_name")
+        if not index_name:
+            error_msg = f"参数校验失败: index_config[{idx}] 缺少必需字段 'index_name' 或该字段为空"
+            logger.error(error_msg)
+            return False, error_msg
+
+    # 7. 校验 rerank_service（可选，如果提供了则校验格式）
+    rerank_service = inputs.get("rerank_service", {})
+    if rerank_service:
+        if not isinstance(rerank_service, dict):
+            error_msg = f"参数校验失败: rerank_service 类型错误，期望为 dict，实际为 {type(rerank_service).__name__}"
+            logger.error(error_msg)
+            return False, error_msg
+
+    # 8. 校验 rerank_num（可选，如果提供了则校验范围）
+    rerank_num = inputs.get("rerank_num")
+    if rerank_num is not None:
+        if not isinstance(rerank_num, int):
+            error_msg = f"参数校验失败: rerank_num 类型错误，期望为 int，实际为 {type(rerank_num).__name__}"
+            logger.error(error_msg)
+            return False, error_msg
+        if rerank_num < 0:
+            error_msg = f"参数校验失败: rerank_num 必须大于等于 0，当前值为 {rerank_num}"
+            logger.error(error_msg)
+            return False, error_msg
+
+    # 9. 校验 retrieval_score（可选，如果提供了则校验范围）
+    retrieval_score = inputs.get("retrieval_score")
+    if retrieval_score is not None:
+        if not isinstance(retrieval_score, (int, float)):
+            error_msg = f"参数校验失败: retrieval_score 类型错误，期望为 int 或 float，实际为 {type(retrieval_score).__name__}"
+            logger.error(error_msg)
+            return False, error_msg
+        if not (0 <= retrieval_score <= 1):
+            error_msg = f"参数校验失败: retrieval_score 必须在 [0, 1] 范围内，当前值为 {retrieval_score}"
+            logger.error(error_msg)
+            return False, error_msg
+
+    # 10. 校验 deep_research_config（可选，如果提供了则校验格式）
+    deep_research_config = inputs.get("deep_research_config", {})
+    if deep_research_config:
+        if not isinstance(deep_research_config, dict):
+            error_msg = f"参数校验失败: deep_research_config 类型错误，期望为 dict，实际为 {type(deep_research_config).__name__}"
+            logger.error(error_msg)
+            return False, error_msg
+
+        # 校验 max_total_iterations
+        max_total_iterations = deep_research_config.get("max_total_iterations")
+        if max_total_iterations is not None:
+            if not isinstance(max_total_iterations, int) or max_total_iterations < 1:
+                error_msg = f"参数校验失败: deep_research_config.max_total_iterations 必须为大于 0 的整数，当前值为 {max_total_iterations}"
+                logger.error(error_msg)
+                return False, error_msg
+
+        # 校验 max_step_iterations
+        max_step_iterations = deep_research_config.get("max_step_iterations")
+        if max_step_iterations is not None:
+            if not isinstance(max_step_iterations, int) or max_step_iterations < 1:
+                error_msg = f"参数校验失败: deep_research_config.max_step_iterations 必须为大于 0 的整数，当前值为 {max_step_iterations}"
+                logger.error(error_msg)
+                return False, error_msg
+
+        # 校验 planning 配置
+        planning = deep_research_config.get("planning", {})
+        if planning:
+            if not isinstance(planning, dict):
+                error_msg = "参数校验失败: deep_research_config.planning 必须为对象类型"
+                logger.error(error_msg)
+                return False, error_msg
+
+            min_steps = planning.get("min_steps")
+            max_steps = planning.get("max_steps")
+
+            if min_steps is not None and max_steps is not None:
+                if not isinstance(min_steps, int) or not isinstance(max_steps, int):
+                    error_msg = "参数校验失败: deep_research_config.planning.min_steps 和 max_steps 必须为整数"
+                    logger.error(error_msg)
+                    return False, error_msg
+                if min_steps > max_steps:
+                    error_msg = f"参数校验失败: deep_research_config.planning.min_steps ({min_steps}) 不能大于 max_steps ({max_steps})"
+                    logger.error(error_msg)
+                    return False, error_msg
+                if min_steps < 1:
+                    error_msg = f"参数校验失败: deep_research_config.planning.min_steps 必须大于等于 1，当前值为 {min_steps}"
+                    logger.error(error_msg)
+                    return False, error_msg
+
+        # 校验 answer 配置
+        answer = deep_research_config.get("answer", {})
+        if answer:
+            if not isinstance(answer, dict):
+                error_msg = "参数校验失败: deep_research_config.answer 必须为对象类型"
+                logger.error(error_msg)
+                return False, error_msg
+
+            target_length = answer.get("target_length")
+            max_length = answer.get("max_length")
+
+            if target_length is not None and max_length is not None:
+                if not isinstance(target_length, int) or not isinstance(max_length, int):
+                    error_msg = "参数校验失败: deep_research_config.answer.target_length 和 max_length 必须为整数"
+                    logger.error(error_msg)
+                    return False, error_msg
+                if target_length > max_length:
+                    error_msg = f"参数校验失败: deep_research_config.answer.target_length ({target_length}) 不能大于 max_length ({max_length})"
+                    logger.error(error_msg)
+                    return False, error_msg
+                if target_length < 1:
+                    error_msg = f"参数校验失败: deep_research_config.answer.target_length 必须大于等于 1，当前值为 {target_length}"
+                    logger.error(error_msg)
+                    return False, error_msg
+
+    # 所有校验通过
+    return True, ""
+
+
 def run(inputs: Dict[str, Any]):
     """
     算子入口函数，执行深度研究流程。
     输入输出需与 operator.yml 保持一致。
+
+    Args:
+        inputs: 输入参数字典，包含：
+            - messages: 用户消息历史（可选，与 rewritten_query 至少提供一个）
+            - rewritten_query: 重写后的查询（可选）
+            - vector_store: 向量库配置（必需）
+            - embedding_service: Embedding 服务配置（必需）
+            - rerank_service: Rerank 服务配置（可选）
+            - index_config: 索引配置列表（必需）
+            - rerank_num: 重排序数量（可选，默认为 3）
+            - retrieval_score: 检索阈值（可选，默认为 0.7）
+            - llm_service: LLM 服务配置（必需）
+            - deep_research_config: 深度研究配置（可选）
+
+    Returns:
+        dict: 标准响应格式字典
+            - code: int，状态码
+            - msg: str，响应消息
+            - data: dict，返回的实际数据
     """
     try:
-        # 从输入中提取参数（与 operator.yml 中 param_id 对应）
+        # ==================== 1. 参数校验 ====================
+        is_valid, error_msg = _validate_inputs(inputs)
+        if not is_valid:
+            return {
+                "code": ResponseCode.PARAM_FAIL,
+                "msg": error_msg,
+                "data": {}
+            }
+
+        # ==================== 2. 参数提取 ====================
         messages = inputs.get("messages", [])
         rewritten_query = inputs.get("rewritten_query", "")
-        
+
         # 向量化服务和索引配置
         vector_store = inputs.get("vector_store", {})
         embedding_service = inputs.get("embedding_service", {})
@@ -22,40 +264,27 @@ def run(inputs: Dict[str, Any]):
         index_config = inputs.get("index_config", [])
         rerank_num = inputs.get("rerank_num", 3)
         retrieval_score = inputs.get("retrieval_score", 0.7)
-        
+
         # LLM 服务配置
         llm_service = inputs.get("llm_service", {})
-        
-        # 深度研究配置（支持用户传入，否则使用默认值）
+
+        # 深度研究配置
         deep_research_config = inputs.get("deep_research_config", {})
-        
-        # 参数校验
-        if not messages and not rewritten_query:
-            logger.error("参数校验失败: 缺少messages或rewritten_query")
-            return {
-                "code": ResponseCode.PARAM_FAIL,
-                "msg": ResponseMessage.PARAM_FAIL,
-                "data": {}
-            }
-        
+
+        # ==================== 3. 构建查询文本 ====================
         # 使用重写后的 query，否则使用 messages 中最后一条 user 的 content
         if rewritten_query:
             query = rewritten_query
         else:
             user_msgs = [m.get("content", "") for m in messages if m.get("role") == "user"]
             query = user_msgs[-1] if user_msgs else ""
-        
-        if not query:
-            logger.error("参数校验失败: query为空")
-            return {
-                "code": ResponseCode.PARAM_FAIL,
-                "msg": ResponseMessage.PARAM_FAIL,
-                "data": {}
-            }
-        
+
         logger.info(f"深度研究算子接收查询: {query}")
-        
-        # 调用深度研究核心函数，传递所有配置
+        logger.info(f"深度研究配置: max_total_iterations={deep_research_config.get('max_total_iterations', '默认')}, "
+                   f"max_step_iterations={deep_research_config.get('max_step_iterations', '默认')}")
+        logger.info(f"索引配置数量: {len(index_config)}, rerank_num={rerank_num}, retrieval_score={retrieval_score}")
+
+        # ==================== 4. 调用深度研究核心函数 ====================
         result = agentic_rag_deep_research(
             query=query,
             llm_config=llm_service,
