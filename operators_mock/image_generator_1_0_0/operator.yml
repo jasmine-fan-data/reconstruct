@@ -102,7 +102,7 @@ input_params:
     desc: "图像生成时的推理步数，步数越多质量越高但速度越慢，默认使用模型推荐值"
     data_type: "integer"
     type: "TYPE_NUMBER"
-    default_value: 5
+    default_value: 1
     number_range:
       min: 1
       max: 100
