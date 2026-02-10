@@ -31,7 +31,7 @@ def run(inputs: Dict[str, Any]):
         
         # 参数校验
         if not messages and not rewritten_query:
-            logger.error(f"参数校验失败: 缺少messages或rewritten_query")
+            logger.error("参数校验失败: 缺少messages或rewritten_query")
             return {
                 "code": ResponseCode.PARAM_FAIL,
                 "msg": ResponseMessage.PARAM_FAIL,
@@ -46,7 +46,7 @@ def run(inputs: Dict[str, Any]):
             query = user_msgs[-1] if user_msgs else ""
         
         if not query:
-            logger.error(f"参数校验失败: query为空")
+            logger.error("参数校验失败: query为空")
             return {
                 "code": ResponseCode.PARAM_FAIL,
                 "msg": ResponseMessage.PARAM_FAIL,

@@ -2,7 +2,7 @@
 
 import random
 import time
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, TypedDict, Literal
 from log import logger
 from llm_service import LLMClient, get_llm_client
 from langgraph.graph import StateGraph, END
@@ -39,7 +39,52 @@ def _get_prompt(key: str, variables: Dict[str, Any] = None,
 # 状态定义
 # ========================================
 
-ResearchState = Dict[str, Any]
+
+class ResearchState(TypedDict, total=False):
+    """LangGraph 研究流程状态，所有字段可选以兼容节点返回部分更新。"""
+
+    # --- 核心查询 ---
+    query: str
+    sub_query: str
+
+    # --- 计划与步骤 ---
+    plan: List[Dict[str, str]]
+    current_step_idx: int
+    replan_count: int
+
+    # --- 检索上下文 ---
+    context: List[Dict[str, Any]]
+    global_context: List[Dict[str, Any]]
+
+    # --- 执行结果 ---
+    intermediate_results: Dict[int, str]
+    draft_answer_for_step: str
+    final_answer: str
+
+    # --- 反思与决策 ---
+    critique: str
+    decision: Literal["SUB_RETRIEVE", "NEXT_STEP", "REPLAN", "SYNTHESIZE", ""]
+
+    # --- 迭代控制 ---
+    total_iterations: int
+    step_iterations: int
+    max_total_iters: int
+    max_step_iters: int
+
+    # --- 服务配置（只读，初始化后不变） ---
+    deep_research_config: Dict[str, Any]
+    llm_client: LLMClient
+    vector_store: Dict[str, Any]
+    embedding_service: Dict[str, Any]
+    rerank_service: Dict[str, Any]
+    index_config: List[Dict[str, Any]]
+    rerank_num: int
+    retrieval_score: float
+
+    # --- 计时 ---
+    step_start_time: float
+    step_timings: Dict[int, Dict[str, float]]
+    total_start_time: float
 
 
 def _normalize_plan(obj: Any) -> List[Dict[str, Any]]:
@@ -140,7 +185,7 @@ def load_deep_research_config(user_config: Dict[str, Any] = None) -> Dict[str, A
     
     # 合并用户配置和默认配置
     merged_config = _merge_config(user_config, default_config)
-    logger.info(f"已合并用户配置和默认配置")
+    logger.info("已合并用户配置和默认配置")
     return merged_config
 
 
@@ -280,7 +325,7 @@ def node_plan(state: ResearchState) -> ResearchState:
     logger.info("计划阶段")
     logger.info("="*60)
     
-    logger.info(f"输入信息:")
+    logger.info("输入信息:")
     logger.info(f"用户问题: {state['query']}")
     
     llm_client = state.get('llm_client')
@@ -323,7 +368,7 @@ def node_plan(state: ResearchState) -> ResearchState:
             {"step": "步骤3", "description": "总结关键要点和建议"}
         ]
     
-    logger.info(f"\n输出信息:")
+    logger.info("\n输出信息:")
     logger.info(f"计划步骤数: {len(plan)}")
     logger.info(f"LLM生成状态: {'成功' if success else '失败，使用兜底计划'}")
     
@@ -354,7 +399,7 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
     logger.info(f"步骤{step_num} - 检索阶段")
     logger.info(f"{'='*60}")
     
-    logger.info(f"输入信息:")
+    logger.info("输入信息:")
     logger.info(f"原问题: {state['query']}")
     logger.info(f"当前步骤: {current_step['step']}")
     logger.info(f"步骤迭代: {step_iterations + 1}")
@@ -370,7 +415,7 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
         llm_client=llm_client
     )
     
-    logger.info(f"\n检索过程:")
+    logger.info("\n检索过程:")
     logger.info(f"生成子查询: {sub_query}")
     
     # 获取检索配置
@@ -416,7 +461,7 @@ def node_sub_retrieve(state: ResearchState) -> ResearchState:
         if isinstance(item, dict) and item.get('content_no') not in global_ids:
             updated_global_context.append(item)
     
-    logger.info(f"\n[检索结果]")
+    logger.info("\n[检索结果]")
     logger.info(f"本次获取: {len(new_context)} 个相关片段")
     logger.info(f"累计结果: {len(accumulated_context)} 个相关片段")
     
@@ -550,7 +595,7 @@ def _hybrid_retrieval(query: str, vector_store: Dict[str, Any] = None,
         retrieval_score: 检索分数阈值
         top_k: 返回的文档数量
     
-    ⚠️  注意：这是模拟接口，仅用于开发测试！
+    注意：这是模拟接口，仅用于开发测试！
     实际使用时需要接入真实的向量检索服务（vector_store）、
     向量化服务（embedding_service）和重排序服务（rerank_service）
     """
@@ -620,7 +665,7 @@ def _hybrid_retrieval(query: str, vector_store: Dict[str, Any] = None,
         logger.info(f"[混合检索完成] 返回 {len(result)} 个候选文档")
         return result
     
-    except Exception as e:
+    except Exception:
         logger.exception("[混合检索失败]")
         raise
 
@@ -707,12 +752,12 @@ def node_reflect_step(state: ResearchState) -> ResearchState:
     min_context_count = 2
     context_items = state.get("context", [])
     if len(context_items) < min_context_count:
-        logger.info(f"输出: 检索结果不足，触发SUB_RETRIEVE")
+        logger.info("输出: 检索结果不足，触发SUB_RETRIEVE")
         return {**state, "critique": f"检索结果不足（{len(context_items)}<{min_context_count}）", "decision": "SUB_RETRIEVE"}
     
     # 检查迭代次数
     if step_iterations >= state.get("max_step_iters", 2):
-        logger.info(f"输出: 达到迭代上限，触发NEXT_STEP")
+        logger.info("输出: 达到迭代上限，触发NEXT_STEP")
         return {**state, "critique": "达到迭代上限", "decision": "NEXT_STEP"}
     
     # LLM评估
@@ -795,10 +840,10 @@ def node_replan(state: ResearchState) -> ResearchState:
     current_step_idx = int(state.get("current_step_idx", 0))
     
     logger.info(f"\n{'='*60}")
-    logger.info(f"重新规划阶段")
+    logger.info("重新规划阶段")
     logger.info(f"{'='*60}")
     
-    logger.info(f"输入信息:")
+    logger.info("输入信息:")
     logger.info(f"已完成步骤: {len(state.get('intermediate_results', {}))}")
     logger.info(f"当前步骤索引: {current_step_idx}")
     
@@ -856,7 +901,7 @@ def node_replan(state: ResearchState) -> ResearchState:
             "replan_scope": replan_scope,
             "scope_instruction": scope_instruction  # 添加场景说明
         },
-        default_text=f"请重新规划剩余研究步骤。"
+        default_text="请重新规划剩余研究步骤。"
     )
     
     success = False
@@ -874,7 +919,7 @@ def node_replan(state: ResearchState) -> ResearchState:
             {"step": "步骤2", "description": "总结关键发现"}
         ]
     
-    logger.info(f"输出信息:")
+    logger.info("输出信息:")
     logger.info(f"新计划步骤数: {len(new_plan)}")
     logger.info(f"状态: {'成功' if success else '失败，使用兜底'}")
     
@@ -1013,23 +1058,23 @@ def decide_after_reflect(state: ResearchState) -> str:
     
     # 检查总迭代限制
     if total_iterations >= max_total_iters:
-        logger.warning(f"达到最大总迭代次数，进入总结")
+        logger.warning("达到最大总迭代次数，进入总结")
         return "SYNTHESIZE"
     
     # 检查步骤迭代限制
     if step_iterations >= max_step_iters:
-        logger.warning(f"达到步骤最大迭代次数，检查是否还有下一步")
+        logger.warning("达到步骤最大迭代次数，检查是否还有下一步")
         # 如果还有更多步骤，进入下一步；否则进入总结
         if current_step_idx + 1 < len(plan):
-            logger.info(f"进入下一步")
+            logger.info("进入下一步")
             return "NEXT_STEP"
         else:
-            logger.info(f"所有步骤完成，进入总结")
+            logger.info("所有步骤完成，进入总结")
             return "SYNTHESIZE"
     
     # 根据反思决策
     if decision == "SUB_RETRIEVE":
-        logger.info(f"重新检索")
+        logger.info("重新检索")
         return "SUB_RETRIEVE"
     elif decision == "REPLAN":
         # 检查重规划次数限制
@@ -1040,10 +1085,10 @@ def decide_after_reflect(state: ResearchState) -> str:
             logger.warning(f"达到重规划次数上限 ({replan_count}/{max_replan_count})，无法继续重规划")
             # 降级处理：尝试进入下一步，如果没有下一步则总结
             if current_step_idx + 1 < len(plan):
-                logger.info(f"强制进入下一步")
+                logger.info("强制进入下一步")
                 return "NEXT_STEP"
             else:
-                logger.info(f"所有步骤完成，进入总结")
+                logger.info("所有步骤完成，进入总结")
                 return "SYNTHESIZE"
         
         logger.info(f"重新规划 (第{replan_count + 1}次)")
@@ -1051,10 +1096,10 @@ def decide_after_reflect(state: ResearchState) -> str:
     else:
         # 检查是否还有更多步骤
         if current_step_idx + 1 < len(plan):
-            logger.info(f"进入下一步")
+            logger.info("进入下一步")
             return "NEXT_STEP"
         else:
-            logger.info(f"所有步骤完成，进入总结")
+            logger.info("所有步骤完成，进入总结")
             return "SYNTHESIZE"
 
 
@@ -1092,7 +1137,7 @@ def agentic_rag_deep_research(query: str, llm_config: Dict[str, Any] = None,
     graph = StateGraph(ResearchState)
     
     # 添加所有节点
-    graph.add_node("plan", node_plan)
+    graph.add_node("plan_node", node_plan)
     graph.add_node("sub_retrieve", node_sub_retrieve)
     graph.add_node("execute", node_execute)
     graph.add_node("reflect_step", node_reflect_step)
@@ -1101,10 +1146,10 @@ def agentic_rag_deep_research(query: str, llm_config: Dict[str, Any] = None,
     graph.add_node("synthesize", node_synthesize)
     
     # 设置入口点
-    graph.set_entry_point("plan")
+    graph.set_entry_point("plan_node")
     
     # 添加无条件边
-    graph.add_edge("plan", "sub_retrieve")
+    graph.add_edge("plan_node", "sub_retrieve")
     graph.add_edge("sub_retrieve", "execute")
     graph.add_edge("execute", "reflect_step")
     graph.add_edge("next_step", "sub_retrieve")
