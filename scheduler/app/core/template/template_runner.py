@@ -38,8 +38,7 @@ class TemplateRunner:
             operator_version_id = getattr(node, 'operator_version_id', None)
             package_file_hash = getattr(node, 'package_file_hash', None)
 
-            # 直接使用节点的配置，如果节点没有配置，再从log中获取
-            # 节点配置优先级最高
+            # 优先使用节点的配置，如果节点没有配置，再从log中获取
             max_retries = node.max_retries
             timeout_ms = node.timeout_ms
             retry_interval_ms = node.retry_interval_ms if hasattr(node, 'retry_interval_ms') else None
@@ -88,7 +87,6 @@ class TemplateRunner:
         logger.info(f"发布路径: {node.published_path}")
         logger.info(f"包文件哈希: {getattr(node, 'package_file_hash', '未提供')}")
 
-        # **修改这里：优先使用节点配置，如果没有则使用log中的配置**
         # 节点配置优先级最高
         max_retries_val = node.max_retries if node.max_retries is not None else (
             log.max_retries if hasattr(log, 'max_retries') else log.get('max_retries')
@@ -151,10 +149,17 @@ class TemplateRunner:
                 logger.info(f"算子执行完成，输出：{json.dumps(r, ensure_ascii=False, indent=2)}")
 
                 # 检查算子返回结果中的状态码
+                node_status = NodeStatus.SUCCESS
                 if isinstance(r, dict):
-                    if r.get('code') not in [200, None]:
+                    code = r.get('code')
+                    if code not in [200, 206, None]:
                         error_msg = r.get('msg', '算子执行失败')
                         raise RuntimeError(f"算子执行失败: {error_msg}")
+                    elif code == 206:
+                        # 记录有风险的执行
+                        node_status = NodeStatus.RISK
+                        risk_message = r.get('msg', '算子执行有风险')
+                        logger.warning(f"节点执行有风险: {node.name} ({node.id}) - {risk_message}")
 
                 # 输出结构检测
                 if isinstance(r, dict) and "data" in r:
@@ -167,16 +172,15 @@ class TemplateRunner:
                 # 存储节点输出到上下文，供后续节点引用
                 self.ctx.set_node_output(node.id, r)
 
-                # 只有在没有异常且没有错误码时才标记为成功
+                # 更新节点状态
                 if hasattr(log, 'status'):
-                    log.status = NodeStatus.SUCCESS
+                    log.status = node_status
                     log.error = None
                     log.output = r
-                    # 记录重试信息
                     log.retry_count = retry_result["retry_count"]
                     log.timeout_count = retry_result["timeout_count"]
                 else:
-                    log["status"] = NodeStatus.SUCCESS
+                    log["status"] = node_status
                     log["error"] = None
                     log["output"] = r
                     log["retry_count"] = retry_result["retry_count"]

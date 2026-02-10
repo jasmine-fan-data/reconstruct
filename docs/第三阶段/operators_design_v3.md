@@ -1861,7 +1861,7 @@ index_config示例：
       {
         "function": "get_index_cwfxkq",
         "request_type": "mdi",
-        "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"selectWD\": \"idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt\", \"selectDL\": \"000\", \"whereParam\": \"{\\\"idx_cd\\\": [\\\"gd3c1762d0\\\"], \\\"idx_dt\\\": [\\\"2023-12-31\\\"], \\\"idy_cd\\\": [\\\"HY001\\\"], \\\"cust_scale_name\\\": [\\\"中型\\\"]}\", \"orderBy\": \"\", \"limit\": \"\"}",
+        "api_params": "{\"mdiId\":\"COCAZ00010013BA1001M\",\"selectWD\":\"idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt\",\"selectDL\":\"000\",\"whereParam\":\"{\\\"idx_cd\\\":[\\\"gd3c1762d0\\\"],\\\"idx_dt\\\":[\\\"2023-12-31\\\"],\\\"idx_cd\\\":[\\\"HY001\\\"],\\\"cust_scale_name\\\":[\\\"中型\\\"]}\",\"orderBy\":\"\",\"limit\":\"\"}",
         "scene": "cwfxkq"
       }
     ],

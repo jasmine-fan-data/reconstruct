@@ -51,6 +51,7 @@ input_params:
         disabled: false
         preview: false
         items: []
+
   - param_id: "rewritten_query"
     param_name: "重写后的问题"
     desc: "问题重写后的输入"
@@ -118,7 +119,7 @@ input_params:
         number_range: {}
         options: []
         multiple: false
-        placeholder: ""
+        placeholder: "请输入指标名称"
         required: false
         disabled: false
         preview: false
@@ -132,7 +133,7 @@ input_params:
         number_range: {}
         options: []
         multiple: false
-        placeholder: ""
+        placeholder: "请输入指标ID"
         required: false
         disabled: false
         preview: false
@@ -146,7 +147,7 @@ input_params:
         number_range: {}
         options: []
         multiple: false
-        placeholder: ""
+        placeholder: "请输入场景标识"
         required: false
         disabled: false
         preview: false
@@ -174,7 +175,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入统计日期"
             required: false
             disabled: false
             preview: false
@@ -187,7 +188,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入知识类型"
             required: false
             disabled: false
             preview: false
@@ -200,7 +201,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入文档编号"
             required: false
             disabled: false
             preview: false
@@ -213,7 +214,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入文档名称"
             required: false
             disabled: false
             preview: false
@@ -230,7 +231,7 @@ input_params:
                 { "name": "无效", "value": "0" },
               ]
             multiple: false
-            placeholder: ""
+            placeholder: "请选择有效性"
             required: false
             disabled: false
             preview: false
@@ -243,7 +244,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入一级场景分类名称"
             required: false
             disabled: false
             preview: false
@@ -256,7 +257,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入一级场景分类编号"
             required: false
             disabled: false
             preview: false
@@ -269,7 +270,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入二级场景分类名称"
             required: false
             disabled: false
             preview: false
@@ -282,7 +283,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入二级场景分类编号"
             required: false
             disabled: false
             preview: false
@@ -295,7 +296,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入知识编号"
             required: false
             disabled: false
             preview: false
@@ -308,7 +309,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入知识内容"
             required: false
             disabled: false
             preview: false
@@ -321,7 +322,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入知识补充说明"
             required: false
             disabled: false
             preview: false
@@ -334,7 +335,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入查询方式"
             required: false
             disabled: false
             preview: false
@@ -347,7 +348,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入数据来源"
             required: false
             disabled: false
             preview: false
@@ -360,7 +361,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入主管部门"
             required: false
             disabled: false
             preview: false
@@ -373,7 +374,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入单位"
             required: false
             disabled: false
             preview: false
@@ -386,7 +387,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: ""
+            placeholder: "请输入数据日期范围"
             required: false
             disabled: false
             preview: false
@@ -564,7 +565,7 @@ input_params:
         number_range: {}
         options: []
         multiple: false
-        placeholder: "LLM服务地址"
+        placeholder: "请输入LLM服务地址"
         required: true
         disabled: false
         preview: true
@@ -578,7 +579,7 @@ input_params:
         number_range: {}
         options: []
         multiple: false
-        placeholder: "API密钥"
+        placeholder: "请输入API密钥"
         required: true
         disabled: false
         preview: true
@@ -592,7 +593,7 @@ input_params:
         number_range: {}
         options: []
         multiple: false
-        placeholder: "模型名称"
+        placeholder: "请输入模型名称"
         required: true
         disabled: false
         preview: true

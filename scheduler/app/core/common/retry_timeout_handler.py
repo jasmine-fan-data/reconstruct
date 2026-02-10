@@ -93,8 +93,8 @@ class RetryTimeoutHandler:
                 # 检查执行结果状态码
                 if isinstance(result, dict):
                     code = result.get('code')
-                    if code is not None and code != 200:
-                        error_msg = result.get('msg', f"算子执行状态异常，状态码不为200: {code}")
+                    if code is not None and code not in [200, 206]:
+                        error_msg = result.get('msg', f"算子执行状态异常: {code}")
                         raise RuntimeError(f"执行失败: {error_msg}")
 
                 # 执行成功

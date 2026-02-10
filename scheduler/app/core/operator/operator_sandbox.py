@@ -284,7 +284,7 @@ class ProcessSandbox:
             # 12. 检查算子返回状态
             if isinstance(result, dict):
                 code = result.get('code')
-                if code not in [200, None]:
+                if code not in [200, 206, None]:
                     error_msg = result.get('msg', '算子执行失败')
                     return {
                         "error": f"算子执行失败: {error_msg}",
