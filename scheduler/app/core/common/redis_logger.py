@@ -270,6 +270,14 @@ class RedisLogger:
     def log_operator_execution(self, trace_id: str, operator_info: Dict[str, Any],
                                status: str, duration_ms: int, error: str = None, service_name: str = None):
         """记录算子执行"""
+        status_map = {
+            'started': '开始执行',
+            'success': '执行成功',
+            'fail': '执行失败'
+        }
+
+        status_text = status_map.get(status, status)
+
         log_entry = {
             'log_id': str(time.time_ns()),
             'timestamp': TimeUtils.get_formatted_time_iso(),
@@ -277,7 +285,7 @@ class RedisLogger:
             'service': service_name or self.service_name,
             'host': self.host_name,
             'trace_id': trace_id,
-            'message': f"算子{operator_info.get('operator_name')}执行{status}，耗时{duration_ms}ms",
+            'message': f"算子{operator_info.get('operator_name')}{status_text}，耗时{duration_ms}ms",
             'pid': threading.get_ident(),
             'event': 'operator_execution',
             'operator_code': operator_info.get('operator_code'),

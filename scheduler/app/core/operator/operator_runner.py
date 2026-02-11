@@ -51,7 +51,10 @@ class OperatorRunner:
         logger.info(f"使用进程沙箱执行算子: {operator_dir.name}")
 
         try:
-            result = await ProcessSandbox.load_and_execute(operator_dir, inputs)
+            # 获取trace_id
+            trace_id = self._get_trace_id()
+
+            result = await ProcessSandbox.load_and_execute(operator_dir, inputs, trace_id)
 
             logger.info(f"进程沙箱执行完成: {operator_dir.name}")
             return result
@@ -59,3 +62,9 @@ class OperatorRunner:
         except Exception as e:
             logger.error(f"进程沙箱执行失败: {operator_dir.name}, error: {e}")
             raise
+
+    def _get_trace_id(self):
+        """获取trace_id"""
+        if hasattr(self.ctx, 'trace_id') and self.ctx.trace_id:
+            return self.ctx.trace_id
+        return 'unknown_trace_id'
