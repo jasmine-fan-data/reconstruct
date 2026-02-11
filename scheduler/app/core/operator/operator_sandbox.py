@@ -130,7 +130,7 @@ class ProcessSandbox:
                     maxtasksperchild=max_tasks_per_child,
                     initializer=cls._child_process_init
                 )
-                logger.info(f"创建进程池，进程数: {pool_size}, 每个进程执行 {max_tasks_per_child} 个任务后重启")
+                logger.info(f"创建进程池执行算子，进程数: {pool_size}")
             return cls._process_pool
 
     @staticmethod

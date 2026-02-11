@@ -5,7 +5,7 @@ operator_version: "1.0.0"
 
 input_params:
   - param_id: "messages"
-    param_name: "多轮对话消息"
+    param_name: "用户消息历史"
     desc: "用户输入消息历史，含上下文对话"
     data_type: "array"
     type: "TYPE_FORM_LIST"
