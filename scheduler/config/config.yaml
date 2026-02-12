@@ -1,48 +1,103 @@
+# ==============================
+# 对象存储配置
+# ==============================
 minio:
+  # 服务端点（IP:端口）
   endpoint: "172.18.132.71:9000"
+  # 访问密钥
   access_key: "minioadmin"
+  # 秘密密钥
   secret_key: "transwarp123"
+  # 存储桶名称
   bucket_name: "znwd"
+  # 算子包在存储桶中的路径前缀
   operators_path: "operators"
+  # 构建生成的 Wheel 包在存储桶中的路径前缀
   operators_whl_path: "operators_whl"
+  # 是否启用 HTTPS
   secure: false
 
+# ==============================
+# 算子缓存配置（用于远程获取算子）
+# ==============================
 cache:
+  # 是否允许从OBS下载算子
   enable_obs_download: true
+  # 本地算子缓存目录
   operators_dir: "../operators"
+  # 下载失败时的最大重试次数
   max_retries: 3
+  # 重试间隔（秒）
   retry_interval: 1.0
+  # 缓存清理周期（小时）—— 预留，暂未实际使用
   cleanup_interval_hours: 24
+  # 最大缓存容量（GB）—— 预留，暂未实际使用
   max_cache_size_gb: 10
 
+# ==============================
+# 日志文件配置（用于日志文件持久化）
+# ==============================
 logs:
+  # 是否生成执行结果的JSON日志文件
   generate_logs: true
+  # 日志文件存储目录
   log_dir: "./logs"
+  # 是否启用服务的文件日志
   enable_server_logging: false
+  # 服务日志文件存储目录
   server_log_dir: "./server_logs"
 
+# ==============================
+# Redis日志转发配置（用于实时执行日志）
+# ==============================
 redis_logs:
+  # 是否启用 Redis 日志转发功能
   enable_stdout_logs: true
+  # Redis Stream 键前缀
   stream_prefix: "stdout_logs:"
+  # 每个 Stream 的最大长度
   stream_max_len: 10000
+  # Stream 的过期时间（小时）
   stream_ttl_hours: 168
+  # 批量写入的日志条目数，达到此数量立即刷新缓冲区
   batch_size: 50
+  # 缓冲区刷新间隔（秒）
   flush_interval: 0.5
+  # 最低日志级别，低于此级别的日志不会被转发
   min_level: "INFO"
+  # Redis 集群节点列表，多个节点用逗号分隔
   nodes: "172.18.132.71:7001,172.18.132.71:7002,172.18.132.71:7003,172.18.132.71:7004,172.18.132.71:7005,172.18.132.71:7006"
+  # Redis 用户名
   username: "znwd-redis"
+  # Redis 密码
   password: "transwarp123"
+  # 连接池最大连接数
   max_connections: 50
+  # 是否自动将响应解码为字符串
   decode_responses: true
+  # 是否跳过集群全覆盖检查
   skip_full_coverage_check: false
+  # 每个节点的最大连接数
   max_connections_per_node: 50
 
+# ==============================
+# 进程池配置（用于算子沙箱执行）
+# ==============================
 process_pool:
+  # 进程池中工作进程的数量
   pool_size: 4
+  # 每个子进程在被回收前最大执行任务数，用于防止内存泄漏
   max_tasks_per_child: 128
+  # 单个算子执行超时时间（秒）
   process_timeout: 300
 
+# ==============================
+# 节点默认配置（可被节点的显式配置覆盖）
+# ==============================
 node_defaults:
+  # 默认最大重试次数（0表示不重试）
   max_retries: 0
+  # 默认重试间隔（毫秒）
   retry_interval_ms: 200
+  # 默认执行超时时间（毫秒）
   timeout_ms: 30000
