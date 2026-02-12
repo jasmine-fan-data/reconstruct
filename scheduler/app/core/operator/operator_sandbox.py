@@ -12,6 +12,7 @@ import logging
 import io
 import sys
 import os
+import json
 from typing import Optional, Callable, Any, Dict
 from loguru import logger
 import traceback as tb
@@ -19,6 +20,7 @@ from pathlib import Path
 import uuid
 
 from ..common.config_accessor import ConfigAccessor
+from ..common.redis_logger import RedisLogger
 
 
 class ProcessSandbox:
@@ -60,7 +62,7 @@ class ProcessSandbox:
         }
 
     @classmethod
-    async def load_and_execute(cls, operator_dir: Path, inputs: Dict[str, Any]) -> Any:
+    async def load_and_execute(cls, operator_dir: Path, inputs: Dict[str, Any], trace_id: str = None) -> Any:
         """在独立进程中加载并执行算子"""
         logger.info(f"进程沙箱加载执行算子: {operator_dir.name}")
 
@@ -81,12 +83,12 @@ class ProcessSandbox:
             # 在事件循环中运行进程池任务
             loop = asyncio.get_event_loop()
 
-            # 使用apply_async实现异步执行
+            # 使用apply_async实现异步执行，传递trace_id
             result = await loop.run_in_executor(
                 None,
                 lambda: pool.apply_async(
                     cls._execute_in_child_process,
-                    (operator_dir_str, inputs)
+                    (operator_dir_str, inputs, trace_id)
                 ).get(timeout=process_timeout)
             )
 
@@ -130,7 +132,7 @@ class ProcessSandbox:
                     maxtasksperchild=max_tasks_per_child,
                     initializer=cls._child_process_init
                 )
-                logger.info(f"创建进程池，进程数: {pool_size}, 每个进程执行 {max_tasks_per_child} 个任务后重启")
+                logger.info(f"创建进程池执行算子，进程数: {pool_size}")
             return cls._process_pool
 
     @staticmethod
@@ -138,13 +140,116 @@ class ProcessSandbox:
         """子进程初始化函数"""
         # 设置子进程信号处理
         signal.signal(signal.SIGINT, signal.SIG_IGN)
-
-        # 设置独立的模块搜索路径
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        if base_dir not in sys.path:
-            sys.path.insert(0, base_dir)
-
         logger.debug(f"子进程初始化完成，PID: {os.getpid()}")
+
+    @staticmethod
+    def _setup_child_logging(trace_id: str, operator_name: str):
+        """设置子进程日志捕获"""
+        try:
+            # 创建子进程专用的RedisLogger
+            redis_logger = RedisLogger()
+
+            if not redis_logger.enabled:
+                return None
+
+            # 设置日志捕获器
+            class RedisLogHandler(logging.Handler):
+                """自定义日志处理器，将日志发送到Redis"""
+
+                def __init__(self, redis_logger, trace_id, operator_name):
+                    super().__init__()
+                    self.redis_logger = redis_logger
+                    self.trace_id = trace_id
+                    self.operator_name = operator_name
+
+                def emit(self, record):
+                    try:
+                        # 格式化日志消息
+                        message = self.format(record)
+
+                        # 发送到Redis
+                        self.redis_logger.log(
+                            trace_id=self.trace_id,
+                            level=record.levelname,
+                            message=f"[{self.operator_name}] {message}",
+                            extra={
+                                'operator': self.operator_name,
+                                'pid': os.getpid(),
+                                'thread': record.threadName if hasattr(record, 'threadName') else 'unknown',
+                                'filename': record.filename if hasattr(record, 'filename') else 'unknown',
+                                'lineno': record.lineno if hasattr(record, 'lineno') else 0,
+                            },
+                            service_name="engine_operator_child"
+                        )
+                    except Exception as e:
+                        # 防止日志记录失败导致算子异常
+                        pass
+
+                def format(self, record):
+                    # 简单的日志格式化
+                    return f"{record.levelname}: {record.getMessage()}"
+
+            # 设置Python标准logging
+            root_logger = logging.getLogger()
+            root_logger.setLevel(logging.INFO)
+
+            # 移除所有现有的处理器，避免重复添加
+            for handler in root_logger.handlers[:]:
+                root_logger.removeHandler(handler)
+
+            # 添加Redis处理器
+            redis_handler = RedisLogHandler(redis_logger, trace_id, operator_name)
+            redis_handler.setLevel(logging.INFO)
+            root_logger.addHandler(redis_handler)
+
+            # 设置loguru的sink（如果算子使用loguru）
+            try:
+                import loguru
+
+                # 移除loguru现有的sink，避免重复
+                loguru.logger.remove()
+
+                # 创建loguru处理器
+                def loguru_sink(message):
+                    try:
+                        redis_logger.log(
+                            trace_id=trace_id,
+                            level=message.record["level"].name,
+                            message=f"[{operator_name}] {message.record['message']}",
+                            extra={
+                                'operator': operator_name,
+                                'pid': os.getpid(),
+                                'thread': message.record.get('thread', {}).get('name', 'unknown'),
+                                'filename': message.record.get('file', {}).get('name', 'unknown'),
+                                'lineno': message.record.get('line', 0),
+                            },
+                            service_name="engine_operator_child"
+                        )
+                    except Exception:
+                        pass
+
+                # 添加loguru sink
+                loguru.logger.add(
+                    loguru_sink,
+                    format="{message}",
+                    level="DEBUG"
+                )
+
+                # 同时添加控制台输出以便调试
+                loguru.logger.add(
+                    sys.stdout,
+                    format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
+                    level="INFO"
+                )
+
+            except ImportError:
+                pass
+
+            return redis_logger
+
+        except Exception as e:
+            logger.warning(f"设置子进程日志捕获失败: {e}")
+            return None
 
     @staticmethod
     def _cleanup_module_cache(operator_dir_str: str):
@@ -167,19 +272,16 @@ class ProcessSandbox:
         importlib.invalidate_caches()
 
     @staticmethod
-    def _execute_in_child_process(operator_dir_str: str, inputs: Dict[str, Any]) -> Dict[str, Any]:
+    def _execute_in_child_process(operator_dir_str: str, inputs: Dict[str, Any], trace_id: str = None) -> Dict[
+        str, Any]:
         """在子进程中执行的实际函数"""
 
         pid = os.getpid()
         operator_dir = Path(operator_dir_str)
         start_time = time.time()
 
-        # 设置子进程日志
-        logging.getLogger().setLevel(logging.ERROR)
-
         # 保存原始的sys.path，用于最后恢复
         original_sys_path = sys.path.copy()
-        original_modules = sys.modules.copy()
 
         # 重定向标准输出和错误
         original_stdout = sys.stdout
@@ -224,14 +326,17 @@ class ProcessSandbox:
 
             logger.debug(f"[PID:{pid}] 加载算子: {operator_name} v{operator_version}")
 
-            # 5. 将算子目录添加到Python路径的最前面
+            # 5. 设置子进程日志捕获
+            redis_logger = ProcessSandbox._setup_child_logging(trace_id, operator_name)
+
+            # 6. 将算子目录添加到Python路径的最前面
             if operator_dir_str not in sys.path:
                 sys.path.insert(0, operator_dir_str)
 
-            # 6. 生成唯一的模块名避免冲突
+            # 7. 生成唯一的模块名避免冲突
             module_name = f"operator_{operator_dir.name}_{uuid.uuid4().hex[:8]}"
 
-            # 7. 使用importlib加载模块
+            # 8. 使用importlib加载模块
             spec = importlib.util.spec_from_file_location(
                 module_name,
                 str(main_file),
@@ -246,7 +351,7 @@ class ProcessSandbox:
 
             module = importlib.util.module_from_spec(spec)
 
-            # 8. 设置模块属性
+            # 9. 设置模块属性
             module.__dict__.update({
                 '__name__': module_name,
                 '__file__': str(main_file),
@@ -254,10 +359,10 @@ class ProcessSandbox:
                 '__doc__': None,
             })
 
-            # 9. 执行模块代码
+            # 10. 执行模块代码
             spec.loader.exec_module(module)
 
-            # 10. 查找run函数
+            # 11. 查找run函数
             run_func = ProcessSandbox._find_run_function(module)
             if not run_func:
                 return {
@@ -265,7 +370,7 @@ class ProcessSandbox:
                     "type": "AttributeError"
                 }
 
-            # 11. 执行算子函数
+            # 12. 执行算子函数
             logger.debug(f"[PID:{pid}] 执行算子: {operator_name}")
 
             # 检查是否是异步函数
@@ -274,14 +379,56 @@ class ProcessSandbox:
                 loop = asyncio.new_event_loop()
                 asyncio.set_event_loop(loop)
                 try:
+                    # 记录算子开始执行
+                    if redis_logger and redis_logger.enabled:
+                        redis_logger.log_operator_execution(
+                            trace_id=trace_id,
+                            operator_info={
+                                'operator_code': operator_name,
+                                'operator_name': operator_name,
+                                'operator_version': operator_version
+                            },
+                            status='started',
+                            duration_ms=0,
+                            service_name="engine_operator_child"
+                        )
+
                     result = loop.run_until_complete(run_func(inputs))
                 finally:
                     loop.close()
             else:
                 # 同步函数直接执行
+                if redis_logger and redis_logger.enabled:
+                    redis_logger.log_operator_execution(
+                        trace_id=trace_id,
+                        operator_info={
+                            'operator_code': operator_name,
+                            'operator_name': operator_name,
+                            'operator_version': operator_version
+                        },
+                        status='started',
+                        duration_ms=0,
+                        service_name="engine_operator_child"
+                    )
+
                 result = run_func(inputs)
 
-            # 12. 检查算子返回状态
+            # 13. 记录算子执行完成
+            if redis_logger and redis_logger.enabled:
+                execution_time = int((time.time() - start_time) * 1000)
+                redis_logger.log_operator_execution(
+                    trace_id=trace_id,
+                    operator_info={
+                        'operator_code': operator_name,
+                        'operator_name': operator_name,
+                        'operator_version': operator_version
+                    },
+                    status='success',
+                    duration_ms=execution_time,
+                    service_name="engine_operator_child"
+                )
+
+            # 14. 检查算子返回状态
             if isinstance(result, dict):
                 code = result.get('code')
                 if code not in [200, 206, None]:
@@ -301,6 +448,21 @@ class ProcessSandbox:
             execution_time = time.time() - start_time
             logger.error(f"[PID:{pid}] 算子执行异常，耗时: {execution_time:.2f}秒，错误: {e}")
 
+            # 记录算子执行失败
+            if redis_logger and redis_logger.enabled:
+                redis_logger.log_operator_execution(
+                    trace_id=trace_id,
+                    operator_info={
+                        'operator_code': operator_name,
+                        'operator_name': operator_name,
+                        'operator_version': operator_version
+                    },
+                    status='fail',
+                    duration_ms=int(execution_time * 1000),
+                    error=str(e),
+                    service_name="engine_operator_child"
+                )
+
             return {
                 "error": str(e),
                 "type": type(e).__name__,
@@ -308,23 +470,23 @@ class ProcessSandbox:
                 "execution_time": execution_time
             }
         finally:
-            # 13. 恢复标准输出和错误
+            # 15. 恢复标准输出和错误
             sys.stdout = original_stdout
             sys.stderr = original_stderr
 
-            # 14. 清理抑制的输出
+            # 16. 清理抑制的输出
             suppressed_text = suppressed_output.getvalue()
             if suppressed_text.strip():
                 logger.debug(f"[PID:{pid}] 算子内部输出被抑制: {suppressed_text[:200]}...")
 
-            # 15. 清理当前算子相关的模块缓存
+            # 17. 清理当前算子相关的模块缓存
             ProcessSandbox._cleanup_module_cache(operator_dir_str)
 
-            # 16. 清理sys.path中的算子目录
+            # 18. 清理sys.path中的算子目录
             if operator_dir_str in sys.path:
                 sys.path.remove(operator_dir_str)
 
-            # 17. 清理importlib缓存
+            # 19. 清理importlib缓存
             importlib.invalidate_caches()
 
     @staticmethod

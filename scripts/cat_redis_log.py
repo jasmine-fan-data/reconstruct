@@ -7,30 +7,19 @@ Redis日志查看脚本
 import sys
 import json
 import yaml
-from pathlib import Path
 from redis.cluster import RedisCluster, ClusterNode
 from datetime import datetime
 
 
 if __name__ == "__main__":
 
-    # trace_id = "trace_1763913018290_4451dda1"     # 模板的
-    # trace_id = "trace_1763913018290_4451dda2"   # 算子的
-    trace_id = "trace_1763913018290_4451dda3"   # 打包的
+    trace_id = "trace_1763913018290_4451dda1"     # 模板的
+    # trace_id = "trace_1763913018290_4451dda4"   # 算子的
+    # trace_id = "trace_1763913018290_4451dda3"   # 打包的
 
     print(f"正在查看trace_id: {trace_id}")
 
-    # 查找配置文件
-    config_paths = [
-        Path.cwd() / "config" / "config.yaml"
-    ]
-
-    config_file = None
-    for path in config_paths:
-        if path.exists():
-            config_file = path
-            break
-
+    config_file = "../scheduler/config/config.yaml"
     if not config_file:
         print("错误: 未找到配置文件 config.yaml")
         sys.exit(1)

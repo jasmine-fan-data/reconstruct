@@ -43,6 +43,7 @@ class OperatorExecutor:
             # 1. 创建上下文管理器
             messages = inputs.get('messages', [])
             ctx = ContextManager(messages)
+            ctx.trace_id = self.trace_id
 
             # 2. 创建算子运行器
             runner = OperatorRunner(ctx, node_logs)

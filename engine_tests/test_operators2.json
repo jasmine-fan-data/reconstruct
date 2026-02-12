@@ -1,0 +1,138 @@
+{
+    "trace_id": "trace_1763913018290_4451dda4",
+    "operator_id": "6d766ed7b946ed28e52fa7301a64730c",
+    "operator_code": "data_filter",
+    "operator_name": "筛选过滤算子",
+    "operator_version_id": "ec43d2e105e5f5655dab5f97e04c91c7",
+    "operator_version": "1.0.0",
+    "published_path": "operators/data_filter_1_0_0.zip",
+    "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b708",
+    "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+    "operators_type_name": "知识问答类别",
+    "inputs": {
+        "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+        },
+          "messages": [
+            {
+              "role": "user",
+              "content": "我想办理大额存单，有什么利率优惠吗？"
+            }
+          ],
+          "rewritten_query": "我想办理大额存单，有什么利率优惠吗？",
+          "expanded_queries": [
+            {
+              "query": "大额存单目前有哪些利率优惠活动？"
+            },
+            {
+              "query": "办理大额存单能享受哪些银行提供的利率折扣？"
+            },
+            {
+              "query": "现在各大银行对大额存单的利率有什么特别优惠吗？"
+            }
+          ],
+          "candidate_docs": [
+            {
+              "retriever_from": "text_res",
+              "content_no": "chunk_3421",
+              "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+              "score": 0.4894,
+              "metadata": {
+                "doc_id": "doc_3421",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope": "面向员工知识",
+                "department": "风险管理部门",
+                "knowledge_field": "风险管理",
+                "knowledge_type": "政策文件",
+                "knowledge_column": "信用卡业务",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-01-15 10:30:00"
+              }
+            },
+            {
+              "retriever_from": "emb_res",
+              "content_no": "chunk_1187",
+              "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+              "score": 0.4644,
+              "metadata": {
+                "doc_id": "doc_1187",
+                "name": "手机银行使用指引.docx",
+                "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                "sharing_scope": "面向客户知识",
+                "department": "电子银行部",
+                "knowledge_field": "操作指南",
+                "knowledge_type": "使用手册",
+                "knowledge_column": "手机银行",
+                "type": "Word文档",
+                "is_valid": "有效",
+                "datetime": "2024-02-20 14:15:00"
+              }
+            },
+            {
+              "retriever_from": "emb_res",
+              "content_no": "chunk_2095",
+              "content": "若因连续输错密码导致信用卡被冻结，可携带身份证前往网点办理解锁手续。",
+              "score": 0.4583,
+              "metadata": {
+                "doc_id": "doc_2095",
+                "name": "银行卡密码安全规范.pdf",
+                "corpus": "若连续输错密码，系统将自动冻结信用卡，为保障安全性，请携带有效身份证件前往银行网点办理密码重置或解锁。",
+                "sharing_scope": "面向员工知识",
+                "department": "安全合规部",
+                "knowledge_field": "安全管理",
+                "knowledge_type": "规范文件",
+                "knowledge_column": "密码管理",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-03-10 09:45:00"
+              }
+            },
+            {
+              "retriever_from": "emb_res",
+              "content_no": "chunk_3421",
+              "content": "信用卡被冻结通常是由于风险监控触发，可通过拨打客服热线或前往营业网点进行身份核验后解除。",
+              "score": 0.4209,
+              "metadata": {
+                "doc_id": "doc_3421",
+                "name": "信用卡风险管理办法.pdf",
+                "corpus": "信用卡被冻结通常是由于风险监控机制触发。可拨打官方客服热线或携带身份证亲赴银行营业网点进行身份核验，以解除冻结状态。",
+                "sharing_scope": "面向员工知识",
+                "department": "风险管理部门",
+                "knowledge_field": "风险管理",
+                "knowledge_type": "政策文件",
+                "knowledge_column": "信用卡业务",
+                "type": "PDF文档",
+                "is_valid": "有效",
+                "datetime": "2024-01-15 10:30:00"
+              }
+            },
+            {
+              "retriever_from": "text_res",
+              "content_no": "chunk_1187",
+              "content": "当信用卡出现异常交易或长时间未激活时，可能会被冻结。客户可通过手机银行进行在线申请解冻。",
+              "score": 0.4169,
+              "metadata": {
+                "doc_id": "doc_1187",
+                "name": "手机银行使用指引.docx",
+                "corpus": "若信用卡因异常交易或长时间未激活而被冻结，可通过手机银行自助申请解冻，操作流程详见本指引。",
+                "sharing_scope": "面向客户知识",
+                "department": "电子银行部",
+                "knowledge_field": "操作指南",
+                "knowledge_type": "使用手册",
+                "knowledge_column": "手机银行",
+                "type": "Word文档",
+                "is_valid": "有效",
+                "datetime": "2024-02-20 14:15:00"
+              }
+            }
+          ],
+        "filter_types": [
+            "relevance",
+            "compliance"
+        ]
+    }
+}
