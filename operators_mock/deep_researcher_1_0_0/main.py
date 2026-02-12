@@ -53,6 +53,22 @@ def _validate_inputs(inputs: Dict[str, Any]) -> tuple[bool, str]:
             logger.error(error_msg)
             return False, error_msg
 
+    # # 校验license
+    # try:
+    #     b1 = base64.b64decode(vector_store['TRS_DATABASE_LICENSE'])
+    #     aes_key = base64.b64decode("Y0GxIwUprLGuknUriwkVyw==")
+    #     cipher = AES.new(aes_key, AES.MODE_ECB)
+    #     decrypted = unpad(cipher.decrypt(b1), AES.block_size, style="pkcs7")
+    #     decoded_json = base64.b16decode(decrypted).decode("utf-8")
+    #     decoded_dict = json.loads(decoded_json)
+
+    #     vector_store['TRS_DATABASE_USER'] = decoded_dict.get("hybaseUsername")
+    #     vector_store['TRS_DATABASE_PWD'] = decoded_dict.get("hybasePasswd")
+    # except Exception as e:
+    #     error_msg = f"参数校验失败: TRS LICENSE 解析错误, {e}"
+    #     logger.error(error_msg)
+    #     return False, error_msg
+
     # 4. 校验 embedding_service（必需）
     embedding_service = inputs.get("embedding_service", {})
     if not embedding_service or not isinstance(embedding_service, dict):
@@ -106,6 +122,24 @@ def _validate_inputs(inputs: Dict[str, Any]) -> tuple[bool, str]:
         index_name = config.get("index_name")
         if not index_name:
             error_msg = f"参数校验失败: index_config[{idx}] 缺少必需字段 'index_name' 或该字段为空"
+            logger.error(error_msg)
+            return False, error_msg
+
+        id_field = config.get("id_field")
+        if not id_field:
+            error_msg = f"参数校验失败: index_config[{idx}] 缺少必需字段 'id_field' 或该字段为空"
+            logger.error(error_msg)
+            return False, error_msg
+
+        text_field = config.get("text_field")
+        if not text_field:
+            error_msg = f"参数校验失败: index_config[{idx}] 缺少必需字段 'text_field' 或该字段为空"
+            logger.error(error_msg)
+            return False, error_msg
+
+        vector_field = config.get("vector_field")
+        if not vector_field:
+            error_msg = f"参数校验失败: index_config[{idx}] 缺少必需字段 'vector_field' 或该字段为空"
             logger.error(error_msg)
             return False, error_msg
 
@@ -217,7 +251,6 @@ def _validate_inputs(inputs: Dict[str, Any]) -> tuple[bool, str]:
 
     # 所有校验通过
     return True, ""
-
 
 def run(inputs: Dict[str, Any]):
     """
@@ -350,9 +383,17 @@ if __name__ == '__main__':
           },
           "index_config": [
             {
-              "index_name": "index_metadata",
-              "top_k": 5
-            }
+                "index_name": "index_metadata",
+                "top_k": 5,
+                "threshold": 0.7,
+                "retrieval_mode": "hybrid",
+                "vector_field": "feature",
+                "text_field": "content",
+                "id_field": "content_no",
+                "remove_vector_field": True,
+                "filter_emb": "is_valid='有效'",
+                "filter_text": ""
+            },
           ],
         "rerank_num": 3,
         "retrieval_score": 0.7,

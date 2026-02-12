@@ -3186,10 +3186,18 @@ audio_data = response.content  # MP3 格式音频二进制数据
 
 **index_config 数组元素结构：**
 
-| 字段名       | 类型   | 说明                 |
-| ------------ | ------ | -------------------- |
-| `index_name` | string | 向量库索引名称       |
-| `top_k`      | int    | 该索引召回的文档数量 |
+| 字段名                | 类型    | 是否必填 | 默认值   | 说明                                                         |
+| --------------------- | ------- | -------- | -------- | ------------------------------------------------------------ |
+| `index_name`          | string  | 是       | -        | 向量库索引名称                                               |
+| `top_k`               | int     | 否       | 5        | 该索引召回的文档数量                                         |
+| `threshold`           | float   | 否       | 0.7      | 相似度阈值，低于此值的结果将被过滤（0.0-1.0）                |
+| `retrieval_mode`      | string  | 是       | vector   | 检索策略：vector-仅向量检索，fulltext-仅全文检索，hybrid-混合检索 |
+| `vector_field`        | string  | 是       | feature  | 向量/混合检索时使用的向量字段名                              |
+| `text_field`          | string  | 是       | content  | 全文检索时使用的文本字段名                                   |
+| `remove_vector_field` | boolean | 否       | true     | 是否从检索结果中移除向量字段内容                             |
+| `id_field`            | string  | 是       | chunk_id | 表主键/唯一标识字段名，用于去重和生成id字段（如content_no、doc_id等） |
+| `filter_emb`          | string  | 否       | 空字符串 | 向量过滤条件表达式，直接透传给向量库                         |
+| `filter_text`         | string  | 否       | 空字符串 | 全文过滤条件表达式，直接透传给全文库                         |
 
 **输入示例：**
 
@@ -3226,7 +3234,15 @@ audio_data = response.content  # MP3 格式音频二进制数据
   "index_config": [
     {
       "index_name": "index_metadata",
-      "top_k": 5
+      "top_k": 5,
+      "threshold": 0.7,
+      "retrieval_mode": "hybrid",
+      "vector_field": "feature",
+      "text_field": "content",
+      "id_field": "content_no",
+      "remove_vector_field": true,
+      "filter_emb": "is_valid='有效'",
+      "filter_text": ""
     }
   ],
   "rerank_num": 3,
@@ -3280,11 +3296,11 @@ audio_data = response.content  # MP3 格式音频二进制数据
 
 | 字段名           | 类型   | 说明                            |
 | ---------------- | ------ | ------------------------------- |
-| `retriever_from` | string | 检索来源标识（如 emb_res）      |
+| `retrieve_from` | string | 检索来源标识（如 emb_res）      |
 | `content_no`     | string | 文档唯一编号                    |
 | `content`        | string | 文档主要内容                    |
 | `score`          | float  | 相似度分数                      |
-| `metadata`       | object | 文档元信息（来源、时间、作者等） |
+| `metadata`       | String | 文档原始内容json字符串           |
 
 **plan 数组元素结构：**
 
