@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import json
 import random
 import time
 from typing import List, Dict, Any, TypedDict, Literal
@@ -635,11 +636,11 @@ def _hybrid_retrieval(query: str, vector_store: Dict[str, Any] = None,
                     continue
                 
                 candidate = {
-                    "retriever_from": source,
+                    "retrieve_from": source,
                     "content_no": doc["chunk_id"],
                     "content": doc["content"],
                     "score": score,
-                    "metadata": {
+                    "metadata": json.dumps({
                         "doc_id": doc["doc_id"],
                         "name": doc["source_file"],
                         "corpus": doc["corpus"],
@@ -651,7 +652,7 @@ def _hybrid_retrieval(query: str, vector_store: Dict[str, Any] = None,
                         "type": doc["metadata"]["type"],
                         "is_valid": doc["metadata"]["is_valid"],
                         "datetime": doc["metadata"]["datetime"]
-                    }
+                    }, ensure_ascii=False)
                 }
                 candidates.append(candidate)
         
@@ -702,7 +703,7 @@ def node_execute(state: ResearchState) -> ResearchState:
     
     context_items = state.get("context", [])
     context_block = "\n\n".join([
-        f"[#{item.get('content_no', 'unknown')}] {item.get('metadata', {}).get('name', '')} - {item.get('content', '')}"
+        f"[#{item.get('content_no', 'unknown')}] -  {item.get('content', '')}"
         for item in context_items
     ])
     

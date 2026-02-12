@@ -312,10 +312,10 @@ def run(inputs: Dict[str, Any]):
         }
     
     except Exception as e:
-        logger.exception("深度研究算子执行异常")
+        logger.exception(f"深度研究算子执行异常: {str(e)}")
         return {
             "code": ResponseCode.BUSINESS_FAIL,
-            "msg": ResponseMessage.BUSINESS_FAIL,
+            "msg": f"{ResponseMessage.BUSINESS_FAIL}: {str(e)}",
             "data": {}
         }
 

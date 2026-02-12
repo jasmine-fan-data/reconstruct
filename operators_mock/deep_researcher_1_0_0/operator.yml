@@ -322,15 +322,15 @@ input_params:
         items: []
 
   - param_id: "index_config"
-    param_name: "索引配置"
-    desc: "向量库索引配置，包含索引名称和每个索引的召回数量"
+    param_name: "索引配置列表"
+    desc: "多个向量库索引的检索配置，每个索引可独立设置检索参数"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请配置索引"
+    placeholder: "请配置索引检索参数"
     required: true
     disabled: false
     preview: true
@@ -350,8 +350,8 @@ input_params:
         preview: true
         items: []
       - param_id: "top_k"
-        param_name: "召回数量"
-        desc: "该索引召回的文档数量"
+        param_name: "返回数量"
+        desc: "检索返回的最大结果数量"
         data_type: "integer"
         type: "TYPE_NUMBER"
         default_value: 5
@@ -360,8 +360,129 @@ input_params:
           max: 100
         options: []
         multiple: false
-        placeholder: "召回数量"
+        placeholder: "返回结果数量"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "threshold"
+        param_name: "相似度阈值"
+        desc: "相似度得分阈值，低于此值的结果将被过滤（0.0-1.0）"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0.7
+        number_range:
+          min: 0
+          max: 1
+        options: []
+        multiple: false
+        placeholder: "相似度阈值"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "retrieval_mode"
+        param_name: "检索模式"
+        desc: "检索策略：vector-仅向量检索，fulltext-仅全文检索，hybrid-混合检索"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "vector"
+        number_range: {}
+        options: [
+          {"name": "向量检索", "value": "vector"},
+          {"name": "全文检索", "value": "fulltext"},
+          {"name": "混合检索", "value": "hybrid"}
+        ]
+        multiple: false
+        placeholder: "请选择检索模式"
         required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "vector_field"
+        param_name: "向量字段名"
+        desc: "向量/混合检索时使用的向量字段名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "feature"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "向量字段名"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "text_field"
+        param_name: "文本字段名"
+        desc: "全文检索时使用的文本字段名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "content"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "文本字段名"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "remove_vector_field"
+        param_name: "去除向量字段"
+        desc: "是否从检索结果中移除向量字段内容"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: true
+        number_range: {}
+        options: [
+          {"name": "是", "value": true},
+          {"name": "否", "value": false}
+        ]
+        multiple: false
+        placeholder: "是否去除向量字段"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "id_field"
+        param_name: "主键字段名"
+        desc: "表主键/唯一标识字段名，用于去重和生成id字段（如content_no、doc_id等）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "chunk_id"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "主键字段名"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "filter_emb"
+        param_name: "向量过滤条件"
+        desc: "向量过滤条件表达式，直接透传给向量库"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "输入向量过滤条件表达式"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "filter_text"
+        param_name: "全文过滤条件"
+        desc: "全文过滤条件表达式，直接透传给全文库"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "输入全文过滤条件表达式"
+        required: false
         disabled: false
         preview: true
         items: []
@@ -701,7 +822,7 @@ output_params:
     type: "TYPE_FORM_LIST"
     options: []
     items:
-      - param_id: "retriever_from"
+      - param_id: "retrieve_from"
         param_name: "检索来源"
         desc: "检索来源标识（如 emb_res, text_res）"
         data_type: "string"
@@ -731,88 +852,11 @@ output_params:
         items: []
       - param_id: "metadata"
         param_name: "文档元信息"
-        desc: "文档的元数据"
-        data_type: "object"
-        type: "TYPE_FORM_OBJECT"
+        desc: "文档原始内容json字符串"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
         options: []
-        items:
-          - param_id: "doc_id"
-            param_name: "文档ID"
-            desc: "文档唯一标识"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            options: []
-            items: []
-          - param_id: "name"
-            param_name: "文件名"
-            desc: "文档来源文件名"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            options: []
-            items: []
-          - param_id: "corpus"
-            param_name: "上下文内容"
-            desc: "文档片段带上下文的内容"
-            data_type: "string"
-            type: "TYPE_TEXTAREA"
-            options: []
-            items: []
-          - param_id: "sharing_scope"
-            param_name: "共享范围"
-            desc: "知识共享范围"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            options: []
-            items: []
-          - param_id: "department"
-            param_name: "部门"
-            desc: "所属部门"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            options: []
-            items: []
-          - param_id: "knowledge_field"
-            param_name: "知识领域"
-            desc: "知识所属领域"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            options: []
-            items: []
-          - param_id: "knowledge_type"
-            param_name: "知识类型"
-            desc: "知识类型"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            options: []
-            items: []
-          - param_id: "knowledge_column"
-            param_name: "知识栏目"
-            desc: "知识所属栏目"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            options: []
-            items: []
-          - param_id: "type"
-            param_name: "类型"
-            desc: "文档类型"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            options: []
-            items: []
-          - param_id: "is_valid"
-            param_name: "是否有效"
-            desc: "文档有效性标识"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            options: []
-            items: []
-          - param_id: "datetime"
-            param_name: "时间戳"
-            desc: "文档更新时间"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            options: []
-            items: []
+        items: []
 
   - param_id: "plan"
     param_name: "研究计划"

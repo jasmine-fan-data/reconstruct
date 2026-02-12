@@ -48,12 +48,14 @@ class ResMsg(object):
 
     @property
     def data(self):
-        return self._data
+        """
+        转换为标准字典结构
+        """
+        body = self.__dict__.copy()
 
-    @property
-    def code(self):
-        return self._code
+        # 标准输出字段格式
+        body["data"] = body.pop("_data")
+        body["msg"] = body.pop("_msg")
+        body["code"] = body.pop("_code")
 
-    @property
-    def msg(self):
-        return self._msg
+        return body
