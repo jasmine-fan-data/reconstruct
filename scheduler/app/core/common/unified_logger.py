@@ -9,6 +9,8 @@ from typing import Dict, Any
 from loguru import logger
 import inspect
 import functools
+import multiprocessing
+from queue import Empty
 
 from .redis_logger import RedisLogger
 from .config_accessor import ConfigAccessor
@@ -40,31 +42,39 @@ class UnifiedLogger:
         self.redis_enabled = redis_config.get('enable_stdout_logs', False)
 
         # 初始化Redis客户端
-        self.redis_logger = RedisLogger() if self.redis_enabled else None
+        if self.redis_enabled:
+            try:
+                self.redis_logger = RedisLogger()
+                if not self.redis_logger.enabled:
+                    logger.warning("Redis日志配置为启用，但客户端初始化后未处于启用状态，请检查Redis连接配置")
+                    self.redis_logger = None
+                else:
+                    logger.info("Redis日志客户端初始化成功，已连接至Redis集群")
+            except Exception as e:
+                logger.error(f"Redis日志客户端初始化失败: {e}")
+                self.redis_logger = None
+        else:
+            self.redis_logger = None
+            logger.info("Redis日志功能已禁用")
 
         # 设置loguru处理器
         self._setup_loguru_handler()
 
-        logger.info(f"统一日志管理器初始化完成，Redis日志: {'已启用' if self.redis_enabled else '已禁用'}")
+        logger.info(f"统一日志管理器初始化完成，Redis日志: {'已启用' if self.redis_logger else '已禁用'}")
 
     def _setup_loguru_handler(self):
         """设置loguru处理器，将stdout日志发送到Redis"""
-        if not self.redis_enabled:
+        if not self.redis_logger:
             return
 
         def redis_sink(message):
-            """自定义loguru sink，将日志发送到Redis"""
             try:
                 trace_id = current_trace_id.get()
                 service_name = current_service_name.get()
-
-                if not trace_id or trace_id == '':
+                if not trace_id:
                     return
 
-                # 获取执行ID
                 execution_id = current_execution_id.get()
-
-                # 构建日志条目
                 log_entry = {
                     "log_id": str(time.time_ns()),
                     'timestamp': TimeUtils.get_formatted_time_iso(),
@@ -78,30 +88,22 @@ class UnifiedLogger:
                     "source": "stdout",
                     "pid": threading.get_ident(),
                 }
-
-                # 添加异常堆栈信息
                 if message.record.get("exception"):
                     log_entry["stack_trace"] = "".join(
                         traceback.format_exception(*message.record["exception"])
                     )
-
-                # 直接发送日志条目，不通过log方法
                 self.redis_logger._buffer.put(log_entry)
-
             except Exception:
-                # 避免日志记录失败导致业务异常
                 pass
 
-        if self.redis_enabled:
-            logger.add(
-                redis_sink,
-                format="{message}",
-                level="DEBUG",
-                filter=lambda record: current_trace_id.get() != ''
-            )
+        logger.add(
+            redis_sink,
+            format="{message}",
+            level="DEBUG",
+            filter=lambda record: current_trace_id.get() != ''
+        )
 
     def set_context(self, trace_id: str, execution_id: str = "", service_name: str = "engine_unknown"):
-        """设置当前执行上下文"""
         if trace_id:
             current_trace_id.set(trace_id)
         if execution_id:
@@ -110,55 +112,99 @@ class UnifiedLogger:
             current_service_name.set(service_name)
 
     def clear_context(self):
-        """清除当前执行上下文"""
         current_trace_id.set('')
         current_execution_id.set('')
         current_service_name.set('engine_unknown')
 
-    def log_execution_start(self, trace_id: str, execution_type: str, details: Dict[str, Any],
-                            service_name: str = None):
-        """记录执行开始"""
-        if self.redis_logger:
+    def log(self, trace_id: str, level: str, message: str, extra: Dict[str, Any] = None, service_name: str = None):
+        """
+        统一日志记录接口，输出到控制台（loguru）和Redis
+        """
+        bound_logger = logger.bind(trace_id=trace_id, service_name=service_name or current_service_name.get())
+        if extra:
+            bound_logger = bound_logger.bind(**extra)
+        bound_logger.opt(depth=1).log(level, message)
+
+        if self.redis_logger and self.redis_logger.enabled:
+            actual_service_name = service_name or current_service_name.get()
+            self.redis_logger.log(trace_id, level, message, extra, actual_service_name)
+        elif self.redis_logger and not self.redis_logger.enabled:
+            logger.trace(f"Redis日志未发送: 客户端已初始化但未启用 (trace_id={trace_id})")
+        elif not self.redis_logger:
+            logger.trace(f"Redis日志未发送: 客户端未初始化 (trace_id={trace_id})")
+
+    def log_execution_start(self, trace_id: str, execution_type: str, details: Dict[str, Any], service_name: str = None):
+        if self.redis_logger and self.redis_logger.enabled:
             actual_service_name = service_name if service_name else current_service_name.get()
             self.redis_logger.log_execution_start(trace_id, execution_type, details, actual_service_name)
 
     def log_execution_end(self, trace_id: str, execution_type: str, status: str,
                           duration_ms: int, details: Dict[str, Any], service_name: str = None):
-        """记录执行结束"""
-        if self.redis_logger:
+        if self.redis_logger and self.redis_logger.enabled:
             actual_service_name = service_name if service_name else current_service_name.get()
             self.redis_logger.log_execution_end(trace_id, execution_type, status, duration_ms, details,
                                                 actual_service_name)
 
     def log_operator_execution(self, trace_id: str, operator_info: Dict[str, Any],
                                status: str, duration_ms: int, error: str = None, service_name: str = None):
-        """记录算子执行"""
-        if self.redis_logger:
+        if self.redis_logger and self.redis_logger.enabled:
             actual_service_name = service_name if service_name else current_service_name.get()
             self.redis_logger.log_operator_execution(trace_id, operator_info, status, duration_ms, error,
                                                      actual_service_name)
 
 
+class LogQueueConsumer:
+    """日志队列消费者，从多进程队列中读取日志记录并通过UnifiedLogger输出"""
+
+    def __init__(self, log_queue: multiprocessing.Queue):
+        self.log_queue = log_queue
+        self.unified_logger = UnifiedLogger()
+        self.running = True
+        self.thread = threading.Thread(target=self._consume, daemon=True, name="LogQueueConsumer")
+        self.thread.start()
+
+    def _consume(self):
+        while self.running:
+            try:
+                record = self.log_queue.get(timeout=0.1)
+                self._process_record(record)
+            except Empty:
+                continue
+            except Exception as e:
+                logger.exception("日志队列消费者异常")
+                break
+
+    def _process_record(self, record: Dict[str, Any]):
+        trace_id = record.get('trace_id')
+        if not trace_id:
+            return
+
+        level = record.get('level', 'INFO').upper()
+        message = record.get('message', '')
+        extra = record.get('extra', {})
+        service_name = record.get('service_name', 'engine_operator_child')
+
+        self.unified_logger.log(trace_id, level, message, extra, service_name)
+
+    def stop(self):
+        self.running = False
+        self.thread.join(timeout=2)
+
+
 @contextmanager
 def log_execution_context(trace_id: str, execution_id: str = "", execution_type: str = "流程执行",
                           service_name: str = "engine_unknown"):
-    """执行日志上下文管理器"""
     unified_logger = UnifiedLogger()
     start_time = time.time()
 
     try:
-        # 设置上下文
         unified_logger.set_context(trace_id, execution_id, service_name)
-
-        # 记录开始
         unified_logger.log_execution_start(trace_id, execution_type, {
             'trace_id': trace_id,
             'execution_id': execution_id,
             'start_time': TimeUtils.get_formatted_time(),
             'service_name': service_name,
         }, service_name)
-
-        # 使用loguru记录开始
         logger.info(f"[执行开始] trace_id={trace_id}, execution_type={execution_type}, service={service_name}")
 
         yield unified_logger
@@ -169,7 +215,6 @@ def log_execution_context(trace_id: str, execution_id: str = "", execution_type:
             'end_time': TimeUtils.get_formatted_time(),
             'service_name': service_name,
         }, service_name)
-
         logger.info(f"[执行成功] trace_id={trace_id}, 耗时={duration_ms}ms, service={service_name}")
 
     except Exception as e:
@@ -180,42 +225,28 @@ def log_execution_context(trace_id: str, execution_id: str = "", execution_type:
             'error': str(e),
             'service_name': service_name,
         }, service_name)
-
         logger.error(f"[执行失败] trace_id={trace_id}, 错误={e}, 耗时={duration_ms}ms, service={service_name}")
         raise
-
     finally:
-        # 清除上下文
         unified_logger.clear_context()
 
 
 def _extract_trace_id(args, kwargs):
-    """从参数中提取trace_id"""
     trace_id = kwargs.get('trace_id')
     if trace_id:
         return trace_id
-
     for arg in args:
         if hasattr(arg, 'trace_id'):
             return getattr(arg, 'trace_id')
-
     for key, value in kwargs.items():
         if hasattr(value, 'trace_id'):
             return getattr(value, 'trace_id')
-
     return None
 
 
 def _extract_execution_details(args, kwargs, func, execution_type: str) -> Dict[str, Any]:
-    """提取执行详情"""
-    details = {
-        'function': func.__name__,
-        'execution_type': execution_type,
-    }
-
-    # 对于特定类型的执行，提取更多信息
+    details = {'function': func.__name__, 'execution_type': execution_type}
     if execution_type == "算子执行":
-        # 尝试提取算子信息
         for arg in args:
             if hasattr(arg, 'operator_code'):
                 details.update({
@@ -223,15 +254,12 @@ def _extract_execution_details(args, kwargs, func, execution_type: str) -> Dict[
                     'operator_version': getattr(arg, 'operator_version', 'unknown'),
                 })
                 break
-
         for key, value in kwargs.items():
             if key in ['operator_code', 'operator_id']:
                 details[key] = value
             elif key == 'req' and hasattr(value, 'operator_code'):
                 details['operator_code'] = value.operator_code
-
     elif execution_type == "流程执行":
-        # 尝试提取流程信息
         for arg in args:
             if hasattr(arg, 'flow_json'):
                 flow_json = getattr(arg, 'flow_json')
@@ -242,25 +270,15 @@ def _extract_execution_details(args, kwargs, func, execution_type: str) -> Dict[
                 flow_json = arg['flow_json']
                 if 'nodes' in flow_json:
                     details['node_count'] = len(flow_json['nodes'])
-
     return details
 
 
 def log_execution_decorator(execution_type: str = "流程执行", service_name: str = None):
-    """执行日志装饰器"""
-
     def decorator(func):
         @functools.wraps(func)
         async def async_wrapper(*args, **kwargs):
-            # 提取trace_id
-            trace_id = _extract_trace_id(args, kwargs)
-            if not trace_id:
-                trace_id = TimeUtils.gen_trace_id()
-
-            # 生成execution_id
+            trace_id = _extract_trace_id(args, kwargs) or TimeUtils.gen_trace_id()
             execution_id = f"{func.__name__}_{int(time.time() * 1000)}"
-
-            # 确定service_name
             final_service_name = service_name
             if not final_service_name:
                 if execution_type == "流程执行":
@@ -269,22 +287,13 @@ def log_execution_decorator(execution_type: str = "流程执行", service_name: 
                     final_service_name = "engine_operator"
                 else:
                     final_service_name = "engine_unknown"
-
-            # 使用上下文管理器
             with log_execution_context(trace_id, execution_id, execution_type, final_service_name):
                 return await func(*args, **kwargs)
 
         @functools.wraps(func)
         def sync_wrapper(*args, **kwargs):
-            # 提取trace_id
-            trace_id = _extract_trace_id(args, kwargs)
-            if not trace_id:
-                trace_id = TimeUtils.gen_trace_id()
-
-            # 生成execution_id
+            trace_id = _extract_trace_id(args, kwargs) or TimeUtils.gen_trace_id()
             execution_id = f"{func.__name__}_{int(time.time() * 1000)}"
-
-            # 确定service_name
             final_service_name = service_name
             if not final_service_name:
                 if execution_type == "流程执行":
@@ -293,27 +302,22 @@ def log_execution_decorator(execution_type: str = "流程执行", service_name: 
                     final_service_name = "engine_operator"
                 else:
                     final_service_name = "engine_unknown"
-
-            # 使用上下文管理器
             with log_execution_context(trace_id, execution_id, execution_type, final_service_name):
                 return func(*args, **kwargs)
 
-        # 根据函数类型返回对应的包装器
         if inspect.iscoroutinefunction(func):
             return async_wrapper
         else:
             return sync_wrapper
-
     return decorator
 
 
-# 特定类型的装饰器
 log_flow_execution = lambda func: log_execution_decorator("流程执行", "engine_template")(func)
 log_operator_execution = lambda func: log_execution_decorator("算子执行", "engine_operator")(func)
 
-# 导出
 __all__ = [
     'UnifiedLogger',
+    'LogQueueConsumer',
     'log_execution_context',
     'log_execution_decorator',
     'log_flow_execution',
