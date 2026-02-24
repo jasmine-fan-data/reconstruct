@@ -5,7 +5,10 @@ import time
 from pathlib import Path
 from typing import Optional, Dict, Any
 import traceback
+import multiprocessing
 
+from .app.core.operator.operator_sandbox import ProcessSandbox
+from .app.core.common.unified_logger import LogQueueConsumer
 from .app.core.common.error_response import ErrorResponseBuilder
 from .app.core.utils import TimeUtils
 from .app.models.schemas import ExecuteRequest, FlowJson, TemplateInfo, APIResponse
@@ -177,4 +180,13 @@ async def run(flow_data: Dict[str, Any], project_root: Optional[str] = None):
 
     root_path = Path(project_root) if project_root else Path.cwd()
 
-    return await execute_flow_directly(flow_data, root_path)
+    log_queue = multiprocessing.Queue()
+    ProcessSandbox.set_log_queue(log_queue)
+    log_consumer = LogQueueConsumer(log_queue)
+
+    try:
+        result = await execute_flow_directly(flow_data, root_path)
+    finally:
+        log_consumer.stop()
+
+    return result
