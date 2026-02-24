@@ -3,7 +3,7 @@
     "template": {
         "id": "parallel_execution_example",
         "name": "三期算子并行执行编排模板",
-        "description": "验证算子并行执行的编排流程：A->B, A->C, B->D, C->D（注：A重写扩展算子、B FAQ检索算子、C混合检索算子、D 答案聚合算子）",
+        "description": "验证算子并行执行的编排流程：A->B, A->C, C->D ,B->E, D->E（注：A重写扩展算子、B FAQ检索算子、C混合检索算子、D重排序算子、E 答案聚合算子）",
         "version": "1.0.0"
     },
     "messages": [
@@ -27,7 +27,7 @@
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "max_retries": 0,
-                "timeout_ms": 30000,
+                "timeout_ms": 90000,
                 "retry_interval_ms": 200,
                 "inputs": {
                     "messages": "${messages}",
@@ -53,7 +53,7 @@
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "max_retries": 0,
-                "timeout_ms": 30000,
+                "timeout_ms": 90000,
                 "retry_interval_ms": 200,
                 "inputs": {
                     "messages": "${messages}",
@@ -94,7 +94,7 @@
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "max_retries": 0,
-                "timeout_ms": 30000,
+                "timeout_ms": 90000,
                 "retry_interval_ms": 200,
                 "inputs": {
                     "messages": "${messages}",
@@ -122,8 +122,39 @@
                 }
             },
             {
+                "id": "n7_reranker",
+                "name": "文档重排器(D)",
+                "operator_id": "25e34d1523f7fecfd6bed66006aad381",
+                "operator_code": "doc_reranker",
+                "operator_name": "重排序算子",
+                "operator_version_id": "6c33ff4356f746c5c3af727154392250",
+                "operator_version": "1.0.0",
+                "published_path": "operators/doc_reranker_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b707",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 90000,
+                "retry_interval_ms": 200,
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "candidate_docs": "${n3_hybrid_retriever.data.candidate_docs}",
+                    "rerank_service": {
+                        "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+                        "SourceSysId": "05600004",
+                        "ConsumerId": "10890001",
+                        "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+                        "ServiceAction": "sk-xxxx",
+                        "ApiName": "bge-rerank-fengxian-new"
+                    },
+                    "top_k": 5
+                }
+            },
+            {
                 "id": "n4_answer_aggregator",
-                "name": "答案聚合器(D)",
+                "name": "答案聚合器(E)",
                 "operator_id": "b5e1b6af4b390e1a88abeb43eda02b24",
                 "operator_code": "answer_aggregator",
                 "operator_name": "答案聚合算子",
@@ -134,14 +165,14 @@
                 "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
                 "operators_type_name": "知识问答类别",
                 "max_retries": 0,
-                "timeout_ms": 30000,
+                "timeout_ms": 90000,
                 "retry_interval_ms": 200,
                 "inputs": {
                     "messages": "${messages}",
                     "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
                     "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
                     "faq_candidates": "${n2_faq_retriever.data.candidates}",
-                    "hybrid_candidates": "${n3_hybrid_retriever.data.candidate_docs}",
+                    "hybrid_candidates": "${n7_reranker.data.reranked_docs}",
                     "llm_service": {
                         "base_url": "https://api.siliconflow.cn/v1/chat/completions",
                         "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
@@ -160,11 +191,15 @@
                 "target": "n3_hybrid_retriever"
             },
             {
+                "source": "n3_hybrid_retriever",
+                "target": "n7_reranker"
+            },
+            {
                 "source": "n2_faq_retriever",
                 "target": "n4_answer_aggregator"
             },
             {
-                "source": "n3_hybrid_retriever",
+                "source": "n7_reranker",
                 "target": "n4_answer_aggregator"
             }
         ],
