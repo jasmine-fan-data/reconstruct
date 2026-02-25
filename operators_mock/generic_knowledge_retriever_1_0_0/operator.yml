@@ -509,7 +509,21 @@ output_params:
         type: "TYPE_FORM_OBJECT"
         required: true
         options: []
-        items: []
+        items:
+          - param_id: "code"
+            param_name: "错误代码"
+            desc: "错误代码"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            options: []
+            items: []
+          - param_id: "message"
+            param_name: "错误消息"
+            desc: "错误详细信息"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            options: []
+            items: []
 
   - param_id: "total_count"
     param_name: "总结果数"
