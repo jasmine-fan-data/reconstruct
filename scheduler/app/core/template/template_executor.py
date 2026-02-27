@@ -10,7 +10,6 @@ from ..utils.time_utils import TimeUtils, ExecutionTimer
 from ...models.base import NodeExecutionLog
 from .template_builder import TemplateBuilder
 from .template_result_collector import TemplateResultCollector
-from ..operator.operator_sandbox import ProcessSandbox
 
 
 class TemplateExecutor:
@@ -142,13 +141,6 @@ class TemplateExecutor:
             logger.error(f"使用的Trace ID: {self.trace_id}")
 
             return result_dict
-
-        finally:
-            try:
-                await ProcessSandbox.shutdown()
-                logger.debug("流程执行完成，进程池已清理")
-            except Exception as e:
-                logger.debug(f"清理进程池失败: {e}")
 
     def _determine_execution_status(self):
         """确定整体执行状态"""
