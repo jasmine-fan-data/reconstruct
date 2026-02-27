@@ -100,4 +100,4 @@ node_defaults:
   # 默认重试间隔（毫秒）
   retry_interval_ms: 200
   # 默认执行超时时间（毫秒）
-  timeout_ms: 30000
+  timeout_ms: 300000
