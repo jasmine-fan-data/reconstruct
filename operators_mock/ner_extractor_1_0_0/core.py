@@ -97,26 +97,9 @@ def build_extraction_prompt(text: str, entity_types: List[str], custom_entities:
     Returns:
         系统提示词字符串
     """
-    # 构建预定义实体类型说明
-    type_descriptions = []
-    for type_id in entity_types:
-        if type_id in PREDEFINED_ENTITY_TYPES:
-            entity_config = PREDEFINED_ENTITY_TYPES[type_id]
-            type_name = entity_config["type_name"]
-            description = entity_config.get("description", "")
-            examples = entity_config.get("examples", [])
-
-            # 处理示例
-            example_str = "、".join(examples[:5]) if examples else "无"
-
-            # 构建完整的实体类型描述
-            if description:
-                type_descriptions.append(f"- {type_id}（{type_name}）：{description}，示例：{example_str}")
-            else:
-                type_descriptions.append(f"- {type_id}（{type_name}），示例：{example_str}")
-
     # 构建自定义实体类型说明
     custom_descriptions = []
+    all_types = []
     if custom_entities:
         for entity_config in custom_entities:
             type_id = entity_config.get("type_id", "")
@@ -135,17 +118,38 @@ def build_extraction_prompt(text: str, entity_types: List[str], custom_entities:
 
             example_str = "、".join(example_list[:5]) if example_list else "无"
             custom_descriptions.append(f"- {type_id}（{type_name}）：{description}，示例：{example_str}")
+            all_types.append(type_id)
 
-    all_type_descriptions = "\n".join(type_descriptions)
-    custom_type_descriptions = "\n".join(custom_descriptions) if custom_descriptions else "无"
+    # 构建预定义实体类型说明
+    type_descriptions = []
+    for type_id in entity_types:
+        if type_id in PREDEFINED_ENTITY_TYPES:
+            if type_id in all_types:
+                continue
+
+            entity_config = PREDEFINED_ENTITY_TYPES[type_id]
+            type_name = entity_config["type_name"]
+            description = entity_config.get("description", "")
+            examples = entity_config.get("examples", [])
+
+            # 处理示例
+            example_str = "、".join(examples[:5]) if examples else "无"
+
+            # 构建完整的实体类型描述
+            if description:
+                type_descriptions.append(f"- {type_id}（{type_name}）：{description}，示例：{example_str}")
+            else:
+                type_descriptions.append(f"- {type_id}（{type_name}），示例：{example_str}")
+
+
+    all_descriptions = type_descriptions + custom_descriptions
+
+    all_type_descriptions_str = "\n".join(all_descriptions)
 
     system_prompt = f"""你是一个专业的命名实体识别(NER)助手，负责从文本中抽取关键实体信息。
 
 **预定义实体类型**：
-{all_type_descriptions}
-
-**自定义业务实体类型**：
-{custom_type_descriptions}
+{all_type_descriptions_str}
 
 **任务要求**：
 1. 从给定文本中识别所有属于上述类型的实体
@@ -171,9 +175,9 @@ def build_extraction_prompt(text: str, entity_types: List[str], custom_entities:
 - 实体文本必须与原文完全一致
 - 如果没有识别到任何实体，返回空数组 {{"entities": []}}
 """
+    print(system_prompt)
 
     return system_prompt
-
 
 def call_llm(
     llm_service: Dict[str, Any], system_prompt: str, user_content: str, temperature: float = 0.1
