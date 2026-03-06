@@ -1,18 +1,18 @@
 # Deep Research - 深度研究系统
 
-## 📖 项目简介
+## 项目简介
 
 Deep Research 是一个基于 **Agentic RAG（检索增强生成）** 架构的智能深度研究系统算子，使用 LangGraph 构建多步骤推理流程。系统能够自动规划研究步骤、迭代检索知识、执行深度推理，并根据执行质量进行反思和重新规划，最终生成高质量的研究报告。
 
 ### 核心特点
 
-- 🧠 **智能规划**：根据问题复杂度自动生成 3-5 个研究步骤
-- 🔍 **迭代检索**：针对每个步骤进行聚焦式检索，支持多轮优化
-- 🤔 **自我反思**：评估每步执行质量，自动决策是否需要补充检索或重新规划
-- 🔄 **动态重规划**：当研究方向偏离时自动调整后续步骤
-- 📊 **结构化输出**：生成包含中间结果和最终答案的完整研究报告
+- **智能规划**：根据问题复杂度自动生成 3-5 个研究步骤
+- **迭代检索**：针对每个步骤进行聚焦式检索，支持多轮优化
+- **自我反思**：评估每步执行质量，自动决策是否需要补充检索或重新规划
+- **动态重规划**：当研究方向偏离时自动调整后续步骤
+- **结构化输出**：生成包含中间结果和最终答案的完整研究报告
 
-## 🏗️ 技术架构
+## 技术架构
 
 ```
 用户问题 → 规划阶段 → [检索 → 推理 → 反思] × N → 总结阶段 → 最终答案
@@ -24,10 +24,10 @@ Deep Research 是一个基于 **Agentic RAG（检索增强生成）** 架构的�
 - **LangGraph 工作流引擎**：协调多节点执行流程
 - **LLM 服务** (`llm_service.py`)：封装大模型调用接口
 - **核心逻辑** (`core.py`)：实现规划、检索、推理、反思等节点
-- **配置管理**：通过 YAML 文件管理提示词和系统参数
+- **提示词配置** (`deep_research_prompt.py`)：集中管理各阶段的提示词模板
 - **响应处理** (`response.py`)：统一的响应结构封装
 
-## 📁 项目结构
+## 项目结构
 
 ```
 deep_research_1_0_0/
@@ -36,15 +36,13 @@ deep_research_1_0_0/
 ├── main.py                      # 程序入口
 ├── log.py                       # 日志配置
 ├── response.py                  # 响应结构定义
+├── deep_research_prompt.py      # 提示词模板配置
 ├── operator.yml                 # 算子配置（输入输出参数定义）
 ├── requirements.txt             # Python 依赖包清单
-├── config/
-│   ├── config_local.yaml        # 系统配置（迭代次数、检索参数等）
-│   └── deep_research_prompt.yaml # 提示词模板
 └── __pycache__/                 # Python 缓存目录
 ```
 
-## 🚀 快速开始
+## 快速开始
 
 ### 环境要求
 
@@ -72,33 +70,16 @@ pip install -r requirements.txt
 
 ### 配置说明
 
-#### 1. 系统配置 (`config/config_local.yaml`)
+系统配置通过输入参数 `deep_research_config` 传入，主要包括：
 
-```yaml
-deep_research:
-  # 迭代控制
-  max_total_iterations: 5      # 总迭代次数上限
-  max_step_iterations: 2       # 单步骤迭代上限
-  
-  # 规划参数
-  planning:
-    min_steps: 3               # 最少研究步骤
-    max_steps: 5               # 最多研究步骤
-  
-  # 检索参数
-  retrieval:
-    rerank_k: 4                # 重排后保留文档数
-    recall_num: 20             # 初始召回数量
-    min_context_count: 2       # 最少检索结果数
-  
-  # 回答风格
-  answer:
-    style: 'comprehensive'     # 'comprehensive' | 'concise'
-    target_length: 800         # 目标字数
-    max_length: 2000           # 最大字数
-```
+- **迭代控制**：总迭代次数上限、单步骤迭代上限
+- **规划参数**：最少/最多研究步骤数
+- **检索参数**：重排文档数、初始召回数量、最少检索结果数
+- **回答风格**：目标字数、最大字数
 
-#### 2. LLM 服务配置
+这些参数可以在调用算子时通过 `inputs["deep_research_config"]` 传入，未传入时使用默认值。
+
+#### LLM 服务配置
 
 在 `main.py` 中配置 LLM 服务信息：
 
@@ -118,7 +99,7 @@ llm_service = {
 python main.py
 ```
 
-## 📝 算子输入输出
+## 算子输入输出
 
 ### 输入结构
 
@@ -266,7 +247,7 @@ inputs = {
 | `data.plan` | array | LLM 生成的研究计划，3-5个步骤 |
 | `data.intermediate_results` | dict | 各步骤的推理结果，键为步骤索引 |
 
-## 📝 使用示例
+## 使用示例
 
 ### 算子用法（通过 main.py 入口）
 
@@ -343,7 +324,7 @@ else:
     print("错误：", result["msg"])
 ```
 
-## 🔧 开发指南
+## 开发指南
 
 ### 工作流程节点
 
@@ -361,15 +342,21 @@ else:
 
 ### 自定义提示词
 
-编辑 `config/deep_research_prompt.yaml` 来定制各阶段的提示词：
+编辑 `deep_research_prompt.py` 文件来定制各阶段的提示词模板：
 
-```yaml
-plan_system: |
-  你是资深研究规划专家。根据用户问题，制定{{min_steps}}-{{max_steps}}个具体的研究步骤...
+```python
+# 规划阶段提示词
+PLAN_SYSTEM = """
+你是资深研究规划专家。根据用户问题，制定{min_steps}-{max_steps}个具体的研究步骤...
+""".strip()
 
-execute_system: |
-  你是专业的研究分析师。基于检索到的信息，对当前研究步骤进行深入分析...
+# 执行阶段提示词
+EXECUTE_SYSTEM = """
+你是专业的研究分析师。基于检索到的信息，对当前研究步骤进行深入分析...
+""".strip()
 ```
+
+提示词模板使用 Python 的 `.format()` 方法进行变量替换，使用 `{key}` 格式的占位符。
 
 ### 扩展知识库
 
@@ -399,7 +386,7 @@ def _hybrid_retrieval(query: str) -> List[Dict[str, Any]]:
     pass
 ```
 
-## 🐛 调试与日志
+## 调试与日志
 
 系统使用 Python 内置的 logging 模块。日志级别在 `log.py` 中配置：
 
@@ -413,14 +400,14 @@ logger.setLevel(logging.INFO)  # 可改为 DEBUG 查看详细信息
 python main.py 2>&1 | tee execution.log
 ```
 
-## ⚙️ 未来性能优化建议
+## 未来性能优化建议
 
 1. **并行检索**：对多个步骤的检索请求进行批量并行处理
 2. **缓存机制**：对相同查询缓存检索结果和 LLM 响应
 3. **早停策略**：当答案质量足够高时提前结束迭代
 4. **模型选择**：根据任务复杂度选择合适的 LLM 模型
 
-## 📋 系统要求
+## 系统要求
 
 - **最低配置**：4GB RAM，双核 CPU
 - **推荐配置**：8GB+ RAM，四核+ CPU
