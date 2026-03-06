@@ -1,0 +1,229 @@
+operator_name: "结构化数据提取算子"
+operator_code: "structured_extractor"
+operator_desc: "使用 LLM 从非结构化内容（文本/文档）中按自定义 Schema 提取结构化字段。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "content"
+    param_name: "待提取内容"
+    desc: "待提取的文本/文档内容。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入待提取的文本/文档内容"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "schema"
+    param_name: "字段 Schema"
+    desc: "字段定义列表：field_name/field_type/field_desc/required。"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置字段 Schema"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "field_name"
+        param_name: "字段名"
+        desc: "字段标识（返回 JSON 的 key，必须唯一）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如: contract_no"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "field_type"
+        param_name: "字段类型"
+        desc: "字段类型（影响输出 JSON 类型）"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "string"
+        number_range: {}
+        options: [
+          {"name": "字符串 string", "value": "string"},
+          {"name": "整数 integer", "value": "integer"},
+          {"name": "浮点数 float", "value": "float"},
+          {"name": "布尔值 boolean", "value": "boolean"},
+          {"name": "数组 array", "value": "array"}
+        ]
+        multiple: false
+        placeholder: "请选择字段类型"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "field_desc"
+        param_name: "字段描述"
+        desc: "告知模型应如何提取该字段（可写示例/格式要求）"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如: 合同签署日期（YYYY-MM-DD）"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "required"
+        param_name: "是否必填"
+        desc: "字段是否必填，未找到该字段时标记为 found=false"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options: [
+          {"name": "是", "value": true},
+          {"name": "否", "value": false}
+        ]
+        multiple: false
+        placeholder: "请选择"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "extraction_mode"
+    param_name: "提取模式"
+    desc: "strict: 严格提取，未找到返回 null；infer: 允许合理推断。"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "strict"
+    number_range: {}
+    options: [
+      {"name": "严格提取 strict", "value": "strict"},
+      {"name": "推断提取 infer", "value": "infer"}
+    ]
+    multiple: false
+    placeholder: "请选择提取模式"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "system_prompt"
+    param_name: "自定义系统提示词"
+    desc: "可选。填写后将覆盖自动生成的 system prompt。建议仅在需要强约束输出时使用。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "可选：自定义 system prompt（覆盖默认）"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "使用的大模型连接信息（OpenAI 兼容 Chat Completions）。"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请选择/填写 LLM 服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "Chat Completions 接口地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "https://.../v1/chat/completions"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "API Key"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "sk-..."
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称（如 Qwen/Qwen2-VL-7B-Instruct）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "extracted_fields"
+    param_name: "字段提取结果列表"
+    desc: "按 schema 输出每个字段的提取值与是否找到。value 为字符串化后的展示值。"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "field_name"
+        param_name: "字段名"
+        desc: "字段名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "value"
+        param_name: "字段值"
+        desc: "字段值（字符串化）"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "found"
+        param_name: "是否找到"
+        desc: "true/false"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "extracted_json"
+    param_name: "提取结果 JSON"
+    desc: "完整提取结果 JSON 字符串（key 为 field_name）。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
