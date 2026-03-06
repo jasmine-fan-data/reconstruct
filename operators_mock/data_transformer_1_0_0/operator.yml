@@ -1,0 +1,69 @@
+operator_name: "数据转换算子"
+operator_code: "data_transformer"
+operator_desc: "通用数据转换，支持格式互转（str/JSON/XML/CSV）与编码转换（Base64/URL），用于编排流程中的数据加工。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "input_data"
+    param_name: "待转换数据"
+    desc: "待转换的输入字符串（必填）"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入待转换的字符串或 JSON/XML/CSV 内容"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "transform_type"
+    param_name: "转换类型"
+    desc: "要执行的转换类型"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "str_to_json"
+    number_range: {}
+    options:
+      - {name: "str_to_json", value: "str_to_json"}
+      - {name: "json_to_str", value: "json_to_str"}
+      - {name: "json_to_xml", value: "json_to_xml"}
+      - {name: "xml_to_json", value: "xml_to_json"}
+      - {name: "json_to_csv", value: "json_to_csv"}
+      - {name: "csv_to_json", value: "csv_to_json"}
+      - {name: "base64_encode", value: "base64_encode"}
+      - {name: "base64_decode", value: "base64_decode"}
+      - {name: "url_encode", value: "url_encode"}
+      - {name: "url_decode", value: "url_decode"}
+    multiple: false
+    placeholder: "请选择转换类型"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "transform_config"
+    param_name: "转换配置"
+    desc: "可选，JSON 格式。各转换类型的配置项见 README，如 json_to_str 的 indent、ensure_ascii、sort_keys。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: "{}"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: '{"indent": 2, "ensure_ascii": false}'
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "output_data"
+    param_name: "转换结果"
+    desc: "转换后的字符串结果"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
