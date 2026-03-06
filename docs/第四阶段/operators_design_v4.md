@@ -63,6 +63,9 @@
     - [3.4.12 Prompt生成算子](#3412-prompt生成算子)
     - [3.4.13 扩展问题生成算子](#3413-扩展问题生成算子)
     - [3.4.14 图片解析算子](#3414-图片解析算子)
+    - [3.4.15 HTTP调用算子](#3415-HTTP调用算子)
+    - [3.4.16 数据库查询算子](#3416-数据库查询算子)
+    - [3.4.17 模型服务调用算子](#3417-模型服务调用算子)
 - [4. 附录](#4-附录)
   - [4.1 术语表](#41-术语表)
   - [4.2 场景映射表](#42-场景映射表)
@@ -4859,7 +4862,6 @@ retrieval_results 中每项包含：
 ```
 
 
-
 #### 3.4.14 图片解析算子
 
 **算子名称：** image_parser
@@ -4967,6 +4969,182 @@ retrieval_results 中每项包含：
 ```
 
 
+#### 3.4.15 HTTP调用算子
+
+**算子名称：** http_caller
+
+**功能说明**：根据用户指定的 URL、请求头和请求体，发送 HTTP 请求。
+
+**输入参数：**
+
+| 参数名           | 类型 | 是否必填 | 默认值 | 取值范围 | 说明                     | 来源                         |
+| ---------------- | ---- | -------- | ------ | -------- | ------------------------ | ---------------------------- |
+| `url`       | string | 是       | 无     | -        | 请求的目标URL | 本轮配置 |
+| `headers`    | object | 否       | 无     | -        | 请求头，键值对形式    | 本轮配置                     |
+| `body` | any  | 否       |  无     |      | 请求体，支持字符串、JSON对象等。   | 本轮配置                     |
+| `options`    | object  | 否       |       |        |  附加选项控制     | 本轮配置                     |
+
+
+**输入示例：**
+
+```json
+{
+  "url": "https://api.example.com/users",
+  "headers": {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer token123"
+  },
+  "body": {
+    "name": "John Doe",
+    "email": "john@example.com"
+  }
+}
+```
+
+**输出参数：**
+
+| 参数名             | 类型   | 说明                   |
+| ------------------ | ------ | ---------------------- |
+| `status`  | number | HTTP状态码         |
+| `headers` | object  | 响应头 |
+| `body` | any  | 响应头体 |
+
+**输出示例：**
+
+```json
+{
+  "status": 201,
+  "headers": {
+    "Content-Type": "application/json",
+    "Location": "https://api.example.com/users/123"
+  },
+  "body": {
+    "id": 123,
+    "name": "John Doe",
+    "email": "john@example.com"
+  }
+}
+```
+
+#### 3.4.16 数据库查询算子
+
+**算子名称：** database_querier
+
+**功能说明**：支持查询GoldenDB、MySQL等外部数据库。配置连接与SQL即可获取数据，返回结果集或错误信息，实现多源数据集成。。
+
+**输入参数：**
+
+| 参数名           | 类型 | 是否必填 | 默认值 | 取值范围 | 说明                     | 来源                         |
+| ---------------- | ---- | -------- | ------ | -------- | ------------------------ | ---------------------------- |
+| `connection`       | object | 是       | 无     |        | 数据库连接配置 | 本轮配置 |
+| `sql`    | string | 是       | 无     |        | 待执行的 SQL 语句    | 本轮配置                     |
+| `params` | array  | 否       |  无     |      | 与 SQL 语句中的占位符对应的参数列表。  | 本轮配置                     |
+| `options`    | object  | 否       |       |        |   附加控制选项    | 本轮配置                     |
+
+**输入示例：**
+
+```json
+{
+  "connection": {
+    "host": "localhost",
+    "port": 3306,
+    "database": "company",
+    "username": "app_user",
+    "password": "securePass!",
+    "type": "mysql"
+  },
+  "sql": "SELECT id, name, salary FROM employees WHERE department = ? AND salary > ?",
+  "params": ["Engineering", 80000]
+}
+```
+
+**输出参数：**
+
+| 参数名             | 类型   | 说明                   |
+| ------------------ | ------ | ---------------------- |
+| `success`  | bool | 执行是否成功（无错误发生）       |
+| `rows` | array  | 查询结果行数组，每行为一个对象（键为列名，值为对应数据）。 |
+| `rowCount` | number  | 返回的行数 |
+| `fields` | array  | 结果集的列元信息（可选），每个元素包含 name 和 type 等字段 |
+| `error` | string  | 当 success 为 false 时，提供错误描述信息 |
+
+**输出示例：**
+
+```json
+{
+  "success": true,
+  "rows": [
+    { "id": 101, "name": "Alice", "salary": 95000 },
+    { "id": 102, "name": "Bob", "salary": 88000 }
+  ],
+  "rowCount": 2,
+  "fields": [
+    { "name": "id", "type": "int" },
+    { "name": "name", "type": "varchar" },
+    { "name": "salary", "type": "decimal" }
+  ]
+}
+```
+
+#### 3.4.17 模型服务调用算子
+
+**算子名称：** base_llm_caller
+
+**功能说明**：调用外部AI模型，支持自定义提示词和参数，返回模型生成的文本及元信息。
+
+**输入参数：**
+
+| 参数名           | 类型 | 是否必填 | 默认值 | 取值范围 | 说明                     | 来源                         |
+| ---------------- | ---- | -------- | ------ | -------- | ------------------------ | ---------------------------- |
+| `llm_service`       | json | 是       | 无     | -        | 大模型服务连接信息 | 本轮配置 |
+| `messages`    | json | 是       | 无     | -        | 原始输入（支持多轮会话） | 上游传入（来自用户原始对话）                  |
+| `system_prompt` | string  | 否       |        |      | 系统提示词，用于设定模型的行为、角色或上下文。   | 本轮配置                     |
+| `parameters`   | object  | 否       |       |        | 推理参数    | 本轮配置  |
+
+
+**输入示例：**
+
+```json
+{
+  "llm_service": {
+    "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
+    "api_key": "sk-xxxxxx",
+    "model_name": "qwen2.5-7B",
+},
+  "messages": [
+    { "role": "user", "content": "解释什么是机器学习，用一句话说明。" }
+  ],
+  "parameters": {
+    "temperature": 0.7,
+    "max_tokens": 50
+  }
+}
+```
+
+**输出参数：**
+
+| 参数名             | 类型   | 说明                   |
+| ------------------ | ------ | ---------------------- |
+| `success`  | bool | 调用是否成功（无错误）        |
+| `response` | string  | 模型生成的文本内容 |
+| `finish_reason` | string  | 生成结束原因 |
+| `usage` | object  | token 使用统计 |
+| `error` | string  | 当 success 为 false 时，提供错误描述信息 |
+
+**输出示例：**
+
+```json
+{
+  "success": true,
+  "response": "机器学习是一种人工智能的分支，通过算法从数据中学习规律，并利用这些规律对新数据进行预测或决策。",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 15,
+    "completion_tokens": 28,
+    "total_tokens": 43
+  }
+}
+```
 
 
 **说明：**
