@@ -48,6 +48,12 @@
     - [3.3.7 文本归纳总结算子](#337-文本归纳总结算子)
     - [3.3.8 通用知识检索算子](#338-通用知识检索算子)
     - [3.3.9 结果表格格式化算子](#339-结果表格格式化算子)
+  - [3.4 数据加工算子](#34-数据加工算子)
+    - [3.4.1 实体标准化算子](#341-实体标准化算子)
+    - [3.4.2 结构化内容抽取算子](#342-结构化内容抽取算子)
+    - [3.4.3 单位格式化算子](#343-单位格式化算子)
+    - [3.4.4 日期格式化算子](#344-日期格式化算子)
+    - [3.4.5 数据转换算子](#345-数据转换算子)
 - [4. 附录](#4-附录)
   - [4.1 术语表](#41-术语表)
   - [4.2 场景映射表](#42-场景映射表)
@@ -3899,6 +3905,434 @@ retrieval_results 中每项包含：
 - 自动将英文字段名转换为中文（如 `idx_name` → `指标名`）
 - 自动处理日期格式（截取前10位）、百分比格式化、金额换算等
 - `raw_output` 字段包含各场景的原始数据文本拼接，可直接传给 `answer_aggregator` 等下游算子作为 LLM 生成自然语言回答的输入上下文
+
+
+### 3.4 数据加工算子
+
+数据加工算子负责对原始数据进行各种标准化处理，包括实体名称标准化、日期格式转换、数值单位转换等，为下游算子提供规范化的数据输入。
+
+#### 3.4.1 实体标准化算子
+
+**算子名称：** `entity_normalizer`
+
+**功能说明：** 将各类实体名称（分行、机构、区域、省份、行业、客群、五大行等）标准化为系统内部 ID 与规范名称，输出 `[{"name": "...", "id": "..."}]` 格式。
+
+- 只做"名称 → ID"映射，不涉及机构层级勾稽关系查询
+- 找不到的实体 `id` 字段返回空字符
+
+**输入参数：**
+
+| 参数名           | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                         | 来源                     |
+| ---------------- | ------ | -------- | ------ | -------- | ------------------------------------------------------------ | ------------------------ |
+| `entities`       | string | 是       | 无     | -        | 逗号分隔的实体名称，如 "浦发银行,工商银行"                   | 上游传入                 |
+| `entity_type`    | string | 是       | 无     | 见下表   | 实体类型枚举                                                 | 上游传入                 |
+| `scene`          | string | 是       | 无     | 见下表   | 场景标签（对应 chat_label）                                  | 上游传入                 |
+| `vector_store`   | json   | 否       | 无     | -        | 向量库连接信息（兜底检索使用）                               | 本轮配置                 |
+| `embedding_service` | json | 否       | 无     | -        | Embedding 服务连接信息（兜底检索使用）                        | 本轮配置                 |
+| `index_config`   | array  | 否       | 无     | -        | 向量库索引（含名称和配置）（兜底检索使用）                    | 本轮配置                 |
+
+**支持的 entity_type：**
+
+| entity_type     | 对应原函数      | 含义 |
+| --------------- | --------------- | ---- |
+| `branch`        | branch_stand    | 分行 |
+| `org`           | org_stand       | 机构 |
+| `area`          | area_stand      | 地域 |
+| `province`      | province_stand  | 省份 |
+| `bank`          | org_stand_5     | 机构 |
+| `industry`      | hy_stand        | 行业 |
+| `customer_group`| cust_scale_stand| 人群 |
+
+**输入示例：**
+
+```json
+{
+  "entities": "浦发银行,工商银行",
+  "entity_type": "bank",
+  "scene": "tj_ty_index",
+  "vector_store": {
+    "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+    "TRS_DATABASE_DB": "index_qa_db",
+    "TRS_DATABASE_LICENSE": "xxxx"
+  },
+  "embedding_service": {
+    "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
+    "SourceSysId": "05600004",
+    "ConsumerId": "10890001",
+    "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
+    "ServiceAction": "AIIfcCptyGtwStmSvc",
+    "ApiName": "bge-m3-fengxian-new"
+  },
+  "index_config": [
+    {
+      "index_name": "index1",
+      "top_k": 1
+    }
+  ]
+}
+```
+
+**输出参数：**
+
+| 参数名      | 类型  | 说明                                                   |
+| ----------- | ----- | ------------------------------------------------------ |
+| `normalized` | array | 标准化后的实体列表，每项含 `name`（规范名称）和 `id`（系统 ID，未命中时为空字符串） |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "normalized": [
+      {"name": "浦发银行", "id": "00000001"},
+      {"name": "工商银行", "id": "00000002"}
+    ]
+  }
+}
+```
+
+**使用场景示例：**
+
+**场景 1：tj_ty_index 场景，bank 类型**
+
+```json
+{
+  "code": 200,
+  "data": {
+    "normalized": [
+      {"name": "浦发银行", "id": "00000001"},
+      {"name": "工商银行", "id": "00000002"}
+    ]
+  }
+}
+```
+
+**场景 2：cwfx_index 场景，industry 类型**
+
+```json
+{
+  "code": 200,
+  "data": {
+    "normalized": [
+      {"name": "通用设备制造业", "id": "00000001"}
+    ]
+  }
+}
+```
+
+**说明：**
+
+- 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500`
+- `entity_type` 传入非法值时返回 `code=400`
+- 找不到 ID 的实体不会被剔除，而是以 `id=""` 保留在结果中，由调用方决定如何处理
+- 机构 类型实体采用本地数据精确匹配 + 向量检索兜底的策略
+- 行业 / 客群 类型实体直接采用向量检索策略
+
+#### 3.4.2 结构化内容抽取算子
+
+**算子名称：** `structured_extractor`
+
+**功能说明：** 使用 LLM 从非结构化内容（文本/文档）中按自定义 Schema 提取结构化字段。调用方通过 `schema` 自定义要提取的字段集合与类型，本算子按字段定义输出结构化结果。
+
+- 支持输入：文本/文档内容（以文本形式传入）
+- 支持模式：
+  - `strict`：严格提取，未找到返回 `null`，不猜测
+  - `infer`：允许合理推断，但仍需尽量依据内容证据
+- 输出同时提供：
+  - `extracted_fields`：面向展示的字段列表（含 found 标记）
+  - `extracted_json`：面向下游算子的 JSON 字符串（key 为 `field_name`）
+
+**输入参数：**
+
+| 参数名            | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                         | 来源       |
+| ----------------- | ------ | -------- | ------ | -------- | ------------------------------------------------------------ | ---------- |
+| `content`         | string | 是       | 无     | -        | 待提取的文本/文档内容                                        | 上游传入   |
+| `schema`          | array  | 是       | 无     | -        | 字段定义列表（每项包含 field_name/field_type/field_desc/required） | 上游传入   |
+| `extraction_mode` | string | 否       | strict | strict/infer | 提取模式：strict 严格提取，infer 允许合理推断                 | 本轮配置   |
+| `system_prompt`   | string | 否       | 无     | -        | 自定义系统提示词（填写后将覆盖自动生成的 system prompt）      | 本轮配置   |
+| `llm_service`     | json   | 是       | 无     | -        | LLM 服务连接信息（OpenAI 兼容 Chat Completions）              | 本轮配置   |
+
+**schema 字段说明：**
+
+| 字段名      | 类型    | 是否必填 | 说明                                                         |
+| ----------- | ------- | -------- | ------------------------------------------------------------ |
+| `field_name` | string  | 是       | 返回 JSON 的 key（必须唯一）                                 |
+| `field_type` | string  | 是       | 字段类型（string/integer/float/boolean/array）               |
+| `field_desc` | string  | 否       | 提取说明（可写格式要求与示例）                               |
+| `required`   | boolean | 否       | 是否必填（未找到该字段时标记为 found=false）                 |
+
+**输入示例：**
+
+```json
+{
+  "content": "合同编号：A-2026-001。甲方：上海某某公司；乙方：北京某某公司。签署日期：2026-03-01。金额：123456.78 元。",
+  "schema": [
+    {"field_name": "contract_no", "field_type": "string", "field_desc": "合同编号", "required": true},
+    {"field_name": "party_a", "field_type": "string", "field_desc": "甲方名称", "required": true},
+    {"field_name": "party_b", "field_type": "string", "field_desc": "乙方名称", "required": true},
+    {"field_name": "sign_date", "field_type": "string", "field_desc": "签署日期（YYYY-MM-DD）", "required": false},
+    {"field_name": "amount", "field_type": "float", "field_desc": "合同金额（数字）", "required": false},
+    {"field_name": "tags", "field_type": "array", "field_desc": "合同相关标签列表", "required": false}
+  ],
+  "extraction_mode": "strict",
+  "system_prompt": "",
+  "llm_service": {
+    "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "Qwen/Qwen3-14B"
+  }
+}
+```
+
+**输出参数：**
+
+| 参数名             | 类型   | 说明                                                         |
+| ------------------ | ------ | ------------------------------------------------------------ |
+| `extracted_fields` | array  | 字段提取结果列表（每项含 field_name/value/found，value 为字符串化展示值） |
+| `extracted_json`   | string | 完整提取结果 JSON 字符串（key 为 field_name，value 为类型化后的值） |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "extracted_fields": [
+      {"field_name": "contract_no", "value": "A-2026-001", "found": "true"},
+      {"field_name": "party_a", "value": "上海某某公司", "found": "true"},
+      {"field_name": "party_b", "value": "北京某某公司", "found": "true"},
+      {"field_name": "sign_date", "value": "2026-03-01", "found": "true"},
+      {"field_name": "amount", "value": "123456.78", "found": "true"},
+      {"field_name": "tags", "value": "[]", "found": "false"}
+    ],
+    "extracted_json": "{\"contract_no\":\"A-2026-001\",\"party_a\":\"上海某某公司\",\"party_b\":\"北京某某公司\",\"sign_date\":\"2026-03-01\",\"amount\":123456.78,\"tags\":[]}"
+  }
+}
+```
+
+**说明：**
+
+- 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500` 或 `code=502`
+- 参数校验失败时返回 `code=400`
+- 本算子要求模型输出仅 JSON 对象；若模型输出夹杂文本，会尝试从代码块或首尾花括号中提取，但仍可能失败并返回 502
+- `extracted_fields` 中的 `value` 字段为字符串化展示值，`extracted_json` 中的值为类型化后的实际值
+- 找不到的字段在 `extracted_fields` 中 `found` 标记为 `"false"`，在 `extracted_json` 中对应值为 `null`
+
+#### 3.4.3 单位格式化算子
+
+**算子名称：** `unit_normalizer`
+
+**功能说明：** 将原始指标数值根据 KPI 的度量类型（`meter_type`）和用户指定的展示粒度（`meter`）格式化为带单位的可读字符串。支持货币金额、客户户数、百分比等多种度量类型的标准化输出。
+
+**支持的度量类型（meter_type）：**
+
+| meter_type | 说明                                    | 示例输出       |
+| ---------- | --------------------------------------- | -------------- |
+| `元`       | 货币金额类 KPI，支持自动缩放或指定单位   | `1,234.56万元` |
+| `户数`     | 客户户数类 KPI，输出追加"户"后缀         | `1,200.00户`   |
+| `百分比`   | 比率类 KPI，原始值 ≤1 时自动乘以 100     | `85.30%`       |
+| `无`       | 无单位纯数值                            | `1,234.57`     |
+
+**支持的展示粒度（meter）：**
+
+`无`（自动缩放）/ `十元` / `百元` / `千元` / `万元` / `十万元` / `百万元` / `千万元` / `亿元` / `十亿元` / `百亿元` / `千亿元` / `万亿元`
+
+`meter=无` 时，算子自动选择最合适的数量级单位（从万亿元到十元依次匹配绝对值 ≥ 对应倍数的情况）。
+
+**输入参数：**
+
+| 参数名        | 类型   | 是否必填 | 默认值 | 取值范围               | 说明                                                         | 来源     |
+| ------------- | ------ | -------- | ------ | ---------------------- | ------------------------------------------------------------ | -------- |
+| `index_value` | string | 是       | 无     | -                      | 原始数值字符串，可含逗号分隔符，如 `"1,234,567.89"`           | 上游传入 |
+| `meter`       | string | 是       | 无     | 见上方列表             | 展示粒度枚举，`无` 时自动缩放                               | 上游传入 |
+| `meter_type`  | string | 是       | 无     | 元/户数/百分比/无      | KPI 原生度量类型                                             | 上游传入 |
+
+**输入示例：**
+
+```json
+{
+  "index_value": "123456789",
+  "meter": "无",
+  "meter_type": "元"
+}
+```
+
+**输出参数：**
+
+| 参数名       | 类型   | 说明           |
+| ------------ | ------ | -------------- |
+| `normalized` | string | 格式化后的值字符串，含单位 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "normalized": "1,234.57亿元"
+  }
+}
+```
+
+**说明：**
+
+- 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500`
+- `meter` 传入非法值（非枚举且非"无"）时返回 `code=400`
+- `meter_type` 传入非法值时返回 `code=400`
+- `index_value` 为空时返回 `code=400`
+- `index_value` 不可解析为数值时（如纯文字），由外层 `except` 捕获返回 `code=500`
+- 百分比判断逻辑：原始值绝对值 ≤ 1 时视为小数形式（自动 × 100），否则视为已是百分制；若实际业务无此规律，建议调用方在传入前统一归一化
+- `meter_type=元` 时，`meter=无` 的自动缩放从最大单位（万亿元）逐级向下匹配，取第一个绝对值 ≥ 该单位的级别
+
+#### 3.4.4 日期格式化算子
+
+**算子名称：** `date_normalizer`
+
+**功能说明：** 对逗号分隔的 `YYYYMMDD` 日期串进行标准化处理。过滤非法日期（非 8 位纯数字、月份越界等），并将超出月末天数的日期自动修正到当月最后一天。当输入为空或全部非法时，按 `fallback_mode` 策略输出兜底日期。
+
+**兜底策略（fallback_mode）：**
+
+| fallback_mode    | 说明                                             |
+| ---------------- | ------------------------------------------------ |
+| `last_month_end` | 动态取上月末日期（默认）                         |
+| `fixed_date`     | 使用 `fallback_date` 指定的固定日期作为兜底      |
+
+**输入参数：**
+
+| 参数名          | 类型   | 是否必填 | 默认值           | 说明                                                         | 来源     |
+| --------------- | ------ | -------- | ---------------- | ------------------------------------------------------------ | -------- |
+| `dates`         | string | 是       | 无               | 逗号分隔的 YYYYMMDD 日期串，如 `"20241231,20240930"`         | 上游传入 |
+| `fallback_mode` | string | 否       | `last_month_end` | 兜底策略枚举：`last_month_end` 或 `fixed_date`              | 上游传入 |
+| `fallback_date` | string | 否       | 无               | 固定兜底日期，格式 YYYYMMDD，仅 `fallback_mode=fixed_date` 时生效 | 上游传入 |
+
+**输入示例：**
+
+```json
+{
+  "dates": "20240231,20241130",
+  "fallback_mode": "last_month_end"
+}
+```
+
+**输出参数：**
+
+| 参数名       | 类型   | 说明                       |
+| ------------ | ------ | -------------------------- |
+| `normalized` | string | 标准化后的逗号分隔日期串   |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "normalized": "20240229,20241130"
+  }
+}
+```
+
+**各场景使用方式：**
+
+| 场景         | fallback_mode  | fallback_date            |
+| ------------ | -------------- | ------------------------ |
+| jg_index     | `fixed_date`   | 业务指定日期，如 `20241231` |
+| tj_ty_index  | `fixed_date`   | 业务指定日期，如 `20241231` |
+| ncma_index   | `last_month_end` | 不需要                   |
+| cwfx_index   | `last_month_end` | 不需要                   |
+| cwfxkq_index | `last_month_end` | 不需要                   |
+
+**说明：**
+
+- 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500`
+- `fallback_mode` 传入非法值时返回 `code=400`
+- 非法日期（格式错误、月份越界）被剔除，不做替换，保持输入中各有效日期的相对顺序
+- `fallback_mode=fixed_date` 但 `fallback_date` 本身也非法时，兜底逻辑退化为动态上月末
+
+#### 3.4.5 数据转换算子
+
+**算子名称：** `data_transformer`
+
+**功能说明：** 通用数据转换算子，用于编排流程中对传入数据进行格式互转与编码转换。支持 str/JSON/XML/CSV 之间的格式互转，以及 Base64、URL 编码与解码。输出始终为字符串，便于下游节点使用。
+
+**支持的转换类型（transform_type）：**
+
+| 类别     | transform_type  | 说明                              |
+| -------- | --------------- | --------------------------------- |
+| 格式互转 | `str_to_json`   | 解析 JSON 字符串并重新序列化（校验与规范化） |
+| 格式互转 | `json_to_str`   | 将 JSON 字符串格式化为带缩进/排序的字符串    |
+| 格式互转 | `json_to_xml`   | JSON 转 XML 字符串                |
+| 格式互转 | `xml_to_json`   | XML 字符串转 JSON 字符串          |
+| 格式互转 | `json_to_csv`   | JSON 数组（元素为对象）转 CSV     |
+| 格式互转 | `csv_to_json`   | CSV 转 JSON 数组                  |
+| 编码转换 | `base64_encode` | 字符串 Base64 编码                |
+| 编码转换 | `base64_decode` | Base64 解码为字符串               |
+| 编码转换 | `url_encode`    | URL 编码                          |
+| 编码转换 | `url_decode`    | URL 解码                          |
+
+**输入参数：**
+
+| 参数名             | 类型   | 是否必填 | 默认值 | 说明                                      | 来源     |
+| ------------------ | ------ | -------- | ------ | ----------------------------------------- | -------- |
+| `input_data`       | string | 是       | 无     | 待转换的输入字符串                        | 上游传入 |
+| `transform_type`   | string | 是       | 无     | 转换类型枚举，见上方支持列表              | 上游传入 |
+| `transform_config` | string | 否       | `{}`   | 转换配置项，JSON 字符串格式，见下方说明   | 上游传入 |
+
+**transform_config 配置项说明：**
+
+| transform_type                       | 可配置字段       | 说明                                                         |
+| ------------------------------------ | ---------------- | ------------------------------------------------------------ |
+| `str_to_json` / `json_to_str` / `xml_to_json` | `indent`         | 缩进空格数，默认 2；0 或 null 表示不缩进                     |
+|                                      | `ensure_ascii`   | 是否转义非 ASCII，默认 false                                 |
+|                                      | `sort_keys`      | 是否按 key 排序，默认 false                                  |
+| `json_to_xml`                        | `root_element`   | 根元素标签名，默认 `root`                                    |
+|                                      | `item_element`   | 数组项元素标签名，默认 `item`                                |
+| `json_to_csv`                        | `delimiter`      | 列分隔符，默认 `,`                                           |
+|                                      | `include_header` | 是否输出表头行，默认 true                                    |
+|                                      | `fields`         | 列顺序字段名列表，不传则按首行对象的 key 顺序                |
+| `csv_to_json`                        | `delimiter`      | 列分隔符，默认 `,`                                           |
+|                                      | `has_header`     | 首行是否为表头，默认 true                                    |
+|                                      | `indent`         | 输出 JSON 缩进，默认 2                                       |
+| `base64_encode` / `base64_decode` / `url_encode` / `url_decode` | `encoding` | 字符编码，默认 `utf-8`                        |
+| `url_encode`                         | `safe`           | 不编码的字符集合，默认 `""`                                  |
+
+**输入示例：**
+
+```json
+{
+  "input_data": "{\"name\":\"张三\",\"age\":20}",
+  "transform_type": "json_to_str",
+  "transform_config": "{\"indent\": 2, \"ensure_ascii\": false}"
+}
+```
+
+**输出参数：**
+
+| 参数名        | 类型   | 说明               |
+| ------------- | ------ | ------------------ |
+| `output_data` | string | 转换后的字符串结果 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "output_data": "{\n  \"name\": \"张三\",\n  \"age\": 20\n}"
+  }
+}
+```
+
+**说明：**
+
+- 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500`
+- `input_data` 为空或 `transform_type` 传入非法值时返回 `code=400`
+- 解析/转换失败（如非法 JSON、非法 XML）时返回 `code=500`，具体原因在 `msg` 中说明
 
 ## 4. 附录
 
