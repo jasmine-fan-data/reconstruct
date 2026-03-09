@@ -61,10 +61,10 @@ inputs = {
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `content` | string | 是 | 待提取内容 |
+| `content` | string | 是 | 待提取内容（最大 12000 字符，超限返回参数错误） |
 | `schema` | array | 是 | 字段定义列表（见下方说明） |
 | `extraction_mode` | string | 否 | `strict` 或 `infer`，默认 `strict` |
-| `system_prompt` | string | 否 | 覆盖自动生成的 system prompt |
+| `system_prompt` | string | 否 | 默认 `""`（使用自动生成的 system prompt）；传值后覆盖自动生成 prompt |
 | `llm_service` | object | 是 | LLM 服务配置（base_url/api_key/model_name） |
 
 `schema` 字段说明：
@@ -106,3 +106,4 @@ inputs = {
 ## 注意事项
 
 - 本算子要求模型输出 **仅 JSON 对象**；若模型输出夹杂文本，会尝试从 ```json 代码块``` 或首尾花括号中提取，但仍可能失败并返回 502。
+- `schema` 在业务语义上没有可执行默认值：未传或传空数组都会校验失败。

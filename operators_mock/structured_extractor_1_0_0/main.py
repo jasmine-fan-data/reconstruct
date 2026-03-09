@@ -31,6 +31,9 @@ except Exception:  # pragma: no cover
     )
 
 
+MAX_CONTENT_LENGTH = 12000
+
+
 def _validate_schema(schema: Any) -> List[Dict[str, Any]]:
     if not schema:
         raise ParamValidationError(message=ResponseMessage.PARAM_FAIL, param_name="schema", detail="schema 不能为空")
@@ -110,9 +113,17 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
                 param_name="content",
                 detail="content 不能为空",
             )
+        if len(content) > MAX_CONTENT_LENGTH:
+            raise ParamValidationError(
+                message=ResponseMessage.PARAM_FAIL,
+                param_name="content",
+                detail=f"content 长度超限，当前长度={len(content)}，上限={MAX_CONTENT_LENGTH}",
+            )
 
         logger.info(
-            f"structured_extractor start, content_len={len(content)}, schema_fields={len(schema)}, mode={extraction_mode}"
+            "structured_extractor start, "
+            f"content_len={len(content)}, max_content_len={MAX_CONTENT_LENGTH}, "
+            f"schema_fields={len(schema)}, mode={extraction_mode}"
         )
 
         data = extract_structured(

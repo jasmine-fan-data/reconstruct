@@ -3924,7 +3924,7 @@ retrieval_results 中每项包含：
 
 **算子名称：** `entity_normalizer`
 
-**功能说明：** 将各类实体名称（分行、机构、区域、省份、行业、客群、五大行等）标准化为系统内部 ID 与规范名称，输出 `[{"name": "...", "id": "..."}]` 格式。
+**功能说明：** 将各类实体名称（分行、机构、区域、省份、行业、客群、同业银行等）标准化为系统内部 ID 与规范名称，输出 `[{"name": "...", "id": "..."}]` 格式。
 
 - 只做"名称 → ID"映射，不涉及机构层级勾稽关系查询
 - 找不到的实体 `id` 字段返回空字符
@@ -3933,9 +3933,9 @@ retrieval_results 中每项包含：
 
 | 参数名           | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                         | 来源                     |
 | ---------------- | ------ | -------- | ------ | -------- | ------------------------------------------------------------ | ------------------------ |
-| `entities`       | string | 是       | 无     | -        | 逗号分隔的实体名称，如 "浦发银行,工商银行"                   | 上游传入                 |
-| `entity_type`    | string | 是       | 无     | 见下表   | 实体类型枚举                                                 | 上游传入                 |
-| `scene`          | string | 是       | 无     | 见下表   | 场景标签（对应 chat_label）                                  | 上游传入                 |
+| `entities`       | string | 是       | 无     | -        | 逗号分隔的实体名称，如 "浦发银行,工商银行"                   | 本轮配置                 |
+| `entity_type`    | string | 是       | 无     | 见下表   | 实体类型枚举                                                 | 本轮配置                 |
+| `scene`          | string | 是       | 无     | 见下表   | 场景标签（对应 chat_label）                                  | 本轮配置                 |
 | `vector_store`   | json   | 否       | 无     | -        | 向量库连接信息（兜底检索使用）                               | 本轮配置                 |
 | `embedding_service` | json | 否       | 无     | -        | Embedding 服务连接信息（兜底检索使用）                        | 本轮配置                 |
 | `index_config`   | array  | 否       | 无     | -        | 向量库索引（含名称和配置）（兜底检索使用）                    | 本轮配置                 |
@@ -3948,7 +3948,7 @@ retrieval_results 中每项包含：
 | `org`           | org_stand       | 机构 |
 | `area`          | area_stand      | 地域 |
 | `province`      | province_stand  | 省份 |
-| `bank`          | org_stand_5     | 机构 |
+| `bank`          | org_stand_5     | 同业银行 |
 | `industry`      | hy_stand        | 行业 |
 | `customer_group`| cust_scale_stand| 人群 |
 
@@ -4035,9 +4035,11 @@ retrieval_results 中每项包含：
 
 - 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500`
 - `entity_type` 传入非法值时返回 `code=400`
+- `scene` 支持的标准取值为：`cwfx_index`、`cwfxkq_index`、`tj_ty_index`、`jg_incex`、`ncma_index`（示例仅展示其中部分场景）
 - 找不到 ID 的实体不会被剔除，而是以 `id=""` 保留在结果中，由调用方决定如何处理
 - 机构 类型实体采用本地数据精确匹配 + 向量检索兜底的策略
 - 行业 / 客群 类型实体直接采用向量检索策略
+- 向量检索的召回条数由 `index_config` 中的 `top_k` 控制
 
 #### 3.4.2 结构化内容抽取算子
 
@@ -4057,10 +4059,10 @@ retrieval_results 中每项包含：
 
 | 参数名            | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                         | 来源       |
 | ----------------- | ------ | -------- | ------ | -------- | ------------------------------------------------------------ | ---------- |
-| `content`         | string | 是       | 无     | -        | 待提取的文本/文档内容                                        | 上游传入   |
-| `schema`          | array  | 是       | 无     | -        | 字段定义列表（每项包含 field_name/field_type/field_desc/required） | 上游传入   |
+| `content`         | string | 是       | 无     | -        | 待提取的文本/文档内容（最大 12000 字符，超限返回参数错误）    | 本轮配置   |
+| `schema`          | array  | 是       | 无     | -        | 字段定义列表（每项包含 field_name/field_type/field_desc/required） | 本轮配置   |
 | `extraction_mode` | string | 否       | strict | strict/infer | 提取模式：strict 严格提取，infer 允许合理推断                 | 本轮配置   |
-| `system_prompt`   | string | 否       | 无     | -        | 自定义系统提示词（填写后将覆盖自动生成的 system prompt）      | 本轮配置   |
+| `system_prompt`   | string | 否       | `""`   | -        | 自定义系统提示词 | 本轮配置   |
 | `llm_service`     | json   | 是       | 无     | -        | LLM 服务连接信息（OpenAI 兼容 Chat Completions）              | 本轮配置   |
 
 **schema 字段说明：**
@@ -4155,9 +4157,9 @@ retrieval_results 中每项包含：
 
 | 参数名        | 类型   | 是否必填 | 默认值 | 取值范围               | 说明                                                         | 来源     |
 | ------------- | ------ | -------- | ------ | ---------------------- | ------------------------------------------------------------ | -------- |
-| `index_value` | string | 是       | 无     | -                      | 原始数值字符串，可含逗号分隔符，如 `"1,234,567.89"`           | 上游传入 |
-| `meter`       | string | 是       | 无     | 见上方列表             | 展示粒度枚举，`无` 时自动缩放                               | 上游传入 |
-| `meter_type`  | string | 是       | 无     | 元/户数/百分比/无      | KPI 原生度量类型                                             | 上游传入 |
+| `index_value` | string | 是       | 无     | -                      | 原始数值字符串，可含逗号分隔符，如 `"1,234,567.89"`           | 本轮配置 |
+| `meter`       | string | 是       | 无     | 见上方列表             | 展示粒度枚举，`无` 时自动缩放                               | 本轮配置 |
+| `meter_type`  | string | 是       | 无     | 元/户数/百分比/无      | KPI 原生度量类型                                             | 本轮配置 |
 
 **输入示例：**
 
@@ -4214,9 +4216,9 @@ retrieval_results 中每项包含：
 
 | 参数名          | 类型   | 是否必填 | 默认值           | 说明                                                         | 来源     |
 | --------------- | ------ | -------- | ---------------- | ------------------------------------------------------------ | -------- |
-| `dates`         | string | 是       | 无               | 逗号分隔的 YYYYMMDD 日期串，如 `"20241231,20240930"`         | 上游传入 |
-| `fallback_mode` | string | 否       | `last_month_end` | 兜底策略枚举：`last_month_end` 或 `fixed_date`              | 上游传入 |
-| `fallback_date` | string | 否       | 无               | 固定兜底日期，格式 YYYYMMDD，仅 `fallback_mode=fixed_date` 时生效 | 上游传入 |
+| `dates`         | string | 是       | 无               | 逗号分隔的 YYYYMMDD 日期串，如 `"20241231,20240930"`         | 本轮配置 |
+| `fallback_mode` | string | 否       | `last_month_end` | 兜底策略枚举：`last_month_end` 或 `fixed_date`              | 本轮配置 |
+| `fallback_date` | string | 否       | 无               | 固定兜底日期，格式 YYYYMMDD，仅 `fallback_mode=fixed_date` 时生效 | 本轮配置 |
 
 **输入示例：**
 
@@ -4287,9 +4289,9 @@ retrieval_results 中每项包含：
 
 | 参数名             | 类型   | 是否必填 | 默认值 | 说明                                      | 来源     |
 | ------------------ | ------ | -------- | ------ | ----------------------------------------- | -------- |
-| `input_data`       | string | 是       | 无     | 待转换的输入字符串                        | 上游传入 |
-| `transform_type`   | string | 是       | 无     | 转换类型枚举，见上方支持列表              | 上游传入 |
-| `transform_config` | string | 否       | `{}`   | 转换配置项，JSON 字符串格式，见下方说明   | 上游传入 |
+| `input_data`       | string | 是       | 无     | 待转换的输入字符串                        | 本轮配置 |
+| `transform_type`   | string | 是       | 无     | 转换类型枚举，见上方支持列表              | 本轮配置 |
+| `transform_config` | string | 否       | `{}`   | 转换配置项，JSON 字符串格式，见下方说明   | 本轮配置 |
 
 **transform_config 配置项说明：**
 

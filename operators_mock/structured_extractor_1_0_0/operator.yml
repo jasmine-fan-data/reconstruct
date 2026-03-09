@@ -6,7 +6,7 @@ operator_version: "1.0.0"
 input_params:
   - param_id: "content"
     param_name: "待提取内容"
-    desc: "待提取的文本/文档内容。"
+    desc: "待提取的文本/文档内容。最大长度 12000 字符，超限会返回参数错误。"
     data_type: "string"
     type: "TYPE_TEXTAREA"
     default_value: ""
@@ -119,7 +119,7 @@ input_params:
 
   - param_id: "system_prompt"
     param_name: "自定义系统提示词"
-    desc: "可选。填写后将覆盖自动生成的 system prompt。建议仅在需要强约束输出时使用。"
+    desc: "可选。默认值为空字符串，表示使用自动生成的 system prompt；填写后将覆盖自动生成的 system prompt。建议仅在需要强约束输出时使用。"
     data_type: "string"
     type: "TYPE_TEXTAREA"
     default_value: ""
@@ -134,7 +134,7 @@ input_params:
 
   - param_id: "llm_service"
     param_name: "LLM服务配置"
-    desc: "使用的大模型连接信息（OpenAI 兼容 Chat Completions）。"
+    desc: "使用的大模型连接信息。"
     data_type: "object"
     type: "TYPE_SELECT"
     default_value: {}
