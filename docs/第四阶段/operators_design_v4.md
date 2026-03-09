@@ -5,7 +5,8 @@
   - [1.1 算子清单](#11-算子清单)
     - [1.1.1 知识问答类别](#111-知识问答类别)
     - [1.1.2 指标问答类别](#112-指标问答类别)
-    - [1.1.3 多模态与复杂分析类别](#113-多模态与复杂分析类别)
+    - [1.1.3 多模态与分析类别](#113-多模态与分析类别)
+    - [1.1.4 数据加工类别](#114-数据加工类别)
   - [1.2 编排流程](#12-编排流程)
     - [1.2.1 知识问答流程](#121-知识问答流程)
     - [1.2.2 指标问答流程](#122-指标问答流程)
@@ -13,7 +14,7 @@
   - [1.3 算子统一返回结构](#13-算子统一返回结构)
     - [1.3.1 返回结构格式](#131-返回结构格式)
     - [1.3.2 标准状态码](#132-标准状态码)
-    - [1.3.3 response.py 标准实现](#133-responsepy-标准实现)
+    - [1.3.3 返回的标准实现](#133-返回的标准实现)
     - [1.3.4 自定义错误代码](#134-自定义错误代码)
     - [1.3.5 异常处理要求](#135-异常处理要求)
 - [2. 公共服务](#2-公共服务)
@@ -63,7 +64,7 @@
     - [3.4.12 Prompt生成算子](#3412-prompt生成算子)
     - [3.4.13 扩展问题生成算子](#3413-扩展问题生成算子)
     - [3.4.14 图片解析算子](#3414-图片解析算子)
-    - [3.4.15 HTTP调用算子](#3415-HTTP调用算子)
+    - [3.4.15 HTTP调用算子](#3415-http调用算子)
     - [3.4.16 数据库查询算子](#3416-数据库查询算子)
     - [3.4.17 模型服务调用算子](#3417-模型服务调用算子)
 - [4. 附录](#4-附录)
@@ -4547,8 +4548,8 @@ retrieval_results 中每项包含：
 | `messages`        | json   | 是       | 无             | -        | 待补全的对话消息列表（支持多轮对话上下文） | 上游传入 |
 | `input_text`   | string | 是       | 无       | -                                                 | 待风格转换的文本（通常为上游模型生成的原始回答）                                       | 上游传入 |
 | `llm_service`  | json   | 是       | 无       | -                                                 | 大模型配置信息                                                                       | 本轮配置 |
-| `style_config` | string | 是       | `formal` | `formal`, `casual`, `academic`, `simple`, `other` | 目标风格选项（正式、休闲、学术、通俗、其他）                                         | 本轮配置 |
-| `extra_prompt` | string | 否       | 无       | -                                                 | 其他提示词（当 `transfer_config` 选为 `other` 时，需要额外输入该参数作为自定义提示词） | 本轮配置 |
+| `style_config` | string | 是       | `formal` | `formal`, `casual`, `academic`, `simple`, `other` | 目标风格选项（正式、休闲、学术、通俗、其他，选一）                                         | 本轮配置 |
+| `extra_prompt` | string | 否       | 无       | -                                                 | 其他提示词（选填，但当 `transfer_config` 选为 `other` 时，则必需填该参数作为自定义提示词） | 本轮配置 |
 
 **输入示例：**
 
@@ -4606,7 +4607,7 @@ retrieval_results 中每项包含：
 
 | 参数名          | 类型  | 是否必填 | 默认值 | 取值范围 | 说明                                                               | 来源     |
 | --------------- | ----- | -------- | ------ | -------- | ------------------------------------------------------------------ | -------- |
-| `input_docs`    | array | 是       | 无     | -        | 待过滤的结构化文档或数据对象列表                                   | 上游传入 |
+| `input_docs`    | string（list json） | 是       | 无     | -        | 待过滤的结构化文档或数据对象列表                                   | 上游传入 |
 | `filter_config` | json  | 是       | 无     | -        | 过滤规则配置信息（包含目标字段、判断操作符及设定值等逻辑表达式配置） | 本轮配置 |
 
 **输入示例：**
@@ -4657,8 +4658,8 @@ retrieval_results 中每项包含：
 
 | 参数名            | 类型  | 说明                               |
 | ----------------- | ----- | ---------------------------------- |
-| `filtered_docs`   | array | 满足过滤规则的文档/数据对象列表    |
-| `unfiltered_docs` | array | 不满足过滤规则的文档/数据对象列表  |
+| `filtered_docs`   | string | 满足过滤规则的文档/数据对象列表    |
+| `unfiltered_docs` | string | 不满足过滤规则的文档/数据对象列表  |
 
 **输出示例：**
 
@@ -4699,34 +4700,26 @@ retrieval_results 中每项包含：
 
 | 参数名                   | 类型  | 是否必填 | 默认值 | 取值范围                                                          | 说明                                             | 来源     |
 |-----------------------| ----- | -------- | ------ | ----------------------------------------------------------------- | ------------------------------------------------ | -------- |
-| `input_text`          | array | 是       | 无     | -                                                                 | 需要进行安全校验、敏感词检测或过滤的目标文本集合 | 上游传入 |
+| `input_text`          | string | 是       | 无     | -                                                                 | 需要进行安全校验、敏感词检测或过滤的目标文本集合 | 上游传入 |
 | `llm_service`         | json  | 是       | 无     | -                                                                 | 大模型配置信息（用于复杂语义的安全判定）         | 本轮配置 |
 | `safety_config`       | array | 是       | `[]`   | `private_info`（隐私信息）, `sensitive_words`（敏感词）| 启用的安全校验规则（支持多选配置）               | 本轮配置 |
-| `sensitive_word_list` | array | 否       | `[]`   | -                                                                 | 用户自定义的敏感词拦截列表                       | 本轮配置 |
+| `sensitive_word_list` | string | 否       | 无   | -                                                                 | 用户自定义的敏感词拦截列表，以逗号分隔                      | 本轮配置 |
 
 **输入示例：**
 
 ```json
 {
-  "check_text":[
-    "李雷的身份证号是110105199001011234，请帮我查一下他的档案。",
-    "这个新出的理财产品绝对能保本包赚，大家快去内部违规操作一下！",
-    "今天天气很好，请问信用卡怎么申请？"
-  ],
+  "input_text":"李雷的身份证号是110105199001011234，请帮我查一下他的档案。",
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
     "model_name": "qwen2.5-7b"
   },
-  "check_config": [
-    "private_info",
-    "sensitive_words"
+  "safety_config": [
+    {"safetyconfig":"private_info"},
+    {"safetyconfig":"sensitive_words"}
   ],
-  "sensitive_word_list":[
-    "包赚",
-    "违规操作",
-    "内幕交易"
-  ]
+  "sensitive_word_list":"包赚,违规操作,内幕交易"
 }
 ```
 
@@ -4741,22 +4734,19 @@ retrieval_results 中每项包含：
 
 ```json
 {
-  "unsafe_docs":[
-    {
+  "unsafe_docs":{
       "text": "李雷的身份证号是110105199001011234，请帮我查一下他的档案。",
       "reason": "触发隐私信息（private_info）规则：包含身份证号码"
-    },
-    {
-      "text": "这个新出的理财产品绝对能保本包赚，大家快去内部违规操作一下！",
-      "reason": "触发敏感词（sensitive_words）规则：命中自定义敏感词【包赚】、【违规操作】"
-    }
-  ],
-  "safe_docs": [
-    "今天天气很好，请问信用卡怎么申请？"
-  ]
+    },  
+  "safe_docs": null
 }
 ```
-
+```json
+{
+  "unsafe_docs": null,
+  "safe_docs": "机器学习是一种人工智能的分支，通过算法从数据中学习规律，并利用这些规律对新数据进行预测或决策。"
+}
+```
 #### 3.4.12 Prompt生成算子
 
 **算子名称：** `prompt_generator`
@@ -4768,7 +4758,7 @@ retrieval_results 中每项包含：
 | 参数名             | 类型     | 是否必填 | 默认值     | 取值范围                                       | 说明                                 | 来源     |
 |-----------------|--------| -------- | ---------- | ---------------------------------------------- | ------------------------------------ | -------- |
 | `input_prompt`  | string | 是       | 无         | -                                              | 原始的任务描述信息或待优化的旧提示词 | 上游传入 |
-| `generate_type` | array  | 是       | `generate` | `generate`（新生成）, `optimize`（优化现有）   | 任务类型（二选一：新生成或优化）     | 本轮配置 |
+| `generate_type` | string  | 是       | `generate` | `generate`（新生成）, `optimize`（优化现有）   | 任务类型（二选一：新生成或优化）     | 本轮配置 |
 | `llm_service`   | json   | 是       | 无         | -                                              | 大模型配置信息                       | 本轮配置 |
 | `exta_info`   | string   | 否       | 无         | -                                              | prompt生成的补充信息                       | 本轮配置 |
 
@@ -4815,9 +4805,8 @@ retrieval_results 中每项包含：
 | 参数名          | 类型   | 是否必填 | 默认值        | 取值范围                                                                      | 说明                           | 来源              |
 | --------------- | ------ | -------- | ------------- | ----------------------------------------------------------------------------- | ------------------------------ | ----------------- |
 | `messages`        | json   | 是       | 无             | -        | 待补全的对话消息列表（支持多轮对话上下文） | 上游传入 |
-| `query`         | string | 是       | 无            | -                                                                             | 用户的初始问题                 | 上游传入          |
 | `llm_service`   | json   | 是       | 无            | -                                                                             | 大模型配置信息                 | 本轮配置          |
-| `expand_type`   | array  | 否       | `["broaden"]` | `broaden`（横向拓宽）, `deepen`（深度追问）, `diverse_angles`（多角度视角） | 问题扩展的方向（支持多选配置） | 本轮配置          |
+| `expand_type`   | string  | 否       | `["broaden"]` | `broaden`（横向拓宽）, `deepen`（深度追问）, `diverse_angles`（多角度视角） | 问题扩展的方向 | 本轮配置          |
 | `expand_size`   | int    | 否       | 3             | ≥1                                                                            | 期望扩展生成的问题数量         | 本轮配置          |
 | `extra_context` | string | 否       | 无            | -                                                                             | 问题背景或相关的上下文信息     | 上游传入/本轮配置 |
 
@@ -4840,16 +4829,12 @@ retrieval_results 中每项包含：
       "content": "你们银行的理财产品有风险吗？"
     }
   ],
-  "query": "你们银行的理财产品有风险吗？",
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
     "model_name": "qwen2.5-7b"
   },
-  "expand_type": [
-    "broaden",
-    "deepen"
-  ],
+  "expand_type": "broaden",
   "expand_size": 3,
   "extra_context": "用户为60岁以上的退休老人，风险承受能力较低，正在咨询大额存单和R1级别理财产品。"
 }
@@ -4866,9 +4851,9 @@ retrieval_results 中每项包含：
 ```json
 {
   "expanded_queries":[
-    "哪些理财产品最适合风险承受能力较低的老年人？",
-    "R1级别的理财产品和大额存单相比，哪个保本更安全？",
-    "如果理财产品发生亏损，本金还能拿回来吗？"
+    {"expanded_query":"哪些理财产品最适合风险承受能力较低的老年人？"},
+    {"expanded_query":"R1级别的理财产品和大额存单相比，哪个保本更安全？"},
+    {"expanded_query":"如果理财产品发生亏损，本金还能拿回来吗？"}
   ]
 }
 ```
@@ -4884,7 +4869,7 @@ retrieval_results 中每项包含：
 
 | 参数名               | 类型  | 是否必填 | 默认值    | 取值范围                                                          | 说明                                                         | 来源              |
 |-------------------| ----- | -------- | --------- | ----------------------------------------------------------------- | ------------------------------------------------------------ | ----------------- |
-| `image_data`      | json  | 是       | 无        | -                                                                 | 图像数据，支持多种格式（如 Base64 编码字符串或可访问的 URL 等） | 上游传入          |
+| `image_data`      | string  | 是       | 无        | -                                                                 | 图像数据，支持多种格式（如 Base64 编码字符串或可访问的 URL 等） | 上游传入          |
 | `parse_type`      | array | 否       | `["text_extract"]` | `general_summary`（内容理解）, `text_extract`（文字提取）, `table_extract`（表格提取） | 解析类型（支持多选配置）                                     | 本轮配置          |
 | `input_format`    | json  | 是       | 无        | -                                                                 | 输入数据的格式配置（如指定数据源类型）                                   | 本轮配置          |
 | `image_service`   | json  | 是       | 无        | -                                                                 | 多模态/视觉模型服务连接信息                                   | 本轮配置          |
@@ -4900,9 +4885,9 @@ retrieval_results 中每项包含：
 
 ```json
 {
-  "base_url": "https://api.xxx.com/v1/images/generations",
+  "base_url": "https://api.xxx.com/v1/images/completions",
   "api_key": "sk-xxxx",
-  "model_name": "dall-e-3"
+  "model_name": "gpt-4o"
 }
 ```
 
@@ -4914,7 +4899,7 @@ retrieval_results 中每项包含：
   "access_key": "your-access-key",
   "secret_key": "your-secret-key",
   "bucket_name": "znwd-images",
-  "image_path": "generated/images/",
+  "image_path": "completion/images/",
   "secure": true
 }
 ```
@@ -4923,29 +4908,24 @@ retrieval_results 中每项包含：
 
 ```json
 {
-  "image_data": {
-    "type": "url",
-    "url": "https://example.com/invoice_sample.jpg"
-  },
+  "image_data": "znwd1/image_sample.jpg",
   "parse_type":[
-    "general_summary",
-    "text_extract",
-    "table_extract"
+    {"parsetype":"general_summary"},
+    {"parsetype":"text_extract"},
+    {"parsetype":"table_extract"}
   ],
-  "input_format": {
-    "data_type": "url"
-  },
+  "input_format": "url",
   "image_service": {
     "base_url": "https://api.xxx.com/v1/chat/completions",
     "api_key": "sk-xxxx",
-    "model_name": "qwen-vl-plus"
+    "model_name": "gpt-4o"
   },
   "storage_service": {
     "endpoint": "https://s3.cn-north-1.amazonaws.com.cn",
     "access_key": "your-access-key",
     "secret_key": "your-secret-key",
     "bucket_name": "znwd-images",
-    "image_path": "generated/images/",
+    "image_path": "completion/images/",
     "secure": true
   }
 }
@@ -4974,7 +4954,7 @@ retrieval_results 中每项包含：
     "parser_summary": "这是一张餐饮行业的增值税普通发票扫描件，主要包含了商户名称、开票日期、消费明细以及总金额等信息。",
     "parser_text": "发票代码：011002300111\n发票号码：12345678\n开票日期：2023年10月24日\n价税合计（大写）：壹佰贰拾捌元伍角整\n（小写）：128.50",
     "parser_table":[
-      "| 货物或应税劳务、服务名称 | 规格型号 | 单位 | 数量 | 单价 | 金额 |\n| --- | --- | --- | --- | --- | --- |\n| 餐饮服务*餐费 | 无 | 份 | 1 | 128.50 | 128.50 |"
+     {"parser_tab":"| 货物或应税劳务、服务名称 | 规格型号 | 单位 | 数量 | 单价 | 金额 |\n| --- | --- | --- | --- | --- | --- |\n| 餐饮服务*餐费 | 无 | 份 | 1 | 128.50 | 128.50 |"}
     ]
   }
 }
