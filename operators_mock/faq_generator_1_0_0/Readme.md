@@ -18,8 +18,8 @@
 
 ```text
 faq_generator_1_0_0/
-├── main.py         # 算子入口，解析 llm_service 并调度逻辑
-├── core.py         # 核心逻辑：文本分片与 LLM 请求封装
+├── main.py         # 算子入口，入参过滤，解析 llm_service 并调度生成逻辑
+├── core.py         # 核心逻辑：文本分片与 LLM 请求逻辑
 ├── operator.yml    # 算子定义：入参与出参 Schema
 ├── response.py     # 响应结构：定义 content_corpus 列表
 ├── llm_request.py   #大模型访问封装
