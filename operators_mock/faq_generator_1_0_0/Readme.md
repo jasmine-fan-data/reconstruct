@@ -36,7 +36,7 @@ faq_generator_1_0_0/
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `corpus` | string | 是 | 待处理的原始语料文本 |
+| `corpus_list` | list(object) | 是 | 待处理的原始语料文本列表 |
 | `sys_prompt` | string | 是 | 系统提示词，用于定义模型角色（如“你是一个出题专家”） |
 | `usr_prompt` | string | 是 | 用户提示词，包含 `{{content}}` 占位符用于注入语料 |
 | `words_per_qa` | int | 是 | 密度控制，例如每 500 字尝试生成 1 个问答对 |
@@ -46,12 +46,10 @@ faq_generator_1_0_0/
 
 ```json
 {
-    "model_name": "gpt-4o",
-    "api_key": "sk-xxxx",
-    "temperature": 0.7,
-    "max_tokens": 1024
+        "base_url": "https://api.xxx.com/v1",
+        "api_key": "sk-xxxx",
+        "model_name": "qwen2.5-7b"
 }
-
 ```
 
 ### 输出结果
@@ -66,7 +64,8 @@ faq_generator_1_0_0/
                 "content": "Q: 什么是算子？\nA: 算子是平台的基本执行单元...", 
                 "corpus": "在 AI 平台设计中，算子定义为...",
                 "gen_policy": "gen_qa"
-            }
+            },
+            ...
         ]
     }
 }
@@ -94,7 +93,7 @@ faq_generator_1_0_0/
 from main import run
 
 inputs = {
-    "corpus": "长篇技术文档...",
+    "corpus": [{"corpus":"长篇技术文档...",...}],
     "sys_prompt": "你是一个专业的 QA 生成助手，请根据提供的文本生成一个问题和对应答案。",
     "usr_prompt": "请基于以下内容出题：\n{{content}}",
     "words_per_qa": 800,
