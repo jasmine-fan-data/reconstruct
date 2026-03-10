@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-数据转换算子核心逻辑。
+Data transformer core logic.
 
-支持格式互转（str/JSON/XML/CSV）与编码转换（Base64/URL），全部使用 Python 标准库。
+Supports format conversion (str/JSON/XML/CSV), encoding conversion
+(Base64/URL), and LLM-based freeform transformation.
 """
 
 import base64
@@ -14,22 +15,31 @@ import xml.etree.ElementTree as ET
 from typing import Any, Dict, List
 from urllib.parse import quote, unquote
 
-SUPPORTED_TRANSFORM_TYPES = frozenset({
-    "str_to_json",
-    "json_to_str",
-    "json_to_xml",
-    "xml_to_json",
-    "json_to_csv",
-    "csv_to_json",
-    "base64_encode",
-    "base64_decode",
-    "url_encode",
-    "url_decode",
-})
+import requests
+
+LLM_TRANSFORM_TYPE = "llm_transform"
+
+SUPPORTED_TRANSFORM_TYPES = frozenset(
+    {
+        "str_to_json",
+        "json_to_str",
+        "json_to_xml",
+        "xml_to_json",
+        "json_to_csv",
+        "csv_to_json",
+        "base64_encode",
+        "base64_decode",
+        "url_encode",
+        "url_decode",
+    }
+)
+
+
+class LLMServiceError(Exception):
+    """Raised when the LLM service call fails."""
 
 
 def _str_to_json(input_data: str, config: Dict[str, Any]) -> str:
-    """解析 JSON 字符串并重新序列化（校验与规范化）。"""
     data = json.loads(input_data)
     indent = config.get("indent", None)
     if indent is not None and not isinstance(indent, int):
@@ -40,7 +50,6 @@ def _str_to_json(input_data: str, config: Dict[str, Any]) -> str:
 
 
 def _json_to_str(input_data: str, config: Dict[str, Any]) -> str:
-    """将 JSON 字符串格式化为带缩进/排序的字符串。"""
     obj = json.loads(input_data)
     indent = config.get("indent", 2)
     ensure_ascii = config.get("ensure_ascii", False)
@@ -49,11 +58,10 @@ def _json_to_str(input_data: str, config: Dict[str, Any]) -> str:
 
 
 def _dict_to_xml_element(parent: ET.Element, key: str, value: Any, item_element: str) -> None:
-    """递归将 dict/list 写入 ElementTree。"""
     if isinstance(value, dict):
         child = ET.SubElement(parent, key)
-        for k, v in value.items():
-            _dict_to_xml_element(child, k, v, item_element)
+        for child_key, child_value in value.items():
+            _dict_to_xml_element(child, child_key, child_value, item_element)
     elif isinstance(value, list):
         child = ET.SubElement(parent, key)
         for item in value:
@@ -66,51 +74,43 @@ def _dict_to_xml_element(parent: ET.Element, key: str, value: Any, item_element:
 
 
 def _json_to_xml(input_data: str, config: Dict[str, Any]) -> str:
-    """JSON 字符串转 XML 字符串。"""
     data = json.loads(input_data)
     root_element = config.get("root_element", "root")
     item_element = config.get("item_element", "item")
 
     root = ET.Element(root_element)
     if isinstance(data, dict):
-        for k, v in data.items():
-            _dict_to_xml_element(root, k, v, item_element)
+        for key, value in data.items():
+            _dict_to_xml_element(root, key, value, item_element)
     elif isinstance(data, list):
         for item in data:
             _dict_to_xml_element(root, item_element, item, item_element)
     else:
         root.text = str(data)
 
-    return _element_to_xml_string(root)
-
-
-def _element_to_xml_string(elem: ET.Element) -> str:
-    """将 Element 转为 XML 字符串（无声明）。"""
-    rough = ET.tostring(elem, encoding="unicode", method="xml")
-    return rough
+    return ET.tostring(root, encoding="unicode", method="xml")
 
 
 def _xml_to_json_simple(elem: ET.Element) -> Any:
-    """简单规则：有子元素则转为 dict（子 tag 为 key），无子元素则取 text。"""
     if len(elem) == 0:
         return (elem.text or "").strip()
-    d: Dict[str, Any] = {}
-    for c in elem:
-        if not isinstance(c.tag, str) or c.tag.startswith("{"):
+
+    result: Dict[str, Any] = {}
+    for child in elem:
+        if not isinstance(child.tag, str) or child.tag.startswith("{"):
             continue
-        tag = re.sub(r"^{[^}]+}", "", c.tag) or "item"
-        val = _xml_to_json_simple(c)
-        if tag in d:
-            if not isinstance(d[tag], list):
-                d[tag] = [d[tag]]
-            d[tag].append(val)
+        tag = re.sub(r"^{[^}]+}", "", child.tag) or "item"
+        value = _xml_to_json_simple(child)
+        if tag in result:
+            if not isinstance(result[tag], list):
+                result[tag] = [result[tag]]
+            result[tag].append(value)
         else:
-            d[tag] = val
-    return d
+            result[tag] = value
+    return result
 
 
 def _xml_to_json(input_data: str, config: Dict[str, Any]) -> str:
-    """XML 字符串转 JSON 字符串。"""
     root = ET.fromstring(input_data)
     obj = _xml_to_json_simple(root)
     indent = config.get("indent", 2)
@@ -119,24 +119,22 @@ def _xml_to_json(input_data: str, config: Dict[str, Any]) -> str:
 
 
 def _json_to_csv(input_data: str, config: Dict[str, Any]) -> str:
-    """JSON 数组（元素为对象）转 CSV 字符串。"""
     data = json.loads(input_data)
     if not isinstance(data, list):
         data = [data]
     if not data:
         return ""
+
     delimiter = config.get("delimiter", ",")
     include_header = config.get("include_header", True)
-    if config.get("fields"):
-        fields = config["fields"]
-    else:
-        all_keys: List[str] = []
+    fields = config.get("fields")
+    if not fields:
+        fields = []
         for row in data:
             if isinstance(row, dict):
-                for k in row:
-                    if k not in all_keys:
-                        all_keys.append(k)
-        fields = all_keys
+                for key in row:
+                    if key not in fields:
+                        fields.append(key)
 
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=fields, delimiter=delimiter, extrasaction="ignore")
@@ -151,7 +149,6 @@ def _json_to_csv(input_data: str, config: Dict[str, Any]) -> str:
 
 
 def _csv_to_json(input_data: str, config: Dict[str, Any]) -> str:
-    """CSV 字符串转 JSON 数组。"""
     delimiter = config.get("delimiter", ",")
     has_header = config.get("has_header", True)
     reader = csv.reader(io.StringIO(input_data), delimiter=delimiter)
@@ -168,30 +165,119 @@ def _csv_to_json(input_data: str, config: Dict[str, Any]) -> str:
 
 
 def _base64_encode(input_data: str, config: Dict[str, Any]) -> str:
-    """字符串 Base64 编码。"""
     encoding = config.get("encoding", "utf-8")
-    raw = input_data.encode(encoding)
-    return base64.b64encode(raw).decode("ascii")
+    return base64.b64encode(input_data.encode(encoding)).decode("ascii")
 
 
 def _base64_decode(input_data: str, config: Dict[str, Any]) -> str:
-    """Base64 解码为字符串。"""
     encoding = config.get("encoding", "utf-8")
-    raw = base64.b64decode(input_data)
-    return raw.decode(encoding)
+    return base64.b64decode(input_data).decode(encoding)
 
 
 def _url_encode(input_data: str, config: Dict[str, Any]) -> str:
-    """URL 编码。"""
     encoding = config.get("encoding", "utf-8")
     safe = config.get("safe", "")
     return quote(input_data, safe=safe, encoding=encoding)
 
 
 def _url_decode(input_data: str, config: Dict[str, Any]) -> str:
-    """URL 解码。"""
     encoding = config.get("encoding", "utf-8")
     return unquote(input_data, encoding=encoding)
+
+
+def _build_chat_completion_url(base_url: str) -> str:
+    base = base_url.rstrip("/")
+    if base.endswith("/chat/completions"):
+        return base
+    return base + "/chat/completions"
+
+
+def _extract_content_from_openai_response(resp_json: Dict[str, Any]) -> str:
+    try:
+        choices = resp_json.get("choices") or []
+        message = choices[0].get("message") or {}
+        content = message.get("content")
+    except (IndexError, AttributeError):
+        content = None
+
+    if isinstance(content, str):
+        return content.strip()
+
+    if isinstance(content, list):
+        chunks: List[str] = []
+        for item in content:
+            if isinstance(item, dict) and item.get("type") == "text":
+                text = item.get("text")
+                if isinstance(text, str):
+                    chunks.append(text)
+            elif isinstance(item, str):
+                chunks.append(item)
+        return "".join(chunks).strip()
+
+    return ""
+
+
+def llm_transform(
+    input_data: str,
+    custom_prompt: str,
+    llm_service: Dict[str, Any],
+    config: Dict[str, Any] | None = None,
+) -> str:
+    cfg = config or {}
+    timeout_seconds = cfg.get("llm_timeout_seconds", 30)
+    if not isinstance(timeout_seconds, (int, float)) or timeout_seconds <= 0:
+        timeout_seconds = 30
+
+    base_url = str(llm_service.get("base_url") or "").strip()
+    api_key = str(llm_service.get("api_key") or "").strip()
+    model_name = str(llm_service.get("model_name") or llm_service.get("model") or "").strip()
+    if not base_url or not api_key or not model_name:
+        raise ValueError("Missing llm_service config: base_url, api_key, model_name")
+
+    system_prompt = (
+        "You are a data transformation assistant. Follow the user's instructions exactly. "
+        "Return only the transformed result, with no explanation or markdown."
+    )
+
+    prompt_text = custom_prompt.strip() if isinstance(custom_prompt, str) else ""
+    if not prompt_text:
+        prompt_text = "Transform the input into a clear, readable, structured result without changing the core meaning."
+
+    user_content = (
+        "[Custom Prompt]\n"
+        f"{prompt_text}\n\n"
+        "[Transform Config]\n"
+        f"{json.dumps(cfg, ensure_ascii=False)}\n\n"
+        "[Input]\n"
+        f"{input_data}"
+    )
+
+    payload = {
+        "model": model_name,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_content},
+        ],
+        "temperature": 0.1,
+        "stream": False,
+    }
+
+    try:
+        response = requests.post(
+            _build_chat_completion_url(base_url),
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json=payload,
+            timeout=timeout_seconds,
+        )
+        response.raise_for_status()
+        resp_json = response.json()
+    except Exception as exc:
+        raise LLMServiceError(f"LLM call failed: {exc}") from exc
+
+    content = _extract_content_from_openai_response(resp_json)
+    if not content:
+        raise LLMServiceError("LLM returned empty content")
+    return content
 
 
 _DISPATCHER = {
@@ -209,21 +295,6 @@ _DISPATCHER = {
 
 
 def transform(input_data: str, transform_type: str, config: Dict[str, Any] | None = None) -> str:
-    """
-    根据 transform_type 执行对应数据转换。
-
-    Args:
-        input_data: 待转换的输入字符串。
-        transform_type: 转换类型，见 SUPPORTED_TRANSFORM_TYPES。
-        config: 类型相关配置，可为空字典。
-
-    Returns:
-        转换后的字符串。
-
-    Raises:
-        ValueError: transform_type 不支持时。
-    """
     if transform_type not in SUPPORTED_TRANSFORM_TYPES:
-        raise ValueError(f"不支持的 transform_type: {transform_type}，支持: {sorted(SUPPORTED_TRANSFORM_TYPES)}")
-    cfg = config or {}
-    return _DISPATCHER[transform_type](input_data, cfg)
+        raise ValueError(f"Unsupported transform_type: {transform_type}, supported: {sorted(SUPPORTED_TRANSFORM_TYPES)}")
+    return _DISPATCHER[transform_type](input_data, config or {})

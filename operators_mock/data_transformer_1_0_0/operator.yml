@@ -1,6 +1,6 @@
 operator_name: "数据转换算子"
 operator_code: "data_transformer"
-operator_desc: "通用数据转换，支持格式互转（str/JSON/XML/CSV）与编码转换（Base64/URL），用于编排流程中的数据加工。"
+operator_desc: "通用数据转换，支持格式互转（str/JSON/XML/CSV）与编码转换（Base64/URL），并支持 LLM 兜底转换。"
 operator_version: "1.0.0"
 
 input_params:
@@ -21,7 +21,7 @@ input_params:
 
   - param_id: "transform_type"
     param_name: "转换类型"
-    desc: "要执行的转换类型"
+    desc: "要执行的转换类型；空或非法值时将触发 LLM 兜底转换"
     data_type: "string"
     type: "TYPE_SELECT"
     default_value: "str_to_json"
@@ -37,6 +37,7 @@ input_params:
       - {name: "base64_decode", value: "base64_decode"}
       - {name: "url_encode", value: "url_encode"}
       - {name: "url_decode", value: "url_decode"}
+      - {name: "llm_transform", value: "llm_transform"}
     multiple: false
     placeholder: "请选择转换类型"
     required: true
@@ -46,7 +47,7 @@ input_params:
 
   - param_id: "transform_config"
     param_name: "转换配置"
-    desc: "可选，JSON 格式。各转换类型的配置项见 README，如 json_to_str 的 indent、ensure_ascii、sort_keys。"
+    desc: "可选，JSON 格式。不同转换类型可使用不同配置；LLM 路径可通过此字段传递超时等配置。"
     data_type: "string"
     type: "TYPE_TEXTAREA"
     default_value: "{}"
@@ -58,6 +59,78 @@ input_params:
     disabled: false
     preview: true
     items: []
+
+  - param_id: "custom_prompt"
+    param_name: "转换样式"
+    desc: "仅 LLM 路径使用。用户自定义转换风格、格式要求、输出规则。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "例如：将输入整理为三条要点，每条 20 字以内。"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM 调用配置"
+    desc: "仅 LLM 路径必需，包含 base_url、api_key、model_name"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM 调用配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 服务地址（支持 OpenAI 兼容接口）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://api.xxx.com/v1"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM 服务地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM 调用密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: false
+        disabled: false
+        preview: true
+        items: []
 
 output_params:
   - param_id: "output_data"
