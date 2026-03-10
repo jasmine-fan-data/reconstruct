@@ -4268,56 +4268,96 @@ retrieval_results 中每项包含：
 
 **算子名称：** `data_transformer`
 
-**功能说明：** 通用数据转换算子，用于编排流程中对传入数据进行格式互转与编码转换。支持 str/JSON/XML/CSV 之间的格式互转，以及 Base64、URL 编码与解码。输出始终为字符串，便于下游节点使用。
+**功能说明：** 通用数据转换算子，支持格式转换、编码转换与 LLM 兜底转换。用于编排流程中对传入数据进行格式互转与编码转换；当 `transform_type` 为空或非法时自动走 LLM 兜底。输出始终为字符串，便于下游节点使用。
+
+- 格式转换：`str_to_json`、`json_to_str`、`json_to_xml`、`xml_to_json`、`json_to_csv`、`csv_to_json`
+- 编码转换：`base64_encode`、`base64_decode`、`url_encode`、`url_decode`
+- LLM 转换：`llm_transform`（显式指定）；或 `transform_type` 为空/非法时自动兜底
 
 **支持的转换类型（transform_type）：**
 
-| 类别     | transform_type  | 说明                              |
-| -------- | --------------- | --------------------------------- |
-| 格式互转 | `str_to_json`   | 解析 JSON 字符串并重新序列化（校验与规范化） |
-| 格式互转 | `json_to_str`   | 将 JSON 字符串格式化为带缩进/排序的字符串    |
-| 格式互转 | `json_to_xml`   | JSON 转 XML 字符串                |
-| 格式互转 | `xml_to_json`   | XML 字符串转 JSON 字符串          |
-| 格式互转 | `json_to_csv`   | JSON 数组（元素为对象）转 CSV     |
-| 格式互转 | `csv_to_json`   | CSV 转 JSON 数组                  |
-| 编码转换 | `base64_encode` | 字符串 Base64 编码                |
-| 编码转换 | `base64_decode` | Base64 解码为字符串               |
-| 编码转换 | `url_encode`    | URL 编码                          |
-| 编码转换 | `url_decode`    | URL 解码                          |
+| 类别     | transform_type  | 说明                                          |
+| -------- | --------------- | --------------------------------------------- |
+| 格式互转 | `str_to_json`   | 解析 JSON 字符串并重新序列化（校验与规范化）   |
+| 格式互转 | `json_to_str`   | 将 JSON 字符串格式化为带缩进/排序的字符串      |
+| 格式互转 | `json_to_xml`   | JSON 转 XML 字符串                            |
+| 格式互转 | `xml_to_json`   | XML 字符串转 JSON 字符串                       |
+| 格式互转 | `json_to_csv`   | JSON 数组（元素为对象）转 CSV                  |
+| 格式互转 | `csv_to_json`   | CSV 转 JSON 数组                               |
+| 编码转换 | `base64_encode` | 字符串 Base64 编码                             |
+| 编码转换 | `base64_decode` | Base64 解码为字符串                            |
+| 编码转换 | `url_encode`    | URL 编码                                       |
+| 编码转换 | `url_decode`    | URL 解码                                       |
+| LLM 转换 | `llm_transform` | 显式调用 LLM 做自由格式转换；空或非法类型时兜底 |
 
 **输入参数：**
 
-| 参数名             | 类型   | 是否必填 | 默认值 | 说明                                      | 来源     |
-| ------------------ | ------ | -------- | ------ | ----------------------------------------- | -------- |
-| `input_data`       | string | 是       | 无     | 待转换的输入字符串                        | 本轮配置 |
-| `transform_type`   | string | 是       | 无     | 转换类型枚举，见上方支持列表              | 本轮配置 |
-| `transform_config` | string | 否       | `{}`   | 转换配置项，JSON 字符串格式，见下方说明   | 本轮配置 |
+| 参数名             | 类型   | 是否必填 | 默认值 | 说明                                                      | 来源     |
+| ------------------ | ------ | -------- | ------ | --------------------------------------------------------- | -------- |
+| `input_data`       | string | 是       | 无     | 待转换的输入字符串                                        | 本轮配置 |
+| `transform_type`   | string | 是       | 无     | 转换类型，见上方支持列表；为空或非法时走 LLM 兜底          | 本轮配置 |
+| `transform_config` | string | 否       | `{}`   | 转换配置项，JSON 字符串格式，见下方说明                    | 本轮配置 |
+| `custom_prompt`    | string | 否       | 无     | 仅 LLM 路径使用，用户自定义转换提示词                      | 本轮配置 |
+| `llm_service`      | object | 否       | 无     | LLM 路径必填，包含 `base_url`、`api_key`、`model_name`    | 本轮配置 |
 
 **transform_config 配置项说明：**
 
-| transform_type                       | 可配置字段       | 说明                                                         |
-| ------------------------------------ | ---------------- | ------------------------------------------------------------ |
-| `str_to_json` / `json_to_str` / `xml_to_json` | `indent`         | 缩进空格数，默认 2；0 或 null 表示不缩进                     |
-|                                      | `ensure_ascii`   | 是否转义非 ASCII，默认 false                                 |
-|                                      | `sort_keys`      | 是否按 key 排序，默认 false                                  |
-| `json_to_xml`                        | `root_element`   | 根元素标签名，默认 `root`                                    |
-|                                      | `item_element`   | 数组项元素标签名，默认 `item`                                |
-| `json_to_csv`                        | `delimiter`      | 列分隔符，默认 `,`                                           |
-|                                      | `include_header` | 是否输出表头行，默认 true                                    |
-|                                      | `fields`         | 列顺序字段名列表，不传则按首行对象的 key 顺序                |
-| `csv_to_json`                        | `delimiter`      | 列分隔符，默认 `,`                                           |
-|                                      | `has_header`     | 首行是否为表头，默认 true                                    |
-|                                      | `indent`         | 输出 JSON 缩进，默认 2                                       |
-| `base64_encode` / `base64_decode` / `url_encode` / `url_decode` | `encoding` | 字符编码，默认 `utf-8`                        |
-| `url_encode`                         | `safe`           | 不编码的字符集合，默认 `""`                                  |
+各转换类型支持的配置项及示例（不传或传 `{}` 时使用默认值）：
+
+| 转换类型         | 配置项说明                                                                 | 示例 |
+| ---------------- | ------------------------------------------------------------------------- | ---- |
+| `str_to_json`    | `indent` 输出缩进（`null` 紧凑）、`ensure_ascii` 是否转义非 ASCII、`sort_keys` 是否按 key 排序 | `{"indent": 2, "ensure_ascii": false, "sort_keys": true}` |
+| `json_to_str`    | `indent` 缩进空格数（默认 2）、`ensure_ascii`、`sort_keys`                 | `{"indent": 4, "ensure_ascii": false}` |
+| `json_to_xml`    | `root_element` 根节点标签（默认 `"root"`）、`item_element` 数组项标签（默认 `"item"`） | `{"root_element": "data", "item_element": "row"}` |
+| `xml_to_json`    | `indent` 输出缩进（默认 2）、`ensure_ascii`                                | `{"indent": 2, "ensure_ascii": false}` |
+| `json_to_csv`    | `delimiter` 列分隔符（默认 `","`）、`include_header` 是否输出表头（默认 true）、`fields` 指定列顺序 | `{"delimiter": "\t", "include_header": true, "fields": ["id", "name"]}` |
+| `csv_to_json`    | `delimiter` 列分隔符、`has_header` 首行是否为表头（默认 true）、`indent` 输出缩进（默认 2） | `{"delimiter": ",", "has_header": true, "indent": 2}` |
+| `base64_encode`  | `encoding` 原文编码（默认 `"utf-8"`）                                     | `{"encoding": "utf-8"}` |
+| `base64_decode`  | `encoding` 解码后字符串编码（默认 `"utf-8"`）                             | `{"encoding": "utf-8"}` |
+| `url_encode`     | `encoding` 编码（默认 `"utf-8"`）、`safe` 不编码的字符集合（默认 `""`）    | `{"encoding": "utf-8", "safe": "/:"}` |
+| `url_decode`     | `encoding` 解码后字符串编码（默认 `"utf-8"`）                             | `{"encoding": "utf-8"}` |
+| `llm_transform`  | `llm_timeout_seconds` 请求超时秒数（默认 30）                             | `{"llm_timeout_seconds": 60}` |
 
 **输入示例：**
+
+内置转换：
 
 ```json
 {
   "input_data": "{\"name\":\"张三\",\"age\":20}",
   "transform_type": "json_to_str",
   "transform_config": "{\"indent\": 2, \"ensure_ascii\": false}"
+}
+```
+
+显式 LLM 转换：
+
+```json
+{
+  "input_data": "今天开会讨论了三项行动：优化告警、补齐监控、压测回归",
+  "transform_type": "llm_transform",
+  "custom_prompt": "整理成编号列表，每条 15-25 字，语气正式。",
+  "transform_config": "{\"llm_timeout_seconds\": 30}",
+  "llm_service": {
+    "base_url": "https://api.siliconflow.cn/v1",
+    "api_key": "sk-xxxx",
+    "model_name": "Qwen/Qwen2.5-7B-Instruct"
+  }
+}
+```
+
+非法类型触发 LLM 兜底：
+
+```json
+{
+  "input_data": "用户反馈：页面偶现白屏，刷新后恢复",
+  "transform_type": "unknown_xxx",
+  "custom_prompt": "转成一段简洁的问题摘要。一次输出一段，不要加标题。",
+  "llm_service": {
+    "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "Qwen/Qwen2.5-7B-Instruct"
+  }
 }
 ```
 
@@ -4334,7 +4374,7 @@ retrieval_results 中每项包含：
   "code": 200,
   "msg": "请求成功",
   "data": {
-    "output_data": "{\n  \"name\": \"张三\",\n  \"age\": 20\n}"
+    "output_data": "..."
   }
 }
 ```
