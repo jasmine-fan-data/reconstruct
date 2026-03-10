@@ -4062,7 +4062,7 @@ retrieval_results 中每项包含：
 | `content`         | string | 是       | 无     | -        | 待提取的文本/文档内容（最大 12000 字符，超限返回参数错误）    | 本轮配置   |
 | `schema`          | array  | 是       | 无     | -        | 字段定义列表（每项包含 field_name/field_type/field_desc/required） | 本轮配置   |
 | `extraction_mode` | string | 否       | strict | strict/infer | 提取模式：strict 严格提取，infer 允许合理推断                 | 本轮配置   |
-| `system_prompt`   | string | 否       | `""`   | -        | 自定义系统提示词 | 本轮配置   |
+| `custom_prompt`   | string | 否       | `""`   | -        | 自定义系统提示词。空字符串表示使用自动生成的 system prompt；填写后覆盖默认，建议仅在需要强约束输出时使用 | 本轮配置   |
 | `llm_service`     | json   | 是       | 无     | -        | LLM 服务连接信息（OpenAI 兼容 Chat Completions）              | 本轮配置   |
 
 **schema 字段说明：**
@@ -4088,7 +4088,7 @@ retrieval_results 中每项包含：
     {"field_name": "tags", "field_type": "array", "field_desc": "合同相关标签列表", "required": false}
   ],
   "extraction_mode": "strict",
-  "system_prompt": "",
+  "custom_prompt": "",
   "llm_service": {
     "base_url": "https://api.siliconflow.cn/v1/chat/completions",
     "api_key": "sk-xxxx",
@@ -4126,8 +4126,8 @@ retrieval_results 中每项包含：
 
 **说明：**
 
-- 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500` 或 `code=502`
-- 参数校验失败时返回 `code=400`
+- 所有异常均在算子内部捕获，不向外抛出
+- 参数校验失败时返回 `code=400`；LLM 服务调用失败时返回 `code=501`；提取结果解析失败时返回 `code=502`；其他业务异常返回 `code=500`
 - 本算子要求模型输出仅 JSON 对象；若模型输出夹杂文本，会尝试从代码块或首尾花括号中提取，但仍可能失败并返回 502
 - `extracted_fields` 中的 `value` 字段为字符串化展示值，`extracted_json` 中的值为类型化后的实际值
 - 找不到的字段在 `extracted_fields` 中 `found` 标记为 `"false"`，在 `extracted_json` 中对应值为 `null`
