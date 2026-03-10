@@ -117,7 +117,7 @@ input_params:
     preview: true
     items: []
 
-  - param_id: "system_prompt"
+  - param_id: "custom_prompt"
     param_name: "自定义系统提示词"
     desc: "可选。默认值为空字符串，表示使用自动生成的 system prompt；填写后将覆盖自动生成的 system prompt。建议仅在需要强约束输出时使用。"
     data_type: "string"

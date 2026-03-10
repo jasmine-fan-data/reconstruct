@@ -5,30 +5,17 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List
 
-try:
-    from .core import SUPPORTED_EXTRACTION_MODES, SUPPORTED_FIELD_TYPES, extract_structured
-    from .log import logger
-    from .response import (
-        LLMServiceError,
-        ParamValidationError,
-        ResponseCode,
-        ResponseMessage,
-        ResMsg,
-        ResultParseError,
-        StructuredExtractorError,
-    )
-except Exception:  # pragma: no cover
-    from core import SUPPORTED_EXTRACTION_MODES, SUPPORTED_FIELD_TYPES, extract_structured
-    from log import logger
-    from response import (
-        LLMServiceError,
-        ParamValidationError,
-        ResponseCode,
-        ResponseMessage,
-        ResMsg,
-        ResultParseError,
-        StructuredExtractorError,
-    )
+from core import SUPPORTED_EXTRACTION_MODES, SUPPORTED_FIELD_TYPES, extract_structured
+from log import logger
+from response import (
+    LLMServiceError,
+    ParamValidationError,
+    ResponseCode,
+    ResponseMessage,
+    ResMsg,
+    ResultParseError,
+    StructuredExtractorError,
+)
 
 
 MAX_CONTENT_LENGTH = 12000
@@ -97,7 +84,7 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
         content = str(inputs.get("content") or "")
         schema = _validate_schema(inputs.get("schema"))
         extraction_mode = str(inputs.get("extraction_mode") or "strict").strip()
-        system_prompt = str(inputs.get("system_prompt") or "")
+        custom_prompt = str(inputs.get("custom_prompt") or "")
         llm_service = _validate_llm_service(inputs.get("llm_service"))
 
         if extraction_mode not in SUPPORTED_EXTRACTION_MODES:
@@ -132,7 +119,7 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
             images=[],
             schema=schema,
             extraction_mode=extraction_mode,
-            system_prompt_override=system_prompt,
+            system_prompt_override=custom_prompt,
         )
 
         resp.update(code=ResponseCode.SUCCESS, msg=ResponseMessage.SUCCESS, data=data)
@@ -175,7 +162,7 @@ if __name__ == "__main__":
             {"field_name": "amount", "field_type": "float", "field_desc": "合同金额（数字）", "required": False},
         ],
         "extraction_mode": "strict",
-        "system_prompt": "",
+        "custom_prompt": "",
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",

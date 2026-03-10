@@ -8,12 +8,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
-try:
-    from .log import logger
-    from .response import LLMServiceError, ResultParseError
-except Exception:  # pragma: no cover
-    from log import logger
-    from response import LLMServiceError, ResultParseError
+from log import logger
+from response import LLMServiceError, ResultParseError
+
 
 
 SUPPORTED_FIELD_TYPES = {"string", "integer", "float", "boolean", "array"}

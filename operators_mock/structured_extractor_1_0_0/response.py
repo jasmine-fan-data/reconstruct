@@ -4,10 +4,6 @@ Structured Extractor 算子响应格式与错误类定义。
 
 算子对外不抛异常，所有错误通过 code + msg 返回。
 """
-
-from __future__ import annotations
-
-
 class ResponseCode:
     """响应状态码"""
 
