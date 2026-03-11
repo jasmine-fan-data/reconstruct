@@ -43,3 +43,16 @@ class HashUtils:
 
         actual_md5 = HashUtils.calculate_file_md5(file_path)
         return actual_md5 == expected_md5.lower()
+
+    @staticmethod
+    def hash_string(text: str) -> str:
+        """
+        计算字符串的MD5哈希值
+
+        Args:
+            text: 输入字符串
+
+        Returns:
+            字符串的MD5哈希值
+        """
+        return hashlib.md5(text.encode('utf-8')).hexdigest()

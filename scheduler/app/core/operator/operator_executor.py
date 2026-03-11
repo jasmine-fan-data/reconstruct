@@ -12,7 +12,7 @@ from ..common.error_handler import ErrorHandler
 from ...models.base import NodeExecutionLog, OperatorConfig
 from ...models.schemas import OperatorExecuteResponseData, FlowNode
 from .operator_runner import OperatorRunner
-from .operator_cache import OperatorCacheManager 
+from .operator_cache import OperatorCacheManager
 
 
 class OperatorExecutor:
@@ -40,7 +40,7 @@ class OperatorExecutor:
         node_logs = []
 
         # 获取缓存管理器实例
-        cache_manager = OperatorCacheManager()                         
+        cache_manager = OperatorCacheManager()
         operator_dir = None
 
         try:
@@ -60,7 +60,8 @@ class OperatorExecutor:
             operator_dir = await cache_manager.get_operator_path(
                 operator_code=self.operator_config.operator_code,
                 operator_version=self.operator_config.operator_version,
-                expected_hash=package_file_hash
+                expected_hash=package_file_hash,
+                published_path=self.operator_config.published_path
             )
 
             if not operator_dir:
@@ -81,7 +82,7 @@ class OperatorExecutor:
             node_log.inputs = resolved_inputs
 
             # 7. 异步加载算子
-            operator_func = await runner.load_operator(temp_node)
+            operator_func = await runner.load_operator(temp_node, operator_dir)
 
             # 8. 异步执行算子
             result = await runner.run_operator(operator_func, resolved_inputs)
@@ -134,7 +135,7 @@ class OperatorExecutor:
 
             return error_response
 
-        finally:                                                         
+        finally:
             # 释放临时算子目录（如果缓存禁用）
             if operator_dir:
                 await cache_manager.release_operator_path(operator_dir)
@@ -150,22 +151,20 @@ class OperatorExecutor:
             operator_code=self.operator_config.operator_code,
             operator_version=self.operator_config.operator_version,
             operator_version_id=self.operator_config.operator_version_id,
-            published_path=self._build_published_path(),
+            published_path=self.operator_config.published_path,
             inputs=inputs,
             package_file_hash=package_file_hash
         )
 
     def _build_published_path(self) -> str:
-        """构建发布路径"""
+        """构建发布路径（备用，实际已使用配置中的published_path）"""
         if self.operator_config.published_path:
             return self.operator_config.published_path
 
         config_accessor = ConfigAccessor()
         operators_path = config_accessor.get_minio_value('operators_path', 'operators')
-
         zip_name = PathUtils.build_zip_name(self.operator_config.operator_code,
                                             self.operator_config.operator_version)
-
         return f"{operators_path}/{zip_name}"
 
     def _create_node_log(self, temp_node: FlowNode) -> NodeExecutionLog:
