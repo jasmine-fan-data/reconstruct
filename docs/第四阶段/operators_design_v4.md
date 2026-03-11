@@ -5014,24 +5014,22 @@ retrieval_results 中每项包含：
 | 参数名           | 类型 | 是否必填 | 默认值 | 取值范围 | 说明                     | 来源                         |
 | ---------------- | ---- | -------- | ------ | -------- | ------------------------ | ---------------------------- |
 | `url`       | string | 是       | 无     | -        | 请求的目标URL | 本轮配置 |
-| `headers`    | object | 否       | 无     | -        | 请求头，键值对形式    | 本轮配置                     |
-| `body` | any  | 否       |  无     |      | 请求体，支持字符串、JSON对象等。   | 本轮配置                     |
-| `options`    | object  | 否       |       |        |  附加选项控制     | 本轮配置                     |
+| `headers`    | string | 否       | 无     | -        | 请求头   | 本轮配置                     |
+| `body` | string  | 否       |  无     |      | 请求体   | 本轮配置                     |
+| `method`    | string  | 否       |  POST   |        |  请求方法     | 本轮配置                     |
 
 
 **输入示例：**
 
 ```json
 {
-  "url": "https://api.example.com/users",
-  "headers": {
-    "Content-Type": "application/json",
-    "Authorization": "Bearer token123"
-  },
-  "body": {
-    "name": "John Doe",
-    "email": "john@example.com"
-  }
+    "url": "https://httpbin.org/post",
+    "headers": "{
+        "Content-Type": "application/json",
+        "User-Agent": "MyApp/1.0"
+    }",
+    "body": "{\"name\": \"test\", \"value\": 123}",
+    "method": "POST"
 }
 ```
 
@@ -5040,23 +5038,18 @@ retrieval_results 中每项包含：
 | 参数名             | 类型   | 说明                   |
 | ------------------ | ------ | ---------------------- |
 | `status`  | number | HTTP状态码         |
-| `headers` | object  | 响应头 |
-| `body` | any  | 响应头体 |
+| `result` | string  | 响应结果 |
+| `total_time` | float  | 从发起请求到收到完整响应所花费的总时间 |
+| `response_size` | int  | 响应体的字节数 |
 
 **输出示例：**
 
 ```json
 {
-  "status": 201,
-  "headers": {
-    "Content-Type": "application/json",
-    "Location": "https://api.example.com/users/123"
-  },
-  "body": {
-    "id": 123,
-    "name": "John Doe",
-    "email": "john@example.com"
-  }
+    "status": 200,
+    "result": "{\n  \"args\": {}, \n  \"data\": \"{\\\"name\\\": \\\"test\\\", \\\"value\\\": 123}\", \n  \"files\": {}, \n  \"form\": {}, \n  \"headers\": {\n    \"Content-Type\": \"application/json\", \n    \"User-Agent\": \"MyApp/1.0\", \n    ...\n  }, \n  \"json\": {\n    \"name\": \"test\", \n    \"value\": 123\n  }, \n  \"url\": \"https://httpbin.org/post\"\n}\n",
+    "total_time": 0.234,
+    "response_size": 408    
 }
 ```
 
@@ -5064,31 +5057,42 @@ retrieval_results 中每项包含：
 
 **算子名称：** database_querier
 
-**功能说明**：支持查询GoldenDB、MySQL等外部数据库。配置连接与SQL即可获取数据，返回结果集或错误信息，实现多源数据集成。。
+**功能说明**：支持查询GoldenDB、MySQL等外部数据库。配置连接与SQL即可获取数据，返回结果集或错误信息，实现多源数据集成。
 
 **输入参数：**
 
 | 参数名           | 类型 | 是否必填 | 默认值 | 取值范围 | 说明                     | 来源                         |
 | ---------------- | ---- | -------- | ------ | -------- | ------------------------ | ---------------------------- |
-| `connection`       | object | 是       | 无     |        | 数据库连接配置 | 本轮配置 |
+| `goldendb_config`       | object | 是       | 无     |        | 数据库连接配置 | 本轮配置 |
 | `sql`    | string | 是       | 无     |        | 待执行的 SQL 语句    | 本轮配置                     |
-| `params` | array  | 否       |  无     |      | 与 SQL 语句中的占位符对应的参数列表。  | 本轮配置                     |
-| `options`    | object  | 否       |       |        |   附加控制选项    | 本轮配置                     |
+                  |
+
+
+**goldendb_config 结构说明：**
+
+| 字段名               | 类型    | 是否必填 | 默认值 | 说明                               |
+| -------------------- | ------- | -------- | ------ | ---------------------------------- |
+| `host`               | string  | 是       | 无     | 数据库主机地址                     |
+| `port`               | int     | 是       | 无     | 数据库端口                         |
+| `database`           | string  | 是       | 无     | 数据库名称                         |
+| `user`               | string  | 是       | 无     | 数据库用户名                       |
+| `password`           | string  | 是       | 无     | 数据库密码                         |
+| `password_is_base64` | boolean | 否       | false  | 密码是否为Base64编码               |
 
 **输入示例：**
 
 ```json
 {
-  "connection": {
-    "host": "localhost",
-    "port": 3306,
-    "database": "company",
-    "username": "app_user",
-    "password": "securePass!",
-    "type": "mysql"
+  "goldendb_config": {
+    "host": "21.36.14.105",
+    "port": 8888,
+    "database": "applet_backend",
+    "user": "kep",
+    "password": "a2VwQDEyMzQ1Ng==",
+    "password_is_base64": true
   },
-  "sql": "SELECT id, name, salary FROM employees WHERE department = ? AND salary > ?",
-  "params": ["Engineering", 80000]
+
+  "sql": "SELECT id, name, salary FROM employees WHERE department = Engineering AND salary > 80000"
 }
 ```
 
@@ -5096,27 +5100,19 @@ retrieval_results 中每项包含：
 
 | 参数名             | 类型   | 说明                   |
 | ------------------ | ------ | ---------------------- |
-| `success`  | bool | 执行是否成功（无错误发生）       |
 | `rows` | array  | 查询结果行数组，每行为一个对象（键为列名，值为对应数据）。 |
 | `rowCount` | number  | 返回的行数 |
-| `fields` | array  | 结果集的列元信息（可选），每个元素包含 name 和 type 等字段 |
-| `error` | string  | 当 success 为 false 时，提供错误描述信息 |
 
-**输出示例：**
+
+**输出示例：** 
 
 ```json
 {
-  "success": true,
   "rows": [
     { "id": 101, "name": "Alice", "salary": 95000 },
     { "id": 102, "name": "Bob", "salary": 88000 }
   ],
-  "rowCount": 2,
-  "fields": [
-    { "name": "id", "type": "int" },
-    { "name": "name", "type": "varchar" },
-    { "name": "salary", "type": "decimal" }
-  ]
+  "rowCount": 2
 }
 ```
 
@@ -5135,22 +5131,42 @@ retrieval_results 中每项包含：
 | `system_prompt` | string  | 否       |        |      | 系统提示词，用于设定模型的行为、角色或上下文。   | 本轮配置                     |
 | `parameters`   | object  | 否       |       |        | 推理参数    | 本轮配置  |
 
+**parameters 结构说明：**
+
+| 字段名               | 类型    | 是否必填 | 默认值 | 说明                               |
+| -------------------- | ------- | -------- | ------ | ---------------------------------- |
+| `temperature`               | float  | 否       | 0.7     |                     |
+| `top_p`               | float     | 否       | 0.9     |                          |
+| `top_k`           | int  | 否       | 否     |  50                        |
+| `max_tokens`               | int  | 否       | 1000     |                      |
+| `frequency_penalty`           | float  | 否       |            
+0     |                          |
+| `presence_penalty` | float | 否       | false  |    0            |
+
+
 
 **输入示例：**
 
 ```json
 {
-  "llm_service": {
-    "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
-    "api_key": "sk-xxxxxx",
-    "model_name": "qwen2.5-7B",
-},
   "messages": [
-    { "role": "user", "content": "解释什么是机器学习，用一句话说明。" }
+      {"role": "user", "content": "什么是机器学习？"},
+      {"role": "assistant", "content": "机器学习是人工智能的一个分支，它使计算机能够从数据中学习并做出决策或预测，而无需明确编程。"},
+      {"role": "user", "content": "它有哪些主要类型？"}
   ],
-  "parameters": {
-    "temperature": 0.7,
-    "max_tokens": 50
+  "llm_service": {
+      "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+      "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+      "model_name": "Qwen/Qwen3-14B"
+  },
+  "system_prompt": "你是一位耐心且专业的AI导师，用通俗易懂的语言解释复杂概念。",
+  "params": {
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "top_k": 50,
+      "max_tokens": 500,
+      "frequency_penalty": 0,
+      "presence_penalty" : 0
   }
 }
 ```
@@ -5159,24 +5175,14 @@ retrieval_results 中每项包含：
 
 | 参数名             | 类型   | 说明                   |
 | ------------------ | ------ | ---------------------- |
-| `success`  | bool | 调用是否成功（无错误）        |
 | `response` | string  | 模型生成的文本内容 |
-| `finish_reason` | string  | 生成结束原因 |
-| `usage` | object  | token 使用统计 |
-| `error` | string  | 当 success 为 false 时，提供错误描述信息 |
+
 
 **输出示例：**
 
 ```json
 {
-  "success": true,
-  "response": "机器学习是一种人工智能的分支，通过算法从数据中学习规律，并利用这些规律对新数据进行预测或决策。",
-  "finish_reason": "stop",
-  "usage": {
-    "prompt_tokens": 15,
-    "completion_tokens": 28,
-    "total_tokens": 43
-  }
+  "response": "机器学习主要有三种类型，分别是：\n\n1. **监督学习（Supervised Learning）**：在这种学习方式中，计算机从带有标签 的数据中学习。也就是说，每一份数据都有一个“正确答案”作为参考。例如，如果你要教计算机识别猫和狗的照片，你会给它很多张照片，并告诉它“这是猫”或“这是狗”。计算机通过学习这些标签和对应的数据特征，来预测新数据的标签。\n\n2. **无监督学习（Unsupervised Learning）**：这种学习方式中，计算机处理的是没有标签的数据。它需要自己发现数据中的模式或结构。例如，如果你给计算机一堆客户购买记录，它可能会自动将客户分成不同的群体，比如“喜欢买电子产品的人”和“喜欢买服装的人”，而不需要你提前告诉它这些分类。\n\n3. **强化学习（Reinforcement Learning）**：这种学习方式类似于训练宠物。计算机（或智能体）通过与环境的互动来学习，根据它采 取的行动获得奖励或惩罚。例如，教一个机器人走迷宫，如果它走对了方向，就给它奖励；如果它撞墙了，就给它惩罚。最终，机器人会学会如何最有效地走出迷宫。\n\n这些类型各有用途，适用于不同的问题和场景。希望这个解释能帮助你理解机器学习的基本分类！如果你对其中某一种类型感兴趣，我可以再详细讲解。"
 }
 ```
 
