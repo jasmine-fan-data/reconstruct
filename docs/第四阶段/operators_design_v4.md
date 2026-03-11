@@ -5065,7 +5065,6 @@ retrieval_results 中每项包含：
 | ---------------- | ---- | -------- | ------ | -------- | ------------------------ | ---------------------------- |
 | `goldendb_config`       | object | 是       | 无     |        | 数据库连接配置 | 本轮配置 |
 | `sql`    | string | 是       | 无     |        | 待执行的 SQL 语句    | 本轮配置                     |
-                  |
 
 
 **goldendb_config 结构说明：**
@@ -5137,10 +5136,9 @@ retrieval_results 中每项包含：
 | -------------------- | ------- | -------- | ------ | ---------------------------------- |
 | `temperature`               | float  | 否       | 0.7     |                     |
 | `top_p`               | float     | 否       | 0.9     |                          |
-| `top_k`           | int  | 否       | 否     |  50                        |
+| `top_k`           | int  | 否       | 50     |                          |
 | `max_tokens`               | int  | 否       | 1000     |                      |
-| `frequency_penalty`           | float  | 否       |            
-0     |                          |
+| `frequency_penalty` | float | 否       | false  |    0            |
 | `presence_penalty` | float | 否       | false  |    0            |
 
 
