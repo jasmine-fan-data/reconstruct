@@ -1,0 +1,189 @@
+operator_name: "通用过滤算子"
+operator_code: "generic_filter"
+operator_desc: "基于预设的逻辑表达式或条件规则，对输入的结构化数据或文档集合进行通用过滤。符合条件的数据将被保留并输出到指定集合，不符合条件的数据将被分离，便于下游流程对不同的数据子集进行针对性的分流与处理。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "input_docs"
+    param_name: "待过滤文档列表"
+    desc: "待过滤的结构化文档或数据对象列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入待过滤的文档列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "doc_id"
+        param_name: "文档ID"
+        desc: "文档唯一标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "文档ID"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "title"
+        param_name: "文档标题"
+        desc: "文档标题"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "文档标题"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "category"
+        param_name: "文档分类"
+        desc: "文档分类标签"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "文档分类"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "word_count"
+        param_name: "文档字数"
+        desc: "文档字数统计"
+        data_type: "number"
+        type: "TYPE_INPUT"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "文档字数"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "filter_config"
+    param_name: "过滤规则配置"
+    desc: "过滤规则配置信息（包含目标字段、判断操作符及设定值等逻辑表达式配置）"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "过滤规则配置"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "logic"
+        param_name: "逻辑符"
+        desc: "多规则间的组合逻辑（AND/OR）"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "AND"
+        number_range: {}
+        options: [
+          {"name": "且", "value": "AND"},
+          {"name": "或", "value": "OR"}
+        ]
+        multiple: false
+        placeholder: "请选择逻辑符"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "rules"
+        param_name: "过滤规则列表"
+        desc: "具体的过滤规则集合"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "过滤规则列表"
+        required: true
+        disabled: false
+        preview: false
+        items:
+          - param_id: "field"
+            param_name: "目标字段"
+            desc: "需要判断的文档字段名"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "目标字段名"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "operator"
+            param_name: "操作符"
+            desc: "字段判断的操作符"
+            data_type: "string"
+            type: "TYPE_SELECT"
+            default_value: "=="
+            number_range: {}
+            options: [
+              {"name": "等于", "value": "=="},
+              {"name": "不等于", "value": "!="},
+              {"name": "大于", "value": ">"},
+              {"name": "大于等于", "value": ">="},
+              {"name": "小于", "value": "<"},
+              {"name": "小于等于", "value": "<="},
+              {"name": "包含", "value": "in"},
+              {"name": "不包含", "value": "not in"}
+            ]
+            multiple: false
+            placeholder: "请选择操作符"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "value"
+            param_name: "设定值"
+            desc: "字段判断的对比值"
+            data_type: "string/number/array"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "对比设定值"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+
+output_params:
+  - param_id: "filtered_docs"
+    param_name: "满足过滤规则的文档列表"
+    desc: "符合过滤条件的文档/数据对象列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items: []
+  - param_id: "unfiltered_docs"
+    param_name: "不满足过滤规则的文档列表"
+    desc: "不符合过滤条件的文档/数据对象列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items: []

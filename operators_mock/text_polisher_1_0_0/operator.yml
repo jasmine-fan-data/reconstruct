@@ -1,0 +1,148 @@
+operator_name: "文本润色算子"
+operator_code: "text_polisher"
+operator_desc: "对输入的文本进行润色加工，提升语言表达的流畅度、专业性或将其转换为特定的文风格式，改善文本的整体可读性和表达效果。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "用户消息"
+    desc: "用户输入消息历史，含上下文对话"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户消息"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "input_text"
+    param_name: "待润色文本"
+    desc: "需要进行润色加工的原始文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入需要润色的文本"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "polish_prompt"
+    param_name: "润色提示词"
+    desc: "大模型润色使用的 Prompt，有默认设置，用户可修改"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: "你是一个专业的文本润色助手。请将输入的文本润色得更加正式、商务，适合用于公司内部的工作汇报，不改变原意直接输出结果。"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入提示词"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "LLM 调用配置，用于生成润色结果"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM调用配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://api.xxx.com/v1"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM 调用密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "polished_text"
+    param_name: "润色后文本"
+    desc: "完成润色加工后的最终文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []

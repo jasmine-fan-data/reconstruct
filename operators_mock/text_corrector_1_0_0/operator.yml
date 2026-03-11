@@ -1,0 +1,148 @@
+operator_name: "文本纠错算子"
+operator_code: "text_corrector"
+operator_desc: "对用户输入的文本进行语法检查与纠正（包含错别字、标点符号、语句不通顺等问题），提高文本的准确性与可读性。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "用户消息"
+    desc: "用户输入消息历史，含上下文对话"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户消息"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "input_text"
+    param_name: "待纠错文本"
+    desc: "需要进行纠错的原始文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入需要纠错的文本"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "correct_prompt"
+    param_name: "纠错提示词"
+    desc: "大模型纠错使用的 Prompt，有默认设置，用户可修改"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: "你是一个专业的文本润色与纠错助手。请检查输入文本中的错别字、语法错误和标点问题，并直接输出纠错后的文本，不需要任何解释。"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入提示词"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "LLM 调用配置，用于生成纠错结果"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM调用配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://api.xxx.com/v1"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM 调用密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "corrected_text"
+    param_name: "纠错后文本"
+    desc: "完成语法检查和纠错后的最终文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []

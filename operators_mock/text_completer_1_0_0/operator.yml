@@ -1,0 +1,148 @@
+operator_name: "内容补全算子"
+operator_code: "text_completer"
+operator_desc: "根据对话上下文语境，对用户输入的简短、片段化或未说完的 Query 进行自动补全与扩写，将其转化为意图清晰、结构完整的句子，以便下游更好地理解和检索。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "上下文消息"
+    desc: "待补全的对话消息列表（支持多轮对话上下文）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话上下文"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "input_text"
+    param_name: "待补全文本"
+    desc: "需要进行补全与扩写的简短、片段化文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入待补全的文本"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "complete_prompt"
+    param_name: "补全提示词"
+    desc: "大模型内容补全使用的 Prompt，有默认设置，用户可修改"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: "你是一个用户意图理解与补全助手。请结合对话上下文，将用户最新输入的简短、口语化或未说完的句子，补全为一个逻辑连贯、意图清晰的完整问题或诉求，直接输出补全后的文本即可。"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入提示词"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "LLM 调用配置，用于生成补全结果"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM调用配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://api.xxx.com/v1"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM 调用密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "completed_text"
+    param_name: "补全后文本"
+    desc: "意图清晰、结构完整的最终补全文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []

@@ -1,0 +1,177 @@
+operator_name: "扩展问题生成算子"
+operator_code: "query_expander"
+operator_desc: "根据用户输入的初始问题，结合给定的扩展方向及上下文背景，自动生成多个相关的扩展问题，用于引导用户提问、丰富对话意图或提升知识库检索召回率。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "对话消息列表"
+    desc: "待补全的对话消息列表（支持多轮上下文）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话消息列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "消息角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "消息内容"
+        desc: "对话消息的具体内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "大模型调用配置信息，用于生成扩展问题"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请选择/配置LLM服务信息"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "大模型服务接口地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://xxx.xxx.xxx/v1/chat/completions"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "大模型调用的密钥信息"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "调用的大模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "expand_type"
+    param_name: "扩展方向"
+    desc: "问题扩展的类型（横向拓宽/深度追问/多角度视角）"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "broaden"
+    number_range: {}
+    options: [
+      {"name": "横向拓宽", "value": "broaden"},
+      {"name": "深度追问", "value": "deepen"},
+      {"name": "多角度视角", "value": "diverse_angles"}
+    ]
+    multiple: false
+    placeholder: "请选择扩展方向"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "expand_size"
+    param_name: "扩展数量"
+    desc: "期望生成的扩展问题数量（≥1）"
+    data_type: "int"
+    type: "TYPE_INPUT"
+    default_value: 3
+    number_range: {
+      "min": 1,
+      "max": 10
+    }
+    options: []
+    multiple: false
+    placeholder: "请输入扩展问题数量"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "extra_context"
+    param_name: "额外上下文"
+    desc: "问题背景或相关的上下文信息（如用户画像、业务场景）"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入额外上下文信息（可选）"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+output_params:
+  - param_id: "expanded_queries"
+    param_name: "扩展问题列表"
+    desc: "根据初始问题和扩展规则生成的相关问题列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "expanded_query"
+        param_name: "扩展问题"
+        desc: "单条扩展后的具体问题内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []

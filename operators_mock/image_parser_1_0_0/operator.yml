@@ -1,0 +1,271 @@
+operator_name: "图片解析算子"
+operator_code: "image_parser"
+operator_desc: "对输入的图像数据进行多模态解析，支持图片内容理解、纯文本提取以及结构化表格提取，便于下游流程处理图像信息。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "image_data"
+    param_name: "图像数据"
+    desc: "图像数据，支持Base64编码字符串或可访问的URL等格式"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入图片URL或Base64编码字符串"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "parse_type"
+    param_name: "解析类型"
+    desc: "图片解析的类型（支持多选）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: [{"parsetype":"text_extract"}]
+    number_range: {}
+    options: [
+      {"name": "内容理解", "value": "general_summary"},
+      {"name": "文字提取", "value": "text_extract"},
+      {"name": "表格提取", "value": "table_extract"}
+    ]
+    multiple: true
+    placeholder: "请选择解析类型"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "parsetype"
+        param_name: "解析类型值"
+        desc: "具体的解析类型标识"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "text_extract"
+        number_range: {}
+        options: [
+          {"name": "内容理解", "value": "general_summary"},
+          {"name": "文字提取", "value": "text_extract"},
+          {"name": "表格提取", "value": "table_extract"}
+        ]
+        multiple: false
+        placeholder: "请选择解析类型"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "input_format"
+    param_name: "输入格式"
+    desc: "输入图像数据的格式（如url/base64等）"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: ""
+    number_range: {}
+    options: [
+      {"name": "URL", "value": "url"},
+      {"name": "Base64编码", "value": "base64"}
+    ]
+    multiple: false
+    placeholder: "请选择输入数据格式"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "image_service"
+    param_name: "多模态模型服务配置"
+    desc: "多模态/视觉模型服务的连接信息"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置模型服务信息"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "多模态模型服务接口地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "https://api.xxx.com/v1/images/completions"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "模型调用的API密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "sk-xxxx"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "调用的多模态模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "gpt-4o"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "gpt-4o/qwen-vl-plus"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "storage_service"
+    param_name: "对象存储服务配置"
+    desc: "对象存储服务的连接信息（用于读取/保存图片）"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置存储服务信息"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "endpoint"
+        param_name: "存储服务端点"
+        desc: "对象存储服务的端点地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://s3.cn-north-1.amazonaws.com.cn"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "存储服务端点URL"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "access_key"
+        param_name: "访问密钥"
+        desc: "存储服务的访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "your-access-key"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secret_key"
+        param_name: "秘钥"
+        desc: "存储服务的秘钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "your-secret-key"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "bucket_name"
+        param_name: "存储桶名称"
+        desc: "图片文件所在的存储桶名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "znwd-images"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "存储桶名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "image_path"
+        param_name: "图片存储路径"
+        desc: "图片文件在存储桶中的路径"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "completion/images/"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "图片文件路径"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secure"
+        param_name: "安全连接"
+        desc: "是否启用HTTPS安全连接"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: true
+        number_range: {}
+        options: [
+          {"name": "是", "value": true},
+          {"name": "否", "value": false}
+        ]
+        multiple: false
+        placeholder: "是否启用HTTPS"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "parser_info"
+    param_name: "解析结果集合"
+    desc: "图片解析的完整结果，包含摘要、文本、表格等数据"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "parser_summary"
+        param_name: "内容理解摘要"
+        desc: "图片内容的自然语言描述摘要"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "parser_text"
+        param_name: "提取的纯文本"
+        desc: "从图片中识别出的所有文字内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "parser_table"
+        param_name: "提取的表格数据"
+        desc: "从图片中识别的结构化表格数据列表"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        options: []
+        items:
+          - param_id: "parser_tab"
+            param_name: "表格内容"
+            desc: "Markdown/HTML格式的表格字符串"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            options: []
+            items: []

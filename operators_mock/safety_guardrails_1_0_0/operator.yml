@@ -1,0 +1,157 @@
+operator_name: "安全护栏算子"
+operator_code: "safety_guardrails"
+operator_desc: "对输入或输出的文本进行全面的安全校验，包括隐私信息脱敏、敏感词检验与过滤，确保业务数据合规及系统交互的安全可控。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "input_text"
+    param_name: "待校验文本"
+    desc: "需要进行安全校验、敏感词检测或过滤的目标文本集合"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入需要安全校验的文本"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "LLM 调用配置，用于复杂语义的安全判定"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM调用配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://api.xxx.com/v1/chat/completions"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM 调用密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "safety_config"
+    param_name: "安全校验规则"
+    desc: "启用的安全校验规则（支持多选配置）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: [
+      {"name": "隐私信息", "value": "private_info"},
+      {"name": "敏感词", "value": "sensitive_words"}
+    ]
+    multiple: true
+    placeholder: "请选择启用的安全校验规则"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "safetyconfig"
+        param_name: "规则类型"
+        desc: "安全校验规则类型"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: ""
+        number_range: {}
+        options: [
+          {"name": "隐私信息", "value": "private_info"},
+          {"name": "敏感词", "value": "sensitive_words"}
+        ]
+        multiple: false
+        placeholder: "请选择规则类型"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "sensitive_word_list"
+    param_name: "自定义敏感词列表"
+    desc: "用户自定义的敏感词拦截列表，以逗号分隔"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入自定义敏感词（以逗号分隔）"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+output_params:
+  - param_id: "unsafe_text"
+    param_name: "不安全文本列表"
+    desc: "包含不符合安全要求的文本对象列表，每个对象包含原文本及拦截原因"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "text"
+        param_name: "不安全文本内容"
+        desc: "触发安全规则的原文本"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "reason"
+        param_name: "拦截原因"
+        desc: "文本不符合安全要求的原因说明"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+  - param_id: "safe_text"
+    param_name: "安全文本列表"
+    desc: "校验通过、符合安全要求的文本列表"
+    data_type: "array"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
