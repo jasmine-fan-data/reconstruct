@@ -5138,8 +5138,8 @@ retrieval_results 中每项包含：
 | `top_p`               | float     | 否       | 0.9     |                          |
 | `top_k`           | int  | 否       | 50     |                          |
 | `max_tokens`               | int  | 否       | 1000     |                      |
-| `frequency_penalty` | float | 否       | false  |    0            |
-| `presence_penalty` | float | 否       | false  |    0            |
+| `frequency_penalty` | float | 否       | 0  |                |
+| `presence_penalty` | float | 否       | 0  |                |
 
 
 
