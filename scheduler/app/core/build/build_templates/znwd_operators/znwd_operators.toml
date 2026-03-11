@@ -13,6 +13,3 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["znwd_operators"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"znwd_operators/operators" = "znwd_operators/operators"

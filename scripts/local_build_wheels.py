@@ -3,7 +3,7 @@
 import sys
 import argparse
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from loguru import logger
 import shutil
 
@@ -18,18 +18,25 @@ from scheduler.app.core.build.wheel_builder_core.validator import validate_input
 
 class BuildAll:
 
-    def __init__(self, version: str, operators_dir: Path, use_uv: bool = None,
-                 dist_dir: Path = None, tmp_root: Path = None):
+    def __init__(
+        self,
+        version: str,
+        operators_dir: Path,
+        scheduler_dir: Optional[Path] = None,
+        use_uv: bool = None,
+        dist_dir: Path = None,
+        tmp_root: Path = None
+    ):
         """
         初始化构建器
 
         Args:
             version: 版本号，如 "1.0.0"
             operators_dir: 算子目录路径
+            scheduler_dir: scheduler 目录路径（若未指定，则尝试默认位置）
             use_uv: 是否使用uv进行构建
             dist_dir: 输出目录
             tmp_root: 临时目录
-            scheduler_dir: scheduler目录路径
         """
         self.version = version
         self.operators_dir = operators_dir
@@ -42,18 +49,24 @@ class BuildAll:
         self.dist_dir = dist_dir or (project_root / "dist_wheels")
         self.tmp_root = tmp_root or (project_root / ".build_tmp")
 
-        scheduler_path = operators_dir.parent.parent
-        if scheduler_path.exists() and scheduler_path.is_dir():
-            self.scheduler_dir = scheduler_path
-            logger.info(f"找到 scheduler 目录: {self.scheduler_dir}")
+        # 确定 scheduler 目录
+        if scheduler_dir is not None:
+            self.scheduler_dir = scheduler_dir
+            logger.info(f"使用指定的 scheduler 目录: {self.scheduler_dir}")
+        else:
+            # 默认 scheduler 与 operators 同级
+            default_scheduler = operators_dir.parent / "scheduler"
+            if default_scheduler.exists() and default_scheduler.is_dir():
+                self.scheduler_dir = default_scheduler
+                logger.info(f"使用默认 scheduler 目录: {self.scheduler_dir}")
 
         logger.info(f"构建配置:")
         logger.info(f"  版本: {self.version}")
         logger.info(f"  算子目录: {self.operators_dir}")
+        logger.info(f"  scheduler 目录: {self.scheduler_dir}")
         logger.info(f"  输出目录: {self.dist_dir}")
         logger.info(f"  临时目录: {self.tmp_root}")
         logger.info(f"  使用uv: {self.use_uv}")
-        logger.info(f"  scheduler目录: {self.scheduler_dir}")
         logger.info(f"  项目根目录: {project_root}")
 
     def _find_project_root(self, start_dir: Path) -> Path:
@@ -228,6 +241,8 @@ if __name__ == "__main__":
     parser.add_argument("--operators-dir", type=Path,
                         default=Path.cwd() / "../operators",
                         help="算子目录路径")
+    parser.add_argument("--scheduler-dir", type=Path, default=None,
+                        help="scheduler 目录路径（若未指定，则尝试默认位置）")
     parser.add_argument("--use-uv", default=None,
                         help="使用uv进行构建 (如果未指定，将自动检测)")
     parser.add_argument("--dist-dir", type=Path,
@@ -249,6 +264,7 @@ if __name__ == "__main__":
     builder = BuildAll(
         version=args.version,
         operators_dir=args.operators_dir,
+        scheduler_dir=args.scheduler_dir,
         use_uv=args.use_uv,
         dist_dir=args.dist_dir,
         tmp_root=args.tmp_root,

@@ -14,6 +14,3 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["znwd_scheduler"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"znwd_scheduler" = "znwd_scheduler"

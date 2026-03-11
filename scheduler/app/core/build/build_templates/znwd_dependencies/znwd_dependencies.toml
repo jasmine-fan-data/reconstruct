@@ -10,6 +10,3 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["znwd_dependencies"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"znwd_dependencies/vendor" = "znwd_dependencies/vendor"

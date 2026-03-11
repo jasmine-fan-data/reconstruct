@@ -25,7 +25,6 @@ class WheelBuilder:
             bucket_name: str = "znwd",
             operators_path: str = "operators"
     ) -> Path:
-        """从OBS下载算子并准备构建目录"""
         operators_dir = output_dir / "operators"
         operators_dir.mkdir(parents=True, exist_ok=True)
 
@@ -43,16 +42,19 @@ class WheelBuilder:
                     zip_name = f"{op_info.code}{version_suffix}.zip"
                     object_name = f"{operators_path}/{zip_name}"
 
-                # 创建目标目录
-                op_dest_dir = operators_dir / op_info.code
+                # 目标目录名改为包含版本号
+                if op_info.version:
+                    dir_name = f"{op_info.code}_{op_info.version.replace('.', '_')}"
+                else:
+                    dir_name = op_info.code
+                op_dest_dir = operators_dir / dir_name
 
-                # 下载和解压
                 success = await self._download_and_extract_operator(
                     build_id, bucket_name, object_name, op_dest_dir
                 )
 
                 if success:
-                    logger.info(f"[{build_id}] 算子准备完成: {op_info.code}")
+                    logger.info(f"[{build_id}] 算子准备完成: {dir_name}")
                 else:
                     logger.error(f"[{build_id}] 算子下载失败: {op_info.code}")
 
