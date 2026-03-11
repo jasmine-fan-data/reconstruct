@@ -24,21 +24,21 @@ async def health_check():
         config_accessor = ConfigAccessor()
 
         # 检查Redis
-        redis_config = config_accessor.get('redis_logs', {})
-        if redis_config.get('enable_stdout_logs', False):
-            try:
-                redis_logger = RedisLogger()
-                if redis_logger.enabled:
-                    client = redis_logger._client
-                    client.ping()
-                    services["redis"] = "connected"
-                else:
-                    services["redis"] = "disabled"
-            except Exception as e:
-                logger.error(f"Redis检查失败: {e}")
-                services["redis"] = "disconnected"
-        else:
-            services["redis"] = "disabled"
+        # redis_config = config_accessor.get('redis_logs', {})
+        # if redis_config.get('enable_stdout_logs', False):
+        #     try:
+        #         redis_logger = RedisLogger()
+        #         if redis_logger.enabled:
+        #             client = redis_logger._client
+        #             client.ping()
+        #             services["redis"] = "connected"
+        #         else:
+        #             services["redis"] = "disabled"
+        #     except Exception as e:
+        #         logger.error(f"Redis检查失败: {e}")
+        #         services["redis"] = "disconnected"
+        # else:
+        #     services["redis"] = "disabled"
 
         # 检查OBS
         if config_accessor.is_feature_enabled('obs_download'):

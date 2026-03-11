@@ -9,6 +9,7 @@ from ...models.base import NodeExecutionLog
 from ..operator.operator_runner import OperatorRunner
 from ..common.config_accessor import ConfigAccessor
 from ..common.retry_timeout_handler import RetryTimeoutHandler
+from ..operator.operator_cache import OperatorCacheManager
 
 
 class TemplateRunner:
@@ -115,6 +116,10 @@ class TemplateRunner:
             log["start_time"] = start_time_str
 
         start = time.time()
+
+        # 获取缓存管理器实例
+        cache_manager = OperatorCacheManager()                         # <-- NEW
+        operator_dir = None
 
         try:
             # 变量渲染：把 ${...} 替换成实际的上下文数据
@@ -250,13 +255,15 @@ class TemplateRunner:
             logger.info(f"超时次数：{timeout_count}")
             logger.info(f"===== 节点结束：{node.name} ({node.id}) =====")
 
+            # 释放临时算子目录（如果缓存禁用）
+            if operator_dir:
+                await cache_manager.release_operator_path(operator_dir)
+
         # 返回节点执行结果
         return {"node_id": node.id}
 
     def _get_trace_id(self):
         """获取trace_id"""
-
         if hasattr(self.ctx, 'executor') and hasattr(self.ctx.executor, 'trace_id'):
             return self.ctx.executor.trace_id
-
         return 'unknown_trace_id'

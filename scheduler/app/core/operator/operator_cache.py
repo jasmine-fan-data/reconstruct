@@ -3,10 +3,11 @@
 import asyncio
 import time
 import json
+import tempfile
+import shutil
 from pathlib import Path
 from typing import Optional, Dict, Set
 from loguru import logger
-import shutil
 
 from ..common.config_accessor import ConfigAccessor
 from ..common.minio_client import MinioClient
@@ -33,6 +34,10 @@ class OperatorCacheManager:
         """初始化缓存管理器"""
         self.config_accessor = ConfigAccessor()
         self.minio_client = MinioClient()
+
+        # 读取缓存配置
+        self.enable_cache = self.config_accessor.get_cache_value('enable_cache', True)          
+        self.enable_cache_clean = self.config_accessor.get_cache_value('enable_cache_clean', False)  
 
         # 创建缓存目录
         cache_dir_config = self.config_accessor.get_cache_value('operators_dir', './operators_cache')
@@ -62,6 +67,7 @@ class OperatorCacheManager:
 
         logger.info(f"算子缓存管理器初始化完成")
         logger.info(f"缓存目录: {self.cache_dir}")
+        logger.info(f"启用缓存: {self.enable_cache}, 启用清理: {self.enable_cache_clean}")
 
     async def get_operator_path(self, operator_code: str, operator_version: Optional[str] = None,
                                 expected_hash: Optional[str] = None) -> Optional[Path]:
@@ -71,6 +77,10 @@ class OperatorCacheManager:
         if not operator_code:
             logger.error("operator_code 为空")
             return None
+
+        if not self.enable_cache:
+            # 缓存禁用：下载到临时目录，用完即删
+            return await self._download_to_temp(operator_code, operator_version, expected_hash)
 
         # 生成缓存键
         cache_key = self._get_cache_key(operator_code, operator_version)
@@ -113,6 +123,37 @@ class OperatorCacheManager:
 
         # 本地不存在，需要异步下载
         return await self._async_download_operator(operator_code, operator_version, cache_key, expected_hash)
+
+    async def _download_to_temp(self, operator_code: str, operator_version: Optional[str] = None,
+                                expected_hash: Optional[str] = None) -> Optional[Path]:
+        """下载算子到临时目录（缓存禁用时使用）"""
+        temp_dir = Path(tempfile.mkdtemp(prefix=f"operator_{operator_code}_"))
+        logger.info(f"创建临时算子目录: {temp_dir}")
+
+        zip_name = self._build_zip_name(operator_code, operator_version)
+        published_path = self._build_published_path(operator_code, operator_version)
+
+        success = await self._async_download_and_extract_operator(
+            zip_name=zip_name,
+            published_path=published_path,
+            expected_hash=expected_hash,
+            operator_code=operator_code,
+            operator_version=operator_version,
+            target_dir=temp_dir   # 指定目标目录为临时目录
+        )
+
+        if success:
+            return temp_dir
+        else:
+            # 下载失败，清理临时目录
+            await self._async_safe_delete(temp_dir)
+            return None
+
+    async def release_operator_path(self, path: Path):
+        """释放算子路径（仅当缓存禁用时删除临时目录）"""
+        if not self.enable_cache and path and path.exists():
+            await self._async_safe_delete(path)
+            logger.debug(f"已删除临时算子目录: {path}")
 
     async def _async_download_operator(self, operator_code: str, operator_version: Optional[str], cache_key: str,
                                        expected_hash: Optional[str] = None) -> Optional[Path]:
@@ -166,14 +207,14 @@ class OperatorCacheManager:
                 logger.info(
                     f"开始异步下载算子: {operator_code}, version: {operator_version}, zip: {zip_name}, 期望哈希: {expected_hash or '未提供'}")
 
-                # 异步下载
+                # 异步下载到缓存目录（target_dir 为 None 表示使用缓存目录）
                 success = await self._async_download_and_extract_operator(
                     zip_name=zip_name,
-                    cache_key=cache_key,
                     published_path=published_path,
                     expected_hash=expected_hash,
                     operator_code=operator_code,
-                    operator_version=operator_version
+                    operator_version=operator_version,
+                    target_dir=None   # None 表示使用缓存目录
                 )
 
                 if success:
@@ -191,40 +232,46 @@ class OperatorCacheManager:
                 async with self._downloading_lock:
                     self._downloading_operators.discard(operator_code)
 
-    def _build_zip_name(self, operator_code: str, operator_version: Optional[str]) -> str:
-        """构建zip文件名"""
-        return PathUtils.build_zip_name(operator_code, operator_version)
-
-    def _build_published_path(self, operator_code: str, operator_version: Optional[str]) -> str:
-        """构建发布路径"""
-        operators_path = self.config_accessor.get_minio_value('operators_path', 'operators')
-        zip_name = self._build_zip_name(operator_code, operator_version)
-        return f"{operators_path}/{zip_name}"
-
-    async def _async_download_and_extract_operator(self, zip_name: str, cache_key: str, published_path: str,
-                                                   expected_hash: Optional[str] = None,
-                                                   operator_code: Optional[str] = None,
-                                                   operator_version: Optional[str] = None) -> bool:
-        """异步下载并解压算子"""
+    async def _async_download_and_extract_operator(
+            self,
+            zip_name: str,
+            published_path: str,
+            expected_hash: Optional[str] = None,
+            operator_code: Optional[str] = None,
+            operator_version: Optional[str] = None,
+            target_dir: Optional[Path] = None
+    ) -> bool:
+        """
+        下载并解压算子（支持指定目标目录）
+        :param target_dir: 如果提供，则解压到此目录；否则使用缓存目录（根据 cache_key）
+        """
         max_retries = self.config_accessor.get_cache_value('max_retries', 3)
         retry_interval = self.config_accessor.get_cache_value('retry_interval', 1.0)
 
-        extract_dir = self.cache_dir / cache_key
-        # 使用任务ID创建唯一的临时目录
+        # 确定最终解压目录
+        if target_dir is None:
+            cache_key = self._get_cache_key(operator_code, operator_version)
+            extract_dir = self.cache_dir / cache_key
+        else:
+            extract_dir = target_dir
+
+        # 使用任务ID创建唯一的临时目录（用于存放下载的 zip 文件）
         task_id = id(asyncio.current_task())
         temp_suffix = f"_temp_{task_id}_{int(time.time() * 1000)}"
-        temp_cache_key = f"{cache_key}{temp_suffix}"
+        temp_cache_key = f"{extract_dir.name}{temp_suffix}"
         temp_dir = self.cache_dir / temp_cache_key
+        temp_dir.mkdir(parents=True, exist_ok=True)
 
         logger.info(
-            f"[{cache_key}] 异步下载算子，zip_name: {zip_name}, published_path: {published_path}, 期望哈希: {expected_hash or '未提供'}")
+            f"[{extract_dir.name}] 异步下载算子，zip_name: {zip_name}, published_path: {published_path}, 期望哈希: {expected_hash or '未提供'}")
 
         for attempt in range(1, max_retries + 1):
-            logger.info(f"[{cache_key}] 异步下载尝试 {attempt}/{max_retries}")
+            logger.info(f"[{extract_dir.name}] 异步下载尝试 {attempt}/{max_retries}")
 
             try:
-                # 异步清理临时目录
+                # 异步清理临时目录（如果存在残留）
                 await self._async_safe_delete(temp_dir)
+                temp_dir.mkdir(parents=True, exist_ok=True)
 
                 # 从MinIO异步下载
                 success = await self.minio_client.download_operator(
@@ -246,18 +293,18 @@ class OperatorCacheManager:
                             lambda: HashUtils.calculate_file_md5(zip_file_path)
                         )
 
-                        logger.info(f"[{cache_key}] zip文件实际哈希值: {actual_hash}")
+                        logger.info(f"[{extract_dir.name}] zip文件实际哈希值: {actual_hash}")
 
                     # 如果提供了期望哈希，进行验证
                     if expected_hash and actual_hash:
                         if actual_hash.lower() != expected_hash.lower():
-                            logger.error(f"[{cache_key}] zip文件哈希值不匹配: 期望={expected_hash}, 实际={actual_hash}")
-                            # 哈希不匹配，清理目录以便重试
+                            logger.error(f"[{extract_dir.name}] zip文件哈希值不匹配: 期望={expected_hash}, 实际={actual_hash}")
+                            # 哈希不匹配，清理解压目录以便重试
                             await self._async_safe_delete(extract_dir)
                             await self._async_safe_delete(temp_dir)
                             continue
                         else:
-                            logger.info(f"[{cache_key}] zip文件哈希值验证通过: {actual_hash}")
+                            logger.info(f"[{extract_dir.name}] zip文件哈希值验证通过: {actual_hash}")
 
                     # 异步验证解压结果
                     if await self._async_is_valid_operator_dir(extract_dir):
@@ -267,22 +314,22 @@ class OperatorCacheManager:
                             await self._async_create_metadata_file(extract_dir, operator_code, operator_version,
                                                                    hash_to_store)
 
-                        logger.info(f"[{cache_key}] 异步下载并验证成功")
+                        logger.info(f"[{extract_dir.name}] 异步下载并验证成功")
                         return True
                     else:
-                        logger.warning(f"[{cache_key}] 解压结果验证失败")
+                        logger.warning(f"[{extract_dir.name}] 解压结果验证失败")
                         # 校验失败，不删除，保留以便调试
                         await self._async_safe_delete(temp_dir)
 
             except Exception as e:
-                logger.error(f"[{cache_key}] 异步下载尝试 {attempt} 失败: {e}")
+                logger.error(f"[{extract_dir.name}] 异步下载尝试 {attempt} 失败: {e}")
                 await self._async_safe_delete(temp_dir)
 
             if attempt < max_retries:
-                logger.info(f"[{cache_key}] 等待 {retry_interval} 秒后重试...")
+                logger.info(f"[{extract_dir.name}] 等待 {retry_interval} 秒后重试...")
                 await asyncio.sleep(retry_interval)
 
-        logger.error(f"[{cache_key}] 达到最大重试次数，下载失败")
+        logger.error(f"[{extract_dir.name}] 达到最大重试次数，下载失败")
         return False
 
     async def _async_safe_delete(self, path: Path) -> bool:
@@ -460,3 +507,54 @@ class OperatorCacheManager:
         except Exception as e:
             logger.error(f"创建算子元数据文件失败: {operator_dir}, error: {e}")
             return False
+
+    def _build_zip_name(self, operator_code: str, operator_version: Optional[str]) -> str:
+        """构建zip文件名"""
+        return PathUtils.build_zip_name(operator_code, operator_version)
+
+    def _build_published_path(self, operator_code: str, operator_version: Optional[str]) -> str:
+        """构建发布路径"""
+        operators_path = self.config_accessor.get_minio_value('operators_path', 'operators')
+        zip_name = self._build_zip_name(operator_code, operator_version)
+        return f"{operators_path}/{zip_name}"
+
+    async def cleanup_cache(self):                                         
+        """根据配置清理缓存目录（按容量删除最旧算子）"""
+        if not self.enable_cache_clean:
+            return
+
+        max_size_gb = self.config_accessor.get_cache_value('max_cache_size_gb', 10)
+        max_size_bytes = max_size_gb * 1024 ** 3
+
+        # 收集缓存目录下所有算子目录及其大小和修改时间
+        items = []
+        total_size = 0
+        for item in self.cache_dir.iterdir():
+            if not item.is_dir():
+                continue
+            # 计算目录大小
+            size = 0
+            for f in item.glob('**/*'):
+                if f.is_file():
+                    size += f.stat().st_size
+            mtime = item.stat().st_mtime
+            items.append((item, size, mtime))
+            total_size += size
+
+        if total_size <= max_size_bytes:
+            logger.debug(f"缓存大小 {total_size/(1024**3):.2f} GB 未超过阈值 {max_size_gb} GB，无需清理")
+            return
+
+        # 按修改时间升序排序（最旧的在前面）
+        items.sort(key=lambda x: x[2])
+        logger.info(f"缓存大小 {total_size/(1024**3):.2f} GB 超过阈值 {max_size_gb} GB，开始清理...")
+
+        deleted_size = 0
+        for item, size, mtime in items:
+            if total_size - deleted_size <= max_size_bytes:
+                break
+            await self._async_safe_delete(item)
+            deleted_size += size
+            logger.info(f"已删除缓存算子: {item.name}, 释放 {size/(1024**2):.2f} MB")
+
+        logger.info(f"缓存清理完成，共释放 {deleted_size/(1024**3):.2f} GB")

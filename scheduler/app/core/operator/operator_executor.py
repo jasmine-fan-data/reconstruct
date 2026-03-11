@@ -12,7 +12,7 @@ from ..common.error_handler import ErrorHandler
 from ...models.base import NodeExecutionLog, OperatorConfig
 from ...models.schemas import OperatorExecuteResponseData, FlowNode
 from .operator_runner import OperatorRunner
-from .operator_cache import OperatorCacheManager
+from .operator_cache import OperatorCacheManager 
 
 
 class OperatorExecutor:
@@ -38,6 +38,10 @@ class OperatorExecutor:
 
         original_inputs = inputs.copy()
         node_logs = []
+
+        # 获取缓存管理器实例
+        cache_manager = OperatorCacheManager()                         
+        operator_dir = None
 
         try:
             # 1. 创建上下文管理器
@@ -129,6 +133,11 @@ class OperatorExecutor:
                 self._update_log_failure(node_logs[-1], str(e))
 
             return error_response
+
+        finally:                                                         
+            # 释放临时算子目录（如果缓存禁用）
+            if operator_dir:
+                await cache_manager.release_operator_path(operator_dir)
 
     def _create_temp_flow_node(self, inputs: Dict[str, Any], package_file_hash: Optional[str] = None) -> FlowNode:
         """创建临时FlowNode对象"""

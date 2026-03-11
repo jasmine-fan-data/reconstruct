@@ -21,6 +21,8 @@ minio:
 # 算子缓存配置（用于远程获取算子）
 # ==============================
 cache:
+  # 是否启用算子本地缓存
+  enable_cache: true
   # 是否允许从OBS下载算子
   enable_obs_download: true
   # 本地算子缓存目录
@@ -29,9 +31,11 @@ cache:
   max_retries: 3
   # 重试间隔（秒）
   retry_interval: 1.0
-  # 缓存清理周期（小时）—— 预留，暂未实际使用
+  # 是否启用缓存自动清理
+  enable_cache_clean: false
+  # 缓存清理周期（小时）
   cleanup_interval_hours: 24
-  # 最大缓存容量（GB）—— 预留，暂未实际使用
+  # 最大缓存容量（GB）
   max_cache_size_gb: 10
 
 # ==============================
