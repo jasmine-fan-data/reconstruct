@@ -1,0 +1,247 @@
+operator_name: "模型服务调用算子"
+operator_code: "base_llm_caller"
+operator_desc: "调用基础模型服务，用户可自定义提示词及参数"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "用户消息历史"
+    desc: "用户输入消息历史，含上下文对话"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话消息列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "system", "value": "system"},
+          {"name": "user", "value": "user"},
+          {"name": "assistant", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "使用的大模型连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入LLM服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "API密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+        
+  - param_id: "system_prompt"
+    param_name: "系统提示词"
+    desc: "大模型推理时使用的系统提示词，用户可自定义"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入提示词"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+  
+  - param_id: "params"
+    param_name: "模型推理参数"
+    desc: "大模型推理时使用的参数"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入模型推理参数配置"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "temperature`"
+        param_name: "温度"
+        desc: "温度系数"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0.7
+        number_range:
+          min: 0
+          max: 2
+        options: []
+        multiple: false
+        placeholder: "温度系数"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "top_p"
+        param_name: "Top-p采样"
+        desc: "Top-p采样概率系数"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0.9
+        number_range:
+          min: 0
+          max: 1
+        options: []
+        multiple: false
+        placeholder: "top_p采样"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "top_k"
+        param_name: "top_k采样"
+        desc: "top_k采样数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 50
+        number_range:
+          min: 1
+          max: 100
+        options: []
+        multiple: false
+        placeholder: "top_k采样"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "max_tokens"
+        param_name: "最大生成长度"
+        desc: "模型生成的token数量上限"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 2048
+        number_range:
+          min: 512
+          max: 32768
+        options: []
+        multiple: false
+        placeholder: "最大生成长度"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "frequency_penalty"
+        param_name: "频率惩罚"
+        desc: "频率惩罚系数"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range:
+          min: 0
+          max: 1
+        options: []
+        multiple: false
+        placeholder: "频率惩罚系数"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "presence_penalty"
+        param_name: "存在惩罚"
+        desc: "存在惩罚系数"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range:
+          min: 0
+          max: 1
+        options: []
+        multiple: false
+        placeholder: "存在惩罚系数"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+
+output_params:
+  - param_id: "response"
+    param_name: "响应结果"
+    desc: "模型生成的文本内容"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
+

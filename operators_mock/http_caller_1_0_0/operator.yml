@@ -1,0 +1,99 @@
+operator_name: "HTTP调用算子"
+operator_code: "http_caller"
+operator_desc: "根据用户提供的请求体、header和url，发送http请求"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "url"
+    param_name: "请求地址"
+    desc: "http请求地址"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请求地址"
+    required: True
+    disabled: false
+    preview: false
+    items: []
+  
+  - param_id: "headers"
+    param_name: "请求头"
+    desc: "http请求头"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请求头"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+  
+  - param_id: "body"
+    param_name: "请求体"
+    desc: "http请求体"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请求体"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+  
+  - param_id: "method"
+    param_name: "请求方法"
+    desc: "http请求方法"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: "POST"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请求方法"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+
+output_params:
+  - param_id: "status"
+    param_name: "状态码"
+    desc: "请求的处理结果"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "result"
+    param_name: "返回结果"
+    desc: "接口实际返回的数据内容"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+  
+  - param_id: "total_time"
+    param_name: "响应时间"
+    desc: "从发起请求到收到完整响应所花费的总时间"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "response_size"
+    param_name: "响应长度"
+    desc: "返回的响应体数据大小"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
