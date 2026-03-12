@@ -105,9 +105,9 @@ if __name__ == "__main__":
         "input_prompt": "写一个银行智能客服的prompt，能解答信用卡相关的常规问题。",
         "generate_type": "generate",
         "llm_service": {
-            "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
-            "api_key": "sk-xxxx",
-            "model_name": "qwen2.5-7b"
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B",
         },
         "exta_info": "要求语气要温柔"
     }
@@ -120,9 +120,9 @@ if __name__ == "__main__":
         "input_prompt": "你是银行客服，解答信用卡问题",
         "generate_type": "optimize",
         "llm_service": {
-            "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
-            "api_key": "sk-xxxx",
-            "model_name": "qwen2.5-7b"
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B",
         },
         "exta_info": "要求语气专业且有耐心"
     }

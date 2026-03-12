@@ -102,8 +102,8 @@ if __name__ == "__main__":
         "complete_prompt": "你是一个专业的文本补全助手。请根据输入的文本上下文，补全内容使其完整、正式、专业，适合用于公司项目总结汇报，不改变原意且逻辑连贯，直接输出补全后的完整文本。",
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-            "api_key": "sk-xxxxxx-test-key-xxxxxx",
-            "model_name": "Qwen/Qwen3-14B"
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B",
         }
     }
 

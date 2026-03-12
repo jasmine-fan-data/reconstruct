@@ -104,9 +104,9 @@ if __name__ == "__main__":
     demo_input_1 = {
         "input_text": "李雷的身份证号是110105199001011234，请帮我查一下他的档案。",
         "llm_service": {
-            "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
-            "api_key": "sk-xxxx",
-            "model_name": "qwen2.5-7b"
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B",
         },
         "safety_config": [
             {"safetyconfig": "private_info"},
@@ -119,9 +119,9 @@ if __name__ == "__main__":
     demo_input_2 = {
         "input_text": "机器学习是一种人工智能的分支，通过算法从数据中学习规律，并利用这些规律对新数据进行预测或决策。",
         "llm_service": {
-            "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
-            "api_key": "sk-xxxx",
-            "model_name": "qwen2.5-7b"
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B",
         },
         "safety_config": [
             {"safetyconfig": "private_info"},

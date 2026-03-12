@@ -102,8 +102,8 @@ if __name__ == "__main__":
         "polish_prompt": "你是一个专业的文本润色助手。请将输入的文本润色得更加正式、商务，适合用于公司内部的工作汇报，不改变原意直接输出结果。",
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-            "api_key": "sk-xxxxxx-test-key-xxxxxx",
-            "model_name": "Qwen/Qwen3-14B"
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B",
         }
     }
 

@@ -117,9 +117,9 @@ if __name__ == "__main__":
         ],
         "input_text": "您的信用卡已逾期90天，已被系统冻结。请立即结清欠款，否则将影响个人征信记录。",
         "llm_service": {
-            "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
-            "api_key": "sk-xxxx",
-            "model_name": "qwen2.5-7b"
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B",
         },
         "style_config": "other",
         "extra_prompt": "温柔、亲切、带有安抚情绪的客服语气，多用敬语和语气词"

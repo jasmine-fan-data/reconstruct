@@ -1,14 +1,36 @@
 # -*- coding: utf-8 -*-
 
-from typing import Dict, Any, List
+import requests
+from typing import List, Dict, Any
 
-# 保持和原算子一致的日志引入逻辑（兼容项目内log模块和原生logging）
-try:
-    from log import logger
-except ImportError:
-    import logging
 
-    logger = logging.getLogger(__name__)
+class LLMServiceError(Exception):
+    pass
+
+
+def build_messages(complete_prompt: str, input_text: str, history_messages: List[Dict[str, Any]] = None) -> List[Dict]:
+    """
+    构造请求大模型的 messages 列表，将历史会话、系统提示词与当前纠错任务组合起来。
+    """
+    messages = []
+
+    # 1. 插入系统提示词 (system prompt)
+    default_prompt = "你是一个专业的文本补全助手。请根据输入的文本上下文，补全内容使其完整、正式、专业，适合用于公司项目总结汇报，不改变原意且逻辑连贯，直接输出补全后的完整文本。"
+    system_content = complete_prompt if complete_prompt else default_prompt
+    messages.append({"role": "system", "content": system_content})
+
+    # 2. 插入历史会话 (如果存在多轮对话，用于提供上下文)
+    if history_messages:
+        for msg in history_messages:
+            role = msg.get("role")
+            content = msg.get("content")
+            if role and content:
+                messages.append({"role": role, "content": content})
+
+    # 3. 插入当前用户的补全任务指令
+    messages.append({"role": "user", "content": f"请对以下文本进行补全：\n{input_text}"})
+
+    return messages
 
 
 def call_llm_for_complete(
@@ -16,49 +38,47 @@ def call_llm_for_complete(
         input_text: str,
         complete_prompt: str,
         messages: List[Dict[str, Any]] = None
-):
+) -> Dict[str, str]:
     """
-    Mock 版本的文本补全核心调用函数。
-    不进行实际的大模型网络请求，模拟文本补全逻辑并返回固定结果。
-
-    :param llm_cfg: 大模型配置（base_url/api_key/model_name等）
-    :param input_text: 待补全的原始文本
-    :param complete_prompt: 补全用提示词
-    :param messages: 历史会话消息（可选）
-    :return: 包含completed_text的字典，对齐业务约定格式
+    统一文本补全 LLM 调用入口（仅支持非流式）。
     """
+    base_url = llm_cfg.get("base_url")
+    if not base_url:
+        raise LLMServiceError("llm_service.base_url missing")
 
-    # 1. 打印参数日志（和原润色算子保持一致的日志粒度）
-    logger.info("=== [Mock text_completer] 收到请求 ===")
-    logger.info(f"使用模型: {llm_cfg.get('model_name', '未知模型')}")
-    logger.info(f"补全提示词: {complete_prompt}")
-    logger.info(f"待补全文本: {input_text}")
-    logger.info(f"历史会话数: {len(messages) if messages else 0}")
+    url = base_url.rstrip("/")
 
-    # 2. 模拟大模型处理延迟（可选，注释保留便于后续扩展）
-    # import time
-    # time.sleep(1)
-
-    # 3. 模拟文本补全核心逻辑
-    # 针对典型场景（项目总结开头）做固定补全，贴合demo_input的输入场景
-    mock_complete_result = ""
-    if "本季度项目推进，取得了一定成果，" in input_text:
-        mock_complete_result = (
-            "本季度项目推进有序落地，取得了一定成果，核心功能模块已完成开发与联调，"
-            "关键性能指标达到预期标准。在跨部门协作下，项目进度符合整体规划，同时也识别出"
-            "部分待优化的环节，后续将针对性制定改进方案，确保项目全周期高质量交付。"
-        )
-    # 补充其他典型场景的Mock（可选，提升覆盖度）
-    elif "这个方案还行，就是有些细节没讲清楚，还需要再改改。" in input_text:
-        mock_complete_result = (
-            "这个方案还行，整体框架具备可行性，就是有些细节未阐述清晰、落地路径不够明确，"
-            "还需要结合业务实际场景进一步优化调整，补充具体的执行细则和风险应对措施，确保方案可落地、可验证。"
-        )
-    # 默认补全逻辑（兜底）
-    else:
-        mock_complete_result = f"{input_text}经综合评估，相关工作已按计划推进，后续将持续跟进落地效果，及时解决执行过程中出现的各类问题，保障目标如期达成。"
-
-    # 4. 严格对齐返回格式（和原润色算子一致：返回包含核心字段的字典）
-    return {
-        "completed_text": mock_complete_result
+    headers = {
+        "Authorization": "Bearer " + llm_cfg["api_key"],
+        "Content-Type": "application/json",
     }
+
+    payload_messages = build_messages(complete_prompt, input_text, messages)
+
+    payload = {
+        "model": llm_cfg["model_name"],
+        "stream": False,  # 强制关闭流式输出
+        "messages": payload_messages,
+        # 文本补全需要较高的发散性
+        "temperature": llm_cfg.get("temperature", 1),
+    }
+
+    try:
+        # 发起非流式请求，设置 60 秒超时防止阻塞
+        response = requests.post(url, json=payload, headers=headers, timeout=60)
+
+        if response.status_code != 200:
+            raise LLMServiceError(f"LLM 服务请求失败: {response.status_code} - {response.text}")
+
+        data = response.json()
+
+        # 从返回报文中提取纯文本答案
+        completed_text = data["choices"][0]["message"]["content"]
+
+        # 组装给外层的标准格式字典
+        return {"completed_text": completed_text}
+
+    except requests.exceptions.RequestException as e:
+        raise LLMServiceError(f"网络请求大模型失败: {str(e)}")
+    except (KeyError, IndexError, ValueError) as e:
+        raise LLMServiceError(f"大模型返回格式异常，无法解析: {str(e)}")

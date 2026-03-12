@@ -127,9 +127,9 @@ if __name__ == "__main__":
             }
         ],
         "llm_service": {
-            "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
-            "api_key": "sk-xxxx",
-            "model_name": "qwen2.5-7b"
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B",
         },
         "expand_type": "broaden",
         "expand_size": 3,
@@ -153,9 +153,9 @@ if __name__ == "__main__":
             }
         ],
         "llm_service": {
-            "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
-            "api_key": "sk-xxxx",
-            "model_name": "qwen2.5-7b"
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B",
         },
         "expand_type": "deepen",
         "expand_size": 2,
