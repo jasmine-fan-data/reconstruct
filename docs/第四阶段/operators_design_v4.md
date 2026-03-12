@@ -5099,7 +5099,7 @@ retrieval_results 中每项包含：
 
 | 参数名             | 类型   | 说明                   |
 | ------------------ | ------ | ---------------------- |
-| `rows` | array  | 查询结果行数组，每行为一个对象（键为列名，值为对应数据）。 |
+| `rows` | string  | 查询结果 |
 | `rowCount` | number  | 返回的行数 |
 
 
@@ -5107,10 +5107,10 @@ retrieval_results 中每项包含：
 
 ```json
 {
-  "rows": [
+  "rows": "[
     { "id": 101, "name": "Alice", "salary": 95000 },
     { "id": 102, "name": "Bob", "salary": 88000 }
-  ],
+  ]",
   "rowCount": 2
 }
 ```
