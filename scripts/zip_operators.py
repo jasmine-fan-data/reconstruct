@@ -34,7 +34,27 @@ if __name__ == "__main__":
         "text_summarizer_1_0_0",
         "tts_generator_1_0_0",
         "deep_researcher_1_0_0",
-        "result_table_formatter_1_0_0"
+        "result_table_formatter_1_0_0",
+        # 数据加工类别
+        "entity_normalizer_1_0_0",
+        "structured_extractor_1_0_0",
+        "unit_normalizer_1_0_0",
+        "date_normalizer_1_0_0",
+        "data_transformer_1_0_0",
+        "text_corrector_1_0_0",
+        "text_polisher_1_0_0",
+        "text_completer_1_0_0",
+        "text_styleTransfer_1_0_0",
+        "generic_filter_1_0_0",
+        "safety_guardrails_1_0_0",
+        "prompt_generator_1_0_0",
+        "query_expander_1_0_0",
+        "image_parser_1_0_0",
+        "http_caller_1_0_0",
+        "database_querier_1_0_0",
+        "base_llm_caller_1_0_0",
+        "faq_generator_1_0_0",
+        "knowledge_generator_1_0_0"
     ]
 
     os.makedirs(backup_dir, exist_ok=True)
