@@ -1,0 +1,139 @@
+operator_name: "数据库查询算子"
+operator_code: "database_querier"
+operator_desc: "查询外部goldendb，mysql等数据库信息"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "goldendb_config"
+    param_name: "GoldenDB连接配置"
+    desc: "GoldenDB数据库连接配置"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入GoldenDB连接配置"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "host"
+        param_name: "主机地址"
+        desc: "数据库主机地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "主机地址"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "port"
+        param_name: "端口"
+        desc: "数据库端口"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 8888
+        number_range:
+          min: 1
+          max: 65535
+        options: []
+        multiple: false
+        placeholder: "端口"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "database"
+        param_name: "数据库名称"
+        desc: "数据库名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "数据库名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "user"
+        param_name: "用户名"
+        desc: "数据库用户名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "用户名"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "password"
+        param_name: "密码"
+        desc: "数据库密码"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "密码"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "password_is_base64"
+        param_name: "密码是否Base64"
+        desc: "密码是否为Base64编码"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: False
+        number_range: {}
+        options: [{"name": "是", "value": True}, {"name": "否", "value": False}]
+        multiple: false
+        placeholder: "是否Base64编码"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "sql"
+    param_name: "结构化查询语言"
+    desc: "结构化查询语言"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "结构化查询语言"
+    required: false
+    disabled: false
+    preview: false
+    items: []  
+
+
+output_params:
+  - param_id: "rows"
+    param_name: "查询结果"
+    desc: "查询返回的结果"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
+  - param_id: "rowCount"
+    param_name: "查询数组行数"
+    desc: "查询返回的行数"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
