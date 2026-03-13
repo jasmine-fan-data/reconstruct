@@ -6,7 +6,7 @@ from typing import Dict, Any, List
 from log import logger
 from response import ResMsg, ResponseCode, ResponseMessage
 
-from core import parse_image
+from core import parse_image, file_to_base64
 
 
 def validate_input_params(inputs: Dict[str, Any]) -> str:
@@ -89,19 +89,21 @@ def run(inputs: Dict[str, Any]):
 
 
 if __name__ == "__main__":
+    # base_64 = file_to_base64('img.png', with_prefix=True)
+    base_64 = "https://sf-maas-uat-prod.oss-cn-shanghai.aliyuncs.com/dog.png"
     # 测试用例
     demo_input = {
-        "image_data": "znwd1/image_sample.jpg",
+        "image_data": base_64,
         "parse_type": [
             {"parsetype": "general_summary"},
             {"parsetype": "text_extract"},
             {"parsetype": "table_extract"}
         ],
-        "input_format": "url",
+        "input_format": "base64",
         "image_service": {
-            "base_url": "https://api.xxx.com/v1/chat/completions",
-            "api_key": "sk-xxxx",
-            "model_name": "gpt-4o"
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "deepseek-ai/DeepSeek-OCR"
         },
         "storage_service": {
             "endpoint": "https://s3.cn-north-1.amazonaws.com.cn",
