@@ -116,25 +116,25 @@
 
 #### 1.1.4 数据加工类别
 
-| 序号 | 算子名称           | 算子编号             | 算子组成               | 开发阶段 | 本期状态 |
-| ---- | ------------------ | -------------------- | ---------------------- | -------- | -------- |
-| 1    | 实体标准化算子     | entity_normalizer    | 实体名称标准化         | 四期     | 新增     |
-| 2    | 结构化内容抽取算子 | structured_extractor | 非结构化内容字段抽取   | 四期     | 新增     |
-| 3    | 单位格式化算子     | unit_normalizer      | 数值单位标准化         | 四期     | 新增     |
-| 4    | 日期格式化算子     | date_normalizer      | 日期标准化             | 四期     | 新增     |
-| 5    | 数据转换算子       | data_transformer     | 数据格式互转与编码转换 | 四期     | 新增     |
-| 6    | 文本纠错算子       | text_corrector       | 文本语法纠错           | 四期     | 新增     |
-| 7    | 文本润色算子       | text_polisher        | 文本风格润色           | 四期     | 新增     |
-| 8    | 内容补全算子       | text_completer       | 问题补全               | 四期     | 新增     |
-| 9    | 文本风格转换算子   | text_styleTransfer   | 文本风格转换           | 四期     | 新增     |
-| 10   | 通用过滤算子       | generic_filter       | 数据通用过滤           | 四期     | 新增     |
-| 11   | 安全护栏算子       | safety_guardrails    | 安全校验与过滤         | 四期     | 新增     |
-| 12   | Prompt生成算子     | prompt_generator     | Prompt生成与优化       | 四期     | 新增     |
-| 13   | 扩展问题生成算子   | query_expander       | 问题扩展               | 四期     | 新增     |
-| 14   | 图片解析算子       | image_parser         | 图片内容解析           | 四期     | 新增     |
-| 15   | HTTP调用算子       | http_caller          | HTTP请求调用           | 四期     | 新增     |
-| 16   | 数据库查询算子     | database_querier     | 数据库查询             | 四期     | 新增     |
-| 17   | 模型服务调用算子   | base_llm_caller      | 模型服务调用           | 四期     | 新增     |
+| 序号 | 算子名称       | 算子编号                 | 算子组成        | 开发阶段 | 本期状态 |
+| ---- |------------|----------------------|-------------| -------- | -------- |
+| 1    | 实体标准化算子    | entity_normalizer    | 实体名称标准化     | 四期     | 新增     |
+| 2    | 结构化内容抽取算子  | structured_extractor | 非结构化内容字段抽取  | 四期     | 新增     |
+| 3    | 单位格式化算子    | unit_normalizer      | 数值单位标准化     | 四期     | 新增     |
+| 4    | 日期格式化算子    | date_normalizer      | 日期标准化       | 四期     | 新增     |
+| 5    | 数据转换算子     | data_transformer     | 数据格式互转与编码转换 | 四期     | 新增     |
+| 6    | 文本纠错算子     | text_corrector       | 文本语法纠错      | 四期     | 新增     |
+| 7    | 文本润色算子     | text_polisher        | 文本风格润色      | 四期     | 新增     |
+| 8    | 内容补全算子     | text_completer       | 问题补全        | 四期     | 新增     |
+| 9    | 文本风格转换算子   | text_style_transfer  | 文本风格转换      | 四期     | 新增     |
+| 10   | 通用过滤算子     | generic_filter       | 数据通用过滤      | 四期     | 新增     |
+| 11   | 安全护栏算子     | safety_guardrails    | 安全校验与过滤     | 四期     | 新增     |
+| 12   | Prompt生成算子 | prompt_generator     | Prompt生成与优化 | 四期     | 新增     |
+| 13   | 扩展问题生成算子   | query_expander       | 问题扩展        | 四期     | 新增     |
+| 14   | 图片解析算子     | image_parser         | 图片内容解析      | 四期     | 新增     |
+| 15   | HTTP调用算子   | http_caller          | HTTP请求调用    | 四期     | 新增     |
+| 16   | 数据库查询算子    | database_querier     | 数据库查询       | 四期     | 新增     |
+| 17   | 大模型服务调用算子  | base_llm_caller      | 大模型服务调用     | 四期     | 新增     |
 
 ### 1.2 编排流程
 

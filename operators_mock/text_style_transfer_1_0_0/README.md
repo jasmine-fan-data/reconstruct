@@ -1,4 +1,4 @@
-# text_styleTransfer_1_0_0 — 文本风格转换算子
+# text_style_transfer_1_0_0 — 文本风格转换算子
 
 ## 功能说明
 

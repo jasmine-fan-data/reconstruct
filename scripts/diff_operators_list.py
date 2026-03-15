@@ -58,7 +58,7 @@ if __name__ == "__main__":
         "text_corrector_1_0_0",
         "text_polisher_1_0_0",
         "text_completer_1_0_0",
-        "text_styleTransfer_1_0_0",
+        "text_style_transfer_1_0_0",
         "generic_filter_1_0_0",
         "safety_guardrails_1_0_0",
         "prompt_generator_1_0_0",

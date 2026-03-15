@@ -1,6 +1,6 @@
-operator_name: "模型服务调用算子"
+operator_name: "大模型服务调用算子"
 operator_code: "base_llm_caller"
-operator_desc: "调用基础模型服务，用户可自定义提示词及参数"
+operator_desc: "调用基础大模型服务，用户可自定义提示词及参数"
 operator_version: "1.0.0"
 
 input_params:

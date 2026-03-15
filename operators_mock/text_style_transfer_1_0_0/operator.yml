@@ -1,5 +1,5 @@
 operator_name: "文本风格转换算子"
-operator_code: "text_styleTransfer"
+operator_code: "text_style_transfer"
 operator_desc: "将上游模型生成的原始回答文本转换为指定的目标风格（如正式商务、休闲亲切、学术严谨、通俗易懂或自定义风格），以满足不同业务场景下对用户回复的语气和表达要求。"
 operator_version: "1.0.0"
 
