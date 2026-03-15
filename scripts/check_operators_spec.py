@@ -278,6 +278,26 @@ if __name__ == "__main__":
         f"{BASE_DIR}/tts_generator_1_0_0",
         f"{BASE_DIR}/deep_researcher_1_0_0",
         f"{BASE_DIR}/result_table_formatter_1_0_0"
+        # 数据加工类别
+        f"{BASE_DIR}/entity_normalizer_1_0_0",
+        f"{BASE_DIR}/structured_extractor_1_0_0",
+        f"{BASE_DIR}/unit_normalizer_1_0_0",
+        f"{BASE_DIR}/date_normalizer_1_0_0",
+        f"{BASE_DIR}/data_transformer_1_0_0",
+        f"{BASE_DIR}/text_corrector_1_0_0",
+        f"{BASE_DIR}/text_polisher_1_0_0",
+        f"{BASE_DIR}/text_completer_1_0_0",
+        f"{BASE_DIR}/text_style_transfer_1_0_0",
+        f"{BASE_DIR}/generic_filter_1_0_0",
+        f"{BASE_DIR}/safety_guardrails_1_0_0",
+        f"{BASE_DIR}/prompt_generator_1_0_0",
+        f"{BASE_DIR}/query_expander_1_0_0",
+        f"{BASE_DIR}/image_parser_1_0_0",
+        f"{BASE_DIR}/http_caller_1_0_0",
+        f"{BASE_DIR}/database_querier_1_0_0",
+        f"{BASE_DIR}/base_llm_caller_1_0_0",
+        f"{BASE_DIR}/faq_generator_1_0_0",
+        f"{BASE_DIR}/knowledge_generator_1_0_0"
     ]
 
     if not operator_packages:
