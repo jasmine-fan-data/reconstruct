@@ -15,7 +15,6 @@ def run(inputs: Dict[str, Any]):
     文本纠错算子对外统一入口（仅支持非流式输出）。
 
     - 入参：
-      - input_text: 待纠错的文本
       - correct_prompt: 纠错提示词
       - llm_service: LLM 调用配置
       - messages: 历史会话（可选）
