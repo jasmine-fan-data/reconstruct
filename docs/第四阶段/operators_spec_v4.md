@@ -328,7 +328,7 @@ data_type枚举表（实际数据类型）：
 
 ```json
 "llm_service": {
-    "base_url": "https://api.xxx.com/v1",
+    "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
     "model_name": "qwen2.5-7b"
 }

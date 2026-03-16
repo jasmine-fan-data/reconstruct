@@ -1,6 +1,7 @@
 from core import execute_query
 from log import logger
 from response import ResponseCode, ResponseMessage
+import json
 
 def run(inputs):
     """
@@ -55,12 +56,13 @@ if __name__ == "__main__":
         "port": 8888,
         "database": "applet_backend",
         "user": "kep",
-        "password": "a2VwQDEyMzQ1Ng==",
-        "password_is_base64": true
+        "password": "jdlas3wb5WXDQMtK5AdCt2JaeKlcmG4c4R8EYmmBpvpCylQ7xtLFtOmP+Zyc8272",
+        "password_is_base64": True
         },
-
         "sql": "SELECT id, name, salary FROM employees WHERE department = Engineering AND salary > 80000"
     }
 
     print(json.dumps(run(demo_input), ensure_ascii=False, indent=2))
+
+   
     

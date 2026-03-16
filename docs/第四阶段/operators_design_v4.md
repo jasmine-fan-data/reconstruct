@@ -4410,7 +4410,6 @@ retrieval_results 中每项包含：
 | 参数名           | 类型   | 是否必填 | 默认值         | 取值范围 | 说明                           | 来源     |
 | ---------------- | ------ | -------- | -------------- | -------- | ------------------------------ | -------- |
 | `messages` | json   | 否       | 无       | -        | 原始输入（支持多轮会话） | 上游传入 |
-| `input_text`  | string | 是       | 无             | -        | 待纠错的文本                   | 上游传入 |
 | `llm_service`    | json   | 是       | 无             | -        | 使用的大模型连接信息           | 本轮配置 |
 | `correct_prompt` | string | 否       | 预设纠错提示词 | -        | 提示词，有默认设置，用户可修改 | 本轮配置 |
 
@@ -4432,7 +4431,6 @@ retrieval_results 中每项包含：
       "content": "今天的天气真的很不错，我们去打蓝球把。"
     }
   ],
-  "input_text": "今天的天气真的很不错，我们去打蓝球把。",
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
@@ -4468,7 +4466,6 @@ retrieval_results 中每项包含：
 | 参数名             | 类型     | 是否必填 | 默认值     | 取值范围 | 说明                           | 来源     |
 |-----------------|--------| -------- |---------| -------- | ------------------------------ | -------- |
 | `messages` | json   | 否       | 无       | -        | 原始输入（支持多轮会话） | 本轮配置 |
-| `input_text`    | string | 是       | 无       | -        | 待润色的文本                   | 上游传入 |
 | `llm_service`   | json   | 是       | 无       | -        | 大模型配置信息                 | 本轮配置 |
 | `polish_prompt` | string | 否       | 预设润色提示词 | -        | 提示词，有默认设置，用户可修改 | 本轮配置 |
 
@@ -4491,7 +4488,6 @@ retrieval_results 中每项包含：
       "content": "这个方案还行，就是有些细节没讲清楚，还需要再改改。"
     }
   ],
-  "input_text": "这个方案还行，就是有些细节没讲清楚，还需要再改改。",
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
@@ -4528,7 +4524,6 @@ retrieval_results 中每项包含：
 | `messages`        | json   | 是       | 无             | -        | 待补全的对话消息列表（支持多轮对话上下文） | 上游传入 |
 | `llm_service`     | json   | 是       | 无             | -        | 大模型配置信息               | 本轮配置 |
 | `complete_prompt` | string | 否       | 预设补全提示词 | -        | 提示词，有默认设置，用户可修改       | 本轮配置 |
-| `input_text`    | string | 是       | 无       | -        | 待补全的文本                | 本轮配置 |
 
 
 **输入示例：**
@@ -4545,7 +4540,6 @@ retrieval_results 中每项包含：
       "content": "我卡丢了，想补"
     }
   ],
-  "input_text": "我卡丢了，想补",
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
@@ -4572,7 +4566,7 @@ retrieval_results 中每项包含：
 
 #### 3.4.9 文本风格转换算子
 
-**算子名称：** `text_styleTransfer`
+**算子名称：** `text_style_transfer`
 
 **功能说明**：将上游模型生成的原始回答文本转换为指定的目标风格（如正式商务、休闲亲切、学术严谨、通俗易懂或自定义风格），以满足不同业务场景下对用户回复的语气和表达要求。
 
@@ -4581,7 +4575,6 @@ retrieval_results 中每项包含：
 | 参数名            | 类型   | 是否必填<img> | 默认值   | 取值范围                                          | 说明                                                                                 | 来源<img> |
 |----------------| ------ | -------- | -------- | ------------------------------------------------- | ------------------------------------------------------------------------------------ | -------- |
 | `messages`        | json   | 是       | 无             | -        | 待补全的对话消息列表（支持多轮对话上下文） | 上游传入 |
-| `input_text`   | string | 是       | 无       | -                                                 | 待风格转换的文本（通常为上游模型生成的原始回答）                                       | 上游传入 |
 | `llm_service`  | json   | 是       | 无       | -                                                 | 大模型配置信息                                                                       | 本轮配置 |
 | `style_config` | string | 是       | `formal` | `formal`, `casual`, `academic`, `simple`, `other` | 目标风格选项（正式、休闲、学术、通俗、其他，选一）                                         | 本轮配置 |
 | `extra_prompt` | string | 否       | 无       | -                                                 | 其他提示词（选填，但当 `transfer_config` 选为 `other` 时，则必需填该参数作为自定义提示词） | 本轮配置 |
@@ -4604,7 +4597,6 @@ retrieval_results 中每项包含：
       "content": "您的信用卡已逾期90天，已被系统冻结。请立即结清欠款，否则将影响个人征信记录。"
     }
   ],
-  "input_text": "您的信用卡已逾期90天，已被系统冻结。请立即结清欠款，否则将影响个人征信记录。",
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
@@ -4838,12 +4830,12 @@ retrieval_results 中每项包含：
 **输入参数：**
 
 | 参数名          | 类型   | 是否必填 | 默认值        | 取值范围                                                                      | 说明                           | 来源              |
-| --------------- | ------ | -------- | ------------- | ----------------------------------------------------------------------------- | ------------------------------ | ----------------- |
-| `messages`        | json   | 是       | 无             | -        | 待补全的对话消息列表（支持多轮对话上下文） | 上游传入 |
-| `llm_service`   | json   | 是       | 无            | -                                                                             | 大模型配置信息                 | 本轮配置          |
-| `expand_type`   | string  | 否       | `["broaden"]` | `broaden`（横向拓宽）, `deepen`（深度追问）, `diverse_angles`（多角度视角） | 问题扩展的方向 | 本轮配置          |
-| `expand_size`   | int    | 否       | 3             | ≥1                                                                            | 期望扩展生成的问题数量         | 本轮配置          |
-| `extra_context` | string | 否       | 无            | -                                                                             | 问题背景或相关的上下文信息     | 上游传入/本轮配置 |
+| --------------- | ------ | -------- | ----------- | ----------------------------------------------------------------------------- | ------------------------------ | ----------------- |
+| `messages`        | json   | 是       | 无           | -        | 待补全的对话消息列表（支持多轮对话上下文） | 上游传入 |
+| `llm_service`   | json   | 是       | 无           | -                                                                             | 大模型配置信息                 | 本轮配置          |
+| `expand_type`   | string  | 否       | `"broaden"` | `broaden`（横向拓宽）, `deepen`（深度追问）, `diverse_angles`（多角度视角） | 问题扩展的方向 | 本轮配置          |
+| `expand_size`   | int    | 否       | 3           | ≥1                                                                            | 期望扩展生成的问题数量         | 本轮配置          |
+| `extra_context` | string | 否       | 无           | -                                                                             | 问题背景或相关的上下文信息     | 上游传入/本轮配置 |
 
 
 **输入示例：**
@@ -5018,8 +5010,8 @@ retrieval_results 中每项包含：
 {
     "url": "https://httpbin.org/post",
     "headers": "{
-        "Content-Type": "application/json",
-        "User-Agent": "MyApp/1.0"
+        \"Content-Type\": \"application/json\",
+        \"User-Agent\": \"MyApp/1.0\"
     }",
     "body": "{\"name\": \"test\", \"value\": 123}",
     "method": "POST"
@@ -5080,7 +5072,7 @@ retrieval_results 中每项包含：
     "port": 8888,
     "database": "applet_backend",
     "user": "kep",
-    "password": "a2VwQDEyMzQ1Ng==",
+    "password": "jdlas3wb5WXDQMtK5AdCt2JaeKlcmG4c4R8EYmmBpvpCylQ7xtLFtOmP+Zyc8272",
     "password_is_base64": true
   },
 
@@ -5092,7 +5084,7 @@ retrieval_results 中每项包含：
 
 | 参数名             | 类型   | 说明                   |
 | ------------------ | ------ | ---------------------- |
-| `rows` | string  | 查询结果 |
+| `rows` | string  | 查询结果行数组 |
 | `rowCount` | number  | 返回的行数 |
 
 
@@ -5100,10 +5092,7 @@ retrieval_results 中每项包含：
 
 ```json
 {
-  "rows": "[
-    { "id": 101, "name": "Alice", "salary": 95000 },
-    { "id": 102, "name": "Bob", "salary": 88000 }
-  ]",
+  "rows": "[{\"id\": 101, \"name\": \"Alice\", \"salary\": 95000}, {\"id\": 102, \"name\": \"Bob\", \"salary\": 88000}]",
   "rowCount": 2
 }
 ```
@@ -5121,16 +5110,16 @@ retrieval_results 中每项包含：
 | `llm_service`       | json | 是       | 无     | -        | 大模型服务连接信息 | 本轮配置 |
 | `messages`    | json | 是       | 无     | -        | 原始输入（支持多轮会话） | 上游传入（来自用户原始对话）                  |
 | `system_prompt` | string  | 否       |        |      | 系统提示词，用于设定模型的行为、角色或上下文。   | 本轮配置                     |
-| `parameters`   | object  | 否       |       |        | 推理参数    | 本轮配置  |
+| `params`   | object  | 否       |       |        | 推理参数    | 本轮配置  |
 
-**parameters 结构说明：**
+**params 结构说明：**
 
 | 字段名               | 类型    | 是否必填 | 默认值 | 说明                               |
 | -------------------- | ------- | -------- | ------ | ---------------------------------- |
 | `temperature`               | float  | 否       | 0.7     |                     |
 | `top_p`               | float     | 否       | 0.9     |                          |
 | `top_k`           | int  | 否       | 50     |                          |
-| `max_tokens`               | int  | 否       | 1000     |                      |
+| `max_tokens`               | int  | 否       | 2048     |                      |
 | `frequency_penalty` | float | 否       | 0  |                |
 | `presence_penalty` | float | 否       | 0  |                |
 

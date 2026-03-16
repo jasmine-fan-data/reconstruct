@@ -51,21 +51,6 @@ input_params:
         preview: false
         items: []
 
-  - param_id: "input_text"
-    param_name: "待补全文本"
-    desc: "需要进行补全与扩写的简短、片段化文本"
-    data_type: "string"
-    type: "TYPE_TEXTAREA"
-    default_value: ""
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入待补全的文本"
-    required: true
-    disabled: false
-    preview: false
-    items: []
-
   - param_id: "complete_prompt"
     param_name: "补全提示词"
     desc: "大模型内容补全使用的 Prompt，有默认设置，用户可修改"

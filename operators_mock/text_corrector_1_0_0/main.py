@@ -15,7 +15,6 @@ def run(inputs: Dict[str, Any]):
     文本纠错算子对外统一入口（仅支持非流式输出）。
 
     - 入参：
-      - input_text: 待纠错的文本
       - correct_prompt: 纠错提示词
       - llm_service: LLM 调用配置
       - messages: 历史会话（可选）
@@ -31,24 +30,14 @@ def run(inputs: Dict[str, Any]):
     """
     resp = ResMsg()
     try:
-        input_text = inputs.get("input_text", "").strip()
         llm_service = inputs.get("llm_service") or {}
         correct_prompt = inputs.get("correct_prompt", "")
         messages: List[Dict[str, Any]] = inputs.get("messages") or []
 
-        # 基本参数校验
-        if not input_text or not llm_service:
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg=ResponseMessage.PARAM_FAIL,
-                data={}
-            )
-            return resp.data
 
         # 强制使用非流式调用获取完整结果
         r = call_llm_for_correction(
             llm_cfg=llm_service,
-            input_text=input_text,
             correct_prompt=correct_prompt,
             messages=messages
         )
@@ -89,17 +78,11 @@ def run(inputs: Dict[str, Any]):
 if __name__ == "__main__":
     demo_input = {
         "messages": [
-            {
-                "role": "user",
-                "content": "帮我修改一下这句话里面的错别字。"
-            },
-            {
-                "role": "assistant",
-                "content": "好的，请发送您需要纠错的文本。"
-            }
+            { "role": "user", "content": "帮我修改一下这句话里面的错别字。" },
+            { "role": "assistant", "content": "好的，请发送您需要纠错的文本。" },
+            { "role": "user", "content": "今天的天气真的很不错，我们去打蓝球把。" }
         ],
-        "input_text": "今天地天气真不挫，我们去打烂球把",
-        "correct_prompt": "你是一个专业的文本润色与纠错助手。请检查输入文本中的错别字、语法错误和标点问题，并直接输出纠错后的文本，不需要任何解释。",
+        "correct_prompt": "你是一个专业的文本纠错助手。请检查输入文本中的错别字、语法错误和标点问题，并直接输出纠错后的文本，不需要任何解释。",
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",

@@ -8,7 +8,7 @@ class LLMServiceError(Exception):
     pass
 
 
-def build_messages(polish_prompt: str, input_text: str, history_messages: List[Dict[str, Any]] = None) -> List[Dict]:
+def build_messages(polish_prompt: str, history_messages: List[Dict[str, Any]] = None) -> List[Dict]:
     """
     构造请求大模型的 messages 列表，将历史会话、系统提示词与当前纠错任务组合起来。
     """
@@ -28,14 +28,13 @@ def build_messages(polish_prompt: str, input_text: str, history_messages: List[D
                 messages.append({"role": role, "content": content})
 
     # 3. 插入当前用户的润色任务指令
-    messages.append({"role": "user", "content": f"请对以下文本进行润色：\n{input_text}"})
+    messages.append({"role": "user", "content": f"请对以下文本进行润色：\n{messages[-1]["content"]}"})
 
     return messages
 
 
 def call_llm_for_polish(
         llm_cfg: Dict[str, Any],
-        input_text: str,
         polish_prompt: str,
         messages: List[Dict[str, Any]] = None
 ) -> Dict[str, str]:
@@ -53,7 +52,7 @@ def call_llm_for_polish(
         "Content-Type": "application/json",
     }
 
-    payload_messages = build_messages(polish_prompt, input_text, messages)
+    payload_messages = build_messages(polish_prompt, messages)
 
     payload = {
         "model": llm_cfg["model_name"],

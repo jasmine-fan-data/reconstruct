@@ -1,4 +1,4 @@
-﻿# image_parser_1_0_0 — 图片解析算子
+﻿# image_parser — 图片解析算子
 
 ## 功能说明
 对输入的图像数据进行多模态解析，支持图片内容理解（生成描述）、纯文本提取以及结构化表格提取，以便下游大模型或业务流程进一步处理与分析图像信息。
@@ -58,7 +58,7 @@
     "access_key": "your-access-key",
     "secret_key": "your-secret-key",
     "bucket_name": "znwd-images",
-    "image_path": "completion/images/",
+    "image_path": "completion/images/image_sample.jpg",
     "secure": true
   }
 }
