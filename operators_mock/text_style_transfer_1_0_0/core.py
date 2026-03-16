@@ -20,7 +20,6 @@ except ImportError:
 def build_messages(
         style_config: str,
         extra_prompt: str,
-        input_text: str,
         history_messages: List[Dict[str, Any]] = None
 ) -> List[Dict]:
     """
@@ -57,14 +56,13 @@ def build_messages(
                 messages.append({"role": role, "content": content})
 
     # 3. 插入当前用户的文本转换指令
-    messages.append({"role": "user", "content": f"请对以下文本进行风格转换：\n{input_text}"})
+    messages.append({"role": "user", "content": f"请对以下文本进行风格转换：\n{messages[-1]['content']}"})
 
     return messages
 
 
 def call_llm_for_style_transfer(
         llm_cfg: Dict[str, Any],
-        input_text: str,
         style_config: str,
         extra_prompt: str = "",
         messages: List[Dict[str, Any]] = None
@@ -73,7 +71,6 @@ def call_llm_for_style_transfer(
     真实的文本风格转换 LLM 调用入口（仅支持非流式）。
 
     :param llm_cfg: 大模型配置（base_url/api_key/model_name等）
-    :param input_text: 待风格转换的原始文本
     :param style_config: 目标风格配置（formal/casual/academic/simple/other）
     :param extra_prompt: 自定义提示词（style_config为other时生效）
     :param messages: 历史会话消息
@@ -84,7 +81,6 @@ def call_llm_for_style_transfer(
     logger.info(f"使用模型: {llm_cfg.get('model_name', '未知模型')}")
     logger.info(f"目标风格: {style_config}")
     logger.info(f"自定义提示词: {extra_prompt if extra_prompt else '无'}")
-    logger.info(f"待转换文本长度: {len(input_text)} 字符")
     logger.info(f"历史会话数: {len(messages) if messages else 0}")
 
     base_url = llm_cfg.get("base_url")
@@ -99,7 +95,7 @@ def call_llm_for_style_transfer(
     }
 
     # 构建带角色的 messages 请求体
-    payload_messages = build_messages(style_config, extra_prompt, input_text, messages)
+    payload_messages = build_messages(style_config, extra_prompt, messages)
 
     payload = {
         "model": llm_cfg["model_name"],

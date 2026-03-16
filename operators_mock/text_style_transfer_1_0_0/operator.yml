@@ -51,21 +51,6 @@ input_params:
         preview: false
         items: []
 
-  - param_id: "input_text"
-    param_name: "待风格转换文本"
-    desc: "待风格转换的文本（通常为上游模型生成的原始回答）"
-    data_type: "string"
-    type: "TYPE_TEXTAREA"
-    default_value: ""
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入需要转换风格的文本"
-    required: true
-    disabled: false
-    preview: false
-    items: []
-
   - param_id: "llm_service"
     param_name: "LLM调用配置"
     desc: "LLM 调用配置，用于生成风格转换结果"
