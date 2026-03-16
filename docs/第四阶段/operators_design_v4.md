@@ -3360,18 +3360,11 @@ audio_data = response.content  # MP3 格式音频二进制数据
     "answer": "### 摘要\n本报告旨在评估和优化针对中国养殖行业的普惠金融产品设计...",
     "retrieved_items": [
       {
-        "retriever_from": "emb_res",
+        "retrieve_from": "emb_res",
         "content_no": "chunk_deep_1002",
         "content": "2023年中国养殖行业市场规模超过1.5万亿元...",
         "score": 0.951,
-        "metadata": {
-          "doc_id": "doc_deep_1002",
-          "name": "养殖行业市场分析报告.pdf",
-          "corpus": "养殖行业是传统农业的重要组成部分...",
-          "department": "研究部门",
-          "knowledge_field": "行业研究",
-          "datetime": "2024-02-10 14:30:00"
-        }
+        "metadata": "{\"doc_id\": \"doc_deep_1002\", \"name\": \"养殖行业市场分析报告.pdf\", \"corpus\": \"养殖行业是传统农业的重要组成部分...\", \"department\": \"研究部门\", \"knowledge_field\": \"行业研究\", \"datetime\": \"2024-02-10 14:30:00\"}"
       }
     ],
     "plan": [
