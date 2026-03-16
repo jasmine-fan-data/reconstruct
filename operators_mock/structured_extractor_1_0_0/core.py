@@ -87,6 +87,7 @@ def request_llm(
     stream: bool = False,
     temperature: Optional[float] = None,
     extra: Optional[Dict[str, Any]] = None,
+    retry_times: int = 3,
 ) -> Dict[str, Any]:
     """调用 LLM Chat Completions API（OpenAI 兼容格式）。
 
@@ -110,6 +111,8 @@ def request_llm(
         )
 
     url = base.rstrip("/")
+    if retry_times is None or retry_times <= 0:
+        retry_times = 1
     payload: Dict[str, Any] = {"model": model, "messages": messages, "stream": stream}
     if temperature is not None:
         payload["temperature"] = temperature
@@ -117,25 +120,58 @@ def request_llm(
         payload.update(extra)
 
     safe_payload = {"model": model, "stream": stream, "has_images": _messages_has_images(messages)}
-    logger.info(f"structured_extractor LLM request ===> url: {url}, payload: {safe_payload}")
+    logger.info(f"structured_extractor LLM request ===> url: {url}, payload: {safe_payload}, retry_times={retry_times}")
 
-    try:
-        r = requests.post(
-            url,
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json=payload,
-            timeout=120,
-        )
-    except Exception as exc:
-        raise LLMServiceError(message="LLM服务调用失败", detail=str(exc)) from exc
+    last_error: Optional[Exception] = None
+    for attempt in range(1, retry_times + 1):
+        try:
+            r = requests.post(
+                url,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json=payload,
+                timeout=120,
+            )
+        except Exception as exc:
+            last_error = LLMServiceError(message="LLM服务调用失败", detail=str(exc))
+            logger.warning(f"structured_extractor LLM request exception on attempt {attempt}/{retry_times}: {exc}")
+            if attempt == retry_times:
+                raise last_error
+            continue
 
-    if r.status_code != 200:
-        raise LLMServiceError(message="LLM服务返回非 200", detail=r.text, status_code=r.status_code)
+        if r.status_code != 200:
+            last_error = LLMServiceError(
+                message="LLM服务返回非 200",
+                detail=r.text,
+                status_code=r.status_code,
+            )
+            logger.warning(
+                "structured_extractor LLM non-200 response on attempt "
+                f"{attempt}/{retry_times}: status={r.status_code}"
+            )
+            if attempt == retry_times:
+                raise last_error
+            continue
 
-    try:
-        return r.json()
-    except Exception as exc:
-        raise LLMServiceError(message="LLM服务响应非 JSON", detail=str(exc), status_code=r.status_code) from exc
+        try:
+            return r.json()
+        except Exception as exc:
+            last_error = LLMServiceError(
+                message="LLM服务响应非 JSON",
+                detail=str(exc),
+                status_code=r.status_code,
+            )
+            logger.warning(
+                "structured_extractor LLM invalid JSON response on attempt "
+                f"{attempt}/{retry_times}: {exc}"
+            )
+            if attempt == retry_times:
+                raise last_error
+            continue
+
+    # 理论上不会走到这里，如果到了这里，抛出最后一次错误或一个兜底错误
+    if last_error is not None:
+        raise last_error
+    raise LLMServiceError(message="LLM服务调用失败", detail="未知错误")
 
 
 def _messages_has_images(messages: List[Dict[str, Any]]) -> bool:
@@ -310,7 +346,13 @@ def extract_structured(
         system_prompt_override=system_prompt_override,
     )
 
-    resp_json = request_llm(llm_service=llm_service, messages=messages, stream=False, temperature=0)
+    resp_json = request_llm(
+        llm_service=llm_service,
+        messages=messages,
+        stream=False,
+        temperature=0,
+        retry_times=3,
+    )
     try:
         llm_output = resp_json["choices"][0]["message"]["content"]
     except Exception as exc:
