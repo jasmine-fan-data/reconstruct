@@ -51,21 +51,6 @@ input_params:
         preview: false
         items: []
 
-  - param_id: "input_text"
-    param_name: "待纠错文本"
-    desc: "需要进行纠错的原始文本"
-    data_type: "string"
-    type: "TYPE_TEXTAREA"
-    default_value: ""
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入需要纠错的文本"
-    required: true
-    disabled: false
-    preview: false
-    items: []
-
   - param_id: "correct_prompt"
     param_name: "纠错提示词"
     desc: "大模型纠错使用的 Prompt，有默认设置，用户可修改"
