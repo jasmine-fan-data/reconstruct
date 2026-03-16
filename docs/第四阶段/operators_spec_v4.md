@@ -253,15 +253,15 @@ output_params:
       },
       "options": [                         // array类型，下拉框选项列表（type为TYPE_SELECT生效，里面是{key,value})
         {
-          "key": "clarification",          // string类型，选项值
+          "name": "clarification",          // string类型，选项值
           "value": "澄清重写"               // string类型，选项显示文本
         },
         {
-          "key": "expansion",              // string类型，选项值
+          "name": "expansion",              // string类型，选项值
           "value": "扩展重写"               // string类型，选项显示文本
         },
         {
-          "key": "simplification",         // string类型，选项值
+          "name": "simplification",         // string类型，选项值
           "value": "简化重写"               // string类型，选项显示文本
         }
       ],
