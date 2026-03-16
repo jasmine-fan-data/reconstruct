@@ -51,21 +51,6 @@ input_params:
         preview: false
         items: []
 
-  - param_id: "input_text"
-    param_name: "待润色文本"
-    desc: "需要进行润色加工的原始文本"
-    data_type: "string"
-    type: "TYPE_TEXTAREA"
-    default_value: ""
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入需要润色的文本"
-    required: true
-    disabled: false
-    preview: false
-    items: []
-
   - param_id: "polish_prompt"
     param_name: "润色提示词"
     desc: "大模型润色使用的 Prompt，有默认设置，用户可修改"

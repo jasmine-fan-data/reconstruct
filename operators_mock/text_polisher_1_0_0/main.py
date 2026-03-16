@@ -15,7 +15,6 @@ def run(inputs: Dict[str, Any]):
     文本润色算子对外统一入口（仅支持非流式）。
 
     - 入参：
-      - input_text: 待润色的文本
       - polish_prompt: 润色提示词
       - llm_service: LLM 调用配置
       - messages: 历史会话（可选）
@@ -31,24 +30,14 @@ def run(inputs: Dict[str, Any]):
     """
     resp = ResMsg()
     try:
-        input_text = inputs.get("input_text", "").strip()
+        # input_text = inputs.get("input_text", "").strip()
         llm_service = inputs.get("llm_service") or {}
         polish_prompt = inputs.get("polish_prompt", "")
         messages: List[Dict[str, Any]] = inputs.get("messages") or []
 
-        # 基本参数校验
-        if not input_text or not llm_service:
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg=ResponseMessage.PARAM_FAIL,
-                data={}
-            )
-            return resp.data
-
         # 仅非流式调用大模型
         r = call_llm_for_polish(
             llm_cfg=llm_service,
-            input_text=input_text,
             polish_prompt=polish_prompt,
             messages=messages
         )
@@ -89,16 +78,10 @@ def run(inputs: Dict[str, Any]):
 if __name__ == "__main__":
     demo_input = {
         "messages": [
-            {
-                "role": "user",
-                "content": "帮我把这段工作反馈写得更正式、商务一点。"
-            },
-            {
-                "role": "assistant",
-                "content": "没问题，请发送您需要润色的文本内容。"
-            }
+            { "role": "user", "content": "帮我把这段工作反馈写得更正式、商务一点。" },
+            { "role": "assistant", "content": "没问题，请发送您需要润色的文本内容。" },
+            { "role": "user", "content": "这个方案还行，就是有些细节没讲清楚，还需要再改改。" }
         ],
-        "input_text": "这个方案还行，就是有些细节没讲清楚，还需要再改改。",
         "polish_prompt": "你是一个专业的文本润色助手。请将输入的文本润色得更加正式、商务，适合用于公司内部的工作汇报，不改变原意直接输出结果。",
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
