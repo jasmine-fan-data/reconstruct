@@ -15,7 +15,6 @@ def run(inputs: Dict[str, Any]):
     文本补全算子对外统一入口（仅支持非流式）。
 
     - 入参：
-      - input_text: 待补全的文本
       - complete_prompt: 补全提示词
       - llm_service: LLM 调用配置
       - messages: 历史会话（可选）
@@ -31,24 +30,13 @@ def run(inputs: Dict[str, Any]):
     """
     resp = ResMsg()
     try:
-        input_text = inputs.get("input_text", "").strip()
         llm_service = inputs.get("llm_service") or {}
         complete_prompt = inputs.get("complete_prompt", "")
         messages: List[Dict[str, Any]] = inputs.get("messages") or []
 
-        # 基本参数校验
-        if not input_text or not llm_service:
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg=ResponseMessage.PARAM_FAIL,
-                data={}
-            )
-            return resp.data
-
         # 仅非流式调用大模型
         r = call_llm_for_complete(
             llm_cfg=llm_service,
-            input_text=input_text,
             complete_prompt=complete_prompt,
             messages=messages
         )
@@ -89,16 +77,9 @@ def run(inputs: Dict[str, Any]):
 if __name__ == "__main__":
     demo_input = {
         "messages": [
-            {
-                "role": "user",
-                "content": "帮我把这段项目总结的开头补全，要正式、专业。"
-            },
-            {
-                "role": "assistant",
-                "content": "没问题，请发送您需要补全的文本内容。"
-            }
+            { "role": "assistant", "content": "您好，这里是智能客服。请问有什么可以帮您？" },
+            { "role": "user", "content": "我卡丢了，想补" }
         ],
-        "input_text": "本季度项目推进，取得了一定成果，",
         "complete_prompt": "你是一个专业的文本补全助手。请根据输入的文本上下文，补全内容使其完整、正式、专业，适合用于公司项目总结汇报，不改变原意且逻辑连贯，直接输出补全后的完整文本。",
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
