@@ -1,4 +1,4 @@
-﻿# safety_guardrails_1_0_0 — 安全护栏算子
+﻿# safety_guardrails — 安全护栏算子
 
 ## 功能说明
 
