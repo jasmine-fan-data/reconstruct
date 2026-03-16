@@ -58,8 +58,8 @@ if __name__ == '__main__':
     demo_input = {
         "url": "https://httpbin.org/post",
         "headers": """{
-            "Content-Type": "application/json",
-            "User-Agent": "MyApp/1.0"
+            \"Content-Type\": \"application/json\",
+            \"User-Agent\": \"MyApp/1.0\"
         }""",
         "body": "{\"name\": \"test\", \"value\": 123}",
         "method": "POST"
