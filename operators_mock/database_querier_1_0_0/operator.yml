@@ -115,7 +115,7 @@ input_params:
     options: []
     multiple: false
     placeholder: "结构化查询语言"
-    required: false
+    required: True
     disabled: false
     preview: false
     items: []  

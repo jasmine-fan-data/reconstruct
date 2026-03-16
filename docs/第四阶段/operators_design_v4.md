@@ -5017,8 +5017,8 @@ retrieval_results 中每项包含：
 {
     "url": "https://httpbin.org/post",
     "headers": "{
-        "Content-Type": "application/json",
-        "User-Agent": "MyApp/1.0"
+        \"Content-Type\": \"application/json\",
+        \"User-Agent\": \"MyApp/1.0\"
     }",
     "body": "{\"name\": \"test\", \"value\": 123}",
     "method": "POST"
@@ -5079,7 +5079,7 @@ retrieval_results 中每项包含：
     "port": 8888,
     "database": "applet_backend",
     "user": "kep",
-    "password": "a2VwQDEyMzQ1Ng==",
+    "password": "jdlas3wb5WXDQMtK5AdCt2JaeKlcmG4c4R8EYmmBpvpCylQ7xtLFtOmP+Zyc8272",
     "password_is_base64": true
   },
 
@@ -5091,7 +5091,7 @@ retrieval_results 中每项包含：
 
 | 参数名             | 类型   | 说明                   |
 | ------------------ | ------ | ---------------------- |
-| `rows` | string  | 查询结果 |
+| `rows` | string  | 查询结果行数组 |
 | `rowCount` | number  | 返回的行数 |
 
 
@@ -5099,10 +5099,7 @@ retrieval_results 中每项包含：
 
 ```json
 {
-  "rows": "[
-    { "id": 101, "name": "Alice", "salary": 95000 },
-    { "id": 102, "name": "Bob", "salary": 88000 }
-  ]",
+  "rows": "[{\"id\": 101, \"name\": \"Alice\", \"salary\": 95000}, {\"id\": 102, \"name\": \"Bob\", \"salary\": 88000}]",
   "rowCount": 2
 }
 ```
@@ -5120,16 +5117,16 @@ retrieval_results 中每项包含：
 | `llm_service`       | json | 是       | 无     | -        | 大模型服务连接信息 | 本轮配置 |
 | `messages`    | json | 是       | 无     | -        | 原始输入（支持多轮会话） | 上游传入（来自用户原始对话）                  |
 | `system_prompt` | string  | 否       |        |      | 系统提示词，用于设定模型的行为、角色或上下文。   | 本轮配置                     |
-| `parameters`   | object  | 否       |       |        | 推理参数    | 本轮配置  |
+| `params`   | object  | 否       |       |        | 推理参数    | 本轮配置  |
 
-**parameters 结构说明：**
+**params 结构说明：**
 
 | 字段名               | 类型    | 是否必填 | 默认值 | 说明                               |
 | -------------------- | ------- | -------- | ------ | ---------------------------------- |
 | `temperature`               | float  | 否       | 0.7     |                     |
 | `top_p`               | float     | 否       | 0.9     |                          |
 | `top_k`           | int  | 否       | 50     |                          |
-| `max_tokens`               | int  | 否       | 1000     |                      |
+| `max_tokens`               | int  | 否       | 2048     |                      |
 | `frequency_penalty` | float | 否       | 0  |                |
 | `presence_penalty` | float | 否       | 0  |                |
 
