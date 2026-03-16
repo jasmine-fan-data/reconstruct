@@ -4417,7 +4417,6 @@ retrieval_results 中每项包含：
 | 参数名           | 类型   | 是否必填 | 默认值         | 取值范围 | 说明                           | 来源     |
 | ---------------- | ------ | -------- | -------------- | -------- | ------------------------------ | -------- |
 | `messages` | json   | 否       | 无       | -        | 原始输入（支持多轮会话） | 上游传入 |
-| `input_text`  | string | 是       | 无             | -        | 待纠错的文本                   | 上游传入 |
 | `llm_service`    | json   | 是       | 无             | -        | 使用的大模型连接信息           | 本轮配置 |
 | `correct_prompt` | string | 否       | 预设纠错提示词 | -        | 提示词，有默认设置，用户可修改 | 本轮配置 |
 
@@ -4439,7 +4438,6 @@ retrieval_results 中每项包含：
       "content": "今天的天气真的很不错，我们去打蓝球把。"
     }
   ],
-  "input_text": "今天的天气真的很不错，我们去打蓝球把。",
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
@@ -4475,7 +4473,6 @@ retrieval_results 中每项包含：
 | 参数名             | 类型     | 是否必填 | 默认值     | 取值范围 | 说明                           | 来源     |
 |-----------------|--------| -------- |---------| -------- | ------------------------------ | -------- |
 | `messages` | json   | 否       | 无       | -        | 原始输入（支持多轮会话） | 本轮配置 |
-| `input_text`    | string | 是       | 无       | -        | 待润色的文本                   | 上游传入 |
 | `llm_service`   | json   | 是       | 无       | -        | 大模型配置信息                 | 本轮配置 |
 | `polish_prompt` | string | 否       | 预设润色提示词 | -        | 提示词，有默认设置，用户可修改 | 本轮配置 |
 
@@ -4498,7 +4495,6 @@ retrieval_results 中每项包含：
       "content": "这个方案还行，就是有些细节没讲清楚，还需要再改改。"
     }
   ],
-  "input_text": "这个方案还行，就是有些细节没讲清楚，还需要再改改。",
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
@@ -4535,7 +4531,6 @@ retrieval_results 中每项包含：
 | `messages`        | json   | 是       | 无             | -        | 待补全的对话消息列表（支持多轮对话上下文） | 上游传入 |
 | `llm_service`     | json   | 是       | 无             | -        | 大模型配置信息               | 本轮配置 |
 | `complete_prompt` | string | 否       | 预设补全提示词 | -        | 提示词，有默认设置，用户可修改       | 本轮配置 |
-| `input_text`    | string | 是       | 无       | -        | 待补全的文本                | 本轮配置 |
 
 
 **输入示例：**
@@ -4552,7 +4547,6 @@ retrieval_results 中每项包含：
       "content": "我卡丢了，想补"
     }
   ],
-  "input_text": "我卡丢了，想补",
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
@@ -4579,7 +4573,7 @@ retrieval_results 中每项包含：
 
 #### 3.4.9 文本风格转换算子
 
-**算子名称：** `text_styleTransfer`
+**算子名称：** `text_style_transfer`
 
 **功能说明**：将上游模型生成的原始回答文本转换为指定的目标风格（如正式商务、休闲亲切、学术严谨、通俗易懂或自定义风格），以满足不同业务场景下对用户回复的语气和表达要求。
 
@@ -4588,7 +4582,6 @@ retrieval_results 中每项包含：
 | 参数名            | 类型   | 是否必填<img> | 默认值   | 取值范围                                          | 说明                                                                                 | 来源<img> |
 |----------------| ------ | -------- | -------- | ------------------------------------------------- | ------------------------------------------------------------------------------------ | -------- |
 | `messages`        | json   | 是       | 无             | -        | 待补全的对话消息列表（支持多轮对话上下文） | 上游传入 |
-| `input_text`   | string | 是       | 无       | -                                                 | 待风格转换的文本（通常为上游模型生成的原始回答）                                       | 上游传入 |
 | `llm_service`  | json   | 是       | 无       | -                                                 | 大模型配置信息                                                                       | 本轮配置 |
 | `style_config` | string | 是       | `formal` | `formal`, `casual`, `academic`, `simple`, `other` | 目标风格选项（正式、休闲、学术、通俗、其他，选一）                                         | 本轮配置 |
 | `extra_prompt` | string | 否       | 无       | -                                                 | 其他提示词（选填，但当 `transfer_config` 选为 `other` 时，则必需填该参数作为自定义提示词） | 本轮配置 |
@@ -4611,7 +4604,6 @@ retrieval_results 中每项包含：
       "content": "您的信用卡已逾期90天，已被系统冻结。请立即结清欠款，否则将影响个人征信记录。"
     }
   ],
-  "input_text": "您的信用卡已逾期90天，已被系统冻结。请立即结清欠款，否则将影响个人征信记录。",
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
