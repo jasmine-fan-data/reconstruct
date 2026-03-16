@@ -33,13 +33,20 @@ from response import ResponseCode, ResponseMessage
 
 9、一定要在根目录有main.py（名不能变），里面用run()函数作为入口，否则执行器找不到运行入口，无法运行算子。
 
+10、在根目录撰写 README.md，这个主要包含“功能说明、输入参数、输入示例、输出参数、输出示例”等内容。
+
+11、使用 logger 来打印日志，而不要使用 print 方法，算子通过执行器执行时，前者可以获取到而后者偶去不到。
+
+12、算子包的编码（例如query_rewriter），需要遵循 Python 库的命名规范，不要出现空格、大写字母、“-”符号。
+
 ## 2. 算子目录结构
 
 ```ini
 query_rewriter
 ├── core.py        // 核心实现逻辑【可以是多个文件，名称随意】
 ├── main.py        // 主程序，里面提供 run() 函数作为入口【文件名固定为 main.py，入口函数统一为run()】
-└── operator.yml   // 算子描述文件，里面是算子基本信息以及输入输出的描述【需要与run()的实际输入输出一致】
+├── operator.yml   // 算子描述文件，里面是算子基本信息以及输入输出的描述【需要与run()的实际输入输出一致】
+└── README.md      // 算子说明文档
 ```
 
 ## 3. 算子描述文件
@@ -253,15 +260,15 @@ output_params:
       },
       "options": [                         // array类型，下拉框选项列表（type为TYPE_SELECT生效，里面是{key,value})
         {
-          "key": "clarification",          // string类型，选项值
+          "name": "clarification",          // string类型，选项值
           "value": "澄清重写"               // string类型，选项显示文本
         },
         {
-          "key": "expansion",              // string类型，选项值
+          "name": "expansion",              // string类型，选项值
           "value": "扩展重写"               // string类型，选项显示文本
         },
         {
-          "key": "simplification",         // string类型，选项值
+          "name": "simplification",         // string类型，选项值
           "value": "简化重写"               // string类型，选项显示文本
         }
       ],
@@ -321,7 +328,7 @@ data_type枚举表（实际数据类型）：
 
 ```json
 "llm_service": {
-    "base_url": "https://api.xxx.com/v1",
+    "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
     "model_name": "qwen2.5-7b"
 }

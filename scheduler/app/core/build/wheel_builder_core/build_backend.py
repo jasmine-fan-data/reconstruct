@@ -50,4 +50,4 @@ def install_to_target(target_dir: Path, requirements: List[str], use_uv: bool | 
 
 def build_wheel(dist_dir: Path, project_dir: Path) -> None:
     dist_dir.mkdir(parents=True, exist_ok=True)
-    run([sys.executable, "-m", "build", "--wheel", "--outdir", str(dist_dir)], cwd=project_dir)
+    run([sys.executable, "-m", "build", "--wheel", "--outdir", str(dist_dir), "--no-isolation"], cwd=project_dir)
