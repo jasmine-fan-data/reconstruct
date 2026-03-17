@@ -131,7 +131,7 @@ input_params:
     param_name: "扩展数量"
     desc: "期望生成的扩展问题数量（≥1）"
     data_type: "integer"
-    type: "TYPE_INPUT"
+    type: "TYPE_NUMBER"
     default_value: 3
     number_range: {
       "min": 1,
