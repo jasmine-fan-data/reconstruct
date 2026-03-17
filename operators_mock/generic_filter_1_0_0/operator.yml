@@ -7,9 +7,9 @@ input_params:
   - param_id: "input_docs"
     param_name: "待过滤文档列表"
     desc: "待过滤的结构化文档或数据对象列表"
-    data_type: "array"
-    type: "TYPE_FORM_LIST"
-    default_value: []
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
     number_range: {}
     options: []
     multiple: false
@@ -17,63 +17,7 @@ input_params:
     required: true
     disabled: false
     preview: false
-    items:
-      - param_id: "doc_id"
-        param_name: "文档ID"
-        desc: "文档唯一标识"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "文档ID"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "title"
-        param_name: "文档标题"
-        desc: "文档标题"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "文档标题"
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "category"
-        param_name: "文档分类"
-        desc: "文档分类标签"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "文档分类"
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "word_count"
-        param_name: "文档字数"
-        desc: "文档字数统计"
-        data_type: "number"
-        type: "TYPE_INPUT"
-        default_value: 0
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "文档字数"
-        required: false
-        disabled: false
-        preview: false
-        items: []
+    items: []
 
   - param_id: "filter_config"
     param_name: "过滤规则配置"
@@ -160,7 +104,7 @@ input_params:
           - param_id: "value"
             param_name: "设定值"
             desc: "字段判断的对比值"
-            data_type: "string/number/array"
+            data_type: "string"
             type: "TYPE_INPUT"
             default_value: ""
             number_range: {}
@@ -176,14 +120,14 @@ output_params:
   - param_id: "filtered_docs"
     param_name: "满足过滤规则的文档列表"
     desc: "符合过滤条件的文档/数据对象列表"
-    data_type: "array"
-    type: "TYPE_FORM_LIST"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
     options: []
     items: []
   - param_id: "unfiltered_docs"
     param_name: "不满足过滤规则的文档列表"
     desc: "不符合过滤条件的文档/数据对象列表"
-    data_type: "array"
-    type: "TYPE_FORM_LIST"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
     options: []
     items: []

@@ -2,6 +2,7 @@
 
 from typing import Dict, List, Any
 import operator as op
+import json
 
 # 假设项目中存在 log 模块，这里为了保持和 main.py 一致直接引入
 try:
@@ -87,6 +88,6 @@ def execute_filter(
     logger.info(f"过滤完成 - 符合条件: {len(filtered_docs)} 条, 不符合条件: {len(unfiltered_docs)} 条")
 
     return {
-        "filtered_docs": filtered_docs,
-        "unfiltered_docs": unfiltered_docs
+        "filtered_docs": json.dumps(filtered_docs, ensure_ascii=False, indent=2),
+        "unfiltered_docs": json.dumps(unfiltered_docs, ensure_ascii=False, indent=2)
     }
