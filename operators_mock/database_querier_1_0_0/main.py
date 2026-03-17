@@ -55,9 +55,7 @@ if __name__ == "__main__":
         "host": "21.36.14.105",
         "port": 8888,
         "database": "applet_backend",
-        "user": "kep",
-        "password": "jdlas3wb5WXDQMtK5AdCt2JaeKlcmG4c4R8EYmmBpvpCylQ7xtLFtOmP+Zyc8272",
-        "password_is_base64": True
+        "license": "jdlas3wb5WXDQMtK5AdCt2JaeKlcmG4c4R8EYmmBpvpCylQ7xtLFtOmP+Zyc8272"
         },
         "sql": "SELECT id, name, salary FROM employees WHERE department = Engineering AND salary > 80000"
     }
