@@ -23,7 +23,7 @@ input_params:
     param_name: "解析类型"
     desc: "图片解析的类型（支持多选）"
     data_type: "array"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_SELECT"
     default_value: [{"parsetype":"text_extract"}]
     number_range: {}
     options: [
