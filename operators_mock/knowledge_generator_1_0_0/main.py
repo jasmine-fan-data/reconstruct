@@ -68,7 +68,7 @@ def _validate(inputs: Dict[str, Any]) -> Dict[str, Any]:
     max_corpus_size = _validate_positive_integer(inputs.get("max_corpus_size"), "max_corpus_size")
     max_content_size = _validate_positive_integer(inputs.get("max_content_size"), "max_content_size")
     raw_prompt = inputs.get("custom_prompt")
-    custom_prompt = "" if raw_prompt is None else str(raw_prompt)
+    custom_prompt = "" if raw_prompt is None else str(raw_prompt).strip()
     deduplicate = _validate_boolean(inputs.get("deduplicate"), "deduplicate", default=True)
 
     if not raw_text:
@@ -104,6 +104,8 @@ def _validate(inputs: Dict[str, Any]) -> Dict[str, Any]:
         "custom_prompt": custom_prompt,
         "deduplicate": deduplicate,
     }
+
+
 def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
     """算子统一入口函数。"""
     resp = ResMsg(data={})

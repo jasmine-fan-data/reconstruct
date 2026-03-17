@@ -68,6 +68,7 @@
     - [3.4.16 数据库查询算子](#3416-数据库查询算子)
     - [3.4.17 模型服务调用算子](#3417-模型服务调用算子)
     - [3.4.18 知识生成算子](#3418-知识生成算子)
+    - [3.4.19 FAQ生成算子](#3419-faq生成算子)
 - [4. 附录](#4-附录)
   - [4.1 术语表](#41-术语表)
   - [4.2 场景映射表](#42-场景映射表)
@@ -136,7 +137,7 @@
 | 15   | HTTP调用算子   | http_caller          | HTTP请求调用    | 四期     | 新增     |
 | 16   | 数据库查询算子    | database_querier     | 数据库查询       | 四期     | 新增     |
 | 17   | 大模型服务调用算子  | base_llm_caller      | 大模型服务调用     | 四期     | 新增     |
-| 18   | 知识点提取与加工算子 | knowledge_generator  | 文本切分、摘要总结、事实提取 | 四期     | 新增     |
+| 18   | 知识生成算子 | knowledge_generator  | 文本切分、摘要总结、事实提取 | 四期     | 新增     |
 
 ### 1.2 编排流程
 
@@ -5252,6 +5253,77 @@ retrieval_results 中每项包含：
 - 切分过程分两层：corpus 层优先按附件/章/节/条/编号等结构化标题切分，content 层在 corpus 基础上继续按更细编号、换行、句号切分；规则分隔符耗尽后退化为均等切分
 - LLM 返回内容超过 max_content_size 时会自动截断
 - `简单切分` 策略不需要 llm_service，可直接执行
+
+#### 3.4.19 FAQ生成算子
+
+**算子名称：** `faq_generator`
+
+**功能说明：** 基于输入语料（`corpus_list`）与提示词模板（`sys_prompt`/`usr_prompt`），调用大模型批量生成 FAQ 问答对，用于评估集构造或知识增强。算子通过 `words_per_qa` 控制生成密度（每多少字符尝试生成 1 个问答对），并将生成内容与对应背景语料一起输出。
+
+**输入参数：**
+
+| 参数名          | 类型    | 是否必填 | 默认值 | 取值范围      | 说明                                                                 | 来源     |
+| -------------- | ------- | -------- | ------ | ------------- | -------------------------------------------------------------------- | -------- |
+| `corpus_list`  | array   | 是       | 无     | 非空数组      | 语料列表；每项为对象，必须包含 `corpus` 字段                          | 本轮配置 |
+| `sys_prompt`   | string  | 否       | 内置默认 | -           | 系统提示词；不传则使用算子内置默认提示词                              | 本轮配置 |
+| `usr_prompt`   | string  | 否       | 内置默认 | -           | 用户提示词；**必须包含 `{{content}}`** 占位符，可选包含 `{{num_qa}}`  | 本轮配置 |
+| `words_per_qa` | integer | 否       | 500    | 1 ~ 50000     | 密度控制；每 `words_per_qa` 字符尝试生成 1 个问答对                   | 本轮配置 |
+| `llm_service`  | json    | 是       | 无     | -             | 大模型服务连接信息（`base_url`/`api_key`/`model_name`）               | 本轮配置 |
+
+**输入示例：**
+
+```json
+{
+  "corpus_list": [
+    {
+      "corpus": "某保险产品说明书……（省略）"
+    },
+    {
+      "corpus": "重要提示与释义……（省略）"
+    }
+  ],
+  "sys_prompt": "",
+  "usr_prompt": "",
+  "words_per_qa": 500,
+  "llm_service": {
+    "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "qwen2.5-7b"
+  }
+}
+```
+
+**输出参数：**
+
+| 参数名                          | 类型   | 说明                             |
+| ------------------------------- | ------ | -------------------------------- |
+| `knowledge_items`               | array  | 生成的 FAQ 知识项列表            |
+| `knowledge_items[].content`     | string | FAQ 问答对文本（Q/A 格式）       |
+| `knowledge_items[].corpus`      | string | 该问答对所参考的背景语料片段     |
+| `knowledge_items[].gen_policy`  | string | 固定值：`gen_qa`                 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "knowledge_items": [
+      {
+        "content": "Q: ……？\nA: ……",
+        "corpus": "某保险产品说明书……（省略）",
+        "gen_policy": "gen_qa"
+      }
+    ]
+  }
+}
+```
+
+**说明：**
+
+- 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500`
+- `corpus_list` 为空、`llm_service` 缺字段、或 `usr_prompt` 不包含 `{{content}}` 时返回 `code=400`，具体原因在 `msg` 中说明
 
 ## 4. 附录
 

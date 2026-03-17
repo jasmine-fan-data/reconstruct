@@ -37,9 +37,9 @@ faq_generator_1_0_0/
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `corpus_list` | list(object) | 是 | 待处理的原始语料文本列表 |
-| `sys_prompt` | string | 是 | 系统提示词，用于定义模型角色（如“你是一个出题专家”） |
-| `usr_prompt` | string | 是 | 用户提示词，包含 `{{content}}` 占位符用于注入语料 |
-| `words_per_qa` | int | 是 | 密度控制，例如每 500 字尝试生成 1 个问答对 |
+| `sys_prompt` | string | 否 | 系统提示词；不传则使用 `prompts.py` 中的默认提示词 |
+| `usr_prompt` | string | 否 | 用户提示词（需包含 `{{content}}`，可选 `{{num_qa}}`）；不传则使用 `prompts.py` 中的默认提示词 |
+| `words_per_qa` | int | 否 | 密度控制；不传默认 500（例如每 500 字尝试生成 1 个问答对） |
 | `llm_service` | struct | 是 | LLM 配置结构体，包含 `model`, `api_key`, `base_url`, `temp` 等 |
 
 **`llm_service` 结构示例：**
@@ -93,10 +93,8 @@ faq_generator_1_0_0/
 from main import run
 
 inputs = {
-    "corpus": [{"corpus":"长篇技术文档...",...}],
-    "sys_prompt": "你是一个专业的 QA 生成助手，请根据提供的文本生成一个问题和对应答案。",
-    "usr_prompt": "请基于以下内容出题：\n{{content}}",
-    "words_per_qa": 800,
+    "corpus_list": [{"corpus":"长篇技术文档..."}],
+    # sys_prompt、usr_prompt、words_per_qa 均可不传：将使用默认提示词与默认密度(500)
     "llm_service": {
         "base_url": "https://api.xxx.com/v1",
         "api_key": "sk-xxxx",
@@ -116,9 +114,3 @@ result = run(inputs)
 * **占位符校验**：算子内部会检查 `usr_prompt` 是否包含必要的变量占位符，防止 LLM 接收不到上下文。
 * **并发控制**：当 `corpus` 极长且分片较多时，内部 `main.py` 建议采用异步并发调用 LLM 服务，以缩短用户等待时间。
 * **解析鲁棒性**：针对 LLM 返回的 Question/Answer 格式，内部会进行简单的正则清洗，确保 `content` 字段的整洁。
-
----
-
-这两个算子的设计文档现在已经补齐。`knowledge_generator` 负责打碎和初加工，`faq_generator` 负责精加工出题，完美配合你的“生成向导”流程。
-
-还有其他需要调整的参数或逻辑吗？或者我们可以聊聊这两个算子的 **`operator.yml`** 具体定义？
