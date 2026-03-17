@@ -8,11 +8,15 @@ from typing import Any, Dict
 from core import LLM_REQUIRED_STRATEGIES, SUPPORTED_STRATEGIES, generate_knowledge
 from log import logger
 from response import (
+    EmptyResultError,
     KnowledgeGeneratorError,
+    LLMServiceError,
     ParamValidationError,
     ResponseCode,
     ResponseMessage,
     ResMsg,
+    ResultParseError,
+    TextSplitError,
 )
 from text_cutter import DEFAULT_FILE_NAME
 
@@ -100,18 +104,6 @@ def _validate(inputs: Dict[str, Any]) -> Dict[str, Any]:
         "custom_prompt": custom_prompt,
         "deduplicate": deduplicate,
     }
-
-
-def _build_error_message(code: int) -> str:
-    return {
-        ResponseCode.PARAM_FAIL: ResponseMessage.PARAM_FAIL,
-        ResponseCode.LLM_SERVICE_ERROR: ResponseMessage.LLM_SERVICE_ERROR,
-        ResponseCode.RESULT_PARSE_ERROR: ResponseMessage.RESULT_PARSE_ERROR,
-        ResponseCode.TEXT_SPLIT_ERROR: ResponseMessage.TEXT_SPLIT_ERROR,
-        ResponseCode.EMPTY_RESULT_ERROR: ResponseMessage.EMPTY_RESULT_ERROR,
-    }.get(code, ResponseMessage.BUSINESS_FAIL)
-
-
 def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
     """算子统一入口函数。"""
     resp = ResMsg(data={})
@@ -132,13 +124,34 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
         resp.update(code=ResponseCode.SUCCESS, msg=ResponseMessage.SUCCESS, data=data)
         return resp.data
 
-    except KnowledgeGeneratorError as exc:
-        if exc.code in (ResponseCode.PARAM_FAIL, ResponseCode.EMPTY_RESULT_ERROR):
-            logger.warning(f"knowledge_generator 业务处理失败: {exc}")
-        else:
-            logger.error(f"knowledge_generator 业务处理失败: {exc}")
+    except ParamValidationError as exc:
+        logger.warning(f"knowledge_generator 参数校验失败: {exc}")
+        resp.update(code=ResponseCode.PARAM_FAIL, msg=f"{ResponseMessage.PARAM_FAIL}: {exc}", data={})
+        return resp.data
 
-        resp.update(code=exc.code, msg=f"{_build_error_message(exc.code)}: {exc}", data={})
+    except LLMServiceError as exc:
+        logger.error(f"knowledge_generator 大模型调用失败: {exc}")
+        resp.update(code=ResponseCode.LLM_SERVICE_ERROR, msg=f"{ResponseMessage.LLM_SERVICE_ERROR}: {exc}", data={})
+        return resp.data
+
+    except ResultParseError as exc:
+        logger.error(f"knowledge_generator 结果解析失败: {exc}")
+        resp.update(code=ResponseCode.RESULT_PARSE_ERROR, msg=f"{ResponseMessage.RESULT_PARSE_ERROR}: {exc}", data={})
+        return resp.data
+
+    except TextSplitError as exc:
+        logger.error(f"knowledge_generator 文本切分失败: {exc}")
+        resp.update(code=ResponseCode.TEXT_SPLIT_ERROR, msg=f"{ResponseMessage.TEXT_SPLIT_ERROR}: {exc}", data={})
+        return resp.data
+
+    except EmptyResultError as exc:
+        logger.warning(f"knowledge_generator 结果为空: {exc}")
+        resp.update(code=ResponseCode.EMPTY_RESULT_ERROR, msg=f"{ResponseMessage.EMPTY_RESULT_ERROR}: {exc}", data={})
+        return resp.data
+
+    except KnowledgeGeneratorError as exc:
+        logger.error(f"knowledge_generator 业务处理失败: {exc}")
+        resp.update(code=exc.code, msg=f"{ResponseMessage.BUSINESS_FAIL}: {exc}", data={})
         return resp.data
 
     except Exception as exc:
