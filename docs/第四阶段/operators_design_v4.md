@@ -5061,10 +5061,7 @@ retrieval_results 中每项包含：
 | `host`               | string  | 是       | 无     | 数据库主机地址                     |
 | `port`               | int     | 是       | 无     | 数据库端口                         |
 | `database`           | string  | 是       | 无     | 数据库名称                         |
-| `user`               | string  | 是       | 无     | 数据库用户名                       |
-| `password`           | string  | 是       | 无     | 数据库密码                         |
-| `password_is_base64` | boolean | 否       | false  | 密码是否为Base64编码               |
-
+| `license`               | string  | 是       | 无     | 数据库访问许可证                       |
 **输入示例：**
 
 ```json
@@ -5073,9 +5070,7 @@ retrieval_results 中每项包含：
     "host": "21.36.14.105",
     "port": 8888,
     "database": "applet_backend",
-    "user": "kep",
-    "password": "jdlas3wb5WXDQMtK5AdCt2JaeKlcmG4c4R8EYmmBpvpCylQ7xtLFtOmP+Zyc8272",
-    "password_is_base64": true
+    "license": "jdlas3wb5WXDQMtK5AdCt2JaeKlcmG4c4R8EYmmBpvpCylQ7xtLFtOmP+Zyc8272",
   },
 
   "sql": "SELECT id, name, salary FROM employees WHERE department = Engineering AND salary > 80000"

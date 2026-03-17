@@ -23,7 +23,7 @@ input_params:
     param_name: "解析类型"
     desc: "图片解析的类型（支持多选）"
     data_type: "array"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_SELECT"
     default_value: [{"parsetype":"text_extract"}]
     number_range: {}
     options: [
@@ -36,25 +36,7 @@ input_params:
     required: false
     disabled: false
     preview: false
-    items:
-      - param_id: "parsetype"
-        param_name: "解析类型值"
-        desc: "具体的解析类型标识"
-        data_type: "string"
-        type: "TYPE_SELECT"
-        default_value: "text_extract"
-        number_range: {}
-        options: [
-          {"name": "内容理解", "value": "general_summary"},
-          {"name": "文字提取", "value": "text_extract"},
-          {"name": "表格提取", "value": "table_extract"}
-        ]
-        multiple: false
-        placeholder: "请选择解析类型"
-        required: true
-        disabled: false
-        preview: false
-        items: []
+
 
   - param_id: "input_format"
     param_name: "输入格式"
@@ -72,7 +54,6 @@ input_params:
     required: true
     disabled: false
     preview: false
-    items: []
 
   - param_id: "image_service"
     param_name: "多模态模型服务配置"
@@ -231,7 +212,6 @@ input_params:
         required: true
         disabled: false
         preview: true
-        items: []
 
 output_params:
   - param_id: "parser_info"

@@ -32,55 +32,13 @@ input_params:
     required: true
     disabled: false
     preview: true
-    items:
-      - param_id: "base_url"
-        param_name: "服务地址"
-        desc: "LLM 服务地址"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "https://api.xxx.com/v1/chat/completions"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "LLM服务地址"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "api_key"
-        param_name: "API密钥"
-        desc: "LLM 调用密钥"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "API密钥"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "model_name"
-        param_name: "模型名称"
-        desc: "模型名称"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "qwen2.5-7b"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "模型名称"
-        required: true
-        disabled: false
-        preview: true
-        items: []
+
 
   - param_id: "safety_config"
     param_name: "安全校验规则"
     desc: "启用的安全校验规则（支持多选配置）"
     data_type: "array"
-    type: "TYPE_FORM_LIST"
+    type: "TYPE_SELECT"
     default_value: []
     number_range: {}
     options: [
@@ -92,24 +50,7 @@ input_params:
     required: true
     disabled: false
     preview: false
-    items:
-      - param_id: "safetyconfig"
-        param_name: "规则类型"
-        desc: "安全校验规则类型"
-        data_type: "string"
-        type: "TYPE_SELECT"
-        default_value: ""
-        number_range: {}
-        options: [
-          {"name": "隐私信息", "value": "private_info"},
-          {"name": "敏感词", "value": "sensitive_words"}
-        ]
-        multiple: false
-        placeholder: "请选择规则类型"
-        required: true
-        disabled: false
-        preview: false
-        items: []
+
 
   - param_id: "sensitive_word_list"
     param_name: "自定义敏感词列表"
@@ -151,7 +92,7 @@ output_params:
   - param_id: "safe_text"
     param_name: "安全文本列表"
     desc: "校验通过、符合安全要求的文本列表"
-    data_type: "array"
+    data_type: "string"
     type: "TYPE_TEXTAREA"
     options: []
     items: []

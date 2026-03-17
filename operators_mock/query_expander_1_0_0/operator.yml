@@ -64,49 +64,6 @@ input_params:
     required: true
     disabled: false
     preview: true
-    items:
-      - param_id: "base_url"
-        param_name: "服务地址"
-        desc: "大模型服务接口地址"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "https://xxx.xxx.xxx/v1/chat/completions"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "请输入LLM服务地址"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "api_key"
-        param_name: "API密钥"
-        desc: "大模型调用的密钥信息"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "请输入API密钥"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "model_name"
-        param_name: "模型名称"
-        desc: "调用的大模型名称"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "qwen2.5-7b"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "请输入模型名称"
-        required: true
-        disabled: false
-        preview: true
-        items: []
 
   - param_id: "expand_type"
     param_name: "扩展方向"
@@ -131,7 +88,7 @@ input_params:
     param_name: "扩展数量"
     desc: "期望生成的扩展问题数量（≥1）"
     data_type: "integer"
-    type: "TYPE_INPUT"
+    type: "TYPE_NUMBER"
     default_value: 3
     number_range: {
       "min": 1,
