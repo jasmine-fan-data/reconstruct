@@ -17,7 +17,6 @@ input_params:
     required: true
     disabled: false
     preview: false
-    items: []
 
   - param_id: "filter_config"
     param_name: "过滤规则配置"
