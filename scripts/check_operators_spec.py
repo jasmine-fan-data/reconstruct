@@ -277,7 +277,7 @@ if __name__ == "__main__":
         f"{BASE_DIR}/text_summarizer_1_0_0",
         f"{BASE_DIR}/tts_generator_1_0_0",
         f"{BASE_DIR}/deep_researcher_1_0_0",
-        f"{BASE_DIR}/result_table_formatter_1_0_0"
+        f"{BASE_DIR}/result_table_formatter_1_0_0",
         # 数据加工类别
         f"{BASE_DIR}/entity_normalizer_1_0_0",
         f"{BASE_DIR}/structured_extractor_1_0_0",

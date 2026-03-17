@@ -228,6 +228,10 @@ def llm_transform(
     if not isinstance(timeout_seconds, (int, float)) or timeout_seconds <= 0:
         timeout_seconds = 30
 
+    retry_times = cfg.get("llm_retry_times", 3)
+    if not isinstance(retry_times, int) or retry_times <= 0:
+        retry_times = 3
+
     base_url = str(llm_service.get("base_url") or "").strip()
     api_key = str(llm_service.get("api_key") or "").strip()
     model_name = str(llm_service.get("model_name") or llm_service.get("model") or "").strip()
@@ -262,17 +266,30 @@ def llm_transform(
         "stream": False,
     }
 
-    try:
-        response = requests.post(
-            _build_chat_completion_url(base_url),
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json=payload,
-            timeout=timeout_seconds,
-        )
-        response.raise_for_status()
-        resp_json = response.json()
-    except Exception as exc:
-        raise LLMServiceError(f"LLM call failed: {exc}") from exc
+    last_error: Exception | None = None
+    url = _build_chat_completion_url(base_url)
+    for attempt in range(1, retry_times + 1):
+        try:
+            response = requests.post(
+                url,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json=payload,
+                timeout=timeout_seconds,
+            )
+            response.raise_for_status()
+            try:
+                resp_json = response.json()
+            except Exception as exc:
+                last_error = LLMServiceError(f"LLM response not JSON on attempt {attempt}/{retry_times}: {exc}")
+                if attempt == retry_times:
+                    raise last_error
+                continue
+            break
+        except Exception as exc:
+            last_error = LLMServiceError(f"LLM call failed on attempt {attempt}/{retry_times}: {exc}")
+            if attempt == retry_times:
+                raise last_error
+            continue
 
     content = _extract_content_from_openai_response(resp_json)
     if not content:

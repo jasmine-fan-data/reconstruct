@@ -30,7 +30,7 @@ Deep Research 是一个基于 **Agentic RAG（检索增强生成）** 架构的�
 ## 项目结构
 
 ```
-deep_research_1_0_0/
+deep_researcher_1_0_0/
 ├── core.py                      # 核心业务逻辑（LangGraph 节点定义）
 ├── llm_service.py               # LLM 客户端封装
 ├── main.py                      # 程序入口
@@ -204,18 +204,11 @@ inputs = {
         
         "retrieved_items": [             # 检索到的知识文档列表（去重后）
             {
-                "retriever_from": "emb_res",
+                "retrieve_from": "emb_res",
                 "content_no": "chunk_deep_1002",
                 "content": "2023年中国养殖行业市场规模超过1.5万亿元...",
                 "score": 0.951,
-                "metadata": {
-                    "doc_id": "doc_deep_1002",
-                    "name": "养殖行业市场分析报告.pdf",
-                    "corpus": "养殖行业是传统农业的重要组成部分...",
-                    "department": "研究部门",
-                    "knowledge_field": "行业研究",
-                    "datetime": "2024-02-10 14:30:00"
-                }
+                "metadata": "{\"doc_id\": \"doc_deep_1002\", \"name\": \"养殖行业市场分析报告.pdf\", \"corpus\": \"养殖行业是传统农业的重要组成部分...\", \"department\": \"研究部门\", \"knowledge_field\": \"行业研究\", \"datetime\": \"2024-02-10 14:30:00\"}"
             }
             # ... 更多检索文档
         ],

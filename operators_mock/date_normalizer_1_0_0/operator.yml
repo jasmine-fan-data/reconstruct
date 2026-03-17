@@ -27,9 +27,9 @@ input_params:
     default_value: "last_month_end"
     number_range: {}
     options:
-      - key: "last_month_end"
+      - name: "last_month_end"
         value: "last_month_end"
-      - key: "fixed_date"
+      - name: "fixed_date"
         value: "fixed_date"
     multiple: false
     placeholder: "请选择兜底模式"

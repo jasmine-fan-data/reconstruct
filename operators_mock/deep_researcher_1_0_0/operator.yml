@@ -871,6 +871,7 @@ output_params:
         data_type: "string"
         type: "TYPE_INPUT"
         placeholder: "步骤名称"
+        options: []
         items: []
       - param_id: "description"
         param_name: "步骤描述"

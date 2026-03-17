@@ -3360,18 +3360,11 @@ audio_data = response.content  # MP3 格式音频二进制数据
     "answer": "### 摘要\n本报告旨在评估和优化针对中国养殖行业的普惠金融产品设计...",
     "retrieved_items": [
       {
-        "retriever_from": "emb_res",
+        "retrieve_from": "emb_res",
         "content_no": "chunk_deep_1002",
         "content": "2023年中国养殖行业市场规模超过1.5万亿元...",
         "score": 0.951,
-        "metadata": {
-          "doc_id": "doc_deep_1002",
-          "name": "养殖行业市场分析报告.pdf",
-          "corpus": "养殖行业是传统农业的重要组成部分...",
-          "department": "研究部门",
-          "knowledge_field": "行业研究",
-          "datetime": "2024-02-10 14:30:00"
-        }
+        "metadata": "{\"doc_id\": \"doc_deep_1002\", \"name\": \"养殖行业市场分析报告.pdf\", \"corpus\": \"养殖行业是传统农业的重要组成部分...\", \"department\": \"研究部门\", \"knowledge_field\": \"行业研究\", \"datetime\": \"2024-02-10 14:30:00\"}"
       }
     ],
     "plan": [
@@ -5066,10 +5059,7 @@ retrieval_results 中每项包含：
 | `host`               | string  | 是       | 无     | 数据库主机地址                     |
 | `port`               | int     | 是       | 无     | 数据库端口                         |
 | `database`           | string  | 是       | 无     | 数据库名称                         |
-| `user`               | string  | 是       | 无     | 数据库用户名                       |
-| `password`           | string  | 是       | 无     | 数据库密码                         |
-| `password_is_base64` | boolean | 否       | false  | 密码是否为Base64编码               |
-
+| `license`               | string  | 是       | 无     | 数据库访问许可证                       |
 **输入示例：**
 
 ```json
@@ -5078,9 +5068,7 @@ retrieval_results 中每项包含：
     "host": "21.36.14.105",
     "port": 8888,
     "database": "applet_backend",
-    "user": "kep",
-    "password": "jdlas3wb5WXDQMtK5AdCt2JaeKlcmG4c4R8EYmmBpvpCylQ7xtLFtOmP+Zyc8272",
-    "password_is_base64": true
+    "license": "jdlas3wb5WXDQMtK5AdCt2JaeKlcmG4c4R8EYmmBpvpCylQ7xtLFtOmP+Zyc8272",
   },
 
   "sql": "SELECT id, name, salary FROM employees WHERE department = Engineering AND salary > 80000"

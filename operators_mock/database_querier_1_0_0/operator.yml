@@ -62,45 +62,17 @@ input_params:
         disabled: false
         preview: false
         items: []
-      - param_id: "user"
-        param_name: "用户名"
-        desc: "数据库用户名"
+      - param_id: "license"
+        param_name: "许可证"
+        desc: "数据库许可证"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "用户名"
+        placeholder: "许可证"
         required: true
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "password"
-        param_name: "密码"
-        desc: "数据库密码"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "密码"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "password_is_base64"
-        param_name: "密码是否Base64"
-        desc: "密码是否为Base64编码"
-        data_type: "boolean"
-        type: "TYPE_SELECT"
-        default_value: False
-        number_range: {}
-        options: [{"name": "是", "value": True}, {"name": "否", "value": False}]
-        multiple: false
-        placeholder: "是否Base64编码"
-        required: false
         disabled: false
         preview: false
         items: []
