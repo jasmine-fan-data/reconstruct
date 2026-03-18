@@ -5,10 +5,37 @@ import mimetypes
 from urllib.parse import urlparse
 from datetime import timedelta
 from typing import Dict, Optional
+from PIL import Image
 from minio import Minio
 from minio.error import S3Error
+import requests
 
-# 在 utils.py 中新增函数
+
+def convert_image_to_32bit(image_path: str, output_path: str = "./temp_32bit_img.png") -> bool:
+    """
+    将24位RGB图片转换为32位RGBA图片（解决LLM解析空返回）
+    :param image_path: 原始24位图片路径
+    :param output_path: 转换后的32位图片路径
+    :return: 是否转换成功
+    """
+    try:
+        # 打开图片并转换为RGBA（32位）
+        with Image.open(image_path) as img:
+            if img.mode != "RGBA":
+                # 转换为RGBA（添加透明通道）
+                rgba_img = img.convert("RGBA")
+                rgba_img.save(output_path, format="PNG")
+                print(f"✅ 图片已从{img.mode}转为RGBA（32位）→ {output_path}")
+            else:
+                # 已是32位，直接复制
+                img.save(output_path, format="PNG")
+                print("✅ 图片已是32位RGBA，无需转换")
+        return True
+    except Exception as e:
+        print(f"❌ 图片位数转换失败 → {str(e)}")
+        return False
+
+
 def download_from_storage(storage_config: Dict, local_save_path: str) -> bool:
     """
     直接从对象存储下载文件到本地（绕过URL访问问题）
@@ -42,35 +69,59 @@ def download_from_storage(storage_config: Dict, local_save_path: str) -> bool:
         return False
 
 
-def file_to_base64(file_path: str, with_prefix: bool = False) -> Optional[str]:
+def download_from_url(url: str, local_save_path: str = "./temp_url_img.png") -> bool:
     """
-    读取本地图片/PDF并转换为base64编码字符串
-    :param file_path: 本地文件路径
-    :param with_prefix: 是否带 data:{mime_type};base64, 前缀
-    :return: base64字符串（失败返回None）
+    从URL下载图片到本地
+    :param url: 图片URL
+    :param local_save_path: 本地保存路径
+    :return: 是否下载成功
     """
+    try:
+        resp = requests.get(url, timeout=30, stream=True)
+        resp.raise_for_status()
+        with open(local_save_path, "wb") as f:
+            for chunk in resp.iter_content(chunk_size=8192):
+                f.write(chunk)
+        print(f"✅ URL图片已下载到本地 → {local_save_path}")
+        return True
+    except Exception as e:
+        print(f"❌ URL图片下载失败 → {str(e)}")
+        return False
+
+
+def file_to_base64(file_path: str, with_prefix: bool = True, max_size: int = 10 * 1024 * 1024) -> Optional[str]:
+    """优化版Base64转换（不变）"""
+    file_size = os.path.getsize(file_path)
+    if file_size > max_size:
+        print(f"❌ 文件过大（{file_size / 1024 / 1024:.1f}MB），超过10MB上限")
+        return None
     if not os.path.exists(file_path) or not os.path.isfile(file_path):
-        print(f"❌ 错误：文件路径无效或不存在 → {file_path}")
+        print(f"❌ 文件不存在 → {file_path}")
         return None
 
     try:
-        # 动态获取文件MIME类型
-        mime_type, _ = mimetypes.guess_type(file_path)
-        mime_type = mime_type or "application/octet-stream"
+        mime_map = {
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".webp": "image/webp",
+            ".gif": "image/gif"
+        }
+        ext = os.path.splitext(file_path)[-1].lower()
+        mime_type = mime_map.get(ext, mimetypes.guess_type(file_path)[0] or "image/png")
 
         with open(file_path, "rb") as f:
             file_bytes = f.read()
 
         base64_str = base64.b64encode(file_bytes).decode("utf-8")
+        print(f"✅ Base64转换完成：长度={len(base64_str)}，类型={mime_type}")
 
         if with_prefix:
             base64_str = f"data:{mime_type};base64,{base64_str}"
 
-        print(f"✅ 文件转换成功！类型：{mime_type}，base64长度：{len(base64_str)} 字符")
         return base64_str
-
     except Exception as e:
-        print(f"❌ 文件转换失败 → {str(e)}")
+        print(f"❌ Base64转换失败 → {str(e)}")
         return None
 
 
@@ -134,31 +185,64 @@ def normalize_image_input(
         storage_service: Optional[Dict] = None
 ) -> Optional[str]:
     """
-    图像输入归一化：storage模式改为先下载到本地，再转Base64
+    归一化输入：所有格式统一转为Base64
     """
-    # 1. 对象存储 → 下载到本地 → 转Base64（绕过URL访问问题）
     if input_format == "storage":
         if not storage_service:
             print("❌ storage_service不能为空")
             return None
-        # 本地临时保存路径
-        local_path = "./temp_storage_img.png"
-        # 下载文件
-        if not download_from_storage(storage_service, local_path):
-            return None
-        # 转换为Base64（带前缀）
-        return file_to_base64(local_path, with_prefix=True)
 
-    # 2. Base64/URL 逻辑保持不变
+        # 1. 下载24位图片到本地
+        local_24bit_path = "./temp_24bit_img.png"
+        if not download_from_storage(storage_service, local_24bit_path):
+            return None
+
+        # 2. 转换为32位RGBA图片
+        local_32bit_path = "./temp_32bit_img.png"
+        if not convert_image_to_32bit(local_24bit_path, local_32bit_path):
+            return None
+
+        # 3. 转换32位图片为Base64
+        base64_str = file_to_base64(local_32bit_path, with_prefix=True, max_size=10 * 1024 * 1024)
+
+        # 4. 清理临时文件（可选）
+        os.remove(local_24bit_path)
+        os.remove(local_32bit_path)
+
+        return base64_str
+
     elif input_format == "base64":
         if not image_data.startswith("data:"):
+            print("⚠️ 补全Base64前缀")
             image_data = f"data:image/png;base64,{image_data}"
-        return image_data
-    elif input_format == "url":
-        if not image_data.startswith(("http://", "https://")):
-            print("❌ URL格式无效")
+        try:
+            prefix, b64 = image_data.split(",", 1)
+            base64.b64decode(b64, validate=True)
+        except:
+            print("❌ Base64格式无效")
             return None
         return image_data
+
+    elif input_format == "url":
+        # 1. 从URL下载图片到本地
+        local_url_img_path = "./temp_url_img.png"
+        if not download_from_url(image_data, local_url_img_path):
+            return None
+
+        # 2. 转换为32位RGBA图片（保持和storage格式一致的处理逻辑）
+        local_32bit_path = "./temp_url_32bit_img.png"
+        if not convert_image_to_32bit(local_url_img_path, local_32bit_path):
+            return None
+
+        # 3. 转换为Base64
+        base64_str = file_to_base64(local_32bit_path, with_prefix=True, max_size=10 * 1024 * 1024)
+
+        # 4. 清理临时文件（可选）
+        os.remove(local_url_img_path)
+        os.remove(local_32bit_path)
+
+        return base64_str
+
     else:
         print(f"❌ 不支持的格式 → {input_format}")
         return None
