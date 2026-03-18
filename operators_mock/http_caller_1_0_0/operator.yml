@@ -1,6 +1,6 @@
 operator_name: "HTTP调用算子"
 operator_code: "http_caller"
-operator_desc: "根据用户提供的请求体、header和url，发送http请求"
+operator_desc: "通用 HTTP 请求调用算子，支持基础 REST 接入能力，包括方法、请求头、查询参数、认证与常见请求体格式"
 operator_version: "1.0.0"
 
 input_params:
@@ -14,29 +14,69 @@ input_params:
     options: []
     multiple: false
     placeholder: "请求地址"
-    required: True
+    required: true
     disabled: false
     preview: false
     items: []
-  
-  - param_id: "headers"
-    param_name: "请求头"
-    desc: "http请求头"
+
+  - param_id: "method"
+    param_name: "请求方法"
+    desc: "HTTP 请求方法"
     data_type: "string"
-    type: "TYPE_TEXTAREA"
-    default_value: ""
+    type: "TYPE_SELECT"
+    default_value: "POST"
     number_range: {}
-    options: []
+    options:
+      - name: "GET"
+        value: "GET"
+      - name: "POST"
+        value: "POST"
+      - name: "PUT"
+        value: "PUT"
+      - name: "PATCH"
+        value: "PATCH"
+      - name: "DELETE"
+        value: "DELETE"
     multiple: false
-    placeholder: "请求头"
+    placeholder: "请求方法"
     required: false
     disabled: false
     preview: false
     items: []
-  
+
+  - param_id: "query_params"
+    param_name: "查询参数"
+    desc: "查询参数，JSON 对象字符串格式"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: "{}"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "{\"key\":\"value\"}"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "headers"
+    param_name: "请求头"
+    desc: "请求头，JSON 对象字符串格式"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: "{}"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "{\"Content-Type\":\"application/json\"}"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
   - param_id: "body"
     param_name: "请求体"
-    desc: "http请求体"
+    desc: "请求体内容"
     data_type: "string"
     type: "TYPE_TEXTAREA"
     default_value: ""
@@ -48,27 +88,175 @@ input_params:
     disabled: false
     preview: false
     items: []
-  
-  - param_id: "method"
-    param_name: "请求方法"
-    desc: "http请求方法"
+
+  - param_id: "body_type"
+    param_name: "请求体类型"
+    desc: "请求体编码方式"
     data_type: "string"
-    type: "TYPE_TEXTAREA"
-    default_value: "POST"
+    type: "TYPE_SELECT"
+    default_value: "json"
     number_range: {}
-    options: []
+    options:
+      - name: "JSON"
+        value: "json"
+      - name: "原始文本"
+        value: "raw"
+      - name: "Form Urlencoded"
+        value: "form_urlencoded"
     multiple: false
-    placeholder: "请求方法"
+    placeholder: "请求体类型"
     required: false
     disabled: false
     preview: false
     items: []
 
+  - param_id: "auth_type"
+    param_name: "认证方式"
+    desc: "HTTP 认证方式"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "none"
+    number_range: {}
+    options:
+      - name: "无"
+        value: "none"
+      - name: "Bearer"
+        value: "bearer"
+      - name: "Basic"
+        value: "basic"
+      - name: "API Key"
+        value: "api_key"
+    multiple: false
+    placeholder: "认证方式"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "auth_config"
+    param_name: "认证配置"
+    desc: "认证配置对象，auth_type=none 时可为空"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "认证配置"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "auth_token"
+        param_name: "Bearer Token"
+        desc: "Bearer 认证 Token"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "Bearer Token"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "auth_username"
+        param_name: "Basic 用户名"
+        desc: "Basic 认证用户名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "用户名"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "auth_password"
+        param_name: "Basic 密码"
+        desc: "Basic 认证密码"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "密码"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "auth_api_key_name"
+        param_name: "API Key 名称"
+        desc: "API Key 的参数名或请求头名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "X-API-Key"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "auth_api_key_value"
+        param_name: "API Key 值"
+        desc: "API Key 的实际值"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "api-key-value"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "auth_api_key_location"
+        param_name: "API Key 位置"
+        desc: "API Key 注入位置"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "header"
+        number_range: {}
+        options:
+          - name: "Header"
+            value: "header"
+          - name: "Query"
+            value: "query"
+        multiple: false
+        placeholder: "API Key 位置"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "timeout_seconds"
+    param_name: "超时时间"
+    desc: "HTTP 请求超时时间，单位秒"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 30
+    number_range:
+      min: 1
+      max: 300
+    options: []
+    multiple: false
+    placeholder: "超时时间"
+    required: false
+    disabled: false
+    preview: false
+    items: []
 
 output_params:
   - param_id: "status"
     param_name: "状态码"
-    desc: "请求的处理结果"
+    desc: "目标 HTTP 接口返回的状态码"
     data_type: "integer"
     type: "TYPE_NUMBER"
     options: []
@@ -76,7 +264,7 @@ output_params:
 
   - param_id: "result"
     param_name: "返回结果"
-    desc: "接口实际返回的数据内容"
+    desc: "接口实际返回的响应体内容"
     data_type: "string"
     type: "TYPE_TEXTAREA"
     options: []
@@ -95,5 +283,29 @@ output_params:
     desc: "返回的响应体数据大小"
     data_type: "integer"
     type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "response_headers"
+    param_name: "响应头"
+    desc: "响应头，JSON 对象字符串格式"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
+  - param_id: "final_url"
+    param_name: "最终请求地址"
+    desc: "实际请求完成后的 URL"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "error_message"
+    param_name: "错误信息"
+    desc: "请求失败时的错误原因"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
     options: []
     items: []
