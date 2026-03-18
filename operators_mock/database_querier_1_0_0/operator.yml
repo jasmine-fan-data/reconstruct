@@ -18,24 +18,6 @@ input_params:
     disabled: false
     preview: false
     items:
-      - param_id: "driver"
-        param_name: "驱动类型"
-        desc: "逻辑驱动类型"
-        data_type: "string"
-        type: "TYPE_SELECT"
-        default_value: "goldendb"
-        number_range: {}
-        options:
-          - name: "mysql"
-            value: "MySQL"
-          - name: "goldendb"
-            value: "GoldenDB"
-        multiple: false
-        placeholder: "请选择驱动类型"
-        required: true
-        disabled: false
-        preview: false
-        items: []
       - param_id: "host"
         param_name: "主机地址"
         desc: "数据库主机地址"
@@ -132,7 +114,7 @@ input_params:
     default_value: [{"param_name": "department", "param_type": "string", "param_value": "Engineering"}, {"param_name": "min_salary", "param_type": "integer", "param_value": "80000"}]
     number_range: {}
     options: []
-    multiple: true
+    multiple: false
     placeholder: "请输入 SQL 参数列表"
     required: false
     disabled: false
@@ -215,7 +197,7 @@ input_params:
         default_value: []
         number_range: {}
         options: []
-        multiple: true
+        multiple: false
         placeholder: "请输入表白名单"
         required: true
         disabled: false
@@ -402,14 +384,6 @@ output_params:
     options: []
     items: []
 
-  - param_id: "driver"
-    param_name: "驱动类型"
-    desc: "实际使用的数据源逻辑类型"
-    data_type: "string"
-    type: "TYPE_INPUT"
-    options: []
-    items: []
-
   - param_id: "database"
     param_name: "数据库名称"
     desc: "实际查询的数据库名称"
@@ -424,4 +398,18 @@ output_params:
     data_type: "array"
     type: "TYPE_FORM_LIST"
     options: []
-    items: []
+    items:
+      - param_id: "schema"
+        param_name: "schema"
+        desc: "表所在 schema，未显式指定时为当前 database"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "table"
+        param_name: "表名"
+        desc: "SQL 实际访问到的表名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []

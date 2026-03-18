@@ -5068,7 +5068,6 @@ retrieval_results 中每项包含：
 
 | 字段名 | 类型 | 是否必填 | 默认值 | 说明 |
 | ------ | ---- | -------- | ------ | ---- |
-| `driver` | string | 是 | 无 | 数据源逻辑类型，取值 `mysql/goldendb` |
 | `host` | string | 是 | 无 | 数据库主机地址 |
 | `port` | int | 是 | 无 | 数据库端口 |
 | `database` | string | 是 | 无 | 数据库名称 |
@@ -5095,7 +5094,6 @@ retrieval_results 中每项包含：
 ```json
 {
   "db_config": {
-    "driver": "goldendb",
     "host": "21.36.14.105",
     "port": 8888,
     "database": "applet_backend",

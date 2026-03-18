@@ -28,7 +28,6 @@ def _load_modules():
 def _base_input() -> dict:
     return {
         "db_config": {
-            "driver": "goldendb",
             "host": "127.0.0.1",
             "port": 3306,
             "database": "demo_db",
@@ -64,7 +63,6 @@ def test_operator_yml_outputs_match_runtime_payload():
         "row_count",
         "truncated",
         "execution_time_ms",
-        "driver",
         "database",
         "tables",
     ]
@@ -116,7 +114,7 @@ class TestRunParamValidation:
         main, _core = _load_modules()
 
         def _raise_value_error(*args, **kwargs):
-            raise ValueError("db_config.driver 仅支持 mysql 或 goldendb")
+            raise ValueError("db_config.host 不能为空")
 
         monkeypatch.setattr(main, "execute_query", _raise_value_error)
         result = main.run(_base_input())
@@ -162,7 +160,6 @@ class TestRunHappyPath:
                 "row_count": 1,
                 "truncated": False,
                 "execution_time_ms": 12,
-                "driver": db_config["driver"],
                 "database": db_config["database"],
                 "tables": [{"schema": "demo_db", "table": "employees"}],
             },
@@ -192,7 +189,6 @@ class TestRunHappyPath:
                 "row_count": 1,
                 "truncated": True,
                 "execution_time_ms": 9,
-                "driver": "goldendb",
                 "database": "demo_db",
                 "tables": [{"schema": "demo_db", "table": "employees"}],
             },
@@ -451,45 +447,39 @@ class TestWhereClauseParameterized:
 
 class TestDbConfigValidation:
 
-    def test_reject_unsupported_driver(self):
-        _main, core = _load_modules()
-        cfg = {"driver": "postgres", "host": "h", "port": 3306, "database": "d", "license": "l"}
-        with pytest.raises(core.ParamValidationError, match="driver"):
-            core._validate_db_config(cfg)
-
     def test_reject_empty_host(self):
         _main, core = _load_modules()
-        cfg = {"driver": "mysql", "host": "", "port": 3306, "database": "d", "license": "l"}
+        cfg = {"host": "", "port": 3306, "database": "d", "license": "l"}
         with pytest.raises(core.ParamValidationError, match="host"):
             core._validate_db_config(cfg)
 
     def test_reject_invalid_port_zero(self):
         _main, core = _load_modules()
-        cfg = {"driver": "mysql", "host": "h", "port": 0, "database": "d", "license": "l"}
+        cfg = {"host": "h", "port": 0, "database": "d", "license": "l"}
         with pytest.raises(core.ParamValidationError, match="port"):
             core._validate_db_config(cfg)
 
     def test_reject_invalid_port_too_high(self):
         _main, core = _load_modules()
-        cfg = {"driver": "mysql", "host": "h", "port": 99999, "database": "d", "license": "l"}
+        cfg = {"host": "h", "port": 99999, "database": "d", "license": "l"}
         with pytest.raises(core.ParamValidationError, match="port"):
             core._validate_db_config(cfg)
 
     def test_reject_port_string(self):
         _main, core = _load_modules()
-        cfg = {"driver": "mysql", "host": "h", "port": "3306", "database": "d", "license": "l"}
+        cfg = {"host": "h", "port": "3306", "database": "d", "license": "l"}
         with pytest.raises(core.ParamValidationError, match="port"):
             core._validate_db_config(cfg)
 
     def test_reject_empty_database(self):
         _main, core = _load_modules()
-        cfg = {"driver": "mysql", "host": "h", "port": 3306, "database": "", "license": "l"}
+        cfg = {"host": "h", "port": 3306, "database": "", "license": "l"}
         with pytest.raises(core.ParamValidationError, match="database"):
             core._validate_db_config(cfg)
 
     def test_reject_empty_license(self):
         _main, core = _load_modules()
-        cfg = {"driver": "mysql", "host": "h", "port": 3306, "database": "d", "license": ""}
+        cfg = {"host": "h", "port": 3306, "database": "d", "license": ""}
         with pytest.raises(core.ParamValidationError, match="license"):
             core._validate_db_config(cfg)
 
@@ -501,9 +491,8 @@ class TestDbConfigValidation:
     def test_accept_valid_config(self):
         _main, core = _load_modules()
         result = core._validate_db_config(
-            {"driver": "mysql", "host": "h", "port": 3306, "database": "d", "license": "l"}
+            {"host": "h", "port": 3306, "database": "d", "license": "l"}
         )
-        assert result["driver"] == "mysql"
         assert result["charset"] == "utf8mb4"
 
 

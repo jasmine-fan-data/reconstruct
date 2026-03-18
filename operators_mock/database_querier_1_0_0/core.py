@@ -7,7 +7,6 @@ from typing import Any
 from log import logger
 
 AES_KEY_BASE64 = "YOGzIwUprLGuknUriwkVyw=="
-SUPPORTED_DRIVERS = {"mysql", "goldendb"}
 ALLOWED_PREFIXES = ("select", "with")
 FORBIDDEN_SQL_PATTERNS = [
     re.compile(r";"),
@@ -165,15 +164,12 @@ def _validate_sql(sql_text: str, allowed_tables: set[tuple[str, str]], default_s
 def _validate_db_config(db_config: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(db_config, dict):
         raise ParamValidationError("db_config 必须是对象")
-    driver = str(db_config.get("driver") or "").strip().lower()
     host = str(db_config.get("host") or "").strip()
     database = str(db_config.get("database") or "").strip()
     license_text = str(db_config.get("license") or "").strip()
     charset = str(db_config.get("charset") or "utf8mb4").strip() or "utf8mb4"
     port = db_config.get("port")
 
-    if driver not in SUPPORTED_DRIVERS:
-        raise ParamValidationError("db_config.driver 仅支持 mysql 或 goldendb")
     if not host:
         raise ParamValidationError("db_config.host 不能为空")
     if not database:
@@ -184,7 +180,6 @@ def _validate_db_config(db_config: dict[str, Any]) -> dict[str, Any]:
         raise ParamValidationError("db_config.port 必须是 1-65535 的整数")
 
     return {
-        "driver": driver,
         "host": host,
         "port": port,
         "database": database,
@@ -474,7 +469,6 @@ def execute_query(
             "row_count": len(rows),
             "truncated": truncated,
             "execution_time_ms": execution_time_ms,
-            "driver": validated_db_config["driver"],
             "database": validated_db_config["database"],
             "tables": tables,
         }

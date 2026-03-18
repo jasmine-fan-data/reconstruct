@@ -60,7 +60,6 @@ def run(inputs: Any) -> dict[str, Any]:
 if __name__ == "__main__":
     demo_input = {
         "db_config": {
-            "driver": "mysql",
             "host": "172.18.132.71",
             "port": 3306,
             "database": "znwd",
