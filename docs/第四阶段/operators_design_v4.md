@@ -4645,26 +4645,7 @@ retrieval_results 中每项包含：
 
 ```json
 {
-  "input_docs":[
-    {
-      "doc_id": "doc_001",
-      "title": "2023年信用卡办理指南",
-      "category": "finance",
-      "word_count": 1500
-    },
-    {
-      "doc_id": "doc_002",
-      "title": "今日天气与出行建议",
-      "category": "weather",
-      "word_count": 300
-    },
-    {
-      "doc_id": "doc_003",
-      "title": "个人信用贷款申请要求",
-      "category": "finance",
-      "word_count": 800
-    }
-  ],
+  "input_docs":"[{\"doc_id\": \"doc_001\", \"title\": \"2023年信用卡办理指南\", \"category\": \"finance\", \"word_count\": 1500}, {\"doc_id\": \"doc_002\", \"title\": \"今日天气与出行建议\", \"category\": \"weather\", \"word_count\": 300}, {\"doc_id\": \"doc_003\", \"title\": \"个人信用贷款申请要求\", \"category\": \"finance\", \"word_count\": 800}]",
   "filter_config": {
     "logic": "AND",
     "rules":[
@@ -4696,28 +4677,8 @@ retrieval_results 中每项包含：
 
 ```json
 {
-  "filtered_docs":[
-    {
-      "doc_id": "doc_001",
-      "title": "2023年信用卡办理指南",
-      "category": "finance",
-      "word_count": 1500
-    },
-    {
-      "doc_id": "doc_003",
-      "title": "个人信用贷款申请要求",
-      "category": "finance",
-      "word_count": 800
-    }
-  ],
-  "unfiltered_docs":[
-    {
-      "doc_id": "doc_002",
-      "title": "今日天气与出行建议",
-      "category": "weather",
-      "word_count": 300
-    }
-  ]
+  "filtered_docs":"[\n  {\n    \"doc_id\": \"doc_001\",\n    \"title\": \"2023年信用卡办理指南\",\n    \"category\": \"finance\",\n    \"word_count\": 1500\n  },\n  {\n    \"doc_id\": \"doc_003\",\n    \"title\": \"个人信用贷款申请要求\",\n    \"category\": \"finance\",\n    \"word_count\": 800\n  }\n]",
+  "unfiltered_docs":"[\n  {\n    \"doc_id\": \"doc_002\",\n    \"title\": \"今日天气与出行建议\",\n    \"category\": \"weather\",\n    \"word_count\": 300\n  }\n]"
 }
 ```
 
