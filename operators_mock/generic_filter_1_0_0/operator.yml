@@ -20,10 +20,15 @@ input_params:
 
   - param_id: "filter_config"
     param_name: "过滤规则配置"
-    desc: "过滤规则配置信息（包含目标字段、判断操作符及设定值等逻辑表达式配置）"
+    desc: |
+      过滤规则配置信息，支持多层嵌套的复杂逻辑。
+      配置为一个条件组(Condition Group)，包含逻辑符(AND/OR)和条件列表。
+      条件列表中的每一项可以是一个“规则”或另一个“条件组”，从而实现无限嵌套。
     data_type: "object"
     type: "TYPE_FORM_OBJECT"
-    default_value: {}
+    default_value:
+      logic: "AND"
+      conditions: []
     number_range: {}
     options: []
     multiple: false
@@ -34,35 +39,52 @@ input_params:
     items:
       - param_id: "logic"
         param_name: "逻辑符"
-        desc: "多规则间的组合逻辑（AND/OR）"
+        desc: "本组内所有条件的组合逻辑（AND/OR）"
         data_type: "string"
         type: "TYPE_SELECT"
         default_value: "AND"
         number_range: {}
         options: [
-          {"name": "且", "value": "AND"},
-          {"name": "或", "value": "OR"}
+          {"name": "且 (所有条件须同时满足)", "value": "AND"},
+          {"name": "或 (任一条件满足即可)", "value": "OR"}
         ]
         multiple: false
-        placeholder: "请选择逻辑符"
+        placeholder: "请选择组合逻辑"
         required: true
         disabled: false
         preview: false
         items: []
       - param_id: "rules"
-        param_name: "过滤规则列表"
-        desc: "具体的过滤规则集合"
+        param_name: "条件列表"
+        desc: "具体的条件集合，可包含基本规则或嵌套的子条件组"
         data_type: "array"
         type: "TYPE_FORM_LIST"
         default_value: []
         number_range: {}
         options: []
         multiple: false
-        placeholder: "过滤规则列表"
-        required: true
+        placeholder: "添加条件"
+        required: false # 条件列表可以为空，表示不过滤
         disabled: false
         preview: false
-        items:
+        items: # 列表项 items 定义了数组内每个元素的可能结构
+          # --- 选项1: 基本规则 (Rule) ---
+          - param_id: "field"
+            param_name: "规则类型"
+            desc: "选择此项为一条字段过滤规则"
+            data_type: "string"
+            type: "TYPE_SELECT"
+            default_value: "rule"
+            number_range: {}
+            options: [
+              {"name": "字段规则", "value": "rule"}
+            ]
+            multiple: false
+            placeholder: ""
+            required: true
+            disabled: false
+            preview: false
+            items: []
           - param_id: "field"
             param_name: "目标字段"
             desc: "需要判断的文档字段名"
@@ -72,7 +94,7 @@ input_params:
             number_range: {}
             options: []
             multiple: false
-            placeholder: "目标字段名"
+            placeholder: "例如：category, price"
             required: true
             disabled: false
             preview: false
@@ -91,8 +113,8 @@ input_params:
               {"name": "大于等于", "value": ">="},
               {"name": "小于", "value": "<"},
               {"name": "小于等于", "value": "<="},
-              {"name": "包含", "value": "in"},
-              {"name": "不包含", "value": "not in"}
+              {"name": "包含于", "value": "in"},
+              {"name": "不包含于", "value": "not in"}
             ]
             multiple: false
             placeholder: "请选择操作符"
@@ -102,18 +124,66 @@ input_params:
             items: []
           - param_id: "value"
             param_name: "设定值"
-            desc: "字段判断的对比值"
+            desc: "字段判断的对比值。若操作符为‘包含于’或‘不包含于’，请填写以逗号分隔的列表（如：a,b,c）"
             data_type: "string"
             type: "TYPE_INPUT"
             default_value: ""
             number_range: {}
             options: []
             multiple: false
-            placeholder: "对比设定值"
+            placeholder: "对比值"
             required: true
             disabled: false
             preview: false
             items: []
+          # --- 选项2: 嵌套条件组 (Condition Group) ---
+          - param_id: "logic"
+            param_name: "规则类型"
+            desc: "选择此项为一个嵌套的子条件组，用于组合更复杂的逻辑"
+            data_type: "string"
+            type: "TYPE_SELECT"
+            default_value: "group"
+            number_range: {}
+            options: [
+              {"name": "条件组", "value": "group"}
+            ]
+            multiple: false
+            placeholder: ""
+            required: true
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "logic"
+            param_name: "子组逻辑符"
+            desc: "子组内条件的组合逻辑（AND/OR）"
+            data_type: "string"
+            type: "TYPE_SELECT"
+            default_value: "AND"
+            number_range: {}
+            options: [
+              {"name": "且", "value": "AND"},
+              {"name": "或", "value": "OR"}
+            ]
+            multiple: false
+            placeholder: "请选择子组逻辑"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "rules"
+            param_name: "子组条件列表"
+            desc: "嵌套子组的具体条件集合，其结构与父组‘条件列表’完全相同，可继续嵌套"
+            data_type: "array"
+            type: "TYPE_FORM_LIST"
+            default_value: []
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "添加子条件"
+            required: true
+            disabled: false
+            preview: false
+            items: [] # 注意：这里理论上需要递归引用父级`conditions`的完整items定义。在实际前端实现中，这可能需要通过组件递归或动态加载来实现。
 
 output_params:
   - param_id: "filtered_docs"
