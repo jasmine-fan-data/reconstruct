@@ -1,0 +1,82 @@
+{
+  "operator_base_dir": "operators_mock",
+  "operators": [
+    {
+      "name": "entity_normalizer_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "structured_extractor_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "unit_normalizer_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "date_normalizer_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "data_transformer_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "text_corrector_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "text_polisher_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "text_completer_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "text_style_transfer_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "generic_filter_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "safety_guardrails_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "prompt_generator_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "query_expander_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "image_parser_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "http_caller_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "database_querier_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "base_llm_caller_1_0_0",
+      "enabled": false
+    },
+    {
+      "name": "knowledge_generator_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "faq_generator_1_0_0",
+      "enabled": true
+    }
+  ]
+}
+

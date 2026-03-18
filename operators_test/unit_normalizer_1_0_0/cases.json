@@ -1,0 +1,56 @@
+[
+  {
+    "name": "yuan_auto_scale",
+    "desc": "元类型自动缩放",
+    "input": {
+      "index_value": "123456789",
+      "meter": "无",
+      "meter_type": "元"
+    }
+  },
+  {
+    "name": "yuan_fixed_wanyuan",
+    "desc": "元类型固定万元",
+    "input": {
+      "index_value": "12345678.9",
+      "meter": "万元",
+      "meter_type": "元"
+    }
+  },
+  {
+    "name": "percentage_type",
+    "desc": "百分比类型小数转百分制",
+    "input": {
+      "index_value": "0.853",
+      "meter": "无",
+      "meter_type": "百分比"
+    }
+  },
+  {
+    "name": "household_type",
+    "desc": "户数类型",
+    "input": {
+      "index_value": "1200",
+      "meter": "无",
+      "meter_type": "户数"
+    }
+  },
+  {
+    "name": "plain_number",
+    "desc": "无单位纯数值",
+    "input": {
+      "index_value": "1234.567",
+      "meter": "无",
+      "meter_type": "无"
+    }
+  },
+  {
+    "name": "index_value_empty",
+    "desc": "index_value 为空触发参数校验",
+    "input": {
+      "index_value": "",
+      "meter": "无",
+      "meter_type": "元"
+    }
+  }
+]

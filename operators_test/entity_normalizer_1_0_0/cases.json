@@ -1,0 +1,98 @@
+[
+  {
+    "name": "bank_exact_match_tj_ty",
+    "desc": "bank 类型 tj_ty_index 场景，多实体",
+    "input": {
+      "entities": "浦发银行,工商银行",
+      "entity_type": "bank",
+      "scene": "tj_ty_index",
+      "vector_store": {},
+      "embedding_service": {},
+      "index_config": []
+    }
+  },
+  {
+    "name": "industry_cwfx",
+    "desc": "industry 类型 cwfx_index 场景",
+    "input": {
+      "entities": "通用设备制造业",
+      "entity_type": "industry",
+      "scene": "cwfx_index",
+      "vector_store": {},
+      "embedding_service": {},
+      "index_config": []
+    }
+  },
+  {
+    "name": "branch_jg",
+    "desc": "branch 类型 jg_index 场景",
+    "input": {
+      "entities": "总行",
+      "entity_type": "branch",
+      "scene": "jg_index",
+      "vector_store": {},
+      "embedding_service": {},
+      "index_config": []
+    }
+  },
+  {
+    "name": "customer_group_cwfxkq",
+    "desc": "customer_group 类型 cwfxkq_index 场景",
+    "input": {
+      "entities": "中型",
+      "entity_type": "customer_group",
+      "scene": "cwfxkq_index",
+      "vector_store": {},
+      "embedding_service": {},
+      "index_config": []
+    }
+  },
+  {
+    "name": "org_not_found_empty_id",
+    "desc": "org 类型未命中时 id 为空",
+    "input": {
+      "entities": "不存在的机构",
+      "entity_type": "org",
+      "scene": "ncma_index",
+      "vector_store": {},
+      "embedding_service": {},
+      "index_config": []
+    }
+  },
+  {
+    "name": "entities_empty",
+    "desc": "entities 为空触发参数校验",
+    "input": {
+      "entities": "",
+      "entity_type": "org",
+      "scene": "ncma_index",
+      "vector_store": {},
+      "embedding_service": {},
+      "index_config": []
+    }
+  },
+  {
+    "name": "invalid_entity_type",
+    "desc": "entity_type 非法触发参数校验",
+    "input": {
+      "entities": "上海分行",
+      "entity_type": "unknown_type",
+      "scene": "ncma_index",
+      "vector_store": {},
+      "embedding_service": {},
+      "index_config": []
+    }
+  },
+  {
+    "name": "scene_empty",
+    "desc": "scene 为空触发参数校验",
+    "input": {
+      "entities": "浦发银行",
+      "entity_type": "bank",
+      "scene": "",
+      "vector_store": {},
+      "embedding_service": {},
+      "index_config": []
+    }
+  }
+]
