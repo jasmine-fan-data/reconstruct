@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from operators_test.utils import assert_response_shape, load_cases, load_operator_main
+from operators_test.utils import assert_response_shape, load_cases, load_operator_main, operator_dir
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-OPERATOR_DIR = ROOT_DIR / "operators_mock" / "faq_generator_1_0_0"
+OPERATOR_DIR = operator_dir("faq_generator_1_0_0", ROOT_DIR)
 CASES = load_cases(Path(__file__).with_name("cases.json"))
 
 

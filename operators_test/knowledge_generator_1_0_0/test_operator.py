@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from operators_test.utils import assert_response_shape, load_operator_main, output_param_ids
+from operators_test.utils import assert_response_shape, load_operator_main, operator_dir, output_param_ids
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-OPERATOR_DIR = ROOT_DIR / "operators_mock" / "knowledge_generator_1_0_0"
+OPERATOR_DIR = operator_dir("knowledge_generator_1_0_0", ROOT_DIR)
 
 _SAMPLE_TEXT = "第一章 总则\n本制度用于规范知识点加工流程。\n第一条 适用范围\n本制度适用于金融问答。"
 _LLM_SERVICE = {

@@ -9,6 +9,40 @@ from typing import Any
 import yaml
 
 
+def load_test_config() -> dict[str, Any]:
+    """Load `operators_test/config.json` if present.
+
+    Returns:
+        dict: Parsed config; empty dict if missing/invalid.
+    """
+
+    config_path = Path(__file__).with_name("config.json")
+    try:
+        if not config_path.exists():
+            return {}
+        return json.loads(config_path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def operator_base_dir_name() -> str:
+    """Return operator base directory name for tests.
+
+    Defaults to `operators_mock`. Can be overridden via `operators_test/config.json`
+    with key `operator_base_dir` (e.g. operators_prod / operators_uat).
+    """
+
+    cfg = load_test_config()
+    base_dir = str(cfg.get("operator_base_dir") or "operators_mock").strip()
+    return base_dir or "operators_mock"
+
+
+def operator_dir(operator_folder: str, repo_root: Path) -> Path:
+    """Build full operator directory path under repo root."""
+
+    return Path(repo_root) / operator_base_dir_name() / operator_folder
+
+
 def load_operator_main(operator_dir: Path):
     """Load an operator main module with its local imports isolated."""
     operator_dir = Path(operator_dir)

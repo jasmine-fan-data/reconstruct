@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from operators_test.utils import assert_response_shape, load_operator_main, output_param_ids
+from operators_test.utils import assert_response_shape, load_operator_main, operator_dir, output_param_ids
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-OPERATOR_DIR = ROOT_DIR / "operators_mock" / "faq_generator_1_0_0"
+OPERATOR_DIR = operator_dir("faq_generator_1_0_0", ROOT_DIR)
 
 _LLM_SERVICE = {"base_url": "https://example.com", "api_key": "sk", "model_name": "demo"}
 _VALID_USR_PROMPT = "请根据以下内容生成问答：{{content}}"
