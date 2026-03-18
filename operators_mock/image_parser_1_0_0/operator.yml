@@ -55,7 +55,7 @@ input_params:
     disabled: false
     preview: false
 
-  - param_id: "image_service"
+  - param_id: "llm_service"
     param_name: "多模态模型服务配置"
     desc: "多模态/视觉模型服务的连接信息"
     data_type: "object"
