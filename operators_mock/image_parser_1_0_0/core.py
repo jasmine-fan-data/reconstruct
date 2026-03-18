@@ -17,7 +17,7 @@ def call_llm_service(
     """
     # 定义解析提示词（标准化输出格式）
     prompts = {
-        "image_description": "你是专业图像分析助手，请客观、详尽描述图片核心内容，仅输出描述结果。",
+        "image_description": "你是专业图像分析助手，请客观、简要描述图片核心内容，仅输出描述结果。",
         "text_extract": "精准提取图片中所有文字，保持原有段落和换行格式。无文字时仅输出'NULL'，不添加任何解释。",
         "table_struct_extract": "识别图片中的表格并按Markdown格式输出。无表格时仅输出'NULL'，不添加任何解释。"
     }
@@ -42,7 +42,7 @@ def call_llm_service(
             llm_service["base_url"],
             headers={"Authorization": f"Bearer {llm_service['api_key']}"},
             json=payload,
-            timeout=30
+            timeout=60
         )
         resp.raise_for_status()  # 触发HTTP错误
         return resp.json()["choices"][0]["message"]["content"].strip()
