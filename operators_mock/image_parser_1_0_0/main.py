@@ -1,37 +1,30 @@
 # -*- coding: utf-8 -*-
-
 import json
-from typing import Dict, Any, List
-
+from typing import Dict, Any
 from log import logger
 from response import ResMsg, ResponseCode, ResponseMessage
-
-from core import parse_image, file_to_base64
+from core import parse_image
+from utils import file_to_base64
 
 
 def validate_input_params(inputs: Dict[str, Any]) -> str:
     """
     输入参数校验
     :param inputs: 输入参数字典
-    :return: 校验结果提示（空字符串表示校验通过）
+    :return: 校验提示（空字符串表示通过）
     """
-    # 校验必填参数
+    # 基础参数校验
     if not inputs.get("image_data"):
         return "image_data不能为空"
 
-    if not inputs.get("input_format"):
-        return "input_format必须指定"
+    input_format = inputs.get("input_format")
+    if not input_format or input_format not in ["base64", "url", "storage"]:
+        return "input_format必须是base64/url/storage中的一种"
 
-    # 校验llm_service配置
+    # LLM服务配置校验
     llm_service = inputs.get("llm_service", {})
     if not all([llm_service.get("base_url"), llm_service.get("api_key"), llm_service.get("model_name")]):
         return "llm_service需包含base_url、api_key、model_name"
-
-    # 校验storage_service配置
-    storage_service = inputs.get("storage_service", {})
-    required_storage_keys = ["endpoint", "access_key", "secret_key", "bucket_name", "image_path", "secure"]
-    if not all([storage_service.get(key) for key in required_storage_keys]):
-        return "storage_service配置不完整，缺少必要字段"
 
     return ""
 
@@ -59,9 +52,9 @@ def run(inputs: Dict[str, Any]):
         parse_type = inputs.get("parse_type", [{"parsetype": "text_extract"}])
         input_format = inputs.get("input_format")
         llm_service = inputs.get("llm_service")
-        storage_service = inputs.get("storage_service")
+        storage_service = inputs.get("storage_service", {})
 
-        # 3. 执行图片解析
+        # 3. 执行解析
         parse_result = parse_image(
             image_data=image_data,
             parse_type=parse_type,
@@ -70,7 +63,7 @@ def run(inputs: Dict[str, Any]):
             storage_service=storage_service
         )
 
-        # 4. 组装成功响应
+        # 4. 组装响应
         resp.update(
             code=ResponseCode.SUCCESS,
             msg=ResponseMessage.SUCCESS,
@@ -89,32 +82,50 @@ def run(inputs: Dict[str, Any]):
 
 
 if __name__ == "__main__":
-    # base_64 = file_to_base64('img.png', with_prefix=True)
-    base_64 = "https://sf-maas-uat-prod.oss-cn-shanghai.aliyuncs.com/dog.png"
-    # 测试用例
+    types = ['base64','url','storage']
+    # 三个测试用例在用type切换即可
+    type = types[2]
+    if type == "base64":
+        # 测试用例1：Base64输入（本地图片转换）
+        base64_data = file_to_base64('img.png', with_prefix=True)
+    elif type == "url":
+        # 测试用例2：URL输入
+        base64_data = "https://sf-maas-uat-prod.oss-cn-shanghai.aliyuncs.com/dog.png"
+    else:
+        # 测试用例3：对象存储输入（image_data可填任意值，实际用storage_service中的配置）
+        base64_data = "placeholder"
+
     demo_input = {
-        "image_data": base_64,
+        "image_data": base64_data,
         "parse_type": [
             {"parsetype": "general_summary"},
             {"parsetype": "text_extract"},
             {"parsetype": "table_extract"}
         ],
-        "input_format": "base64",
+        "input_format": type,  # 可选：base64/url/storage
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
             "model_name": "deepseek-ai/DeepSeek-OCR"
         },
         "storage_service": {
-            "endpoint": "https://s3.cn-north-1.amazonaws.com.cn",
-            "access_key": "your-access-key",
-            "secret_key": "your-secret-key",
-            "bucket_name": "znwd-images",
-            "image_path": "completion/images/",
-            "secure": True
+            "endpoint": "https://172.18.132.71:9000",
+            "access_key": "minioadmin",
+            "secret_key": "transwarp123",
+            "bucket_name": "znwd",
+            "image_path": "images/img_20260318_132806_e5285d1e.png",
+            "secure": False
         }
     }
-
     # 执行测试
     result = run(demo_input)
+    print("\n📊 解析结果：")
     print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+'''
+"image_info": {
+      "input_format": "base64",
+      "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABz4AAALZCAYAAADGJIfUAACAAElEQVR4XuzdjbdVZb3//d9f0u8e/R..."
+    }
+'''
