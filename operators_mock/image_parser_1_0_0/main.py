@@ -22,10 +22,10 @@ def validate_input_params(inputs: Dict[str, Any]) -> str:
     if not inputs.get("input_format"):
         return "input_format必须指定"
 
-    # 校验image_service配置
-    image_service = inputs.get("image_service", {})
-    if not all([image_service.get("base_url"), image_service.get("api_key"), image_service.get("model_name")]):
-        return "image_service需包含base_url、api_key、model_name"
+    # 校验llm_service配置
+    llm_service = inputs.get("llm_service", {})
+    if not all([llm_service.get("base_url"), llm_service.get("api_key"), llm_service.get("model_name")]):
+        return "llm_service需包含base_url、api_key、model_name"
 
     # 校验storage_service配置
     storage_service = inputs.get("storage_service", {})
@@ -58,7 +58,7 @@ def run(inputs: Dict[str, Any]):
         image_data = inputs.get("image_data")
         parse_type = inputs.get("parse_type", [{"parsetype": "text_extract"}])
         input_format = inputs.get("input_format")
-        image_service = inputs.get("image_service")
+        llm_service = inputs.get("llm_service")
         storage_service = inputs.get("storage_service")
 
         # 3. 执行图片解析
@@ -66,7 +66,7 @@ def run(inputs: Dict[str, Any]):
             image_data=image_data,
             parse_type=parse_type,
             input_format=input_format,
-            image_service=image_service,
+            llm_service=llm_service,
             storage_service=storage_service
         )
 
@@ -100,7 +100,7 @@ if __name__ == "__main__":
             {"parsetype": "table_extract"}
         ],
         "input_format": "base64",
-        "image_service": {
+        "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
             "model_name": "deepseek-ai/DeepSeek-OCR"

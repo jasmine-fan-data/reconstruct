@@ -43,7 +43,7 @@ def file_to_base64(file_path: str, with_prefix: bool = False) -> Optional[str]:
         return None
 
 
-def call_llm_service(image_service: Dict[str, Any], image_base64: str, parse_type: str) -> str:
+def call_llm_service(llm_service: Dict[str, Any], image_base64: str, parse_type: str) -> str:
     """调用大模型视觉接口核心逻辑"""
 
     # 【优化2】重构Prompt：增加角色设定、明确输出约束（避免废话）、兜底策略
@@ -54,7 +54,7 @@ def call_llm_service(image_service: Dict[str, Any], image_base64: str, parse_typ
     }
 
     payload = {
-        "model": image_service["model_name"],
+        "model": llm_service["model_name"],
         "messages": [{
             "role": "user",
             "content": [
@@ -75,8 +75,8 @@ def call_llm_service(image_service: Dict[str, Any], image_base64: str, parse_typ
     }
 
     resp = requests.post(
-        image_service["base_url"],
-        headers={"Authorization": f"Bearer {image_service['api_key']}"},
+        llm_service["base_url"],
+        headers={"Authorization": f"Bearer {llm_service['api_key']}"},
         json=payload,
         timeout=30
     )
@@ -90,7 +90,7 @@ def parse_image(
         image_data: str,
         parse_type: List[Dict[str, str]],
         input_format: str,
-        image_service: Dict[str, Any],
+        llm_service: Dict[str, Any],
         storage_service: Dict[str, Any]
 ) -> Dict[str, Any]:
     """核心解析函数"""
@@ -115,7 +115,7 @@ def parse_image(
 
         try:
             print(f"⏳ 正在执行解析任务: {p_type}...")
-            result = call_llm_service(image_service, image_base64, type_map[p_type])
+            result = call_llm_service(llm_service, image_base64, type_map[p_type])
             parse_results[p_type] = result
             print(f"✅ 解析任务完成: {p_type}")
 
