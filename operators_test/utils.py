@@ -25,6 +25,44 @@ def load_test_config() -> dict[str, Any]:
         return {}
 
 
+def configured_operators(enabled_only: bool = True) -> list[dict[str, Any]]:
+    """Return operators declared in `operators_test/config.json`.
+
+    Args:
+        enabled_only: When True, only return operators with `enabled=true`.
+    """
+
+    cfg = load_test_config()
+    operators = cfg.get("operators") or []
+    if not isinstance(operators, list):
+        return []
+
+    result: list[dict[str, Any]] = []
+    for item in operators:
+        if not isinstance(item, dict):
+            continue
+
+        name = str(item.get("name") or "").strip()
+        if not name:
+            continue
+
+        operator_cfg = {
+            "name": name,
+            "enabled": bool(item.get("enabled", False)),
+        }
+        if enabled_only and not operator_cfg["enabled"]:
+            continue
+        result.append(operator_cfg)
+
+    return result
+
+
+def enabled_operator_test_dirs(repo_root: Path) -> list[Path]:
+    """Return enabled operator test directories under `operators_test/`."""
+
+    return [Path(repo_root) / "operators_test" / op["name"] for op in configured_operators(enabled_only=True)]
+
+
 def operator_base_dir_name() -> str:
     """Return operator base directory name for tests.
 
