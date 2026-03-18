@@ -1,0 +1,55 @@
+[
+  {
+    "name": "demo_success",
+    "desc": "合同字段抽取 strict 模式，真实 LLM",
+    "input": {
+      "content": "合同编号：A-2026-001。甲方：上海某某公司；乙方：北京某某公司。签署日期：2026-03-01。金额：123456.78 元。",
+      "schema": [
+        {"field_name": "contract_no", "field_type": "string", "field_desc": "合同编号", "required": true},
+        {"field_name": "party_a", "field_type": "string", "field_desc": "甲方名称", "required": true},
+        {"field_name": "party_b", "field_type": "string", "field_desc": "乙方名称", "required": true},
+        {"field_name": "sign_date", "field_type": "string", "field_desc": "签署日期", "required": false},
+        {"field_name": "amount", "field_type": "float", "field_desc": "合同金额（数字）", "required": false}
+      ],
+      "extraction_mode": "strict",
+      "custom_prompt": "",
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  },
+  {
+    "name": "schema_empty",
+    "desc": "schema 为空触发参数校验",
+    "input": {
+      "content": "test",
+      "schema": [],
+      "extraction_mode": "strict",
+      "custom_prompt": "",
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-demo",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  },
+  {
+    "name": "invalid_extraction_mode",
+    "desc": "extraction_mode 非法触发参数校验",
+    "input": {
+      "content": "test",
+      "schema": [
+        {"field_name": "contract_no", "field_type": "string", "field_desc": "合同编号", "required": true}
+      ],
+      "extraction_mode": "bad_mode",
+      "custom_prompt": "",
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-demo",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  }
+]

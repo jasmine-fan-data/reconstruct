@@ -1,0 +1,52 @@
+[
+  {
+    "name": "str_to_json",
+    "desc": "JSON 字符串解析与重新序列化",
+    "input": {
+      "input_data": "{\"a\":1,\"b\":\"中文\"}",
+      "transform_type": "str_to_json",
+      "transform_config": "{\"indent\": 2, \"ensure_ascii\": false}"
+    }
+  },
+  {
+    "name": "json_to_str",
+    "desc": "JSON 格式化为带缩进字符串",
+    "input": {
+      "input_data": "{\"name\":\"张三\",\"age\":20}",
+      "transform_type": "json_to_str",
+      "transform_config": "{\"indent\": 2, \"ensure_ascii\": false}"
+    }
+  },
+  {
+    "name": "json_to_xml",
+    "desc": "JSON 转 XML",
+    "input": {
+      "input_data": "{\"root\":{\"item\":\"value\"}}",
+      "transform_type": "json_to_xml",
+      "transform_config": "{}"
+    }
+  },
+  {
+    "name": "llm_transform",
+    "desc": "LLM 转换，真实服务",
+    "input": {
+      "input_data": "会议结论：本周完成接口联调，下周开始回归测试，并补充监控告警。",
+      "transform_type": "llm_transform",
+      "custom_prompt": "将输入整理成三条编号要点，每条一句话，表达简洁正式。",
+      "transform_config": "{\"llm_timeout_seconds\": 30}",
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  },
+  {
+    "name": "input_data_missing",
+    "desc": "缺少 input_data 触发参数校验",
+    "input": {
+      "transform_type": "str_to_json",
+      "transform_config": "{}"
+    }
+  }
+]

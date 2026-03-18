@@ -1,0 +1,52 @@
+[
+  {
+    "name": "last_month_end_fallback_empty_dates",
+    "desc": "日期为空时 last_month_end 兜底",
+    "input": {
+      "dates": "",
+      "fallback_mode": "last_month_end"
+    }
+  },
+  {
+    "name": "fixed_date_fallback",
+    "desc": "fixed_date 兜底",
+    "input": {
+      "dates": "",
+      "fallback_mode": "fixed_date",
+      "fallback_date": "20241231"
+    }
+  },
+  {
+    "name": "overflow_day_fix",
+    "desc": "月末溢出日修正为当月最后一天",
+    "input": {
+      "dates": "20240231,20241130",
+      "fallback_mode": "last_month_end"
+    }
+  },
+  {
+    "name": "invalid_date_filtered",
+    "desc": "非法日期被过滤保留有效日期",
+    "input": {
+      "dates": "invalid,20240930,20241301",
+      "fallback_mode": "last_month_end"
+    }
+  },
+  {
+    "name": "invalid_fixed_date_fallback",
+    "desc": "fixed_date 非法时退化为上月末",
+    "input": {
+      "dates": "",
+      "fallback_mode": "fixed_date",
+      "fallback_date": "bad"
+    }
+  },
+  {
+    "name": "fallback_mode_invalid",
+    "desc": "fallback_mode 非法触发参数校验",
+    "input": {
+      "dates": "20241231",
+      "fallback_mode": "invalid_mode"
+    }
+  }
+]

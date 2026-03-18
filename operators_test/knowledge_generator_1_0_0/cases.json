@@ -1,0 +1,50 @@
+[
+  {
+    "name": "simple_split",
+    "desc": "简单切分，无需 LLM",
+    "input": {
+      "file_name": "知识加工制度示例.docx",
+      "raw_text": "第一章 总则\n本制度用于规范知识点加工流程，确保长文本在进入检索和推理阶段之前已经完成稳定切分。\n第一条 适用范围\n本制度适用于金融问答、政策解读、制度检索等场景。",
+      "extract_strategy": "简单切分",
+      "max_corpus_size": 120,
+      "max_content_size": 50,
+      "deduplicate": true
+    }
+  },
+  {
+    "name": "summary_llm",
+    "desc": "摘要总结，真实 LLM",
+    "input": {
+      "file_name": "知识加工制度示例.docx",
+      "raw_text": "第一章 总则\n本制度用于规范知识点加工流程。\n第一条 适用范围\n本制度适用于金融问答、政策解读、制度检索等场景。",
+      "extract_strategy": "摘要总结",
+      "max_corpus_size": 160,
+      "max_content_size": 80,
+      "custom_prompt": "",
+      "deduplicate": true,
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  },
+  {
+    "name": "fact_extract_llm",
+    "desc": "事实提取，真实 LLM",
+    "input": {
+      "file_name": "知识加工制度示例.docx",
+      "raw_text": "第一章 总则\n本制度用于规范知识点加工流程。\n第一条 适用范围\n本制度适用于金融问答、政策解读、制度检索等场景。",
+      "extract_strategy": "事实提取",
+      "max_corpus_size": 150,
+      "max_content_size": 60,
+      "custom_prompt": "",
+      "deduplicate": true,
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  }
+]
