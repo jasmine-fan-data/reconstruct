@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Text Analyzer 算子日志配置
+generic_filter 算子日志配置
 
 提供统一的日志记录器，用于记录算子运行过程中的关键信息。
 """

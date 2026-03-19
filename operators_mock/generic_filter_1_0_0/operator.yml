@@ -1,62 +1,43 @@
 operator_name: "通用过滤算子"
 operator_code: "generic_filter"
-operator_desc: "基于预设的逻辑表达式或条件规则，对输入的结构化数据或文档集合进行通用过滤。符合条件的数据将被保留并输出到指定集合，不符合条件的数据将被分离，便于下游流程对不同的数据子集进行针对性的分流与处理。"
+operator_desc: "对 JSON 对象数组执行条件过滤，使用条件列表和布尔表达式组合筛选规则。"
 operator_version: "1.0.0"
 
 input_params:
   - param_id: "input_docs"
-    param_name: "待过滤文档列表"
-    desc: "待过滤的结构化文档或数据对象列表"
+    param_name: "待过滤数据"
+    desc: "JSON 字符串，内容必须是对象数组。"
     data_type: "string"
     type: "TYPE_TEXTAREA"
     default_value: ""
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请输入待过滤的文档列表"
+    placeholder: "请输入 JSON 字符串，例如 [{\"category\":\"finance\"}]"
     required: true
     disabled: false
     preview: false
+    items: []
 
   - param_id: "filter_config"
-    param_name: "过滤规则配置"
-    desc: |
-      过滤规则配置信息，支持多层嵌套的复杂逻辑。
-      配置为一个条件组(Condition Group)，包含逻辑符(AND/OR)和条件列表。
-      条件列表中的每一项可以是一个“规则”或另一个“条件组”，从而实现无限嵌套。
+    param_name: "过滤配置"
+    desc: "包含 conditions 和 expression。expression 仅支持条件 ID、AND、OR、NOT 和括号。"
     data_type: "object"
     type: "TYPE_FORM_OBJECT"
     default_value:
-      logic: "AND"
       conditions: []
+      expression: ""
     number_range: {}
     options: []
     multiple: false
-    placeholder: "过滤规则配置"
+    placeholder: "过滤配置"
     required: true
     disabled: false
     preview: false
     items:
-      - param_id: "logic"
-        param_name: "逻辑符"
-        desc: "本组内所有条件的组合逻辑（AND/OR）"
-        data_type: "string"
-        type: "TYPE_SELECT"
-        default_value: "AND"
-        number_range: {}
-        options: [
-          {"name": "且 (所有条件须同时满足)", "value": "AND"},
-          {"name": "或 (任一条件满足即可)", "value": "OR"}
-        ]
-        multiple: false
-        placeholder: "请选择组合逻辑"
-        required: true
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "rules"
+      - param_id: "conditions"
         param_name: "条件列表"
-        desc: "具体的条件集合，可包含基本规则或嵌套的子条件组"
+        desc: "原子条件列表，每个条件通过 condition_id 在 expression 中引用。"
         data_type: "array"
         type: "TYPE_FORM_LIST"
         default_value: []
@@ -64,138 +45,140 @@ input_params:
         options: []
         multiple: false
         placeholder: "添加条件"
-        required: false # 条件列表可以为空，表示不过滤
+        required: true
         disabled: false
         preview: false
-        items: # 列表项 items 定义了数组内每个元素的可能结构
-          # --- 选项1: 基本规则 (Rule) ---
-          - param_id: "field"
-            param_name: "规则类型"
-            desc: "选择此项为一条字段过滤规则"
-            data_type: "string"
-            type: "TYPE_SELECT"
-            default_value: "rule"
-            number_range: {}
-            options: [
-              {"name": "字段规则", "value": "rule"}
-            ]
-            multiple: false
-            placeholder: ""
-            required: true
-            disabled: false
-            preview: false
-            items: []
-          - param_id: "field"
-            param_name: "目标字段"
-            desc: "需要判断的文档字段名"
+        items:
+          - param_id: "condition_id"
+            param_name: "条件ID"
+            desc: "条件唯一标识，例如 c1。"
             data_type: "string"
             type: "TYPE_INPUT"
             default_value: ""
             number_range: {}
             options: []
             multiple: false
-            placeholder: "例如：category, price"
+            placeholder: "例如 c1"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "field"
+            param_name: "字段路径"
+            desc: "支持点路径和数组下标，例如 metadata.score、items[0].name。"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "例如 metadata.score"
             required: true
             disabled: false
             preview: false
             items: []
           - param_id: "operator"
             param_name: "操作符"
-            desc: "字段判断的操作符"
+            desc: "字段判断操作符。"
             data_type: "string"
             type: "TYPE_SELECT"
             default_value: "=="
             number_range: {}
-            options: [
-              {"name": "等于", "value": "=="},
-              {"name": "不等于", "value": "!="},
-              {"name": "大于", "value": ">"},
-              {"name": "大于等于", "value": ">="},
-              {"name": "小于", "value": "<"},
-              {"name": "小于等于", "value": "<="},
-              {"name": "包含于", "value": "in"},
-              {"name": "不包含于", "value": "not in"}
-            ]
+            options:
+              - name: "等于"
+                value: "=="
+              - name: "不等于"
+                value: "!="
+              - name: "大于"
+                value: ">"
+              - name: "大于等于"
+                value: ">="
+              - name: "小于"
+                value: "<"
+              - name: "小于等于"
+                value: "<="
+              - name: "在数组中"
+                value: "in"
+              - name: "不在数组中"
+                value: "not_in"
+              - name: "包含"
+                value: "contains"
+              - name: "不包含"
+                value: "not_contains"
+              - name: "字段存在"
+                value: "exists"
+              - name: "字段不存在"
+                value: "not_exists"
             multiple: false
             placeholder: "请选择操作符"
             required: true
             disabled: false
             preview: false
             items: []
-          - param_id: "value"
-            param_name: "设定值"
-            desc: "字段判断的对比值。若操作符为‘包含于’或‘不包含于’，请填写以逗号分隔的列表（如：a,b,c）"
+          - param_id: "value_type"
+            param_name: "值类型"
+            desc: "value 的解析类型。exists / not_exists 下可忽略。"
             data_type: "string"
-            type: "TYPE_INPUT"
+            type: "TYPE_SELECT"
+            default_value: "string"
+            number_range: {}
+            options:
+              - name: "字符串"
+                value: "string"
+              - name: "整数"
+                value: "integer"
+              - name: "浮点数"
+                value: "float"
+              - name: "布尔值"
+                value: "boolean"
+              - name: "数组"
+                value: "array"
+            multiple: false
+            placeholder: "请选择值类型"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "value"
+            param_name: "比较值"
+            desc: "字符串形式的比较值，按 value_type 解析。array 必须填写 JSON 数组字符串。"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
             default_value: ""
             number_range: {}
             options: []
             multiple: false
-            placeholder: "对比值"
-            required: true
+            placeholder: "例如 finance、500、true、[\"a\",\"b\"]"
+            required: false
             disabled: false
             preview: false
             items: []
-          # --- 选项2: 嵌套条件组 (Condition Group) ---
-          - param_id: "logic"
-            param_name: "规则类型"
-            desc: "选择此项为一个嵌套的子条件组，用于组合更复杂的逻辑"
-            data_type: "string"
-            type: "TYPE_SELECT"
-            default_value: "group"
-            number_range: {}
-            options: [
-              {"name": "条件组", "value": "group"}
-            ]
-            multiple: false
-            placeholder: ""
-            required: true
-            disabled: false
-            preview: false
-            items: []
-          - param_id: "logic"
-            param_name: "子组逻辑符"
-            desc: "子组内条件的组合逻辑（AND/OR）"
-            data_type: "string"
-            type: "TYPE_SELECT"
-            default_value: "AND"
-            number_range: {}
-            options: [
-              {"name": "且", "value": "AND"},
-              {"name": "或", "value": "OR"}
-            ]
-            multiple: false
-            placeholder: "请选择子组逻辑"
-            required: true
-            disabled: false
-            preview: false
-            items: []
-          - param_id: "rules"
-            param_name: "子组条件列表"
-            desc: "嵌套子组的具体条件集合，其结构与父组‘条件列表’完全相同，可继续嵌套"
-            data_type: "array"
-            type: "TYPE_FORM_LIST"
-            default_value: []
-            number_range: {}
-            options: []
-            multiple: false
-            placeholder: "添加子条件"
-            required: true
-            disabled: false
-            preview: false
-            items: [] # 注意：这里理论上需要递归引用父级`conditions`的完整items定义。在实际前端实现中，这可能需要通过组件递归或动态加载来实现。
+      - param_id: "expression"
+        param_name: "逻辑表达式"
+        desc: "仅支持条件 ID、AND、OR、NOT 和括号，例如 c1 AND (c2 OR NOT c3)。"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如 c1 AND (c2 OR NOT c3)"
+        required: true
+        disabled: false
+        preview: false
+        items: []
 
 output_params:
   - param_id: "filtered_docs"
-    param_name: "满足过滤规则的文档列表"
-    desc: "符合过滤条件的文档/数据对象列表"
+    param_name: "过滤后数据"
+    desc: "满足条件的对象数组 JSON 字符串。"
     data_type: "string"
     type: "TYPE_TEXTAREA"
     options: []
     items: []
   - param_id: "unfiltered_docs"
-    param_name: "不满足过滤规则的文档列表"
-    desc: "不符合过滤条件的文档/数据对象列表"
+    param_name: "未命中数据"
+    desc: "不满足条件的对象数组 JSON 字符串。"
     data_type: "string"
     type: "TYPE_TEXTAREA"
     options: []

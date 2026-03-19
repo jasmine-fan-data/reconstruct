@@ -1,0 +1,170 @@
+[
+  {
+    "name": "basic_and_expression",
+    "desc": "字符串和整数条件组合过滤",
+    "input": {
+      "input_docs": "[{\"doc_id\":\"doc_1\",\"category\":\"finance\",\"word_count\":1500},{\"doc_id\":\"doc_2\",\"category\":\"weather\",\"word_count\":300},{\"doc_id\":\"doc_3\",\"category\":\"finance\",\"word_count\":600}]",
+      "filter_config": {
+        "conditions": [
+          {
+            "condition_id": "c1",
+            "field": "category",
+            "operator": "==",
+            "value_type": "string",
+            "value": "finance"
+          },
+          {
+            "condition_id": "c2",
+            "field": "word_count",
+            "operator": ">=",
+            "value_type": "integer",
+            "value": "500"
+          }
+        ],
+        "expression": "c1 AND c2"
+      }
+    }
+  },
+  {
+    "name": "nested_path_and_not",
+    "desc": "路径下钻与 NOT 表达式",
+    "input": {
+      "input_docs": "[{\"doc_id\":\"doc_1\",\"metadata\":{\"score\":0.92},\"tags\":[\"a\",\"b\"]},{\"doc_id\":\"doc_2\",\"metadata\":{\"score\":0.65},\"tags\":[\"c\"]},{\"doc_id\":\"doc_3\",\"tags\":[\"b\"]}]",
+      "filter_config": {
+        "conditions": [
+          {
+            "condition_id": "c1",
+            "field": "metadata.score",
+            "operator": ">=",
+            "value_type": "float",
+            "value": "0.8"
+          },
+          {
+            "condition_id": "c2",
+            "field": "tags",
+            "operator": "contains",
+            "value_type": "string",
+            "value": "c"
+          }
+        ],
+        "expression": "c1 OR NOT c2"
+      }
+    }
+  },
+  {
+    "name": "exists_and_array_membership",
+    "desc": "字段存在性与数组成员判断",
+    "input": {
+      "input_docs": "[{\"doc_id\":\"doc_1\",\"status\":\"active\"},{\"doc_id\":\"doc_2\"},{\"doc_id\":\"doc_3\",\"status\":\"archived\"}]",
+      "filter_config": {
+        "conditions": [
+          {
+            "condition_id": "c1",
+            "field": "status",
+            "operator": "exists",
+            "value_type": "string",
+            "value": ""
+          },
+          {
+            "condition_id": "c2",
+            "field": "status",
+            "operator": "in",
+            "value_type": "array",
+            "value": "[\"active\",\"paused\"]"
+          }
+        ],
+        "expression": "c1 AND c2"
+      }
+    }
+  },
+  {
+    "name": "not_exists_and_not_in",
+    "desc": "字段不存在与 not_in 组合",
+    "input": {
+      "input_docs": "[{\"doc_id\":\"doc_1\",\"status\":\"active\"},{\"doc_id\":\"doc_2\"},{\"doc_id\":\"doc_3\",\"status\":\"archived\"}]",
+      "filter_config": {
+        "conditions": [
+          {
+            "condition_id": "c1",
+            "field": "status",
+            "operator": "not_exists",
+            "value_type": "",
+            "value": ""
+          },
+          {
+            "condition_id": "c2",
+            "field": "status",
+            "operator": "not_in",
+            "value_type": "array",
+            "value": "[\"active\"]"
+          }
+        ],
+        "expression": "c1 OR c2"
+      }
+    }
+  },
+  {
+    "name": "boolean_and_not_contains",
+    "desc": "布尔类型比较与 not_contains",
+    "input": {
+      "input_docs": "[{\"doc_id\":\"doc_1\",\"active\":true,\"tags\":[\"a\",\"b\"]},{\"doc_id\":\"doc_2\",\"active\":false,\"tags\":[\"c\"]},{\"doc_id\":\"doc_3\",\"active\":true,\"tags\":[\"a\"]}]",
+      "filter_config": {
+        "conditions": [
+          {
+            "condition_id": "c1",
+            "field": "active",
+            "operator": "==",
+            "value_type": "boolean",
+            "value": "true"
+          },
+          {
+            "condition_id": "c2",
+            "field": "tags",
+            "operator": "not_contains",
+            "value_type": "string",
+            "value": "b"
+          }
+        ],
+        "expression": "c1 AND c2"
+      }
+    }
+  },
+  {
+    "name": "empty_input_docs",
+    "desc": "空文档数组应返回空结果",
+    "input": {
+      "input_docs": "[]",
+      "filter_config": {
+        "conditions": [
+          {
+            "condition_id": "c1",
+            "field": "x",
+            "operator": "exists",
+            "value_type": "",
+            "value": ""
+          }
+        ],
+        "expression": "c1"
+      }
+    }
+  },
+  {
+    "name": "invalid_expression_unknown_condition",
+    "desc": "表达式引用未知条件",
+    "input": {
+      "input_docs": "[{\"doc_id\":\"doc_1\",\"category\":\"finance\"}]",
+      "filter_config": {
+        "conditions": [
+          {
+            "condition_id": "c1",
+            "field": "category",
+            "operator": "==",
+            "value_type": "string",
+            "value": "finance"
+          }
+        ],
+        "expression": "c1 AND c2"
+      }
+    }
+  }
+]
