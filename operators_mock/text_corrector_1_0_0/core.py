@@ -28,7 +28,7 @@ def build_messages(correct_prompt: str, history_messages: List[Dict[str, Any]] =
                 messages.append({"role": role, "content": content})
 
     # 3. 插入当前用户的纠错任务指令
-    messages.append({"role": "user", "content": f"请对以下文本进行纠错：\n{messages[-1]['content']}"})
+    messages.append({"role": "user", "content": f"{default_prompt}：\n{messages[-1]['content']}"})
 
     return messages
 

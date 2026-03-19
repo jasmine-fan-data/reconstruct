@@ -28,7 +28,7 @@ def build_messages(complete_prompt: str, history_messages: List[Dict[str, Any]] 
                 messages.append({"role": role, "content": content})
 
     # 3. 插入当前用户的补全任务指令
-    messages.append({"role": "user", "content": f"请对以下文本进行补全：\n{messages[-1]['content']}"})
+    messages.append({"role": "user", "content": f"{default_prompt}：\n{messages[-1]['content']}"})
 
     return messages
 
