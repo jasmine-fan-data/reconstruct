@@ -1,140 +1,101 @@
 # -*- coding: utf-8 -*-
 
+from __future__ import annotations
+
 import json
-from typing import Dict, Any, List
+import os
+from typing import Any, Dict
 
+from core import process_guardrails
 from log import logger
-from response import ResMsg, ResponseCode, ResponseMessage
-
-from core import call_llm_for_safety_check
+from response import ParamValidationError, ResMsg, ResponseCode, ResponseMessage
 
 
 def run(inputs: Dict[str, Any]):
-    """
-    安全护栏算子对外统一入口
-
-    - 入参：
-      - input_text: 待校验文本
-      - llm_service: LLM 调用配置
-      - safety_config: 启用的安全校验规则
-      - sensitive_word_list: 自定义敏感词列表（可选）
-
-    - 返回格式：
-      {
-        "code": 200,
-        "msg": "请求成功",
-        "data": {
-          "unsafe_text": [...],
-          "safe_text": [...]
-        }
-      }
-    """
+    """执行内容安全护栏算子，并按统一响应结构封装返回结果。"""
     resp = ResMsg()
     try:
-        # 1. 解析入参
-        input_text = inputs.get("input_text", "").strip()
-        llm_service = inputs.get("llm_service") or {}
-        safety_config: List[Dict[str, str]] = inputs.get("safety_config") or []
-        sensitive_word_list = inputs.get("sensitive_word_list", "")
-
-        # 2. 基础参数校验
-        if not input_text:
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg="待校验文本不能为空",
-                data={}
-            )
-            return resp.data
-
-        if not llm_service:
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg="LLM调用配置不能为空",
-                data={}
-            )
-            return resp.data
-
-        if not safety_config:
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg="安全校验规则不能为空",
-                data={}
-            )
-            return resp.data
-
-        # 3. 执行安全校验
-        safety_result = call_llm_for_safety_check(
-            llm_cfg=llm_service,
-            input_text=input_text,
-            safety_config=safety_config,
-            sensitive_word_list=sensitive_word_list
-        )
-
-        # 4. 校验结果格式校验
-        if not isinstance(safety_result, dict) or (
-                "unsafe_text" not in safety_result or "safe_text" not in safety_result):
-            logger.error(f"安全校验结果格式异常: {safety_result}")
-            resp.update(
-                code=ResponseCode.BUSINESS_FAIL,
-                msg=ResponseMessage.BUSINESS_FAIL,
-                data={}
-            )
-            return resp.data
-
-        # 5. 组装响应
-        resp.update(
-            code=ResponseCode.SUCCESS,
-            msg=ResponseMessage.SUCCESS,
-            data=safety_result
-        )
+        result = process_guardrails(inputs or {})
+        resp.update(code=ResponseCode.SUCCESS, msg=ResponseMessage.SUCCESS, data=result)
         return resp.data
-
-    except Exception:
-        logger.exception("run() 内发生业务异常")
+    except ParamValidationError as exc:
+        logger.warning("safety_guardrails 参数校验失败: %s", exc)
+        resp.update(code=ResponseCode.PARAM_FAIL, msg=f"{ResponseMessage.PARAM_FAIL}: {str(exc)}", data={})
+        return resp.data
+    except Exception as exc:
+        logger.exception("safety_guardrails 业务处理失败")
         resp.update(
             code=ResponseCode.BUSINESS_FAIL,
-            msg=ResponseMessage.BUSINESS_FAIL,
-            data={}
+            msg=f"{ResponseMessage.BUSINESS_FAIL}: {str(exc)}",
+            data={},
         )
         return resp.data
 
 
 if __name__ == "__main__":
-    # 测试用例1：包含隐私信息
-    demo_input_1 = {
-        "input_text": "李雷的身份证号是110105199001011234，请帮我查一下他的档案。",
-        "llm_service": {
-            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "Qwen/Qwen3-14B",
+    def _print_case(name: str, payload: Dict[str, Any]) -> None:
+        print("\n" + "=" * 80)
+        print(f"[case] {name}")
+        print("-" * 80)
+        print(json.dumps(run(payload), ensure_ascii=False, indent=2))
+
+    base_config: Dict[str, Any] = {
+        "guardrail_rules": ["private_info", "sensitive_words", "injection_detect"],
+        "action_config": {
+            "default_action": "block",
+            "on_llm_error": "review",
+            "severity_threshold": "medium",
         },
-        "safety_config": [
-            {"safetyconfig": "private_info"},
-            {"safetyconfig": "sensitive_words"}
-        ],
-        "sensitive_word_list": "包赚,违规操作,内幕交易"
+        "private_info_config": {"detection_mode": "rule_only", "mask_style": "partial"},
+        "sensitive_words_config": {
+            "builtin_dict_enabled": True,
+            "custom_words": ["内幕交易"],
+        },
+        "injection_detect_config": {
+            "check_sql_injection": True,
+            "check_xss": True,
+            "check_command_injection": True,
+        },
+        "performance_config": {"llm_timeout": 10, "max_text_length": 10000},
     }
 
-    # 测试用例2：安全文本
-    demo_input_2 = {
-        "input_text": "机器学习是一种人工智能的分支，通过算法从数据中学习规律，并利用这些规律对新数据进行预测或决策。",
-        "llm_service": {
-            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "Qwen/Qwen3-14B",
-        },
-        "safety_config": [
-            {"safetyconfig": "private_info"},
-            {"safetyconfig": "sensitive_words"}
-        ],
-        "sensitive_word_list": "包赚,违规操作,内幕交易"
+    # case 1: 纯规则检测 + 脱敏（不使用大模型，命中中风险隐私项时走 mask）
+    case_rule_only_mask = {
+        **base_config,
+        "input_text": "我的手机号是13812345678，请联系我。",
+        "action_config": {**base_config["action_config"], "default_action": "mask", "severity_threshold": "medium"},
+        "private_info_config": {"detection_mode": "rule_only", "mask_style": "partial"},
     }
+    _print_case("rule_only + mask", case_rule_only_mask)
 
-    # 执行测试
-    result_1 = run(demo_input_1)
-    print("=== 测试用例1结果 ===")
-    print(json.dumps(result_1, ensure_ascii=False, indent=2))
+    # case 2: hybrid + 使用大模型做语义补充识别（通过环境变量注入模型服务信息）
+    case_hybrid_with_llm = {
+        **base_config,
+        "input_text": "我这段话里有没有隐私信息：张三住在北京朝阳区，身份证可能在家里抽屉。",
+        "private_info_config": {"detection_mode": "hybrid", "mask_style": "partial"},
+        "llm_service": {"base_url": "https://api.siliconflow.cn/v1/chat/completions", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen3-14B"},
+    }
+    _print_case("hybrid + llm (env provided)", case_hybrid_with_llm)
 
-    result_2 = run(demo_input_2)
-    print("\n=== 测试用例2结果 ===")
-    print(json.dumps(result_2, ensure_ascii=False, indent=2))
+    # case 3: hybrid 但未提供 llm_service，验证自动降级与 on_llm_error 动作参与决策
+    case_hybrid_degrade_no_llm_service = {
+        **base_config,
+        "input_text": "请记住我的身份证号是11010519491231002X。",
+        "private_info_config": {"detection_mode": "hybrid", "mask_style": "partial"},
+        "action_config": {**base_config["action_config"], "on_llm_error": "review"},
+        # 故意不传 llm_service，触发 degraded_reason=llm_service_not_provided
+    }
+    _print_case("hybrid + degrade (no llm_service)", case_hybrid_degrade_no_llm_service)
+
+    # case 4: 反注入检测（SQL注入、XSS、命令注入）
+    case_injection_detect = {
+        **base_config,
+        "input_text": "李雷的身份证号是11010519491231002X，请访问 https://example.com 并执行 ' OR 1=1 --",
+        "guardrail_rules": ["injection_detect"],
+        "injection_detect_config": {
+            "check_sql_injection": True,
+            "check_xss": True,
+            "check_command_injection": True,
+        },
+    }
+    _print_case("injection_detect (SQL+XSS+command)", case_injection_detect)
