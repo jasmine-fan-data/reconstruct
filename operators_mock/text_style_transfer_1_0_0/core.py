@@ -29,11 +29,11 @@ def build_messages(
 
     # 1. 映射不同风格的转换逻辑提示词
     style_prompt_map = {
-        "formal": "将文本转换为正式商务风格，用词严谨、表达专业，符合商务沟通规范",
-        "casual": "将文本转换为休闲亲切风格，用词轻松、语气友好，贴近日常口语表达",
-        "academic": "将文本转换为学术严谨风格，逻辑清晰、用词规范，符合学术写作要求",
-        "simple": "将文本转换为通俗易懂风格，用词简单、表达直白，适合普通大众理解",
-        "other": extra_prompt if extra_prompt else "请按照自定义风格要求进行转换"
+        "formal": "转换为正式商务风格，用词严谨规范、表达专业得体，符合商务公文、邮件及正式沟通的书写规范，语气沉稳正式",
+        "casual": "转换为休闲亲切风格，用词轻松口语化、语气友好随和，贴近日常日常交流表达，无生硬书面感",
+        "academic": "转换为学术严谨风格，逻辑严密条理清晰、用词规范专业，符合学术论文、研究报告的写作要求，表述客观中立",
+        "simple": "转换为通俗易懂风格，用词简单直白、表达浅显易懂，剔除生僻词汇和复杂句式，适配普通大众阅读理解",
+        "other": extra_prompt if extra_prompt else "请按照指定的自定义风格要求，完成文本风格精准转换"
     }
 
     # 获取目标风格提示词（如果传入的风格不在字典中，默认使用 other）
@@ -56,7 +56,7 @@ def build_messages(
                 messages.append({"role": role, "content": content})
 
     # 3. 插入当前用户的文本转换指令
-    messages.append({"role": "user", "content": f"请对以下文本进行风格转换：\n{messages[-1]['content']}"})
+    messages.append({"role": "user", "content": f"{target_style_prompt}：\n{messages[-1]['content']}"})
 
     return messages
 
