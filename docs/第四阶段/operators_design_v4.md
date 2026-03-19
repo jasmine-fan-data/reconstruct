@@ -60,6 +60,8 @@
     - [3.4.8 内容补全算子](#348-内容补全算子)
     - [3.4.9 文本风格转换算子](#349-文本风格转换算子)
     - [3.4.10 通用过滤算子](#3410-通用过滤算子)
+  - [conditions](#conditions)
+  - [expression](#expression)
     - [3.4.11 安全护栏算子](#3411-安全护栏算子)
     - [3.4.12 Prompt生成算子](#3412-prompt生成算子)
     - [3.4.13 扩展问题生成算子](#3413-扩展问题生成算子)
@@ -4627,60 +4629,139 @@ retrieval_results 中每项包含：
 }
 ```
 
-
 #### 3.4.10 通用过滤算子
 
 **算子名称：** `generic_filter`
 
-**功能说明**：基于预设的逻辑表达式或条件规则，对输入的结构化数据或文档集合进行通用过滤。符合条件的数据将被保留并输出到指定集合，不符合条件的数据将被分离，便于下游流程对不同的数据子集进行针对性的分流与处理。
+**功能说明**：对输入的 JSON 对象数组执行条件过滤。算子通过一组原子条件和一个布尔表达式组合过滤规则，输出命中和未命中的两组数据。
+本算子适用于字段不固定的结构化 JSON 数据场景。
 
 **输入参数：**
 
-| 参数名          | 类型  | 是否必填 | 默认值 | 取值范围 | 说明                                                               | 来源     |
-| --------------- | ----- | -------- | ------ | -------- | ------------------------------------------------------------------ | -------- |
-| `input_docs`    | string（list json） | 是       | 无     | -        | 待过滤的结构化文档或数据对象列表                                   | 上游传入 |
-| `filter_config` | json  | 是       | 无     | -        | 过滤规则配置信息（包含目标字段、判断操作符及设定值等逻辑表达式配置） | 本轮配置 |
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `input_docs` | string | 是 | 无 | - | JSON 字符串，内容必须是对象数组 | 本轮配置 |
+| `filter_config` | json | 是 | 无 | - | 过滤配置，包含 `conditions` 和 `expression` | 本轮配置 |
+
+**filter_config 结构：**
+
+### conditions
+
+每个条件包含以下字段：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `condition_id` | string | 条件唯一 ID，在 `expression` 中引用 |
+| `field` | string | 字段路径，支持 `a.b` 和 `items[0].name` |
+| `operator` | string | 比较操作符 |
+| `value_type` | string | `value` 的解析类型 |
+| `value` | string | 字符串形式的比较值 |
+
+### expression
+
+使用条件 ID 组合布尔表达式。
+
+支持：
+
+- `AND`
+- `OR`
+- `NOT`
+- `()`
+
+示例：
+
+```text
+c1 AND (c2 OR NOT c3)
+```
+
+**操作符说明：**
+
+| 操作符 | 说明 |
+| --- | --- |
+| `==` `!=` | 常规相等比较 |
+| `>` `>=` `<` `<=` | 数值或可直接比较的值 |
+| `in` `not_in` | 文档字段值是否属于配置数组 |
+| `contains` `not_contains` | 字符串子串判断，或数组成员判断 |
+| `exists` `not_exists` | 字段路径是否存在 |
+
+**value_type 说明：**
+
+支持以下类型：
+
+- `string`
+- `integer`
+- `float`
+- `boolean`
+- `array`
+
+说明：
+
+- `value` 在配置中始终填写为字符串。
+- `boolean` 仅接受 `true` 或 `false`。
+- `array` 必须填写合法 JSON 数组字符串，例如 `["finance","weather"]`。
+- `exists` / `not_exists` 下 `value` 不参与比较。
 
 **输入示例：**
 
 ```json
 {
-  "input_docs":"[{\"doc_id\": \"doc_001\", \"title\": \"2023年信用卡办理指南\", \"category\": \"finance\", \"word_count\": 1500}, {\"doc_id\": \"doc_002\", \"title\": \"今日天气与出行建议\", \"category\": \"weather\", \"word_count\": 300}, {\"doc_id\": \"doc_003\", \"title\": \"个人信用贷款申请要求\", \"category\": \"finance\", \"word_count\": 800}]",
+  "input_docs": "[{\"doc_id\":\"doc_001\",\"category\":\"finance\",\"word_count\":1500,\"metadata\":{\"score\":0.92}},{\"doc_id\":\"doc_002\",\"category\":\"weather\",\"word_count\":300},{\"doc_id\":\"doc_003\",\"category\":\"finance\",\"word_count\":800,\"metadata\":{\"score\":0.68}}]",
   "filter_config": {
-    "logic": "AND",
-    "rules":[
+    "conditions": [
       {
+        "condition_id": "c1",
         "field": "category",
         "operator": "==",
+        "value_type": "string",
         "value": "finance"
       },
       {
+        "condition_id": "c2",
         "field": "word_count",
         "operator": ">=",
-        "value": 500
+        "value_type": "integer",
+        "value": "500"
+      },
+      {
+        "condition_id": "c3",
+        "field": "metadata.score",
+        "operator": ">=",
+        "value_type": "float",
+        "value": "0.8"
       }
-    ]
+    ],
+    "expression": "c1 AND (c2 OR c3)"
   }
 }
 ```
 
-*注：本示例中配置的逻辑为提取 `category`（分类）等于 `finance`（金融），且 `word_count`（字数）大于等于 500 的数据。*
+**输出格式：**
+
+返回包含 `filtered_docs` 和 `unfiltered_docs` 的 JSON 结果，两者都是对象数组 JSON 字符串。
 
 **输出参数：**
 
-| 参数名            | 类型  | 说明                               |
-| ----------------- | ----- | ---------------------------------- |
-| `filtered_docs`   | string | 满足过滤规则的文档/数据对象列表    |
-| `unfiltered_docs` | string | 不满足过滤规则的文档/数据对象列表  |
+| 参数名 | 类型 | 说明 |
+| --- | --- | --- |
+| `filtered_docs` | string | 命中过滤规则的对象数组（JSON 字符串） |
+| `unfiltered_docs` | string | 未命中过滤规则的对象数组（JSON 字符串） |
 
 **输出示例：**
 
 ```json
 {
-  "filtered_docs":"[\n  {\n    \"doc_id\": \"doc_001\",\n    \"title\": \"2023年信用卡办理指南\",\n    \"category\": \"finance\",\n    \"word_count\": 1500\n  },\n  {\n    \"doc_id\": \"doc_003\",\n    \"title\": \"个人信用贷款申请要求\",\n    \"category\": \"finance\",\n    \"word_count\": 800\n  }\n]",
-  "unfiltered_docs":"[\n  {\n    \"doc_id\": \"doc_002\",\n    \"title\": \"今日天气与出行建议\",\n    \"category\": \"weather\",\n    \"word_count\": 300\n  }\n]"
+  "filtered_docs": "[{\"doc_id\":\"doc_001\",\"category\":\"finance\",\"word_count\":1500,\"metadata\":{\"score\":0.92}},{\"doc_id\":\"doc_003\",\"category\":\"finance\",\"word_count\":800,\"metadata\":{\"score\":0.68}}]",
+  "unfiltered_docs": "[{\"doc_id\":\"doc_002\",\"category\":\"weather\",\"word_count\":300}]"
 }
 ```
+
+**能力边界：**
+
+本算子当前不支持以下能力：
+
+- 不支持 `object` 作为 `value_type`
+- 不支持 `regex`、`starts_with`、`ends_with` 等扩展操作符
+- 不支持在 `expression` 中直接书写字段比较，只能引用 `condition_id`
 
 #### 3.4.11 安全护栏算子
 
