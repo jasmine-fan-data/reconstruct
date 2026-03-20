@@ -9,6 +9,7 @@ from PIL import Image
 from minio import Minio
 from minio.error import S3Error
 import requests
+from log import logger
 
 
 def convert_image_to_32bit(image_path: str, output_path: str = "./temp_32bit_img.png") -> bool:
@@ -25,14 +26,14 @@ def convert_image_to_32bit(image_path: str, output_path: str = "./temp_32bit_img
                 # 转换为RGBA（添加透明通道）
                 rgba_img = img.convert("RGBA")
                 rgba_img.save(output_path, format="PNG")
-                print(f"✅ 图片已从{img.mode}转为RGBA（32位）→ {output_path}")
+                logger.info(f"✅ 图片已从{img.mode}转为RGBA（32位）→ {output_path}")
             else:
                 # 已是32位，直接复制
                 img.save(output_path, format="PNG")
-                print("✅ 图片已是32位RGBA，无需转换")
+                logger.info("✅ 图片已是32位RGBA，无需转换")
         return True
     except Exception as e:
-        print(f"❌ 图片位数转换失败 → {str(e)}")
+        logger.error(f"❌ 图片位数转换失败 → {str(e)}")
         return False
 
 
@@ -61,11 +62,11 @@ def download_from_storage(storage_config: Dict, local_save_path: str) -> bool:
             object_name=storage_config["image_path"],
             file_path=local_save_path
         )
-        print(f"✅ 文件已下载到本地 → {local_save_path}")
+        logger.info(f"✅ 文件已下载到本地 → {local_save_path}")
         return True
 
     except Exception as e:
-        print(f"❌ 文件下载失败 → {str(e)}")
+        logger.error(f"❌ 文件下载失败 → {str(e)}")
         return False
 
 
@@ -82,10 +83,10 @@ def download_from_url(url: str, local_save_path: str = "./temp_url_img.png") -> 
         with open(local_save_path, "wb") as f:
             for chunk in resp.iter_content(chunk_size=8192):
                 f.write(chunk)
-        print(f"✅ URL图片已下载到本地 → {local_save_path}")
+        logger.info(f"✅ URL图片已下载到本地 → {local_save_path}")
         return True
     except Exception as e:
-        print(f"❌ URL图片下载失败 → {str(e)}")
+        logger.error(f"❌ URL图片下载失败 → {str(e)}")
         return False
 
 
@@ -93,10 +94,10 @@ def file_to_base64(file_path: str, with_prefix: bool = True, max_size: int = 10 
     """优化版Base64转换（不变）"""
     file_size = os.path.getsize(file_path)
     if file_size > max_size:
-        print(f"❌ 文件过大（{file_size / 1024 / 1024:.1f}MB），超过10MB上限")
+        logger.error(f"❌ 文件过大（{file_size / 1024 / 1024:.1f}MB），超过10MB上限")
         return None
     if not os.path.exists(file_path) or not os.path.isfile(file_path):
-        print(f"❌ 文件不存在 → {file_path}")
+        logger.error(f"❌ 文件不存在 → {file_path}")
         return None
 
     try:
@@ -114,14 +115,14 @@ def file_to_base64(file_path: str, with_prefix: bool = True, max_size: int = 10 
             file_bytes = f.read()
 
         base64_str = base64.b64encode(file_bytes).decode("utf-8")
-        print(f"✅ Base64转换完成：长度={len(base64_str)}，类型={mime_type}")
+        logger.info(f"✅ Base64转换完成：长度={len(base64_str)}，类型={mime_type}")
 
         if with_prefix:
             base64_str = f"data:{mime_type};base64,{base64_str}"
 
         return base64_str
     except Exception as e:
-        print(f"❌ Base64转换失败 → {str(e)}")
+        logger.error(f"❌ Base64转换失败 → {str(e)}")
         return None
 
 
@@ -168,14 +169,14 @@ def get_image_access_url(storage_config: Dict) -> Optional[str]:
             extra_query_params=extra_params  # 关键：添加下载参数
         )
 
-        print(f"✅ 对象存储下载URL生成成功 → {presigned_url}")
+        logger.info(f"✅ 对象存储下载URL生成成功 → {presigned_url}")
         return presigned_url
 
     except S3Error as e:
-        print(f"❌ 对象存储URL生成失败 → {e.code} - {e.message}")
+        logger.error(f"❌ 对象存储URL生成失败 → {e.code} - {e.message}")
         return None
     except Exception as e:
-        print(f"❌ 对象存储URL生成异常 → {str(e)}")
+        logger.error(f"❌ 对象存储URL生成异常 → {str(e)}")
         return None
 
 
@@ -189,7 +190,7 @@ def normalize_image_input(
     """
     if input_format == "storage":
         if not storage_service:
-            print("❌ storage_service不能为空")
+            logger.error("❌ storage_service不能为空")
             return None
 
         # 1. 下载24位图片到本地
@@ -213,13 +214,13 @@ def normalize_image_input(
 
     elif input_format == "base64":
         if not image_data.startswith("data:"):
-            print("⚠️ 补全Base64前缀")
+            logger.info("⚠️ 补全Base64前缀")
             image_data = f"data:image/png;base64,{image_data}"
         try:
             prefix, b64 = image_data.split(",", 1)
             base64.b64decode(b64, validate=True)
         except:
-            print("❌ Base64格式无效")
+            logger.error("❌ Base64格式无效")
             return None
         return image_data
 
@@ -244,5 +245,5 @@ def normalize_image_input(
         return base64_str
 
     else:
-        print(f"❌ 不支持的格式 → {input_format}")
+        logger.error(f"❌ 不支持的格式 → {input_format}")
         return None

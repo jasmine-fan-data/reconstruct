@@ -88,51 +88,47 @@ class OperatorCacheManager:
             # 缓存禁用：下载到临时目录，用完即删
             return await self._download_to_temp(operator_code, operator_version, expected_hash, published_path)
 
-        # 生成缓存键：基于 published_path 的哈希值，确保每个不同路径的算子独立缓存
-        cache_key = self._get_cache_key_from_published_path(published_path)
-        logger.info(
-            f"获取算子路径 - operator_code: {operator_code}, version: {operator_version}, "
-            f"published_path: {published_path}, cache_key: {cache_key}, expected_hash: {expected_hash or '未提供'}")
+        # 生成缓存键
+        if operator_version:
+            version_part = operator_version.replace('.', '_')
+            cache_key = f"{operator_code}_{version_part}"
+        else:
+            cache_key = operator_code
 
-        # 首先尝试在缓存目录中查找
         local_operator_dir = self.cache_dir / cache_key
+        need_download = False
 
-        # 异步检查目录
         async with self._cache_dir_lock:
             if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
-                # 检查元数据文件是否存在
                 meta_file = local_operator_dir / '.operator_meta.json'
-                if not meta_file.exists():
-                    logger.warning(f"算子元数据文件不存在，跳过哈希检查直接使用: {cache_key}")
-                    return local_operator_dir
-
-                # 只有存在哈希值时才检查
                 if expected_hash:
-                    is_hash_valid = await self._async_check_operator_hash(local_operator_dir, expected_hash)
-                    if is_hash_valid:
-                        logger.info(f"使用本地缓存算子: {cache_key}, 哈希值匹配")
-                        return local_operator_dir
+                    if not meta_file.exists():
+                        logger.warning(f"算子元数据文件不存在，但期望哈希存在，将重新下载: {cache_key}")
+                        need_download = True
                     else:
-                        logger.warning(f"本地缓存算子哈希值不匹配: {cache_key}, 期望={expected_hash}")
-                        return local_operator_dir
+                        is_hash_valid = await self._async_check_operator_hash(local_operator_dir, expected_hash)
+                        if is_hash_valid:
+                            logger.info(f"使用本地缓存算子: {cache_key}, 哈希值匹配")
+                            return local_operator_dir
+                        else:
+                            logger.warning(f"本地缓存算子哈希值不匹配: {cache_key}, 期望={expected_hash}，将重新下载")
+                            need_download = True
                 else:
                     logger.info(f"使用本地缓存算子: {cache_key} (未提供哈希值，跳过校验)")
                     return local_operator_dir
+            else:
+                need_download = True
 
-        # 检查是否启用 OBS 下载
-        enable_obs_download = self.config_accessor.is_feature_enabled('obs_download')
-        if not enable_obs_download:
-            logger.warning(f"OBS下载已禁用，本地未找到算子: {operator_code}, published_path: {published_path}")
-            if not local_operator_dir.exists():
-                local_operator_dir.mkdir(parents=True, exist_ok=True)
-            return local_operator_dir
+        if need_download:
+            enable_obs_download = self.config_accessor.is_feature_enabled('obs_download')
+            if not enable_obs_download:
+                logger.warning(f"需要下载算子但 OBS 下载已禁用: {operator_code}")
+                return None
+            return await self._async_download_operator(
+                operator_code, operator_version, cache_key, expected_hash, published_path
+            )
 
-        # 本地不存在，需要异步下载
-        return await self._async_download_operator(operator_code, operator_version, cache_key, expected_hash, published_path)
-
-    def _get_cache_key_from_published_path(self, published_path: str) -> str:
-        """根据 published_path 的 MD5 生成缓存目录名，确保唯一性"""
-        return HashUtils.hash_string(published_path)
+        return local_operator_dir
 
     async def _download_to_temp(self,
                                 operator_code: str,
@@ -172,7 +168,6 @@ class OperatorCacheManager:
                                        cache_key: str,
                                        expected_hash: Optional[str] = None,
                                        published_path: str = None) -> Optional[Path]:
-        """异步算子下载"""
         async with self._lock:
             if operator_code not in self._download_locks:
                 self._download_locks[operator_code] = asyncio.Lock()
@@ -181,6 +176,8 @@ class OperatorCacheManager:
 
         async with download_lock:
             local_operator_dir = self.cache_dir / cache_key
+
+            # 双重检查：如果已存在且哈希匹配，直接返回（避免并发重复下载）
             async with self._cache_dir_lock:
                 if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
                     if expected_hash:
@@ -192,25 +189,28 @@ class OperatorCacheManager:
                         logger.info(f"并发下载后使用本地缓存算子: {operator_code}")
                         return local_operator_dir
 
+            # 如果目录存在（可能是旧版本或不匹配），先删除
+            if local_operator_dir.exists():
+                logger.info(f"准备下载新版本，删除现有目录: {local_operator_dir}")
+                await self._async_safe_delete(local_operator_dir)
+
             async with self._downloading_lock:
                 if operator_code in self._downloading_operators:
                     logger.warning(f"算子 {operator_code} 正在被其他协程下载，等待...")
                     while operator_code in self._downloading_operators:
                         await asyncio.sleep(0.1)
+                    # 等待结束后重新检查
                     async with self._cache_dir_lock:
                         if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
                             if expected_hash:
-                                is_hash_valid = await self._async_check_operator_hash(local_operator_dir, expected_hash)
-                                if is_hash_valid:
+                                if await self._async_check_operator_hash(local_operator_dir, expected_hash):
                                     return local_operator_dir
                             else:
                                 return local_operator_dir
-
                 self._downloading_operators.add(operator_code)
 
             try:
                 zip_name = Path(published_path).name
-
                 logger.info(
                     f"开始异步下载算子: {operator_code}, version: {operator_version}, "
                     f"published_path: {published_path}, 期望哈希: {expected_hash or '未提供'}")
@@ -221,7 +221,7 @@ class OperatorCacheManager:
                     expected_hash=expected_hash,
                     operator_code=operator_code,
                     operator_version=operator_version,
-                    target_dir=None
+                    target_dir=local_operator_dir
                 )
 
                 if success:
@@ -414,8 +414,8 @@ class OperatorCacheManager:
         try:
             meta_file = operator_dir / '.operator_meta.json'
             if not meta_file.exists():
-                logger.warning(f"算子元数据文件不存在: {meta_file}，跳过哈希检查")
-                return True
+                logger.warning(f"算子元数据文件不存在: {meta_file}，视为哈希不匹配")
+                return False
 
             loop = asyncio.get_event_loop()
             content = await loop.run_in_executor(
@@ -426,15 +426,15 @@ class OperatorCacheManager:
 
             cached_hash = meta_data.get('package_file_hash', '')
             if not cached_hash:
-                logger.warning(f"算子元数据中没有哈希值: {operator_dir}，跳过哈希检查")
-                return True
+                logger.warning(f"算子元数据中没有哈希值: {operator_dir}，视为哈希不匹配")
+                return False
 
             logger.info(f"检查算子哈希值 - 缓存哈希={cached_hash}, 期望哈希={expected_hash}")
             return cached_hash.lower() == expected_hash.lower()
 
         except Exception as e:
-            logger.warning(f"检查算子哈希值失败，跳过检查: {operator_dir}, error: {e}")
-            return True
+            logger.warning(f"检查算子哈希值失败，视为不匹配: {operator_dir}, error: {e}")
+            return False
 
     async def _async_create_metadata_file(self,
                                           operator_dir: Path,

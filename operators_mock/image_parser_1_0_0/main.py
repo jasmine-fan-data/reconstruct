@@ -88,5 +88,5 @@ if __name__ == "__main__":
     }
     # 执行测试
     result = run(demo_input)
-    print("\n📊 解析结果：")
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    logger.info("\n📊 解析结果：")
+    logger.info(json.dumps(result, ensure_ascii=False, indent=2))

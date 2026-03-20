@@ -105,4 +105,4 @@ if __name__ == "__main__":
     }
 
     result = run(demo_input)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    logger.info(json.dumps(result, ensure_ascii=False, indent=2))

@@ -4,7 +4,7 @@
 
 接收外部请求，参数校验，调用核心业务逻辑，返回标准响应。
 """
-
+import json
 import traceback
 from typing import Dict, Any
 
@@ -205,4 +205,4 @@ if __name__ == "__main__":
 
     result = run(test_input)
     print("测试结果:")
-    print(result)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
