@@ -142,9 +142,9 @@ input_params:
     preview: true
     items: []
 
-  - param_id: "enable_synonym_replacement"
-    param_name: "是否开启同义词替换"
-    desc: "是否在查询重写完成后，基于 jieba 分词与同义词词典对 rewritten_query 做术语同义补充"
+  - param_id: "enable_synonym"
+    param_name: "是否开启同义词标准化"
+    desc: "是否在查询重写完成后，基于同义词词典对用户问题做术语同义补充"
     data_type: "boolean"
     type: "TYPE_SELECT"
     default_value: false
@@ -160,7 +160,7 @@ input_params:
 
   - param_id: "custom_synonyms"
     param_name: "自定义同义词列表"
-    desc: "可额外追加默认词与同义词的映射；命中默认词后，会在 rewritten_query 中补充对应同义词"
+    desc: "可额外追加默认词与同义词的映射；命中默认词后，会在用户问题中补充对应同义词"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []

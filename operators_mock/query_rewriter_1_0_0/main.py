@@ -245,8 +245,6 @@ if __name__ == "__main__":
         },
         # 须覆盖含主题的轮次：仅取末尾 2 条会丢掉首条用户问题，指代无法消解
         "rewrite_rounds": 3,
-        "enable_synonym_replacement": True,
-        "custom_synonyms": [{"default_term": "我行", "synonym_term": "浦发银行"}],
         "expand_size": 3,
     }
     print(json.dumps(run(demo_input), ensure_ascii=False, indent=2))
