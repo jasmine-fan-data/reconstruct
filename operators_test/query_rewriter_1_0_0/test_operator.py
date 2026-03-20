@@ -65,9 +65,9 @@ def test_message_not_dict_returns_400(main_mod):
     assert r["code"] == 400
 
 
-def test_enable_synonym_replacement_must_be_bool(main_mod):
+def test_enable_synonym_must_be_bool(main_mod):
     inp = _base_inputs()
-    inp["enable_synonym_replacement"] = "true"
+    inp["enable_synonym"] = "true"
     r = main_mod.run(inp)
     assert r["code"] == 400
     assert "布尔值" in r["msg"]
@@ -163,7 +163,7 @@ def test_query_std_applies_builtin_synonyms(main_mod, monkeypatch):
     monkeypatch.setattr(main_mod, "call_llm_messages", fake_call)
     inp = _base_inputs()
     inp["expand_size"] = 0
-    inp["enable_synonym_replacement"] = True
+    inp["enable_synonym"] = True
     r = main_mod.run(inp)
     assert r["code"] == 200
     assert r["data"]["rewritten_query"] == "我行（浦发银行）上月的个人金融资产规模（AUM）怎么样"
@@ -176,7 +176,7 @@ def test_query_std_applies_custom_synonyms(main_mod, monkeypatch):
     monkeypatch.setattr(main_mod, "call_llm_messages", fake_call)
     inp = _base_inputs()
     inp["expand_size"] = 0
-    inp["enable_synonym_replacement"] = True
+    inp["enable_synonym"] = True
     inp["custom_synonyms"] = [{"default_term": "本月", "synonym_term": "本月末"}]
     r = main_mod.run(inp)
     assert r["code"] == 200
@@ -190,7 +190,7 @@ def test_query_std_not_applied_when_disabled(main_mod, monkeypatch):
     monkeypatch.setattr(main_mod, "call_llm_messages", fake_call)
     inp = _base_inputs()
     inp["expand_size"] = 0
-    inp["enable_synonym_replacement"] = False
+    inp["enable_synonym"] = False
     r = main_mod.run(inp)
     assert r["code"] == 200
     assert r["data"]["rewritten_query"] == "我行上月的个人金融资产规模怎么样"
@@ -279,7 +279,12 @@ def test_default_rewrite_rounds_is_three(main_mod, monkeypatch):
     ]
 
 
-def test_rewrite_rounds_allows_up_to_ten(main_mod):
+def test_rewrite_rounds_allows_up_to_ten(main_mod, monkeypatch):
+    def fake_call(_llm, _messages):
+        return '{"rewritten_query": "主查询", "expanded_queries": ["扩展一"]}'
+
+    monkeypatch.setattr(main_mod, "call_llm_messages", fake_call)
+
     inp = _base_inputs()
     inp["rewrite_rounds"] = 10
     r = main_mod.run(inp)
