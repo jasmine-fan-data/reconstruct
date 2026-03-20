@@ -4,25 +4,34 @@ from core import call_llm_messages, parse_json_object_from_llm, query_std, slice
 from response import ResponseCode, ResponseMessage, ResMsg
 
 _SYSTEM_REWRITE_ONLY = (
-    "你是负责查询优化的重写模块。请结合上方对话，对最后一轮用户问题做查询重写。\n"
+    "你是一名专业的银行金融领域的问题改写助手。请结合上方对话，对最后一轮用户问题做查询重写。\n"
     "重写目标包括：优化语句表达、在有明确上下文依据时补全必要实体、消解「这个、那个、该、它、上面说的」等指代。\n"
     "若历史会话不足，或无法从历史中确定具体实体，则不要强行补全，不要猜测，不要编造；应尽量保留用户原意，只做必要的语句优化。\n"
     "只有当上文已经明确给出对象时，才把该对象写入改写结果；若无法确认，就保留原问题的开放性表达，但不要改写出新的事实或新的诉求。\n"
     "改写后的句子应尽量自然、简洁、适合检索；但“适合检索”不能以改变原意或虚构实体为代价。\n"
-    "不要生成扩展问句或列表；不要输出 Markdown；不要输出 JSON。\n"
-    "仅输出改写后的查询文本本身（一句为主，必要时可为短句，但不要解释过程）。"
+    "你必须且仅输出一个 JSON 对象，字段为：\n"
+    '- "rewritten_query": 字符串；\n'
+    '- "expanded_queries": 固定为空数组 []；\n'
+    "不要输出 Markdown 代码块；不要输出 JSON 之外的任何解释文字。JSON 必须可被标准库解析。\n"
+    "示例输出：\n"
+    '{"rewritten_query":"如何申请信用卡额度提升","expanded_queries":[]}'
 )
 
 _SYSTEM_REWRITE_EXPAND = (
-    "你是负责查询优化的助手。请根据上方对话，同时完成：\n"
+    "你是一名专业的银行金融领域的问题改写和扩展助手。请根据上方对话，同时完成：\n"
     "（1）rewritten_query：对最后一轮用户问题做重写，目标包括优化语句、在有明确上下文依据时补全必要实体、消解指代；"
     "若历史不足以确定实体，则不要强行补全，不要猜测，不要编造，只保留用户原意并做必要优化。\n"
-    "（2）expanded_queries：仅在 rewritten_query 的主题已经足够明确时，生成若干条同主题、不同表述的扩展问句，"
-    "用于提高召回；条数不得超过用户给出的上限；若主题本身仍不明确，则可以少生成或不生成扩展问句。\n"
+    "（2）expanded_queries：站在用户角度，预测用户在同一业务场景下可能还会问的，与改写后问题相关的其他问题。"
+    "扩展问题应覆盖当前场景的不同维度（比如资质、流程、材料、指标、注意事项等），用于帮助用户想到可能还需要了解的内容；"
+    "不要把扩展仅做成同义换句。\n"
+    "只有当 rewritten_query 的主题已经足够明确时，才生成扩展问题；条数不得超过用户给出的上限；"
+    "若主题本身仍不明确，则可以少生成或不生成。\n"
     "你必须且仅输出一个 JSON 对象，字段为：\n"
     '- "rewritten_query": 字符串；\n'
     '- "expanded_queries": 字符串数组。\n'
-    "不要输出 Markdown 代码块以外的解释文字；JSON 必须可被标准库解析。"
+    "不要输出 Markdown 代码块以外的解释文字；JSON 必须可被标准库解析。\n"
+    "示例输出：\n"
+    '{"rewritten_query":"信用卡如何提额","expanded_queries":["申请信用卡提额需要哪些材料","银行提高信用卡提额一般看哪些指标","如何在线申请信用卡固定额度提升"]}'
 )
 
 _ALLOWED_MESSAGE_ROLES = {"system", "user", "assistant"}
@@ -117,20 +126,6 @@ def _validate(inputs: dict) -> tuple[dict | None, str | None]:
     }, None
 
 
-def _parse_rewrite_only_output(raw: str) -> str:
-    """仅改写分支：优先纯文本；若以 JSON 形式返回则尝试取 rewritten_query。"""
-    text = raw.strip()
-    if text.startswith("{"):
-        try:
-            obj = parse_json_object_from_llm(text)
-            rq = obj.get("rewritten_query")
-            if isinstance(rq, str) and rq.strip():
-                return rq.strip()
-        except Exception:
-            logger.debug("仅改写分支 JSON 解析失败，按纯文本处理")
-    return text
-
-
 def _parse_expand_output(raw: str, expand_size: int) -> tuple[str, list[dict[str, str]]]:
     """改写+扩展分支：解析 LLM 的 JSON 输出，提取主查询和扩展查询列表。
 
@@ -191,7 +186,9 @@ def run(inputs: dict) -> dict:
         if expand_size == 0:
             system_prompt = _SYSTEM_REWRITE_ONLY
             final_user = (
-                "请根据以上对话输出改写后的主查询；若能从历史明确识别用户指代的对象，请补全并消解指代；"
+                "请根据以上对话输出改写后的主查询，并输出 JSON："
+                ' {"rewritten_query":"...","expanded_queries":[]}；'
+                "若能从历史明确识别用户指代的对象，请补全并消解指代；"
                 "若历史不足以确定具体对象，则不要强行补全，只保留原意并优化表达。"
                 " /no_think"
             )
@@ -199,7 +196,9 @@ def run(inputs: dict) -> dict:
             system_prompt = _SYSTEM_REWRITE_EXPAND
             final_user = (
                 f"请先结合对话重写最后一轮用户问题：有依据时补全实体并消解指代；无依据时不要强行补全。"
-                f"然后输出 JSON：expanded_queries 至多 {expand_size} 条，且仅在主题明确时生成。 /no_think"
+                f"然后输出 JSON：expanded_queries 至多 {expand_size} 条，且仅在主题明确时生成。"
+                "扩展问题应预测用户可能还会问的相关问题，而不是简单换句。"
+                " /no_think"
             )
 
         api_messages.append({"role": "system", "content": system_prompt})
@@ -209,11 +208,7 @@ def run(inputs: dict) -> dict:
 
         raw = call_llm_messages(llm_service, api_messages)
 
-        if expand_size == 0:
-            rewritten_query = _parse_rewrite_only_output(raw)
-            expanded_queries: list[dict[str, str]] = []
-        else:
-            rewritten_query, expanded_queries = _parse_expand_output(raw, expand_size)
+        rewritten_query, expanded_queries = _parse_expand_output(raw, expand_size)
 
         if enable_synonym:
             rewritten_query = query_std(rewritten_query, custom_synonyms)
@@ -230,6 +225,7 @@ def run(inputs: dict) -> dict:
         resp.update(code=ResponseCode.BUSINESS_FAIL, msg=f"{ResponseMessage.BUSINESS_FAIL}: {e}", data=default_data)
 
     return resp.data
+
 
 if __name__ == "__main__":
     demo_input = {
