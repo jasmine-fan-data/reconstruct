@@ -110,13 +110,13 @@ input_params:
 
   - param_id: "rewrite_rounds"
     param_name: "重写轮次"
-    desc: "问题重写使用的消息轮数"
+    desc: "从对话末尾参与改写的对话轮次数；1轮指一次用户发言及其后续assistant回复，若最后一轮尚未回复，则该用户发言本身也算1轮"
     data_type: "integer"
     type: "TYPE_NUMBER"
-    default_value: 1
+    default_value: 3
     number_range:
       min: 1
-      max: 5
+      max: 10
     options: []
     multiple: false
     placeholder: "请输入重写轮次"
@@ -127,12 +127,12 @@ input_params:
 
   - param_id: "expand_size"
     param_name: "扩展查询数量"
-    desc: "生成的扩展查询数量"
+    desc: "生成的扩展查询数量；为 0 表示不生成扩展查询（关闭扩展）"
     data_type: "integer"
     type: "TYPE_NUMBER"
     default_value: 3
     number_range:
-      min: 1
+      min: 0
       max: 10
     options: []
     multiple: false
@@ -141,6 +141,65 @@ input_params:
     disabled: false
     preview: true
     items: []
+
+  - param_id: "enable_synonym_replacement"
+    param_name: "是否开启同义词替换"
+    desc: "是否在查询重写完成后，基于 jieba 分词与同义词词典对 rewritten_query 做术语同义补充"
+    data_type: "boolean"
+    type: "TYPE_SELECT"
+    default_value: false
+    number_range: {}
+    options:
+      [{ "name": "是", "value": true }, { "name": "否", "value": false }]
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "custom_synonyms"
+    param_name: "自定义同义词列表"
+    desc: "可额外追加默认词与同义词的映射；命中默认词后，会在 rewritten_query 中补充对应同义词"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入自定义同义词列表"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "default_term"
+        param_name: "默认词"
+        desc: "用于在 rewritten_query 中匹配的标准词"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如：我行"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "synonym_term"
+        param_name: "同义词"
+        desc: "命中默认词后要补充展示的同义词"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如：浦发银行"
+        required: true
+        disabled: false
+        preview: true
+        items: []
 
 output_params:
   - param_id: "rewritten_query"

@@ -1,0 +1,17 @@
+category,default_term,synonym_term,priority
+date,近期,上个月底,600
+organization,我行,浦发银行,500
+organization,我司,浦发银行,500
+organization,上海浦东发展银行,浦发银行,500
+metric,个人金融资产,AUM,300
+metric,个人金融资产规模,AUM,300
+metric,金融资产,AUM,300
+metric,零售金融资产,AUM,300
+metric,零售金融资产规模,AUM,300
+metric,零售客户金融资产,AUM,300
+metric,经营情况,营业收入、非息净收入、存款,300
+metric,业绩情况,营业收入、非息净收入、存款,300
+metric,kpi,营业收入、非息净收入、存款,300
+strategy,五大赛道,科技金融、供应链金融、普惠金融,500
+expense,赛道费用,赛道成本,300
+metric,经营效益,营业收入,300

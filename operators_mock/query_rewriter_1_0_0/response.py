@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+
 class ResponseCode(object):
     SUCCESS = 200
     PARAM_FAIL = 400
@@ -23,6 +24,7 @@ class ResMsg(object):
         ...  # 可扩展字段
     }
     """
+
     def __init__(self, data=None, code=ResponseCode.SUCCESS, msg=ResponseMessage.SUCCESS):
         self._data = data
         self._msg = msg
