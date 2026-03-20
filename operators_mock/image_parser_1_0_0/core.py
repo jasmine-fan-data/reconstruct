@@ -106,9 +106,5 @@ def parse_image(
     return {
         "parse_status": "success" if any(not str(v).startswith("Error:") for v in parse_results.values()) else "failed",
         "parse_types": [i["parsetype"] for i in parse_type],
-        "parse_results": parse_results,
-        "image_info": {
-            "input_format": input_format,
-            "image_url": image_url[:100] + "..." if len(image_url) > 100 else image_url
-        }
+        "parser_info": parse_results
     }
