@@ -88,8 +88,12 @@ class OperatorCacheManager:
             # 缓存禁用：下载到临时目录，用完即删
             return await self._download_to_temp(operator_code, operator_version, expected_hash, published_path)
 
-        # 生成缓存键：基于 published_path 的哈希值，确保每个不同路径的算子独立缓存
-        cache_key = self._get_cache_key_from_published_path(published_path)
+        if operator_version:
+            version_part = operator_version.replace('.', '_')
+            cache_key = f"{operator_code}_{version_part}"
+        else:
+            cache_key = operator_code
+
         logger.info(
             f"获取算子路径 - operator_code: {operator_code}, version: {operator_version}, "
             f"published_path: {published_path}, cache_key: {cache_key}, expected_hash: {expected_hash or '未提供'}")
@@ -128,7 +132,8 @@ class OperatorCacheManager:
             return local_operator_dir
 
         # 本地不存在，需要异步下载
-        return await self._async_download_operator(operator_code, operator_version, cache_key, expected_hash, published_path)
+        return await self._async_download_operator(operator_code, operator_version, cache_key, expected_hash,
+                                                   published_path)
 
     def _get_cache_key_from_published_path(self, published_path: str) -> str:
         """根据 published_path 的 MD5 生成缓存目录名，确保唯一性"""
@@ -221,7 +226,7 @@ class OperatorCacheManager:
                     expected_hash=expected_hash,
                     operator_code=operator_code,
                     operator_version=operator_version,
-                    target_dir=None
+                    target_dir=local_operator_dir
                 )
 
                 if success:
