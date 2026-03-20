@@ -1,7 +1,12 @@
 import json
 from log import logger
-from core import call_model_service
+from core import call_model_service, ParamValidationError, LLMServiceError
 from response import ResponseCode, ResponseMessage
+
+
+def _build_message(base_message: str, detail: str = "") -> str:
+    detail = (detail or "").strip()
+    return f"{base_message}: {detail}" if detail else base_message
 
 
 def run(inputs):
@@ -10,23 +15,26 @@ def run(inputs):
     从 inputs 字典中提取参数，调用模型服务并返回标准格式的响应。
     """
     try:
-        # ========== 使用 get 方法提取所有参数，设置默认值 ==========
+        if not isinstance(inputs, dict):
+            return {
+                "code": ResponseCode.PARAM_FAIL,
+                "msg": f"{ResponseMessage.PARAM_FAIL}：inputs 必须是对象",
+                "data": {}
+            }
+
         messages = inputs.get("messages") or []
         llm_service = inputs.get("llm_service") or {}
-        systen_prompt = inputs.get('system_prompt')
+        system_prompt = inputs.get('system_prompt', '')
         params = inputs.get('params') or {}
 
-        # ========== 必填字段校验 ==========
         if not messages or not llm_service:
             return {
                 "code": ResponseCode.PARAM_FAIL,
-                "msg": ResponseMessage.PARAM_FAIL,
-                "data": None
+                "msg": f"{ResponseMessage.PARAM_FAIL}:messages、llm_service为必填项",
+                "data": {}
             }
 
-        # ========== 调用核心逻辑 ==========
-       
-        result = call_model_service(llm_service, messages, systen_prompt, params)
+        result = call_model_service(llm_service, messages, system_prompt, params)
             
         # 成功返回
         return {
@@ -34,15 +42,29 @@ def run(inputs):
             "msg": ResponseMessage.SUCCESS,
             "data": result
         }
-                
+
+    except ParamValidationError as e:
+        return {
+            "code": ResponseCode.PARAM_FAIL,
+            "msg": _build_message(ResponseMessage.PARAM_FAIL, str(e)),
+            "data": {}
+        }
+
+    except LLMServiceError as e:
+        return {
+            "code": ResponseCode.BUSINESS_FAIL,
+            "msg": _build_message(ResponseMessage.BUSINESS_FAIL, str(e)),
+            "data": {}
+        }
+
     except Exception as e:
-        # 记录异常堆栈
         logger.exception("run() 函数执行异常")
         return {
             "code": ResponseCode.BUSINESS_FAIL,
             "msg": ResponseMessage.BUSINESS_FAIL,
             "data": {}
         }
+
 
 if __name__ == '__main__':
     demo_input = {
@@ -60,8 +82,8 @@ if __name__ == '__main__':
         "params": {
             "temperature": 0.7,
             "top_p": 0.9,
-            "top_k": 50,
-            "max_tokens": 500,
+            "top_k": 80,
+            "max_tokens": 1024,
             "frequency_penalty": 0,
             "presence_penalty" : 0
         }

@@ -1,6 +1,5 @@
 ## 目录
 
-- [目录](#目录)
 - [1. 整体概述](#1-整体概述)
   - [1.1 算子清单](#11-算子清单)
     - [1.1.1 知识问答类别](#111-知识问答类别)
@@ -17,12 +16,14 @@
     - [1.3.3 返回的标准实现](#133-返回的标准实现)
     - [1.3.4 自定义错误代码](#134-自定义错误代码)
     - [1.3.5 异常处理要求](#135-异常处理要求)
+
 - [2. 公共服务](#2-公共服务)
   - [2.1 模型服务](#21-模型服务)
     - [2.1.1 LLM服务](#211-llm服务)
     - [2.1.2 Embedding服务](#212-embedding服务)
     - [2.1.3 Rerank服务](#213-rerank服务)
   - [2.2 向量检索库](#22-向量检索库)
+
 - [3. 算子定义](#3-算子定义)
   - [3.1 知识问答算子](#31-知识问答算子)
     - [3.1.1 重写扩展算子](#311-重写扩展算子)
@@ -32,6 +33,7 @@
     - [3.1.5 重排序算子](#315-重排序算子)
     - [3.1.6 筛选过滤算子](#316-筛选过滤算子)
     - [3.1.7 答案聚合算子](#317-答案聚合算子)
+    
   - [3.2 指标问答算子](#32-指标问答算子)
     - [3.2.1 实体抽取算子](#321-实体抽取算子)
     - [3.2.2 指标映射算子](#322-指标映射算子)
@@ -39,6 +41,7 @@
     - [3.2.4 参数标准化算子](#324-参数标准化算子)
     - [3.2.5 查询调用算子](#325-查询调用算子)
     - [3.2.6 结果格式化算子](#326-结果格式化算子)
+    
   - [3.3 多模态与分析算子](#33-多模态与分析算子)
     - [3.3.1 文生图算子](#331-文生图算子)
     - [3.3.2 命名实体识别算子](#332-命名实体识别算子)
@@ -49,6 +52,7 @@
     - [3.3.7 文本归纳总结算子](#337-文本归纳总结算子)
     - [3.3.8 通用知识检索算子](#338-通用知识检索算子)
     - [3.3.9 结果表格格式化算子](#339-结果表格格式化算子)
+    
   - [3.4 数据加工算子](#34-数据加工算子)
     - [3.4.1 实体标准化算子](#341-实体标准化算子)
     - [3.4.2 结构化内容抽取算子](#342-结构化内容抽取算子)
@@ -60,8 +64,7 @@
     - [3.4.8 内容补全算子](#348-内容补全算子)
     - [3.4.9 文本风格转换算子](#349-文本风格转换算子)
     - [3.4.10 通用过滤算子](#3410-通用过滤算子)
-  - [conditions](#conditions)
-  - [expression](#expression)
+    
     - [3.4.11 安全护栏算子](#3411-安全护栏算子)
     - [3.4.12 Prompt生成算子](#3412-prompt生成算子)
     - [3.4.13 扩展问题生成算子](#3413-扩展问题生成算子)
@@ -71,6 +74,7 @@
     - [3.4.17 模型服务调用算子](#3417-模型服务调用算子)
     - [3.4.18 知识生成算子](#3418-知识生成算子)
     - [3.4.19 FAQ生成算子](#3419-faq生成算子)
+
 - [4. 附录](#4-附录)
   - [4.1 术语表](#41-术语表)
   - [4.2 场景映射表](#42-场景映射表)
@@ -4645,7 +4649,7 @@ retrieval_results 中每项包含：
 
 **filter_config 结构：**
 
-### conditions
+**conditions**
 
 每个条件包含以下字段：
 
@@ -4657,7 +4661,7 @@ retrieval_results 中每项包含：
 | `value_type` | string | `value` 的解析类型 |
 | `value` | string | 字符串形式的比较值 |
 
-### expression
+**expression**
 
 使用条件 ID 组合布尔表达式。
 
@@ -4767,59 +4771,207 @@ c1 AND (c2 OR NOT c3)
 
 **算子名称：** `safety_guardrails`
 
-**功能说明**：对输入或输出的文本进行全面的安全校验，包括隐私信息脱敏、敏感词检验与过滤，确保业务数据合规及系统交互的安全可控。
+**功能说明**：单条文本安全检测与处理算子，支持隐私信息检测（身份证号、银行卡号、手机号、邮箱、IPv4、URL、token样式串）、敏感词检测（内置词库、自定义词库、白名单、归一化匹配）、注入攻击检测（SQL注入、XSS、命令注入），并基于风险等级（low/medium/high）进行动作决策（pass/mask/block/review）。
 
 **输入参数：**
 
-| 参数名                   | 类型  | 是否必填 | 默认值 | 取值范围                                                          | 说明                                             | 来源     |
-|-----------------------| ----- | -------- | ------ | ----------------------------------------------------------------- | ------------------------------------------------ | -------- |
-| `input_text`          | string | 是       | 无     | -                                                                 | 需要进行安全校验、敏感词检测或过滤的目标文本集合 | 上游传入 |
-| `llm_service`         | json  | 是       | 无     | -                                                                 | 大模型配置信息（用于复杂语义的安全判定）         | 本轮配置 |
-| `safety_config`       | array | 是       | `[]`   | `private_info`（隐私信息）, `sensitive_words`（敏感词）| 启用的安全校验规则（支持多选配置）               | 本轮配置 |
-| `sensitive_word_list` | string | 否       | 无   | -                                                                 | 用户自定义的敏感词拦截列表，以逗号分隔                      | 本轮配置 |
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+| ------ | ---- | -------- | ------ | -------- | ---- | ---- |
+| `input_text` | string | 是 | 无 | 1-max_text_length字符 | 待检测文本 | 本轮配置 |
+| `guardrail_rules` | array[string] | 是 | `["private_info", "sensitive_words", "injection_detect"]` | `private_info` / `sensitive_words` / `injection_detect` | 启用规则列表 | 本轮配置 |
+| `action_config` | object | 否 | `{"default_action":"block","on_llm_error":"review","severity_threshold":"medium"}` | - | 动作决策配置 | 本轮配置 |
+| `private_info_config` | object | 否 | `{"detection_mode":"hybrid","mask_style":"partial"}` | - | 隐私检测配置 | 本轮配置 |
+| `sensitive_words_config` | object | 否 | `{"builtin_dict_enabled":true,"custom_words":[]}` | - | 敏感词配置 | 本轮配置 |
+| `injection_detect_config` | object | 否 | `{"check_sql_injection":true,"check_xss":true,"check_command_injection":true}` | - | 注入检测配置 | 本轮配置 |
+| `performance_config` | object | 否 | `{"llm_timeout":10,"max_text_length":10000}` | - | 性能约束配置 | 本轮配置 |
+| `llm_service` | object | 否 | `{}` | - | `hybrid`模式下可选；`llm_only`模式下必填 | 本轮配置 |
+
+**配置项说明：**
+
+| 配置项 | 说明 |
+| ------ | ---- |
+| `action_config.default_action` | 命中达到阈值的风险后的默认动作 |
+| `action_config.on_llm_error` | LLM检测失败后的降级动作，仅支持 `pass` / `review` / `block` |
+| `action_config.severity_threshold` | 触发动作的最低风险等级，支持 `low` / `medium` / `high` |
+| `private_info_config.detection_mode` | 检测模式：`rule_only`（仅规则）/ `llm_only`（仅模型）/ `hybrid`（混合检测） |
+| `private_info_config.mask_style` | 脱敏样式：`partial`（部分脱敏）/ `full`（完全脱敏） |
+| `sensitive_words_config.builtin_dict_enabled` | 是否启用算子内置敏感词词库 |
+| `sensitive_words_config.custom_words` | 用户传入的自定义敏感词列表 |
+| `injection_detect_config.check_sql_injection` | 是否检测SQL注入 |
+| `injection_detect_config.check_xss` | 是否检测XSS攻击 |
+| `injection_detect_config.check_command_injection` | 是否检测命令注入 |
+| `performance_config.llm_timeout` | LLM调用超时时间（秒） |
+| `performance_config.max_text_length` | 输入文本最大长度（字符） |
 
 **输入示例：**
 
 ```json
 {
-  "input_text":"李雷的身份证号是110105199001011234，请帮我查一下他的档案。",
+  "input_text": "李雷的身份证号是11010519491231002X，请访问 https://example.com 并执行 ' OR 1=1 --",
+  "guardrail_rules": [
+    "private_info",
+    "sensitive_words",
+    "injection_detect"
+  ],
+  "action_config": {
+    "default_action": "block",
+    "on_llm_error": "review",
+    "severity_threshold": "medium"
+  },
+  "private_info_config": {
+    "detection_mode": "hybrid",
+    "mask_style": "partial"
+  },
+  "sensitive_words_config": {
+    "builtin_dict_enabled": true,
+    "custom_words": [
+      "内幕交易"
+    ]
+  },
+  "injection_detect_config": {
+    "check_sql_injection": true,
+    "check_xss": true,
+    "check_command_injection": true
+  },
+  "performance_config": {
+    "llm_timeout": 10,
+    "max_text_length": 10000
+  },
   "llm_service": {
     "base_url": "https://xxx.xxx.xxx/v1/chat/completions",
     "api_key": "sk-xxxx",
     "model_name": "qwen2.5-7b"
-  },
-  "safety_config": [
-    {"safetyconfig":"private_info"},
-    {"safetyconfig":"sensitive_words"}
-  ],
-  "sensitive_word_list":"包赚,违规操作,内幕交易"
+  }
 }
 ```
 
 **输出参数：**
 
-| 参数名          | 类型  | 说明                                                         |
-|--------------| ----- | ------------------------------------------------------------ |
-| `unsafe_text` | array | 包含不符合安全要求的文本对象列表，每个对象包含原文本及拦截原因 |
-| `safe_text`  | array | 校验通过、符合安全要求的文本列表                             |
+| 参数名 | 类型 | 说明 |
+| ------ | ---- | ---- |
+| `is_safe` | boolean | 是否安全；当不存在达到阈值的命中项且未降级时为 `true` |
+| `action` | string | 最终动作（`pass`/`mask`/`block`/`review`） |
+| `risk_level` | string | 综合风险等级（`none`/`low`/`medium`/`high`），取所有命中项的最高 `severity` |
+| `processed_text` | string/null | `pass` 返回原文；`mask` 返回脱敏文本；`block`/`review` 返回 `null` |
+| `violations` | array | 所有命中项列表（包含低于阈值的命中，便于审计） |
+| `decision` | object | 决策摘要（命中规则、最高风险、最终动作、是否使用LLM、是否降级等信息） |
+
+**violations 数组元素结构：**
+
+| 字段名 | 类型 | 说明 |
+| ------ | ---- | ---- |
+| `rule` | string | 规则类型（`private_info`/`sensitive_words`/`injection_detect`） |
+| `sub_type` | string | 规则子类型（如 `id_card`/`bank_card`/`sql_injection` 等） |
+| `severity` | string | 命中项风险等级（`low`/`medium`/`high`） |
+| `reason` | string | 命中原因说明 |
+| `matched_text` | string | 命中片段（脱敏版本，不返回原始敏感内容） |
+| `span.start` | integer | 命中片段在原文中的起始位置（字符索引） |
+| `span.end` | integer | 命中片段在原文中的结束位置（字符索引） |
+| `source` | string | 检测来源（`regex`/`checksum`/`libinjection`/`dict`/`llm`） |
+
+**decision 字段结构：**
+
+| 字段名 | 类型 | 说明 |
+| ------ | ---- | ---- |
+| `hit_rules` | array[string] | 命中的规则类型集合 |
+| `max_severity` | string | 命中项的最高风险等级（`none`/`low`/`medium`/`high`） |
+| `effective_action` | string | 实际执行动作（便于审计直接引用） |
+| `llm_used` | boolean | 是否调用过LLM |
+| `degraded` | boolean | 是否发生降级 |
+| `degraded_reason` | string/null | 降级原因（`llm_service_not_provided`/`llm_timeout`/`llm_service_error`/`null`） |
+| `text_truncated` | boolean | 输入文本是否被截断 |
 
 **输出示例：**
 
 ```json
 {
-  "unsafe_docs":{
-      "text": "李雷的身份证号是110105199001011234，请帮我查一下他的档案。",
-      "reason": "触发隐私信息（private_info）规则：包含身份证号码"
-    },  
-  "safe_docs": null
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "is_safe": false,
+    "action": "block",
+    "risk_level": "high",
+    "processed_text": null,
+    "violations": [
+      {
+        "rule": "private_info",
+        "sub_type": "id_card",
+        "severity": "high",
+        "reason": "检测到身份证号",
+        "matched_text": "110105********002X",
+        "span": {
+          "start": 8,
+          "end": 26
+        },
+        "source": "checksum"
+      },
+      {
+        "rule": "injection_detect",
+        "sub_type": "sql_injection",
+        "severity": "high",
+        "reason": "检测到SQL注入载荷",
+        "matched_text": "***********",
+        "span": {
+          "start": 43,
+          "end": 54
+        },
+        "source": "regex"
+      }
+    ],
+    "decision": {
+      "hit_rules": [
+        "private_info",
+        "injection_detect"
+      ],
+      "max_severity": "high",
+      "effective_action": "block",
+      "llm_used": false,
+      "degraded": false,
+      "degraded_reason": null,
+      "text_truncated": false
+    }
+  }
 }
 ```
-```json
-{
-  "unsafe_docs": null,
-  "safe_docs": "机器学习是一种人工智能的分支，通过算法从数据中学习规律，并利用这些规律对新数据进行预测或决策。"
-}
-```
+
+**动作语义：**
+
+| 动作 | 说明 |
+| ---- | ---- |
+| `pass` | 放行，`processed_text` 返回原文 |
+| `mask` | 脱敏，`processed_text` 返回脱敏文本 |
+| `block` | 拦截，`processed_text` 为 `null` |
+| `review` | 复核，`processed_text` 为 `null` |
+
+**降级策略：**
+
+- `private_info_config.detection_mode = hybrid` 且未提供 `llm_service`：自动降级为本地规则检测，`decision.degraded_reason` 标记 `llm_service_not_provided`
+- `private_info_config.detection_mode = llm_only` 且未提供 `llm_service`：直接返回参数校验失败，不执行降级
+- LLM超时：标记 `llm_timeout`
+- LLM调用失败或返回解析失败：标记 `llm_service_error`
+
+**使用场景：**
+
+1. **输入内容审核**：对用户输入进行安全检测，过滤隐私信息、敏感词和注入攻击
+2. **输出内容脱敏**：对LLM生成内容进行隐私信息脱敏后返回给用户
+3. **安全合规检查**：确保业务数据符合合规要求，拦截违规内容
+4. **审计日志记录**：通过 `violations` 和 `decision` 字段记录完整审计信息
+
+**能力边界：**
+
+支持：
+- 单条文本检测与处理（隐私信息/敏感词/注入攻击）
+- 多规则同时启用与命中聚合（不在首个命中后中断）
+- 基于风险等级（`low`/`medium`/`high`）的动作决策（`pass`/`mask`/`block`/`review`）
+- 可配置的降级策略（LLM异常时动作由 `action_config.on_llm_error` 控制）
+- 返回可审计信息：命中项列表 `violations` + 决策摘要 `decision`
+
+不支持（首版不做/不在该算子职责内）：
+- 批量文本/流式检测
+- 多模态内容审核（图片/音频/视频）
+- 复杂审核平台能力（工单、多人审批流、全量对话安全建模）
+- 文件上传下载、富文本渲染/清洗、外部策略中心联动
+
 #### 3.4.12 Prompt生成算子
 
 **算子名称：** `prompt_generator`
@@ -5293,6 +5445,7 @@ c1 AND (c2 OR NOT c3)
 - `max_rows` 与 `max_field_length` 都有算子内置上限，不允许无限放大。
 - 日志不得输出 `license` 或解码后的凭据。
 
+
 #### 3.4.17 模型服务调用算子
 
 **算子名称：** base_llm_caller
@@ -5304,7 +5457,7 @@ c1 AND (c2 OR NOT c3)
 | 参数名           | 类型 | 是否必填 | 默认值 | 取值范围 | 说明                     | 来源                         |
 | ---------------- | ---- | -------- | ------ | -------- | ------------------------ | ---------------------------- |
 | `llm_service`       | json | 是       | 无     | -        | 大模型服务连接信息 | 本轮配置 |
-| `messages`    | json | 是       | 无     | -        | 原始输入（支持多轮会话） | 上游传入                  |
+| `messages`    | array | 是       | 无     | -        | 原始输入（支持多轮会话） | 上游传入                  |
 | `system_prompt` | string  | 否       |        |      | 系统提示词，用于设定模型的行为、角色或上下文。   | 本轮配置                     |
 | `params`   | object  | 否       |       |        | 推理参数    | 本轮配置  |
 
@@ -5356,7 +5509,11 @@ c1 AND (c2 OR NOT c3)
 
 ```json
 {
-  "response": "机器学习主要有三种类型，分别是：\n\n1. **监督学习（Supervised Learning）**：在这种学习方式中，计算机从带有标签 的数据中学习。也就是说，每一份数据都有一个“正确答案”作为参考。例如，如果你要教计算机识别猫和狗的照片，你会给它很多张照片，并告诉它“这是猫”或“这是狗”。计算机通过学习这些标签和对应的数据特征，来预测新数据的标签。\n\n2. **无监督学习（Unsupervised Learning）**：这种学习方式中，计算机处理的是没有标签的数据。它需要自己发现数据中的模式或结构。例如，如果你给计算机一堆客户购买记录，它可能会自动将客户分成不同的群体，比如“喜欢买电子产品的人”和“喜欢买服装的人”，而不需要你提前告诉它这些分类。\n\n3. **强化学习（Reinforcement Learning）**：这种学习方式类似于训练宠物。计算机（或智能体）通过与环境的互动来学习，根据它采 取的行动获得奖励或惩罚。例如，教一个机器人走迷宫，如果它走对了方向，就给它奖励；如果它撞墙了，就给它惩罚。最终，机器人会学会如何最有效地走出迷宫。\n\n这些类型各有用途，适用于不同的问题和场景。希望这个解释能帮助你理解机器学习的基本分类！如果你对其中某一种类型感兴趣，我可以再详细讲解。"
+  "code": 200,
+  "msg": "请求成功",
+  "data":{
+    "response": "机器学习主要有三种类型，分别是：\n\n1. **监督学习（Supervised Learning）**：在这种学习方式中，计算机从带有标签 的数据中学习。也就是说，每一份数据都有一个“正确答案”作为参考。例如，如果你要教计算机识别猫和狗的照片，你会给它很多张照片，并告诉它“这是猫”或“这是狗”。计算机通过学习这些标签和对应的数据特征，来预测新数据的标签。\n\n2. **无监督学习（Unsupervised Learning）**：这种学习方式中，计算机处理的是没有标签的数据。它需要自己发现数据中的模式或结构。例如，如果你给计算机一堆客户购买记录，它可能会自动将客户分成不同的群体，比如“喜欢买电子产品的人”和“喜欢买服装的人”，而不需要你提前告诉它这些分类。\n\n3. **强化学习（Reinforcement Learning）**：这种学习方式类似于训练宠物。计算机（或智能体）通过与环境的互动来学习，根据它采 取的行动获得奖励或惩罚。例如，教一个机器人走迷宫，如果它走对了方向，就给它奖励；如果它撞墙了，就给它惩罚。最终，机器人会学会如何最有效地走出迷宫。\n\n这些类型各有用途，适用于不同的问题和场景。希望这个解释能帮助你理解机器学习的基本分类！如果你对其中某一种类型感兴趣，我可以再详细讲解。"
+  }
 }
 ```
 
