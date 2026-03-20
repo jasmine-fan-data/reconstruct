@@ -2,6 +2,7 @@
 import requests
 from typing import Dict, Any, List
 from utils import normalize_image_input
+from log import logger
 
 def call_llm_service(
     llm_service: Dict[str, Any],
@@ -97,10 +98,10 @@ def parse_image(
             parse_results[p_type] = f"Error: Unsupported parse type '{p_type}'"
             continue
 
-        print(f"\n⏳ 正在执行解析任务: {p_type}...")
+        logger.info(f"\n⏳ 正在执行解析任务: {p_type}...")
         result = call_llm_service(llm_service, image_url, target_type)
         parse_results[p_type] = result
-        print(f"✅ 解析任务完成: {p_type}")
+        logger.info(f"✅ 解析任务完成: {p_type}")
 
     # 4. 组装结果
     return {

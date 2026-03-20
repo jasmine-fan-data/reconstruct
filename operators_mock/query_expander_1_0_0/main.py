@@ -164,9 +164,9 @@ if __name__ == "__main__":
 
     # 执行测试
     result_broaden = run(demo_input_broaden)
-    print("=== 横向拓宽扩展结果 ===")
-    print(json.dumps(result_broaden, ensure_ascii=False, indent=2))
+    logger.info("=== 横向拓宽扩展结果 ===")
+    logger.info(json.dumps(result_broaden, ensure_ascii=False, indent=2))
 
     result_deepen = run(demo_input_deepen)
-    print("\n=== 深度追问扩展结果 ===")
-    print(json.dumps(result_deepen, ensure_ascii=False, indent=2))
+    logger.info("\n=== 深度追问扩展结果 ===")
+    logger.info(json.dumps(result_deepen, ensure_ascii=False, indent=2))
