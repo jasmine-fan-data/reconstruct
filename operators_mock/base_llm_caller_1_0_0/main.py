@@ -65,6 +65,7 @@ def run(inputs):
             "data": {}
         }
 
+
 if __name__ == '__main__':
     demo_input = {
         "messages": [
@@ -81,7 +82,7 @@ if __name__ == '__main__':
         "params": {
             "temperature": 0.7,
             "top_p": 0.9,
-            "top_k": 150,
+            "top_k": 80,
             "max_tokens": 1024,
             "frequency_penalty": 0,
             "presence_penalty" : 0
