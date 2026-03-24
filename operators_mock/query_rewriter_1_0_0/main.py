@@ -92,29 +92,28 @@ def _validate(inputs: dict) -> tuple[dict | None, str | None]:
 
     enable_synonym = inputs.get("enable_synonym", False)
     if not isinstance(enable_synonym, bool):
-        return None, "enable_synonym 必须为布尔值"
+        enable_synonym = False
 
-    custom_synonyms_raw = inputs.get("custom_synonyms", [])
-    if custom_synonyms_raw is None:
-        custom_synonyms_raw = []
-    if not isinstance(custom_synonyms_raw, list):
-        return None, "custom_synonyms 必须为数组"
     custom_synonyms: list[dict[str, str]] = []
-    for index, item in enumerate(custom_synonyms_raw):
-        if not isinstance(item, dict):
-            return None, f"custom_synonyms[{index}] 必须为对象"
-        default_term = item.get("default_term")
-        synonym_term = item.get("synonym_term")
-        if not isinstance(default_term, str) or not default_term.strip():
-            return None, f"custom_synonyms[{index}].default_term 必须为非空字符串"
-        if not isinstance(synonym_term, str) or not synonym_term.strip():
-            return None, f"custom_synonyms[{index}].synonym_term 必须为非空字符串"
-        custom_synonyms.append(
-            {
-                "default_term": default_term.strip(),
-                "synonym_term": synonym_term.strip(),
-            }
-        )
+    custom_synonyms_raw = inputs.get("custom_synonyms", [])
+    if custom_synonyms_raw is not None and isinstance(custom_synonyms_raw, list):
+        for item in custom_synonyms_raw:
+            if not isinstance(item, dict):
+                continue
+            default_term = item.get("default_term")
+            synonym_term = item.get("synonym_term")
+            if not isinstance(default_term, str) or not isinstance(synonym_term, str):
+                continue
+            default_term = default_term.strip()
+            synonym_term = synonym_term.strip()
+            if not default_term or not synonym_term:
+                continue
+            custom_synonyms.append(
+                {
+                    "default_term": default_term,
+                    "synonym_term": synonym_term,
+                }
+            )
 
     return {
         "messages": messages,

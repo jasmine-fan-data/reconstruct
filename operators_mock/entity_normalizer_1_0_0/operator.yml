@@ -83,7 +83,6 @@ input_params:
     type: "TYPE_FORM_OBJECT"
     default_value: {}
     number_range: {}
-    options: []
     multiple: false
     placeholder: "请输入向量检索库配置"
     required: false
@@ -140,7 +139,6 @@ input_params:
     type: "TYPE_FORM_OBJECT"
     default_value: {}
     number_range: {}
-    options: []
     multiple: false
     placeholder: "请输入Embedding服务配置"
     required: false
@@ -310,6 +308,13 @@ output_params:
     type: "TYPE_FORM_LIST"
     options: []
     items:
+      - param_id: "source"
+        param_name: "原始输入名称"
+        desc: "用户传入的原始实体名称，用于与标准化结果对应"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
       - param_id: "id"
         param_name: "实体ID"
         desc: "标准化后的实体ID，机构场景下为机构号"

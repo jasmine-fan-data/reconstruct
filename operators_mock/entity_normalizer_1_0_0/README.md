@@ -28,21 +28,19 @@
 
 - 本地 CSV 中 `机构别称` 字段内部多个别称统一使用 `|` 分隔。
 - 机构向量检索时会根据 `org_id_type` 过滤机构号长度。
-
+  
 ### 行业标准化
 
 1. 直接查询 Hybase 向量库。
-2. 过滤低于 `retrieve_score` 的结果。
-3. 返回 top1 标准化结果。
+2. 按 `index_config[0].top_k` 召回候选结果。
+3. 过滤低于 `retrieve_score` 的结果。
+4. 返回首个有效标准化结果（top1）。
 
 说明：
 
 - 行业实体必须提供 `vector_store`、`embedding_service` 和 `index_config[0].index_name`。
+- `index_config[0].top_k` 用于控制候选召回数量，最终仍只返回 1 条标准化结果。
 - 行业实体不返回层级信息，`level` 和 `extra` 固定为空字符串。
-
-## Mock 版本说明（operators_mock）
-
-本目录为算子 Mock，**不连接 Hybase、不调用 Embedding 服务**；`vector_store` / `embedding_service` / `index_config` 仅用于与生产算子保持相同的入参形态与校验逻辑。机构与行业的「向量兜底」由 `core.py` 中预置查询映射模拟；`TRS_DATABASE_LICENSE` 若无法按生产规则解密，将使用占位账号字段，不发起外网请求。
 
 ## 算子输入输出定义
 
@@ -70,6 +68,7 @@
 
 | 字段名 | 类型 | 说明 |
 | --- | --- | --- |
+| `source` | string | 原始输入名称，用于与标准化结果对应 |
 | `id` | string | 标准化后的实体 ID |
 | `name` | string | 标准化后的实体名称 |
 | `level` | string | 实体所属层级；行业场景为空 |
@@ -104,12 +103,14 @@
     "entity_type": "ORG",
     "normalized": [
       {
+        "source": "北京分行",
         "id": "01500000",
         "name": "北京分行",
         "level": "2",
         "extra": "{\"parent\":{\"id\":\"00000001\",\"name\":\"浦发银行\",\"level\":\"1\"},\"children\":[{\"id\":\"01510100\",\"name\":\"北京分行海淀区支行\",\"level\":\"3\"},{\"id\":\"01510200\",\"name\":\"北京分行朝阳支行\",\"level\":\"3\"}]}"
       },
       {
+        "source": "北分",
         "id": "01500000",
         "name": "北京分行",
         "level": "2",
@@ -161,6 +162,7 @@
     "entity_type": "INDUSTRY",
     "normalized": [
       {
+        "source": "金融业",
         "id": "1231456",
         "name": "金融业",
         "level": "",
@@ -175,7 +177,7 @@
 
 - 参数校验失败时返回 `code=400`。
 - 算子运行异常时返回 `code=500`，并在 `msg` 中带出具体错误信息。
-- 当提供了 `vector_store` 时，Mock 版本仅校验必填字段是否齐全，不执行 LICENSE 解密，并写入占位账号字段（不发起外网请求）。
+- 当提供了 `vector_store` 时，会先解密 `TRS_DATABASE_LICENSE`，解密失败会作为参数错误返回，因此示例中的 `TRS_DATABASE_LICENSE` 需替换为真实可解析的加密串，不能直接使用占位值。
 - 机构场景下，本地数据未命中且向量检索不可用时，不抛异常，返回空 `id` 的结果项。
 - 行业场景下，缺少向量检索必填配置时直接返回参数错误。
 

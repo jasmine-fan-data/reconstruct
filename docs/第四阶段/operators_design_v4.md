@@ -3965,68 +3965,72 @@ retrieval_results 中每项包含：
 
 **算子名称：** `entity_normalizer`
 
-**功能说明：** 将各类实体名称（分行、机构、区域、省份、行业、客群、同业银行等）标准化为系统内部 ID 与规范名称，输出 `[{"name": "...", "id": "..."}]` 格式。
+**功能说明：** 将输入实体映射为统一的标准名称和标准 ID，当前支持 `org`（机构）与 `industry`（行业）两类实体，并输出统一的结构化结果。
 
-- 只做"名称 → ID"映射，不涉及机构层级勾稽关系查询
-- 找不到的实体 `id` 字段返回空字符
+- 机构实体支持 `org_id_8` 与 `org_id_4` 两种机构号类别
+- 机构实体可通过 `include_hierarchy` 控制是否返回上级、下级机构信息
+- 行业实体仅返回标准化 ID 与名称，不返回层级扩展信息
+- 每个结果项额外保留原始输入名称 `source`，便于调用方和标准化结果一一对应
+- 未命中的实体不会被剔除，而是保留原始名称并返回空 `id`
+
+**处理逻辑：**
+
+1. 对输入参数执行统一校验，包括基础字段、向量检索配置以及 `TRS_DATABASE_LICENSE` 解码校验。
+2. 若 `entity_type=org`：
+   - 根据 `org_id_type` 选择对应的本地机构 CSV 数据；
+   - 先按 `机构名称` 精确匹配，再按 `机构别称` 精确匹配；
+   - 若仍未命中且提供了向量检索配置，则使用 Hybase 进行兜底检索；
+   - 若 `include_hierarchy=yes`，则补充当前机构的上级与下级机构信息并写入 `extra`。
+3. 若 `entity_type=industry`：
+   - 直接查询 Hybase 向量库；
+   - 按 `index_config[0].top_k` 召回候选结果；
+   - 过滤低于 `retrieve_score` 的结果；
+   - 返回首个有效标准化结果（top1）。
 
 **输入参数：**
 
-| 参数名           | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                         | 来源                     |
-| ---------------- | ------ | -------- | ------ | -------- | ------------------------------------------------------------ | ------------------------ |
-| `entities`       | string | 是       | 无     | -        | 逗号分隔的实体名称，如 "浦发银行,工商银行"                   | 本轮配置                 |
-| `entity_type`    | string | 是       | 无     | 见下表   | 实体类型枚举                                                 | 本轮配置                 |
-| `scene`          | string | 是       | 无     | 见下表   | 场景标签（对应 chat_label）                                  | 本轮配置                 |
-| `vector_store`   | json   | 否       | 无     | -        | 向量库连接信息（兜底检索使用）                               | 本轮配置                 |
-| `embedding_service` | json | 否       | 无     | -        | Embedding 服务连接信息（兜底检索使用）                        | 本轮配置                 |
-| `index_config`   | array  | 否       | 无     | -        | 向量库索引（含名称和配置）（兜底检索使用）                    | 本轮配置                 |
-
-**支持的 entity_type：**
-
-| entity_type     | 对应原函数      | 含义 |
-| --------------- | --------------- | ---- |
-| `branch`        | branch_stand    | 分行 |
-| `org`           | org_stand       | 机构 |
-| `area`          | area_stand      | 地域 |
-| `province`      | province_stand  | 省份 |
-| `bank`          | org_stand_5     | 同业银行 |
-| `industry`      | hy_stand        | 行业 |
-| `customer_group`| cust_scale_stand| 人群 |
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+| ------ | ---- | -------- | ------ | -------- | ---- | ---- |
+| `entities` | string | 是 | 无 | - | 待标准化的实体名称，多个实体用英文逗号分隔 | 本轮配置 |
+| `entity_type` | string | 是 | 无 | `org` / `industry` | 实体类型 | 本轮配置 |
+| `org_id_type` | string | 否 | `org_id_8` | `org_id_8` / `org_id_4` | 机构号类别，仅机构场景生效 | 本轮配置 |
+| `include_hierarchy` | string | 否 | `no` | `yes` / `no` | 是否查询机构层级，仅机构场景生效 | 本轮配置 |
+| `vector_store` | json | 否 | 无 | - | 向量库连接配置；行业场景必填，机构场景用于本地未命中的兜底检索 | 本轮配置 |
+| `embedding_service` | json | 否 | 无 | - | Embedding 服务连接配置；行业场景必填，机构场景用于本地未命中的兜底检索 | 本轮配置 |
+| `index_config` | array | 否 | 无 | - | 索引配置列表，当前只读取第 1 项；行业场景必填 | 本轮配置 |
+| `retrieve_score` | float | 否 | `0.3` | `[0,1]` | 向量检索阈值 | 本轮配置 |
 
 **输入示例：**
 
 ```json
 {
-  "entities": "浦发银行,工商银行",
-  "entity_type": "bank",
-  "scene": "tj_ty_index",
-  "vector_store": {
-    "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-    "TRS_DATABASE_DB": "index_qa_db",
-    "TRS_DATABASE_LICENSE": "xxxx"
-  },
-  "embedding_service": {
-    "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
-    "SourceSysId": "05600004",
-    "ConsumerId": "10890001",
-    "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484",
-    "ServiceAction": "AIIfcCptyGtwStmSvc",
-    "ApiName": "bge-m3-fengxian-new"
-  },
-  "index_config": [
-    {
-      "index_name": "index1",
-      "top_k": 1
-    }
-  ]
+  "entities": "北京分行,北分",
+  "entity_type": "org",
+  "org_id_type": "org_id_8",
+  "include_hierarchy": "yes",
+  "vector_store": {},
+  "embedding_service": {},
+  "index_config": [],
+  "retrieve_score": 0.3
 }
 ```
 
 **输出参数：**
 
-| 参数名      | 类型  | 说明                                                   |
-| ----------- | ----- | ------------------------------------------------------ |
-| `normalized` | array | 标准化后的实体列表，每项含 `name`（规范名称）和 `id`（系统 ID，未命中时为空字符串） |
+| 参数名 | 类型 | 说明 |
+| ------ | ---- | ---- |
+| `entity_type` | string | 输出实体类型，大写值：`ORG` 或 `INDUSTRY` |
+| `normalized` | array | 标准化结果数组 |
+
+`normalized` 数组元素字段如下：
+
+| 字段名 | 类型 | 说明 |
+| ------ | ---- | ---- |
+| `source` | string | 原始输入名称，用于与标准化结果对应 |
+| `id` | string | 标准化后的实体 ID |
+| `name` | string | 标准化后的实体名称 |
+| `level` | string | 实体所属层级；行业场景为空字符串 |
+| `extra` | string | 机构场景开启层级查询时返回 JSON 字符串，包含 `parent` 和 `children`；其他情况为空字符串 |
 
 **输出示例：**
 
@@ -4035,52 +4039,58 @@ retrieval_results 中每项包含：
   "code": 200,
   "msg": "请求成功",
   "data": {
+    "entity_type": "ORG",
     "normalized": [
-      {"name": "浦发银行", "id": "00000001"},
-      {"name": "工商银行", "id": "00000002"}
+      {
+        "source": "北京分行",
+        "id": "01500000",
+        "name": "北京分行",
+        "level": "2",
+        "extra": "{\"parent\":{\"id\":\"00000001\",\"name\":\"浦发银行\",\"level\":\"1\"},\"children\":[{\"id\":\"01510100\",\"name\":\"北京分行海淀区支行\",\"level\":\"3\"},{\"id\":\"01510200\",\"name\":\"北京分行朝阳支行\",\"level\":\"3\"}]}"
+      },
+      {
+        "source": "北分",
+        "id": "01500000",
+        "name": "北京分行",
+        "level": "2",
+        "extra": "{\"parent\":{\"id\":\"00000001\",\"name\":\"浦发银行\",\"level\":\"1\"},\"children\":[{\"id\":\"01510100\",\"name\":\"北京分行海淀区支行\",\"level\":\"3\"},{\"id\":\"01510200\",\"name\":\"北京分行朝阳支行\",\"level\":\"3\"}]}"
+      }
     ]
   }
 }
 ```
 
-**使用场景示例：**
-
-**场景 1：tj_ty_index 场景，bank 类型**
+**行业场景输出示例：**
 
 ```json
 {
   "code": 200,
+  "msg": "请求成功",
   "data": {
+    "entity_type": "INDUSTRY",
     "normalized": [
-      {"name": "浦发银行", "id": "00000001"},
-      {"name": "工商银行", "id": "00000002"}
+      {
+        "source": "金融业",
+        "id": "1231456",
+        "name": "金融业",
+        "level": "",
+        "extra": ""
+      }
     ]
   }
 }
 ```
 
-**场景 2：cwfx_index 场景，industry 类型**
+**补充说明：**
 
-```json
-{
-  "code": 200,
-  "data": {
-    "normalized": [
-      {"name": "通用设备制造业", "id": "00000001"}
-    ]
-  }
-}
-```
-
-**说明：**
-
-- 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500`
-- `entity_type` 传入非法值时返回 `code=400`
-- `scene` 支持的标准取值为：`cwfx_index`、`cwfxkq_index`、`tj_ty_index`、`jg_incex`、`ncma_index`（示例仅展示其中部分场景）
-- 找不到 ID 的实体不会被剔除，而是以 `id=""` 保留在结果中，由调用方决定如何处理
-- 机构 类型实体采用本地数据精确匹配 + 向量检索兜底的策略
-- 行业 / 客群 类型实体直接采用向量检索策略
-- 向量检索的召回条数由 `index_config` 中的 `top_k` 控制
+- 参数校验失败时返回 `code=400`
+- 算子运行异常时返回 `code=500`
+- 当提供了 `vector_store` 时，会先解密 `TRS_DATABASE_LICENSE`，解密失败会作为参数错误返回
+- 示例中的 `TRS_DATABASE_LICENSE` 为占位值，实际调用时需替换为真实可解析的加密串
+- 机构场景下，本地数据未命中且向量检索不可用时，不抛异常，返回空 `id` 的结果项
+- 行业实体必须提供 `vector_store`、`embedding_service` 和 `index_config[0].index_name`
+- `index_config[0].top_k` 用于控制行业场景的候选召回数量，但最终仍只返回 1 条标准化结果
+- 机构层级查询仅返回同一机构号类别数据集中的上级和下级机构；若上级机构无法在本地表中反查到完整记录，则 `extra.parent` 返回空对象 `{}`
 
 #### 3.4.2 结构化内容抽取算子
 
