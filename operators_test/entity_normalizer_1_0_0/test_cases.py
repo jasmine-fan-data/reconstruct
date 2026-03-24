@@ -28,6 +28,7 @@ def test_run_case(case):
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
     assert_response_shape(result)
+    assert isinstance(result["data"], dict)
     if result["code"] == 200:
-        assert "normalized" in result["data"]
+        assert result["data"]["entity_type"] in {"ORG", "INDUSTRY"}
         assert isinstance(result["data"]["normalized"], list)

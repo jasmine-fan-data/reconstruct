@@ -3,69 +3,178 @@
 import json
 from typing import Any, Dict
 
-from core import ENTITY_KNOWLEDGE_TYPE_MAP, normalize_entities
+from core import (
+    ENTITY_TYPE_INDUSTRY,
+    ENTITY_TYPE_ORG,
+    ORG_ID_TYPE_LENGTH_MAP,
+    OUTPUT_ENTITY_TYPE_MAP,
+    normalize_entities,
+)
 from log import logger
-from response import ResponseCode, ResponseMessage, ResMsg
+from response import ResponseCode, ResponseMessage
+
+VALID_ENTITY_TYPES = {ENTITY_TYPE_ORG, ENTITY_TYPE_INDUSTRY}
+VALID_ORG_ID_TYPES = set(ORG_ID_TYPE_LENGTH_MAP.keys())
+VALID_INCLUDE_HIERARCHY_VALUES = {"yes", "no"}
+
+
+def _parse_bool_flag(value: Any) -> str:
+    """将层级查询参数标准化为 yes/no。"""
+    normalized = str(value or "").strip().lower()
+    if normalized in {"", "no", "false", "0", "n"}:
+        return "no"
+    if normalized in {"yes", "true", "1", "y"}:
+        return "yes"
+    return normalized
+
+
+def _validate_inputs(inputs: Dict[str, Any]) -> tuple[bool, str]:
+    """校验并预处理输入参数。"""
+
+    # 1. 基础参数校验
+    entities = str(inputs.get("entities") or "").strip()
+    if not entities:
+        return False, "参数校验失败: entities 不能为空"
+
+    entity_type = str(inputs.get("entity_type") or "").strip().lower()
+    if entity_type not in VALID_ENTITY_TYPES:
+        return False, f"参数校验失败: entity_type 无效，支持值为 {VALID_ENTITY_TYPES}"
+
+    org_id_type = str(inputs.get("org_id_type") or "org_id_8").strip().lower()
+    if org_id_type not in VALID_ORG_ID_TYPES:
+        return False, f"参数校验失败: org_id_type 无效，支持值为 {VALID_ORG_ID_TYPES}"
+
+    include_hierarchy = _parse_bool_flag(inputs.get("include_hierarchy", "no"))
+    if include_hierarchy not in VALID_INCLUDE_HIERARCHY_VALUES:
+        return False, "参数校验失败: include_hierarchy 无效，支持值为 yes/no"
+
+    # 更新处理后的值
+    inputs["entity_type"] = entity_type
+    inputs["org_id_type"] = org_id_type
+    inputs["include_hierarchy"] = include_hierarchy
+
+    # 2. 向量库配置校验（如果提供）
+    vector_store = inputs.get("vector_store") or {}
+    embedding_service = inputs.get("embedding_service") or {}
+
+    if embedding_service and not vector_store:
+        return False, "参数校验失败: 提供 embedding_service 时必须同时提供 vector_store"
+
+    if vector_store:
+        if not isinstance(vector_store, dict):
+            return False, "参数校验失败: vector_store 必须为对象类型"
+
+        required_vector_fields = ["TRS_DATABASE_HOSTS", "TRS_DATABASE_DB", "TRS_DATABASE_LICENSE"]
+        for field in required_vector_fields:
+            if not vector_store.get(field):
+                return False, f"参数校验失败: vector_store 缺少必需字段 '{field}'"
+
+        # Mock 算子：不依赖 pycryptodome，不解密真实 LICENSE；写入占位账号供接口形态与生产一致
+        vector_store["TRS_DATABASE_USER"] = "mock-user"
+        vector_store["TRS_DATABASE_PWD"] = "mock-password"
+
+        if not embedding_service:
+            return False, "参数校验失败: 提供 vector_store 时必须同时提供 embedding_service"
+
+    # 3. Embedding 服务校验（如果提供）
+    if embedding_service:
+        if not isinstance(embedding_service, dict):
+            return False, "参数校验失败: embedding_service 必须为对象类型"
+
+        required_emb_fields = ["ModelSDKUrl", "SourceSysId", "ConsumerId", "ServiceAdr", "ServiceAction", "ApiName"]
+        for field in required_emb_fields:
+            if not embedding_service.get(field):
+                return False, f"参数校验失败: embedding_service 缺少必需字段 '{field}'"
+
+    # 4. 索引配置校验
+    index_config = inputs.get("index_config") or []
+    if index_config:
+        if not isinstance(index_config, list):
+            return False, "参数校验失败: index_config 必须为数组类型"
+        inputs["index_config"] = [item for item in index_config if isinstance(item, dict)]
+
+        if inputs["index_config"]:
+            try:
+                top_k = int(inputs["index_config"][0].get("top_k", 3))
+                if top_k < 1:
+                    return False, "参数校验失败: index_config[0].top_k 必须 >= 1"
+            except (TypeError, ValueError):
+                return False, "参数校验失败: index_config[0].top_k 必须为整数"
+
+    # 5. 检索阈值校验
+    retrieve_score = inputs.get("retrieve_score", 0.3)
+    try:
+        retrieve_score = float(retrieve_score)
+        if not (0 <= retrieve_score <= 1):
+            return False, "参数校验失败: retrieve_score 必须在 [0, 1] 范围内"
+        inputs["retrieve_score"] = retrieve_score
+    except (TypeError, ValueError):
+        return False, "参数校验失败: retrieve_score 必须为数值类型"
+
+    # 6. 行业实体特殊校验
+    if entity_type == ENTITY_TYPE_INDUSTRY:
+        if not vector_store:
+            return False, "参数校验失败: 行业实体必须提供 vector_store"
+        if not embedding_service:
+            return False, "参数校验失败: 行业实体必须提供 embedding_service"
+        if not inputs.get("index_config") or not str(inputs["index_config"][0].get("index_name") or "").strip():
+            return False, "参数校验失败: 行业实体必须提供 index_config[0].index_name"
+
+    return True, ""
 
 
 def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
-    """Entity normalizer operator entry.
+    """实体标准化算子入口。"""
+    entity_type = str(inputs.get("entity_type") or "").strip().lower()
+    default_data = {
+        "entity_type": OUTPUT_ENTITY_TYPE_MAP.get(entity_type, ""),
+        "normalized": [],
+    }
 
-    Args:
-        inputs: Operator input parameters.
-
-    Returns:
-        Standard response with normalized entity list.
-    """
-    resp = ResMsg()
     try:
-        entities = str(inputs.get("entities") or "")
-        entity_type = str(inputs.get("entity_type") or "")
-        scene = str(inputs.get("scene") or "")
+        # 参数校验（直接修改 inputs）
+        is_valid, error_msg = _validate_inputs(inputs)
+        if not is_valid:
+            return {
+                "code": ResponseCode.PARAM_FAIL,
+                "msg": error_msg,
+                "data": default_data,
+            }
 
-        if not entities:
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg=ResponseMessage.PARAM_FAIL + ": entities 不能为空",
-                data={},
-            )
-            return resp.data
-        if entity_type not in ENTITY_KNOWLEDGE_TYPE_MAP:
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg=ResponseMessage.PARAM_FAIL + ": entity_type 非法",
-                data={},
-            )
-            return resp.data
-        if not scene:
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg=ResponseMessage.PARAM_FAIL + ": scene 不能为空",
-                data={},
-            )
-            return resp.data
+        # 提取参数
+        index_config = inputs.get("index_config") or []
+        index_name = ""
+        retrieve_num = 3
+        if index_config:
+            index_name = str(index_config[0].get("index_name") or "").strip()
+            retrieve_num = int(index_config[0].get("top_k", 3))
 
-        vector_store = inputs.get("vector_store") or {}
-        embedding_service = inputs.get("embedding_service") or {}
-        index_config_input = inputs.get("index_config") or []
-        index_config = [item for item in index_config_input if isinstance(item, dict)]
-
-        normalized = normalize_entities(entities, entity_type, scene, "", vector_store, embedding_service)
-        resp.update(
-            code=ResponseCode.SUCCESS,
-            msg=ResponseMessage.SUCCESS,
-            data={"normalized": normalized},
+        # 调用核心逻辑
+        result = normalize_entities(
+            entities=str(inputs.get("entities") or ""),
+            entity_type=inputs["entity_type"],
+            org_id_type=inputs["org_id_type"],
+            include_hierarchy=inputs["include_hierarchy"] == "yes",
+            vector_store=inputs.get("vector_store") or {},
+            embedding_service=inputs.get("embedding_service") or {},
+            index_name=index_name,
+            retrieve_num=retrieve_num,
+            retrieve_score=inputs["retrieve_score"],
         )
-        return resp.data
+
+        return {
+            "code": ResponseCode.SUCCESS,
+            "msg": ResponseMessage.SUCCESS,
+            "data": result,
+        }
 
     except Exception as exc:
-        logger.exception("entity_normalizer 执行异常")
-        resp.update(
-            code=ResponseCode.BUSINESS_FAIL,
-            msg=ResponseMessage.BUSINESS_FAIL + ": " + str(exc),
-            data={},
-        )
-        return resp.data
+        logger.exception("entity_normalizer execution failed")
+        return {
+            "code": ResponseCode.BUSINESS_FAIL,
+            "msg": f"{ResponseMessage.BUSINESS_FAIL}: {str(exc)}",
+            "data": default_data,
+        }
 
 
 if __name__ == "__main__":
@@ -85,91 +194,25 @@ if __name__ == "__main__":
 
     test_cases = [
         {
-            "desc": "bank 类型精确匹配 - tj_ty_index 场景（含别名）",
+            "desc": "org local exact match",
             "inputs": {
-                "entities": "浦发银行,工商银行",
-                "entity_type": "bank",
-                "scene": "tj_ty_index",
-                "vector_store": _VECTOR_STORE,
-                "embedding_service": _EMBEDDING_SERVICE,
-                "index_config": [{"index_name": "entity_index", "top_k": 1}],
+                "entities": "北京分行,北分",
+                "entity_type": "org",
+                "org_id_type": "org_id_8",
+                "include_hierarchy": "yes",
+                "vector_store": {},
+                "embedding_service": {},
+                "index_config": [],
             },
         },
         {
-            "desc": "industry 类型向量检索兜底 - cwfx_index 场景",
+            "desc": "industry vector config required",
             "inputs": {
-                "entities": "通用设备制造业",
+                "entities": "金融业",
                 "entity_type": "industry",
-                "scene": "cwfx_index",
                 "vector_store": _VECTOR_STORE,
                 "embedding_service": _EMBEDDING_SERVICE,
                 "index_config": [{"index_name": "entity_index", "top_k": 1}],
-            },
-        },
-        {
-            "desc": "branch 类型精确匹配 - jg_index 场景",
-            "inputs": {
-                "entities": "总行",
-                "entity_type": "branch",
-                "scene": "jg_index",
-                "vector_store": _VECTOR_STORE,
-                "embedding_service": _EMBEDDING_SERVICE,
-                "index_config": [{"index_name": "entity_index", "top_k": 1}],
-            },
-        },
-        {
-            "desc": "customer_group 类型向量检索 - cwfxkq_index 场景",
-            "inputs": {
-                "entities": "中型",
-                "entity_type": "customer_group",
-                "scene": "cwfxkq_index",
-                "vector_store": _VECTOR_STORE,
-                "embedding_service": _EMBEDDING_SERVICE,
-                "index_config": [{"index_name": "entity_index", "top_k": 1}],
-            },
-        },
-        {
-            "desc": "org 类型未命中 - id 返回空字符串",
-            "inputs": {
-                "entities": "不存在的机构",
-                "entity_type": "org",
-                "scene": "ncma_index",
-                "vector_store": _VECTOR_STORE,
-                "embedding_service": _EMBEDDING_SERVICE,
-                "index_config": [{"index_name": "entity_index", "top_k": 1}],
-            },
-        },
-        {
-            "desc": "entities 为空 - 参数校验失败",
-            "inputs": {
-                "entities": "",
-                "entity_type": "org",
-                "scene": "ncma_index",
-                "vector_store": {},
-                "embedding_service": {},
-                "index_config": [],
-            },
-        },
-        {
-            "desc": "entity_type 非法 - 参数校验失败",
-            "inputs": {
-                "entities": "上海分行",
-                "entity_type": "unknown_type",
-                "scene": "ncma_index",
-                "vector_store": {},
-                "embedding_service": {},
-                "index_config": [],
-            },
-        },
-        {
-            "desc": "scene 为空 - 参数校验失败",
-            "inputs": {
-                "entities": "浦发银行",
-                "entity_type": "bank",
-                "scene": "",
-                "vector_store": {},
-                "embedding_service": {},
-                "index_config": [],
             },
         },
     ]

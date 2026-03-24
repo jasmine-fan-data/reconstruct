@@ -3,25 +3,21 @@
 
 class ResponseCode(object):
     """响应状态码常量"""
-
     SUCCESS = 200
-    PARTIAL_SUCCESS = 206
     PARAM_FAIL = 400
     BUSINESS_FAIL = 500
 
 
 class ResponseMessage(object):
     """响应消息常量"""
-
     SUCCESS = "请求成功"
-    PARTIAL_SUCCESS = "请求部分成功"
     PARAM_FAIL = "参数校验失败"
     BUSINESS_FAIL = "业务处理失败"
 
 
 class ResMsg(object):
     """
-    标准响应结构封装（可选使用）
+    标准响应结构封装
     返回结构格式:
     {
         "code": 200,

@@ -1,71 +1,82 @@
 [
   {
-    "name": "bank_exact_match_tj_ty",
-    "desc": "bank 类型 tj_ty_index 场景，多实体",
+    "name": "org_local_hierarchy",
+    "desc": "机构本地精确命中并返回层级信息",
     "input": {
-      "entities": "浦发银行,工商银行",
-      "entity_type": "bank",
-      "scene": "tj_ty_index",
+      "entities": "北京分行,北分",
+      "entity_type": "org",
+      "org_id_type": "org_id_8",
+      "include_hierarchy": "yes",
       "vector_store": {},
       "embedding_service": {},
       "index_config": []
     }
   },
   {
-    "name": "industry_cwfx",
-    "desc": "industry 类型 cwfx_index 场景",
+    "name": "org_vector_fallback",
+    "desc": "机构走 mock 向量兜底",
     "input": {
-      "entities": "通用设备制造业",
+      "entities": "京城分行",
+      "entity_type": "org",
+      "org_id_type": "org_id_8",
+      "include_hierarchy": "yes",
+      "vector_store": {
+        "TRS_DATABASE_HOSTS": "mock-host",
+        "TRS_DATABASE_DB": "mock-db",
+        "TRS_DATABASE_LICENSE": "mock-license"
+      },
+      "embedding_service": {
+        "ModelSDKUrl": "mock-sdk",
+        "SourceSysId": "mock-source",
+        "ConsumerId": "mock-consumer",
+        "ServiceAdr": "mock-service",
+        "ServiceAction": "mock-action",
+        "ApiName": "mock-api"
+      },
+      "index_config": [
+        {
+          "index_name": "mock-index",
+          "top_k": 3
+        }
+      ]
+    }
+  },
+  {
+    "name": "industry_success",
+    "desc": "行业标准化成功",
+    "input": {
+      "entities": "金融业",
       "entity_type": "industry",
-      "scene": "cwfx_index",
-      "vector_store": {},
-      "embedding_service": {},
-      "index_config": []
+      "vector_store": {
+        "TRS_DATABASE_HOSTS": "mock-host",
+        "TRS_DATABASE_DB": "mock-db",
+        "TRS_DATABASE_LICENSE": "mock-license"
+      },
+      "embedding_service": {
+        "ModelSDKUrl": "mock-sdk",
+        "SourceSysId": "mock-source",
+        "ConsumerId": "mock-consumer",
+        "ServiceAdr": "mock-service",
+        "ServiceAction": "mock-action",
+        "ApiName": "mock-api"
+      },
+      "index_config": [
+        {
+          "index_name": "mock-index",
+          "top_k": 1
+        }
+      ],
+      "retrieve_score": 0.3
     }
   },
   {
-    "name": "branch_jg",
-    "desc": "branch 类型 jg_index 场景",
-    "input": {
-      "entities": "总行",
-      "entity_type": "branch",
-      "scene": "jg_index",
-      "vector_store": {},
-      "embedding_service": {},
-      "index_config": []
-    }
-  },
-  {
-    "name": "customer_group_cwfxkq",
-    "desc": "customer_group 类型 cwfxkq_index 场景",
-    "input": {
-      "entities": "中型",
-      "entity_type": "customer_group",
-      "scene": "cwfxkq_index",
-      "vector_store": {},
-      "embedding_service": {},
-      "index_config": []
-    }
-  },
-  {
-    "name": "org_not_found_empty_id",
-    "desc": "org 类型未命中时 id 为空",
+    "name": "org_not_found",
+    "desc": "机构未命中时返回空ID",
     "input": {
       "entities": "不存在的机构",
       "entity_type": "org",
-      "scene": "ncma_index",
-      "vector_store": {},
-      "embedding_service": {},
-      "index_config": []
-    }
-  },
-  {
-    "name": "entities_empty",
-    "desc": "entities 为空触发参数校验",
-    "input": {
-      "entities": "",
-      "entity_type": "org",
-      "scene": "ncma_index",
+      "org_id_type": "org_id_8",
+      "include_hierarchy": "yes",
       "vector_store": {},
       "embedding_service": {},
       "index_config": []
@@ -73,26 +84,18 @@
   },
   {
     "name": "invalid_entity_type",
-    "desc": "entity_type 非法触发参数校验",
+    "desc": "非法实体类型触发参数校验",
     "input": {
-      "entities": "上海分行",
-      "entity_type": "unknown_type",
-      "scene": "ncma_index",
-      "vector_store": {},
-      "embedding_service": {},
-      "index_config": []
+      "entities": "北京分行",
+      "entity_type": "bank"
     }
   },
   {
-    "name": "scene_empty",
-    "desc": "scene 为空触发参数校验",
+    "name": "industry_missing_vector_store",
+    "desc": "行业缺少向量配置触发参数校验",
     "input": {
-      "entities": "浦发银行",
-      "entity_type": "bank",
-      "scene": "",
-      "vector_store": {},
-      "embedding_service": {},
-      "index_config": []
+      "entities": "金融业",
+      "entity_type": "industry"
     }
   }
 ]
