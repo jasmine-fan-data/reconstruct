@@ -65,20 +65,31 @@ def test_message_not_dict_returns_400(main_mod):
     assert r["code"] == 400
 
 
-def test_enable_synonym_must_be_bool(main_mod):
+def test_enable_synonym_invalid_type_falls_back_to_false(main_mod):
     inp = _base_inputs()
     inp["enable_synonym"] = "true"
-    r = main_mod.run(inp)
-    assert r["code"] == 400
-    assert "布尔值" in r["msg"]
+
+    validated, err = main_mod._validate(inp)
+
+    assert err is None
+    assert validated["enable_synonym"] is False
 
 
-def test_custom_synonyms_invalid_item_returns_400(main_mod):
+def test_custom_synonyms_invalid_items_are_ignored(main_mod):
     inp = _base_inputs()
-    inp["custom_synonyms"] = [{"default_term": "我行"}]
-    r = main_mod.run(inp)
-    assert r["code"] == 400
-    assert "synonym_term" in r["msg"]
+    inp["custom_synonyms"] = [
+        {"default_term": "我行"},
+        {"default_term": "  信用卡  ", "synonym_term": "  贷记卡  "},
+        {"default_term": "", "synonym_term": "无效"},
+        "bad",
+    ]
+
+    validated, err = main_mod._validate(inp)
+
+    assert err is None
+    assert validated["custom_synonyms"] == [
+        {"default_term": "信用卡", "synonym_term": "贷记卡"}
+    ]
 
 
 def test_expand_size_zero_returns_empty_expanded(main_mod, monkeypatch):
