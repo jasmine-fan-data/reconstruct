@@ -1,0 +1,54 @@
+[
+  {
+    "name": "正常场景_基础语句润色",
+    "desc": "基础语句润色（修正的/得误用+语句通顺化）",
+    "input": {
+      "messages": [{"role": "user", "content": "今天出去玩，玩的很开心"}],
+      "polish_prompt": "润色为流畅的书面语，保留原意",
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  },
+  {
+    "name": "正常场景_风格转换润色",
+    "desc": "口语化文本→正式商务文本润色",
+    "input": {
+      "messages": [{"role": "user", "content": "这产品贼好用，用着特顺手，性价比贼高"}],
+      "polish_prompt": "润色为正式商务表达，保留核心卖点",
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  },
+  {
+    "name": "边界场景_空文本输入",
+    "desc": "输入文本为空，校验参数处理逻辑",
+    "input": {
+      "messages": [{"role": "user", "content": ""}],
+      "polish_prompt": "默认提示词",
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  },
+  {
+    "name": "边界场景_超长文本输入",
+    "desc": "超长文本（500字）润色，校验性能和格式",
+    "input": {
+      "messages": [{"role": "user", "content": "今夭早上我起的很完，推开窗门就看见外面下着细细小雨，风呼呼的吹过来，吹的我头发都乱七八遭的，我赶紧把窗关紧，怕雨飘进屋里打温桌子。我走到厨方，想煮碗面条吃，结果发现煤气忘关了，吓的我心跳的好快，赶紧跑过去关掉，手都有点抖抖的，差点就出大事了，以后一定要记的关好各种开关，不能马湖大意。\n吃完早饭，我打算去超是买东西，穿好鞋子出门，走在路上，路很滑，不小心摔了一胶，膝盖有点疼，我慢慢爬起来，拍了拍身上的泥，继续往前走，走到半路，发现手机忘带了，又得折回家拿，来来回回跑的我好累，心里烦燥的很，觉的自己总是丢三拉四的，做什么事都不专心。\n\n到了超是，里面人好多，挤来挤去的，我想买牛奶、面包和苹果，找了半天没找到苹果在哪，问了服务员，服务员指了指角落，我过去拿了几个，付钱的时候，发现钱包里钱不够，又少拿了一样东西，才勉强付完钱，提着袋子慢慢走回家，路上还下雨了，没带伞，被雨淋的浑身湿露露的，回到家就躺床上休息，觉的这一天过的太糟糕了，啥事儿都不顺心，真希望明天能好一点，不在出这么多错务，安安稳稳的过一天就好啦。"}],
+      "polish_prompt": "修正错别字+润色语句+保留段落结构，保持原意",
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  }
+]
