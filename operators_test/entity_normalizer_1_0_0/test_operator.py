@@ -162,6 +162,7 @@ def test_org_local_exact_match_with_hierarchy():
     assert result["code"] == 200
     assert result["data"]["entity_type"] == "ORG"
     item = result["data"]["normalized"][0]
+    assert item["source"] == "北京分行"
     assert item["id"] == "01500000"
     assert item["name"] == "北京分行"
     assert item["level"] == "2"
@@ -184,6 +185,7 @@ def test_org_alias_match_returns_same_standard_name():
         }
     )
     item = result["data"]["normalized"][0]
+    assert item["source"] == "北分"
     assert item["id"] == "01500000"
     assert item["name"] == "北京分行"
     assert item["extra"] == ""
@@ -203,6 +205,7 @@ def test_org_vector_fallback_hits_mock_record():
         }
     )
     item = result["data"]["normalized"][0]
+    assert item["source"] == "京城分行"
     assert item["id"] == "01500000"
     assert item["name"] == "北京分行"
     assert json.loads(item["extra"])["parent"]["name"] == "浦发银行"
@@ -222,6 +225,7 @@ def test_org_vector_fallback_respects_org_id_type():
         }
     )
     item = result["data"]["normalized"][0]
+    assert item["source"] == "徐州开发机构"
     assert item["id"] == "1113"
     assert item["name"] == "南京分行-徐州开发区支行"
     extra = json.loads(item["extra"])
@@ -242,6 +246,7 @@ def test_org_parent_not_found_returns_empty_object():
         }
     )
     item = result["data"]["normalized"][0]
+    assert item["source"] == "未知上级机构"
     assert item["id"] == "09990000"
     assert json.loads(item["extra"])["parent"] == {}
 
@@ -256,6 +261,7 @@ def test_org_unknown_entity_keeps_empty_id_and_empty_hierarchy():
         }
     )
     item = result["data"]["normalized"][0]
+    assert item["source"] == "完全不存在的机构名"
     assert item["name"] == "完全不存在的机构名"
     assert item["id"] == ""
     assert item["level"] == ""
@@ -269,6 +275,7 @@ def test_industry_success_returns_unified_structure():
     assert result["data"]["entity_type"] == "INDUSTRY"
     item = result["data"]["normalized"][0]
     assert item == {
+        "source": "金融业",
         "id": "1231456",
         "name": "金融业",
         "level": "",
@@ -280,6 +287,7 @@ def test_industry_unknown_entity_returns_empty_fields():
     main = load_operator_main(MOCK_OPERATOR_DIR)
     result = main.run(_industry_inputs("未知行业"))
     item = result["data"]["normalized"][0]
+    assert item["source"] == "未知行业"
     assert item["id"] == ""
     assert item["name"] == "未知行业"
     assert item["level"] == ""
@@ -295,8 +303,10 @@ def test_multiple_entities_preserve_order():
             "include_hierarchy": "no",
         }
     )
+    sources = [item["source"] for item in result["data"]["normalized"]]
     names = [item["name"] for item in result["data"]["normalized"]]
     ids = [item["id"] for item in result["data"]["normalized"]]
+    assert sources == ["北京分行", "北分", "完全不存在的机构名"]
     assert names == ["北京分行", "北京分行", "完全不存在的机构名"]
     assert ids == ["01500000", "01500000", ""]
 

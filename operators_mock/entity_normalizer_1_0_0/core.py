@@ -126,6 +126,7 @@ def _split_entities(entities: str) -> List[str]:
 def _empty_normalized(name: str) -> Dict[str, str]:
     """构造未命中的标准返回。"""
     return {
+        "source": name,
         "id": "",
         "name": name,
         "level": "",
@@ -264,6 +265,7 @@ def _normalize_org_entity(
         return result
 
     return {
+        "source": query,
         "id": record["id"],
         "name": record["name"],
         "level": record["level"],
@@ -295,6 +297,7 @@ def _normalize_industry_entity(
         return _empty_normalized(query)
 
     return {
+        "source": query,
         "id": record["id"],
         "name": record["name"],
         "level": "",
@@ -340,7 +343,7 @@ def normalize_entities(
                     vector_store=vector_store,
                     embedding_service=embedding_service,
                     index_name=index_name,
-                    retrieve_num=1,
+                    retrieve_num=retrieve_num,
                     retrieve_score=retrieve_score,
                 )
             )
