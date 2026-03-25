@@ -5212,11 +5212,13 @@ c1 AND (c2 OR NOT c3)
 
 **算子名称：** http_caller
 
-**功能说明**：通用 HTTP 请求调用算子，用于编排流程中接入基础 REST 接口。支持同步请求、自定义查询参数与请求头、常见请求体格式，以及 Bearer、Basic、API Key 认证。
+**功能说明**：通用 HTTP 请求调用算子，用于编排流程中接入基础 REST 接口。支持同步请求、自定义查询参数与请求头、常见请求体格式。
+
+若目标接口需要认证信息，调用方应直接将认证内容写入 `headers` 或 `query_params`，例如 Bearer Token 可写入 `headers.Authorization`，API Key 可写入 `headers.X-API-Key` 或 `query_params.token`。
 
 **能力边界：**
 
-- 可支持：同步 REST 请求、`GET/POST/PUT/PATCH/DELETE`、查询参数、请求头、JSON 请求体、原始文本请求体、`application/x-www-form-urlencoded`、Bearer/Basic/API Key 认证、超时控制。
+- 可支持：同步 REST 请求、`GET/POST/PUT/PATCH/DELETE`、查询参数、请求头、JSON 请求体、原始文本请求体、`application/x-www-form-urlencoded`、超时控制。
 - 不支持：重试/降级/回退、流式响应、文件上传下载、`multipart/form-data`、代理、Cookie/Session 管理、动态对象结构输入输出。
 
 **输入参数：**
@@ -5229,20 +5231,7 @@ c1 AND (c2 OR NOT c3)
 | `headers` | string | 否 | `{}` | 合法 JSON 对象字符串 | 请求头 | 本轮配置 |
 | `body` | string | 否 | 空串 | - | 请求体内容 | 本轮配置 |
 | `body_type` | string | 否 | `json` | `json/raw/form_urlencoded` | 请求体编码方式 | 本轮配置 |
-| `auth_type` | string | 否 | `none` | `none/bearer/basic/api_key` | 认证方式 | 本轮配置 |
-| `auth_config` | object | 否 | `{}` | 对象 | 认证配置对象；`auth_type=none` 时可传空对象 | 本轮配置 |
 | `timeout_seconds` | integer | 否 | `30` | `1-300` | 超时时间，单位秒 | 本轮配置 |
-
-`auth_config` 字段说明：
-
-| 字段名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
-| ------ | ---- | -------- | ------ | -------- | ---- | ---- |
-| `auth_token` | string | 否 | 空串 | - | Bearer Token | 本轮配置 |
-| `auth_username` | string | 否 | 空串 | - | Basic 用户名 | 本轮配置 |
-| `auth_password` | string | 否 | 空串 | - | Basic 密码 | 本轮配置 |
-| `auth_api_key_name` | string | 否 | 空串 | - | API Key 名称 | 本轮配置 |
-| `auth_api_key_value` | string | 否 | 空串 | - | API Key 值 | 本轮配置 |
-| `auth_api_key_location` | string | 否 | `header` | `header/query` | API Key 注入位置 | 本轮配置 |
 
 **输入示例：**
 
@@ -5251,13 +5240,9 @@ c1 AND (c2 OR NOT c3)
   "url": "https://httpbin.org/post",
   "method": "POST",
   "query_params": "{\"source\":\"demo\"}",
-  "headers": "{\"Content-Type\":\"application/json\",\"User-Agent\":\"MyApp/1.0\"}",
+  "headers": "{\"Content-Type\":\"application/json\",\"Authorization\":\"Bearer demo-token\",\"User-Agent\":\"MyApp/1.0\"}",
   "body": "{\"name\":\"test\",\"value\":123}",
   "body_type": "json",
-  "auth_type": "bearer",
-  "auth_config": {
-    "auth_token": "demo-token"
-  },
   "timeout_seconds": 30
 }
 ```
@@ -5267,7 +5252,7 @@ c1 AND (c2 OR NOT c3)
 | 参数名 | 类型 | 说明 |
 | ------ | ---- | ---- |
 | `status` | integer | 目标接口返回的 HTTP 状态码 |
-| `result` | string | 响应体原文 |
+| `response` | string | 响应体原文 |
 | `total_time` | float | 从发起请求到收到完整响应所花费的总时间 |
 | `response_size` | integer | 响应体的字节数 |
 | `response_headers` | string | 响应头，JSON 对象字符串 |
@@ -5289,7 +5274,7 @@ c1 AND (c2 OR NOT c3)
   "msg": "请求成功",
   "data": {
     "status": 200,
-    "result": "{\"ok\":true,\"echo\":{\"name\":\"test\",\"value\":123}}",
+    "response": "{\"ok\":true,\"echo\":{\"name\":\"test\",\"value\":123}}",
     "total_time": 0.143251,
     "response_size": 39,
     "response_headers": "{\"Content-Type\":\"application/json\",\"Content-Length\":\"39\"}",

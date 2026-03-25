@@ -5,7 +5,6 @@ Run: uv run pytest operators_test/http_caller_1_0_0/test_operator.py -v
 
 from __future__ import annotations
 
-import base64
 import json
 import threading
 import time
@@ -151,7 +150,7 @@ def test_post_json_success():
             }
         )
         assert result["code"] == 200
-        payload = json.loads(result["data"]["result"])
+        payload = json.loads(result["data"]["response"])
         assert result["data"]["status"] == 200
         assert payload["body"] == {"name": "test", "value": 123}
         assert payload["content_type"].startswith("application/json")
@@ -160,7 +159,7 @@ def test_post_json_success():
         server.server_close()
 
 
-def test_get_query_params_and_bearer_auth():
+def test_get_query_params_and_authorization_header():
     server, base_url = _start_server()
     try:
         main = _load_main()
@@ -169,16 +168,14 @@ def test_get_query_params_and_bearer_auth():
                 "url": f"{base_url}/echo",
                 "method": "GET",
                 "query_params": "{\"q\":\"hello\"}",
-                "headers": "{}",
+                "headers": "{\"Authorization\":\"Bearer secret-token\"}",
                 "body": "",
                 "body_type": "raw",
-                "auth_type": "bearer",
-                "auth_config": {"auth_token": "secret-token"},
                 "timeout_seconds": 5,
             }
         )
         assert result["code"] == 200
-        payload = json.loads(result["data"]["result"])
+        payload = json.loads(result["data"]["response"])
         assert payload["query"]["q"] == "hello"
         assert payload["authorization"] == "Bearer secret-token"
     finally:
@@ -186,7 +183,7 @@ def test_get_query_params_and_bearer_auth():
         server.server_close()
 
 
-def test_api_key_in_query_success():
+def test_query_params_can_carry_auth_token():
     server, base_url = _start_server()
     try:
         main = _load_main()
@@ -194,21 +191,15 @@ def test_api_key_in_query_success():
             {
                 "url": f"{base_url}/echo",
                 "method": "GET",
-                "query_params": "{}",
+                "query_params": "{\"token\":\"api-123\"}",
                 "headers": "{}",
                 "body": "",
                 "body_type": "raw",
-                "auth_type": "api_key",
-                "auth_config": {
-                    "auth_api_key_name": "token",
-                    "auth_api_key_value": "api-123",
-                    "auth_api_key_location": "query",
-                },
                 "timeout_seconds": 5,
             }
         )
         assert result["code"] == 200
-        payload = json.loads(result["data"]["result"])
+        payload = json.loads(result["data"]["response"])
         assert payload["query"]["token"] == "api-123"
     finally:
         server.shutdown()
@@ -231,7 +222,7 @@ def test_form_urlencoded_success():
             }
         )
         assert result["code"] == 200
-        payload = json.loads(result["data"]["result"])
+        payload = json.loads(result["data"]["response"])
         assert payload["body"] == {"name": "alice", "age": "30"}
         assert payload["content_type"].startswith("application/x-www-form-urlencoded")
     finally:
@@ -239,7 +230,7 @@ def test_form_urlencoded_success():
         server.server_close()
 
 
-def test_basic_auth_success():
+def test_authorization_header_can_carry_basic_auth():
     server, base_url = _start_server()
     try:
         main = _load_main()
@@ -248,21 +239,15 @@ def test_basic_auth_success():
                 "url": f"{base_url}/basic",
                 "method": "POST",
                 "query_params": "{}",
-                "headers": "{}",
+                "headers": "{\"Authorization\":\"Basic dXNlcjE6cGFzczE=\"}",
                 "body": "",
                 "body_type": "raw",
-                "auth_type": "basic",
-                "auth_config": {
-                    "auth_username": "user1",
-                    "auth_password": "pass1",
-                },
                 "timeout_seconds": 5,
             }
         )
         assert result["code"] == 200
-        payload = json.loads(result["data"]["result"])
-        expected = "Basic " + base64.b64encode(b"user1:pass1").decode("ascii")
-        assert payload["authorization"] == expected
+        payload = json.loads(result["data"]["response"])
+        assert payload["authorization"] == "Basic dXNlcjE6cGFzczE="
     finally:
         server.shutdown()
         server.server_close()
@@ -300,7 +285,7 @@ def test_upstream_non_2xx_returns_500_and_data():
         assert result["code"] == 500
         assert result["data"]["status"] == 404
         assert "HTTP 404" in result["msg"]
-        assert "resource not found" in result["data"]["result"]
+        assert "resource not found" in result["data"]["response"]
     finally:
         server.shutdown()
         server.server_close()
@@ -379,7 +364,7 @@ def test_put_method(http_server):
         "timeout_seconds": 5,
     })
     assert result["code"] == 200
-    payload = json.loads(result["data"]["result"])
+    payload = json.loads(result["data"]["response"])
     assert payload["method"] == "PUT"
 
 
@@ -393,7 +378,7 @@ def test_patch_method(http_server):
         "timeout_seconds": 5,
     })
     assert result["code"] == 200
-    payload = json.loads(result["data"]["result"])
+    payload = json.loads(result["data"]["response"])
     assert payload["method"] == "PATCH"
 
 
@@ -405,7 +390,7 @@ def test_delete_method(http_server):
         "timeout_seconds": 5,
     })
     assert result["code"] == 200
-    payload = json.loads(result["data"]["result"])
+    payload = json.loads(result["data"]["response"])
     assert payload["method"] == "DELETE"
 
 
@@ -424,7 +409,7 @@ def test_raw_body_type(http_server):
         "timeout_seconds": 5,
     })
     assert result["code"] == 200
-    payload = json.loads(result["data"]["result"])
+    payload = json.loads(result["data"]["response"])
     assert payload["raw_body"] == "plain text body"
 
 
@@ -438,16 +423,11 @@ def test_api_key_in_header_success(http_server):
     result = main.run({
         "url": f"{http_server}/echo",
         "method": "GET",
-        "auth_type": "api_key",
-        "auth_config": {
-            "auth_api_key_name": "X-API-Key",
-            "auth_api_key_value": "secret-key-123",
-            "auth_api_key_location": "header",
-        },
+        "headers": "{\"X-API-Key\":\"secret-key-123\"}",
         "timeout_seconds": 5,
     })
     assert result["code"] == 200
-    payload = json.loads(result["data"]["result"])
+    payload = json.loads(result["data"]["response"])
     assert payload["x_api_key"] == "secret-key-123"
 
 
@@ -470,79 +450,27 @@ def test_invalid_method_returns_400():
     assert "method" in result["msg"]
 
 
-def test_bearer_missing_token_returns_400():
+def test_validate_inputs_returns_normalized_params():
     main = _load_main()
-    result = main.run({
-        "url": "http://example.com",
+    validated = main.validate_inputs({
+        "url": " http://example.com/echo ",
         "method": "GET",
-        "auth_type": "bearer",
-        "auth_config": {"auth_token": ""},
+        "query_params": "{\"token\":\"demo\"}",
+        "headers": "{\"Authorization\":\"Bearer demo\"}",
+        "timeout_seconds": 5,
     })
-    assert result["code"] == 400
-    assert "auth_token" in result["msg"]
-
-
-def test_basic_missing_username_returns_400():
-    main = _load_main()
-    result = main.run({
-        "url": "http://example.com",
+    assert validated == {
+        "url": "http://example.com/echo",
         "method": "GET",
-        "auth_type": "basic",
-        "auth_config": {
-            "auth_username": "",
-            "auth_password": "pass",
-        },
-    })
-    assert result["code"] == 400
-    assert "auth_username" in result["msg"]
+        "query_params": {"token": "demo"},
+        "headers": {"Authorization": "Bearer demo"},
+        "body": "",
+        "body_type": "json",
+        "timeout_seconds": 5,
+    }
 
 
-def test_basic_missing_password_returns_400():
-    main = _load_main()
-    result = main.run({
-        "url": "http://example.com",
-        "method": "GET",
-        "auth_type": "basic",
-        "auth_config": {
-            "auth_username": "user",
-            "auth_password": "",
-        },
-    })
-    assert result["code"] == 400
-    assert "auth_password" in result["msg"]
-
-
-def test_api_key_missing_name_returns_400():
-    main = _load_main()
-    result = main.run({
-        "url": "http://example.com",
-        "method": "GET",
-        "auth_type": "api_key",
-        "auth_config": {
-            "auth_api_key_name": "",
-            "auth_api_key_value": "val",
-        },
-    })
-    assert result["code"] == 400
-    assert "auth_api_key_name" in result["msg"]
-
-
-def test_api_key_missing_value_returns_400():
-    main = _load_main()
-    result = main.run({
-        "url": "http://example.com",
-        "method": "GET",
-        "auth_type": "api_key",
-        "auth_config": {
-            "auth_api_key_name": "key",
-            "auth_api_key_value": "",
-        },
-    })
-    assert result["code"] == 400
-    assert "auth_api_key_value" in result["msg"]
-
-
-def test_none_auth_accepts_empty_auth_config(monkeypatch):
+def test_validate_inputs_ignores_legacy_auth_fields(monkeypatch):
     main = _load_main()
     captured = {}
 
@@ -550,7 +478,7 @@ def test_none_auth_accepts_empty_auth_config(monkeypatch):
         captured.update(kwargs)
         return {
             "status": 200,
-            "result": "{\"ok\":true}",
+            "response": "{\"ok\":true}",
             "total_time": 0.01,
             "response_size": 11,
             "response_headers": "{}",
@@ -562,24 +490,33 @@ def test_none_auth_accepts_empty_auth_config(monkeypatch):
     result = main.run({
         "url": "http://example.com/echo",
         "method": "GET",
-        "auth_type": "none",
-        "auth_config": {},
+        "auth_type": "bearer",
+        "auth_config": {"auth_token": "legacy-token"},
         "timeout_seconds": 5,
     })
     assert result["code"] == 200
-    assert captured["auth_config"] == {}
+    assert "auth_type" not in captured
+    assert "auth_config" not in captured
 
 
-def test_invalid_auth_config_type_returns_400():
-    main = _load_main()
-    result = main.run({
-        "url": "http://example.com",
-        "method": "GET",
-        "auth_type": "bearer",
-        "auth_config": [],
-    })
-    assert result["code"] == 400
-    assert "auth_config" in result["msg"]
+def test_demo_cases_use_headers_for_auth_examples():
+    content = (OPERATOR_DIR / "main.py").read_text(encoding="utf-8")
+    assert '"auth_type"' not in content
+    assert '"auth_config"' not in content
+    assert 'Authorization' in content
+    assert 'Bearer demo-token' in content
+
+
+def test_readme_documents_header_auth_examples():
+    content = (OPERATOR_DIR / "README.md").read_text(encoding="utf-8")
+    assert '`auth_type`' not in content
+    assert '`auth_config`' not in content
+    assert '`result`' not in content
+    assert '`response`' in content
+    assert 'headers.Authorization' in content
+    assert '"url": "https://httpbin.org/get"' in content
+    assert 'Authorization' in content
+    assert 'Bearer demo-token' in content
 
 
 def test_invalid_json_body_returns_400():

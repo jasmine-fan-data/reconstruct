@@ -1,64 +1,139 @@
+# -*- coding: utf-8 -*-
+"""http_caller 算子入口。
+
+负责输入参数校验、默认值归一化，以及统一响应结构封装。
+核心 HTTP 调用逻辑下沉到 ``core.py``，入口层不直接处理请求细节。
+"""
+
 import json
 from typing import Any, Dict
 
-from core import HttpRequestError, ParamValidationError, default_response_data, http_request
+from core import ALLOWED_BODY_TYPES, ALLOWED_METHODS, HttpRequestError, ParamValidationError, default_response_data, http_request
 from log import logger
-from response import ResponseCode, ResponseMessage
+from response import ResMsg, ResponseCode, ResponseMessage
 
 
 def _build_message(base_message: str, detail: str = "") -> str:
+    """拼接统一错误消息。"""
     detail = (detail or "").strip()
     return f"{base_message}: {detail}" if detail else base_message
 
 
-def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
-    """HTTP 调用算子主入口。"""
-    url = inputs.get("url", "")
-    method = inputs.get("method", "POST")
-    query_params = inputs.get("query_params", "{}")
-    headers = inputs.get("headers", "{}")
-    body = inputs.get("body", "")
-    body_type = inputs.get("body_type", "json")
-    auth_type = inputs.get("auth_type", "none")
-    auth_config = inputs.get("auth_config", {})
-    timeout_seconds = inputs.get("timeout_seconds", 30)
+def _parse_json_object(raw_value: Any, field_name: str) -> Dict[str, Any]:
+    """将 JSON 对象字符串解析为字典。"""
+    if raw_value in (None, ""):
+        return {}
+    if not isinstance(raw_value, str):
+        raise ParamValidationError(f"{field_name} 必须是 JSON 对象字符串")
 
     try:
-        result = http_request(
-            url=url,
-            method=method,
-            query_params=query_params,
-            headers=headers,
-            body=body,
-            body_type=body_type,
-            auth_type=auth_type,
-            auth_config=auth_config,
-            timeout_seconds=timeout_seconds,
-        )
-        return {
-            "code": ResponseCode.SUCCESS,
-            "msg": ResponseMessage.SUCCESS,
-            "data": result,
-        }
+        parsed = json.loads(raw_value)
+    except json.JSONDecodeError as exc:
+        raise ParamValidationError(f"{field_name} 不是合法 JSON: {exc.msg}") from exc
+
+    if not isinstance(parsed, dict):
+        raise ParamValidationError(f"{field_name} 必须是 JSON 对象字符串")
+    return parsed
+
+
+def _normalize_headers(headers: Dict[str, Any]) -> Dict[str, str]:
+    """将请求头统一转换为字符串键值。"""
+    normalized: Dict[str, str] = {}
+    for key, value in headers.items():
+        normalized[str(key)] = "" if value is None else str(value)
+    return normalized
+
+
+def _validate_timeout_seconds(value: Any) -> int:
+    """校验超时时间，并转换为整数秒。"""
+    try:
+        timeout_seconds = int(value)
+    except (TypeError, ValueError):
+        raise ParamValidationError("timeout_seconds 必须是 1 到 300 之间的整数")
+
+    if not (1 <= timeout_seconds <= 300):
+        raise ParamValidationError("timeout_seconds 必须是 1 到 300 之间的整数")
+    return timeout_seconds
+
+
+def validate_inputs(inputs: Dict[str, Any]) -> Dict[str, Any]:
+    """校验并规范化算子输入参数"""
+    if not isinstance(inputs, dict):
+        raise ParamValidationError("inputs 必须是对象")
+
+    url = str(inputs.get("url") or "").strip()
+    if not url:
+        raise ParamValidationError("url 不能为空")
+
+    method = str(inputs.get("method") or "POST").upper()
+    if method not in ALLOWED_METHODS:
+        raise ParamValidationError(f"不支持的 method: {method}")
+
+    body_type = str(inputs.get("body_type") or "json").lower()
+    if body_type not in ALLOWED_BODY_TYPES:
+        raise ParamValidationError(f"不支持的 body_type: {body_type}")
+
+    query_params = _parse_json_object(inputs.get("query_params", "{}"), "query_params")
+    headers = _normalize_headers(_parse_json_object(inputs.get("headers", "{}"), "headers"))
+
+    raw_body = inputs.get("body", "")
+    body = "" if raw_body is None else str(raw_body)
+    if body:
+        if body_type == "json":
+            try:
+                json.loads(body)
+            except json.JSONDecodeError as exc:
+                raise ParamValidationError(f"body 不是合法 JSON: {exc.msg}") from exc
+        elif body_type == "form_urlencoded":
+            _parse_json_object(body, "body")
+
+    timeout_seconds = _validate_timeout_seconds(inputs.get("timeout_seconds", 30))
+
+    return {
+        "url": url,
+        "method": method,
+        "query_params": query_params,
+        "headers": headers,
+        "body": body,
+        "body_type": body_type,
+        "timeout_seconds": timeout_seconds,
+    }
+
+
+def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
+    """HTTP 调用算子统一入口。"""
+    resp = ResMsg(data={})
+    raw_url = str(inputs.get("url") or "").strip() if isinstance(inputs, dict) else ""
+
+    try:
+        validated_inputs = validate_inputs(inputs)
+        result = http_request(**validated_inputs)
+        resp.update(code=ResponseCode.SUCCESS, msg=ResponseMessage.SUCCESS, data=result)
+        return resp.data
     except ParamValidationError as exc:
-        return {
-            "code": ResponseCode.PARAM_FAIL,
-            "msg": _build_message(ResponseMessage.PARAM_FAIL, str(exc)),
-            "data": default_response_data(url, error_message=str(exc)),
-        }
+        logger.warning(f"http_caller 参数校验失败: {exc}")
+        resp.update(
+            code=ResponseCode.PARAM_FAIL,
+            msg=_build_message(ResponseMessage.PARAM_FAIL, str(exc)),
+            data=default_response_data(raw_url, error_message=str(exc)),
+        )
+        return resp.data
     except HttpRequestError as exc:
-        return {
-            "code": ResponseCode.BUSINESS_FAIL,
-            "msg": _build_message(ResponseMessage.BUSINESS_FAIL, str(exc)),
-            "data": exc.data,
-        }
+        logger.warning(f"http_caller 请求失败: {exc}")
+        resp.update(
+            code=ResponseCode.BUSINESS_FAIL,
+            msg=_build_message(ResponseMessage.BUSINESS_FAIL, str(exc)),
+            data=exc.data,
+        )
+        return resp.data
     except Exception as exc:
-        logger.exception("run() 函数执行异常")
-        return {
-            "code": ResponseCode.BUSINESS_FAIL,
-            "msg": _build_message(ResponseMessage.BUSINESS_FAIL, str(exc)),
-            "data": default_response_data(url, error_message=str(exc)),
-        }
+        logger.exception("http_caller 执行异常")
+        resp.update(
+            code=ResponseCode.BUSINESS_FAIL,
+            msg=_build_message(ResponseMessage.BUSINESS_FAIL, str(exc)),
+            data=default_response_data(raw_url, error_message=str(exc)),
+        )
+        return resp.data
 
 
 if __name__ == "__main__":
@@ -76,19 +151,15 @@ if __name__ == "__main__":
             },
         },
         {
-            # 用例2：GET + Bearer 认证 + 原始文本 body（虽对 GET 无意义，仅用于演示 body_type/raw）
+            # 用例2：GET + Authorization 请求头 + 原始文本 body（虽对 GET 无意义，仅用于演示 body_type/raw）
             "name": "get_with_bearer_auth",
             "inputs": {
                 "url": "https://httpbin.org/get",
                 "method": "GET",
                 "query_params": "{\"q\": \"hello\"}",
-                "headers": "{}",
+                "headers": "{\"Authorization\": \"Bearer demo-token\"}",
                 "body": "ignored for GET",
                 "body_type": "raw",
-                "auth_type": "bearer",
-                "auth_config": {
-                    "auth_token": "demo-token",
-                },
                 "timeout_seconds": 10
             },
         },

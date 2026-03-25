@@ -1,6 +1,6 @@
 operator_name: "HTTP调用算子"
 operator_code: "http_caller"
-operator_desc: "通用 HTTP 请求调用算子，支持基础 REST 接入能力，包括方法、请求头、查询参数、认证与常见请求体格式"
+operator_desc: "通用 HTTP 请求调用算子，支持基础 REST 接入能力，包括方法、请求头、查询参数与常见请求体格式"
 operator_version: "1.0.0"
 
 input_params:
@@ -110,132 +110,6 @@ input_params:
     preview: false
     items: []
 
-  - param_id: "auth_type"
-    param_name: "认证方式"
-    desc: "HTTP 认证方式"
-    data_type: "string"
-    type: "TYPE_SELECT"
-    default_value: "none"
-    number_range: {}
-    options:
-      - name: "无"
-        value: "none"
-      - name: "Bearer"
-        value: "bearer"
-      - name: "Basic"
-        value: "basic"
-      - name: "API Key"
-        value: "api_key"
-    multiple: false
-    placeholder: "认证方式"
-    required: false
-    disabled: false
-    preview: false
-    items: []
-
-  - param_id: "auth_config"
-    param_name: "认证配置"
-    desc: "认证配置对象，auth_type=none 时可为空"
-    data_type: "object"
-    type: "TYPE_FORM_OBJECT"
-    default_value: {}
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "认证配置"
-    required: false
-    disabled: false
-    preview: false
-    items:
-      - param_id: "auth_token"
-        param_name: "Bearer Token"
-        desc: "Bearer 认证 Token"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "Bearer Token"
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "auth_username"
-        param_name: "Basic 用户名"
-        desc: "Basic 认证用户名"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "用户名"
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "auth_password"
-        param_name: "Basic 密码"
-        desc: "Basic 认证密码"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "密码"
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "auth_api_key_name"
-        param_name: "API Key 名称"
-        desc: "API Key 的参数名或请求头名"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "X-API-Key"
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "auth_api_key_value"
-        param_name: "API Key 值"
-        desc: "API Key 的实际值"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "api-key-value"
-        required: false
-        disabled: false
-        preview: false
-        items: []
-      - param_id: "auth_api_key_location"
-        param_name: "API Key 位置"
-        desc: "API Key 注入位置"
-        data_type: "string"
-        type: "TYPE_SELECT"
-        default_value: "header"
-        number_range: {}
-        options:
-          - name: "Header"
-            value: "header"
-          - name: "Query"
-            value: "query"
-        multiple: false
-        placeholder: "API Key 位置"
-        required: false
-        disabled: false
-        preview: false
-        items: []
-
   - param_id: "timeout_seconds"
     param_name: "超时时间"
     desc: "HTTP 请求超时时间，单位秒"
@@ -262,8 +136,8 @@ output_params:
     options: []
     items: []
 
-  - param_id: "result"
-    param_name: "返回结果"
+  - param_id: "response"
+    param_name: "响应内容"
     desc: "接口实际返回的响应体内容"
     data_type: "string"
     type: "TYPE_TEXTAREA"
