@@ -53,7 +53,7 @@ if __name__ == "__main__":
     # qwen25-vl
     types = ['base64','url','storage']
     # 三个测试用例在用type切换即可
-    type = types[1]
+    type = types[0]
     if type == "base64":
         # 测试用例1：Base64输入（本地图片转换）
         base64_data = file_to_base64('img.png', with_prefix=True)
