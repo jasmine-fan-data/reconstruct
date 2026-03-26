@@ -171,8 +171,26 @@ def run(inputs: Dict[str, Any]):
             llm_service=llm_service,
             storage_service=storage_service
         )
+        # 4. 判断是否存在解析错误
+        parser_info = parse_result.get("parser_info", {})
+        if "error" in parser_info:
+            # 解析失败，返回500错误
+            return {
+                "code": 500,
+                "msg": f"解析失败：{parser_info['error']}",
+                "data": parse_result
+            }
+        # 4. 判断是否存在图像处理错误
+        image_info = parse_result.get("image_info", {})
+        if "error" in image_info:
+            # 解析失败，返回500错误
+            return {
+                "code": 500,
+                "msg": f"图像处理失败：{parser_info['error']}",
+                "data": parse_result
+            }
 
-        # 4. 组装响应
+        # 5. 组装响应
         resp.update(
             code=ResponseCode.SUCCESS,
             msg=ResponseMessage.SUCCESS,
