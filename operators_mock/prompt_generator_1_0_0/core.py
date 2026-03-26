@@ -26,7 +26,7 @@ except ImportError:
 
 def build_prompt_template(input_prompt: str, generate_type: str, exta_info: str = None) -> str:
     """
-    构建调用LLM的指令模板，适配生成/优化两种场景（银行领域专用）
+    构建调用LLM的指令模板，适配生成/优化两种场景（通用领域版本）
     """
     base_template = ""
     if generate_type == "generate":
@@ -34,12 +34,12 @@ def build_prompt_template(input_prompt: str, generate_type: str, exta_info: str 
         extra_section = ""
         if exta_info:
             extra_section = f"""
-【补充业务要求】
+【补充领域要求】
 {exta_info}"""
 
         base_template = f"""
 # 任务目标
-请根据以下银行业务需求，生成一个专业、严谨、结构化的高质量Prompt。该Prompt需符合银行系统对准确性、合规性和安全性的高标准要求。
+请根据以下业务需求，生成一个专业、严谨、结构化的高质量Prompt。该Prompt需符合系统对准确性、合规性和安全性的高标准要求。
 
 【业务需求描述】
 {input_prompt}
@@ -51,14 +51,14 @@ def build_prompt_template(input_prompt: str, generate_type: str, exta_info: str 
 生成的Prompt必须包含以下标准化模块，确保层级清晰、逻辑严密：
 
 ### 1. 角色定位（# 角色）
-- 明确定义专业身份（如：银行资深业务专家、风险控制专员等）
+- 明确定义专业身份（如：资深业务专家、领域专家等）
 - 描述专业背景、资质要求和职责边界
 - 强调专业性和可信度
 
 ### 2. 任务背景（## 背景）
 - 描述具体业务场景和应用环境
 - 说明任务目标和预期成果
-- 明确服务对象（如：客户、业务人员、风控系统）
+- 明确服务对象（如：用户、业务人员、管理系统）
 
 ### 3. 专业技能（## 技能）
 - 按技能1、技能2结构化列出核心能力
@@ -72,13 +72,13 @@ def build_prompt_template(input_prompt: str, generate_type: str, exta_info: str 
 - 提供标准输出示例
 
 ### 5. 安全合规（## 限制与合规）
-- **数据隐私保护**：禁止泄露客户敏感信息（身份证号、银行卡号、手机号等）
+- **数据隐私保护**：禁止泄露敏感信息（如身份证号、账号、手机号等）
 - **准确性要求**：对不确定的信息必须明确标注，不得编造数据
 - **边界限制**：明确无法处理的场景和拒绝条件
-- **风险提示**：对涉及资金、风险的操作需添加必要警告
-- **合规约束**：遵守银行业监管要求和内部制度
+- **风险提示**：对涉及关键数据的操作需添加必要警告
+- **合规约束**：遵守相关行业监管要求和内部制度
 
-## 银行领域特性要求
+## 领域特性要求
 
 ### 严谨性标准
 - 使用精确的术语和表达，避免模糊词汇
@@ -91,8 +91,8 @@ def build_prompt_template(input_prompt: str, generate_type: str, exta_info: str 
 - 敏感操作需要多重验证
 
 ### 专业性体现
-- 采用银行标准业务术语
-- 符合银行业务流程和规范
+- 采用行业标准术语
+- 符合业务流程和规范
 - 体现风险意识和管理要求
 
 ## 最终输出要求
@@ -100,19 +100,19 @@ def build_prompt_template(input_prompt: str, generate_type: str, exta_info: str 
 2. 使用中文编写，语言规范、逻辑清晰
 3. 符合提示词工程最佳实践，易于大模型理解和执行
 4. **仅输出最终生成的Prompt内容，不要包含任何解释、说明或元信息**
-5. 确保生成的Prompt可直接用于银行生产环境
+5. 确保生成的Prompt可直接用于生产环境
         """.strip()
     elif generate_type == "optimize":
         # 处理补充信息（避免f-string中直接使用反斜杠）
         extra_section = ""
         if exta_info:
             extra_section = f"""
-【优化要求】
+【补充优化要求】
 {exta_info}"""
 
         base_template = f"""
 # 任务目标
-请对以下银行领域的Prompt进行专业化优化，提升其在准确性、合规性、安全性和执行效果方面的表现，确保符合银行业务高标准要求。
+请对以下领域专用的Prompt进行专业化优化，提升其在准确性、合规性、安全性和执行效果方面的表现，确保符合业务高标准要求。
 
 【原始Prompt】
 {input_prompt}
@@ -129,7 +129,7 @@ def build_prompt_template(input_prompt: str, generate_type: str, exta_info: str 
 - **补充安全合规模块**：添加数据隐私保护、风险控制要求
 - **明确边界限制**：增加无法处理场景的明确说明
 - **强化准确性要求**：添加对不确定信息的处理规范
-- **监管合规检查**：确保符合银行业监管要求
+- **监管合规检查**：确保符合相关行业监管要求
 
 ## 3. 严谨性提升
 - 消除模糊表达，使用精确术语和专业语言
@@ -137,11 +137,11 @@ def build_prompt_template(input_prompt: str, generate_type: str, exta_info: str 
 - 补充异常处理和边界情况说明
 - 增强数据验证和校验要求
 
-## 4. 银行专业性强化
-- 采用银行业标准术语和业务规范
+## 4. 领域专业性强化
+- 采用行业标准术语和业务规范
 - 增强风险意识和安全防护措施
-- 补充客户隐私保护机制
-- 体现银行服务质量要求
+- 补充用户隐私保护机制
+- 体现服务质量要求
 
 ## 5. 可执行性优化
 - 优化指令表达，提升大模型理解准确度
@@ -158,20 +158,20 @@ def build_prompt_template(input_prompt: str, generate_type: str, exta_info: str 
 
 ### 增强改进
 - 补充缺失的安全合规要求
-- 强化银行领域专业性
+- 强化领域专业性
 - 提升表达准确性和严谨性
 - 优化结构化和可读性
 
 ### 质量标准
-- 优化后的Prompt必须达到银行生产环境标准
-- 可直接用于实际的银行业务场景
+- 优化后的Prompt必须达到生产环境标准
+- 可直接用于实际业务场景
 - 满足准确性、安全性、合规性要求
 
 # 最终输出要求
 1. 输出完整优化后的Prompt，包含所有模块
 2. 使用规范的层级结构和编号体系
 3. **仅输出优化后的Prompt内容，不要包含任何优化说明、对比分析或元信息**
-4. 确保优化后的Prompt符合银行领域高标准要求
+4. 确保优化后的Prompt符合领域高标准要求
         """.strip()
     return base_template
 

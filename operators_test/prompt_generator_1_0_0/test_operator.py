@@ -232,7 +232,7 @@ def test_core_generate_mode_success():
     """核心逻辑：generate_type='generate' 时成功生成 Prompt"""
     main = load_operator_main(OPERATOR_DIR)
     input_data = {
-        "input_prompt": "写一个银行智能客服的prompt，能解答信用卡相关的常规问题。",
+        "input_prompt": "写一个智能客服的prompt，能解答产品相关的常规问题。",
         "generate_type": "generate",
         "llm_service": VALID_LLM_SERVICE
     }
@@ -249,7 +249,7 @@ def test_core_optimize_mode_success():
     """核心逻辑：generate_type='optimize' 时成功优化 Prompt"""
     main = load_operator_main(OPERATOR_DIR)
     input_data = {
-        "input_prompt": "你是银行客服，解答信用卡问题",
+        "input_prompt": "你是客服，解答产品咨询问题",
         "generate_type": "optimize",
         "llm_service": VALID_LLM_SERVICE
     }
@@ -279,7 +279,7 @@ def test_core_without_exta_info():
     """核心逻辑：不带 exta_info 的优化场景，正常运行"""
     main = load_operator_main(OPERATOR_DIR)
     input_data = {
-        "input_prompt": "你是银行客服",
+        "input_prompt": "你是客服",
         "generate_type": "optimize",
         "llm_service": VALID_LLM_SERVICE
         # 不包含 exta_info 字段
