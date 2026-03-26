@@ -164,9 +164,9 @@ if __name__ == "__main__":
     demo_input = {
         "messages": [
             { "role": "assistant", "content": "您好，这里是智能客服。请问有什么可以帮您？" },
-            { "role": "user", "content": "我卡丢了，想补" }
+            { "role": "user", "content": "信用卡丢失期间我需要和哪些部门报备" }
         ],
-        "complete_prompt": "你是一个专业的文本补全助手。请根据输入的文本上下文，补全内容使其完整、正式、专业，适合用于公司项目总结汇报，不改变原意且逻辑连贯，直接输出补全后的完整文本。",
+        "complete_prompt": "",  # 使用默认的银行科技场景 prompt
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
