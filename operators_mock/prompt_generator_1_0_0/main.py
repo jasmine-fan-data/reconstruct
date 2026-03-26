@@ -173,7 +173,7 @@ if __name__ == "__main__":
     # 测试优化场景
     demo_input_optimize = {
         "input_prompt": "你是银行客服，解答信用卡问题",
-        "generate_type": "optimize",
+        "generate_type": "generate",#"optimize"
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
