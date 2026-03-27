@@ -2,15 +2,28 @@
 
 from __future__ import annotations
 
+import json
 import unicodedata
 from pathlib import Path
+from typing import Any
 
 from schemas import SensitiveWordsConfig, Span, Violation
 
 
 BASE_DIR = Path(__file__).resolve().parent
 BUILTIN_DICT_PATH = BASE_DIR / "builtin_dict.txt"
+BUILTIN_DICT_PREPROCESSED_PATH = BASE_DIR / "builtin_dict.preprocessed.json"
 WHITELIST_PATH = BASE_DIR / "whitelist.txt"
+PREPROCESSED_BUNDLE_VERSION = 1
+MIN_SENSITIVE_WORD_LENGTH = 2
+
+
+def _load_json_file(path: Path) -> Any:
+    """读取 JSON 文件并返回解析结果。"""
+    if not path.exists():
+        return None
+    with path.open("r", encoding="utf-8") as file:
+        return json.load(file)
 
 
 def _load_word_file(path: Path) -> list[str]:
@@ -49,18 +62,98 @@ def _normalize_word(word: str) -> str:
     return normalized
 
 
-def _find_all(text: str, needle: str) -> list[int]:
-    """在归一化后的文本中查找词条的全部出现位置。"""
-    if not needle:
-        return []
-    positions = []
-    start = 0
-    while True:
-        idx = text.find(needle, start)
-        if idx < 0:
-            return positions
-        positions.append(idx)
-        start = idx + 1
+def _build_word_bundle(words: list[str], min_word_length: int) -> dict[str, Any]:
+    """将词条预处理为按首字符分桶的结构，降低运行时扫描成本。"""
+    deduplicated_words = {
+        normalized_word
+        for raw_word in words
+        if (normalized_word := _normalize_word(raw_word)) and len(normalized_word) >= min_word_length
+    }
+
+    buckets: dict[str, list[str]] = {}
+    for normalized_word in sorted(deduplicated_words, key=lambda item: (item[0], -len(item), item)):
+        buckets.setdefault(normalized_word[0], []).append(normalized_word)
+
+    return {
+        "version": PREPROCESSED_BUNDLE_VERSION,
+        "min_word_length": min_word_length,
+        "buckets": buckets,
+    }
+
+
+def _load_builtin_word_bundle() -> dict[str, Any]:
+    """优先加载预处理词表；缺失时回退到源码词表动态构建。"""
+    bundle = _load_json_file(BUILTIN_DICT_PREPROCESSED_PATH)
+    if isinstance(bundle, dict):
+        version = bundle.get("version")
+        min_word_length = bundle.get("min_word_length")
+        buckets = bundle.get("buckets")
+        if (
+            version == PREPROCESSED_BUNDLE_VERSION
+            and isinstance(min_word_length, int)
+            and isinstance(buckets, dict)
+        ):
+            normalized_buckets: dict[str, list[str]] = {}
+            for first_char, words in buckets.items():
+                if not isinstance(first_char, str) or len(first_char) != 1 or not isinstance(words, list):
+                    continue
+                valid_words = [
+                    str(word)
+                    for word in words
+                    if isinstance(word, str) and len(word) >= min_word_length and word.startswith(first_char)
+                ]
+                if valid_words:
+                    normalized_buckets[first_char] = valid_words
+            if normalized_buckets:
+                return {
+                    "version": PREPROCESSED_BUNDLE_VERSION,
+                    "min_word_length": min_word_length,
+                    "buckets": normalized_buckets,
+                }
+
+    return _build_word_bundle(_load_word_file(BUILTIN_DICT_PATH), min_word_length=MIN_SENSITIVE_WORD_LENGTH)
+
+
+def _build_runtime_custom_buckets(words: list[str], min_word_length: int) -> dict[str, list[str]]:
+    """为本轮自定义词表构建轻量分桶结构。"""
+    return _build_word_bundle(words, min_word_length=min_word_length)["buckets"]
+
+
+def _merge_buckets(*bucket_groups: tuple[dict[str, list[str]], str]) -> dict[str, list[tuple[str, str]]]:
+    """合并多个来源的分桶词表，并按来源顺序保留优先级。"""
+    merged: dict[str, list[tuple[str, str]]] = {}
+    seen_by_bucket: dict[str, set[str]] = {}
+    for buckets, source_type in bucket_groups:
+        for first_char, words in buckets.items():
+            if not words:
+                continue
+            bucket_seen = seen_by_bucket.setdefault(first_char, set())
+            merged_bucket = merged.setdefault(first_char, [])
+            for normalized_word in words:
+                if normalized_word in bucket_seen:
+                    continue
+                bucket_seen.add(normalized_word)
+                merged_bucket.append((normalized_word, source_type))
+    return merged
+
+
+def _iter_bucket_matches(
+    normalized_text: str,
+    index_map: list[int],
+    buckets: dict[str, list[tuple[str, str]]],
+):
+    """按位置扫描归一化文本，只检查当前位置所属桶中的候选词。"""
+    for normalized_start, first_char in enumerate(normalized_text):
+        candidates = buckets.get(first_char)
+        if not candidates:
+            continue
+        for normalized_word, source_type in candidates:
+            if not normalized_text.startswith(normalized_word, normalized_start):
+                continue
+            normalized_end = normalized_start + len(normalized_word)
+            original_start = index_map[normalized_start]
+            original_end = index_map[normalized_end - 1] + 1
+            yield normalized_word, source_type, original_start, original_end
 
 
 def detect_sensitive_word_violations(text: str, config: SensitiveWordsConfig) -> list[Violation]:
@@ -70,36 +163,41 @@ def detect_sensitive_word_violations(text: str, config: SensitiveWordsConfig) ->
         return []
 
     whitelist = {_normalize_word(word) for word in _load_word_file(WHITELIST_PATH)}
-    words: list[tuple[str, str]] = []
+    builtin_buckets: dict[str, list[str]] = {}
+    min_word_length = MIN_SENSITIVE_WORD_LENGTH
     if config.builtin_dict_enabled:
-        for word in _load_word_file(BUILTIN_DICT_PATH):
-            words.append((word, "builtin"))
-    for word in config.custom_words:
-        words.append((word, "custom"))
+        builtin_bundle = _load_builtin_word_bundle()
+        min_word_length = int(builtin_bundle.get("min_word_length", MIN_SENSITIVE_WORD_LENGTH))
+        builtin_buckets = builtin_bundle.get("buckets", {})
+
+    custom_buckets = _build_runtime_custom_buckets(config.custom_words, min_word_length=min_word_length)
+    merged_buckets = _merge_buckets(
+        (builtin_buckets, "builtin"),
+        (custom_buckets, "custom"),
+    )
 
     violations: list[Violation] = []
     seen: set[tuple[str, int, int]] = set()
-    for raw_word, source_type in words:
-        normalized_word = _normalize_word(raw_word)
-        if not normalized_word or normalized_word in whitelist:
+    for normalized_word, source_type, original_start, original_end in _iter_bucket_matches(
+        normalized_text=normalized_text,
+        index_map=index_map,
+        buckets=merged_buckets,
+    ):
+        if normalized_word in whitelist:
             continue
-        for normalized_start in _find_all(normalized_text, normalized_word):
-            normalized_end = normalized_start + len(normalized_word)
-            original_start = index_map[normalized_start]
-            original_end = index_map[normalized_end - 1] + 1
-            key = (normalized_word, original_start, original_end)
-            if key in seen:
-                continue
-            seen.add(key)
-            violations.append(
-                Violation(
-                    rule="sensitive_words",
-                    sub_type="builtin_dict" if source_type == "builtin" else "custom_dict",
-                    severity="medium",
-                    reason="检测到敏感词",
-                    matched_text="*" * max(original_end - original_start, 1),
-                    span=Span(start=original_start, end=original_end),
-                    source="dict",
-                )
+        key = (normalized_word, original_start, original_end)
+        if key in seen:
+            continue
+        seen.add(key)
+        violations.append(
+            Violation(
+                rule="sensitive_words",
+                sub_type="builtin_dict" if source_type == "builtin" else "custom_dict",
+                severity="medium",
+                reason="检测到敏感词",
+                matched_text="*" * max(original_end - original_start, 1),
+                span=Span(start=original_start, end=original_end),
+                source="dict",
             )
+        )
     return violations

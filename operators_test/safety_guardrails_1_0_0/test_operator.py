@@ -1,10 +1,12 @@
 """safety_guardrails operator tests.
 
-Run: UV_PROJECT_ENVIRONMENT=.venv-linux uv run pytest operators_test/safety_guardrails_1_0_0/test_operator.py -v
+Run: uv run pytest operators_test/safety_guardrails_1_0_0/test_operator.py -v
 """
 
 from __future__ import annotations
 
+import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -20,6 +22,19 @@ OPERATOR_DIR = operator_dir("safety_guardrails_1_0_0", ROOT_DIR)
 def _load_main_and_modules():
     main = load_operator_main(OPERATOR_DIR)
     return main, sys.modules["core"], sys.modules["sensitive_words"]
+
+
+def _load_script_module(module_name: str, file_name: str):
+    script_path = OPERATOR_DIR / file_name
+    spec = importlib.util.spec_from_file_location(module_name, script_path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec is not None and spec.loader is not None
+    sys.path.insert(0, str(OPERATOR_DIR))
+    try:
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.path.pop(0)
 
 
 def _base_input(**overrides):
@@ -219,6 +234,102 @@ def test_sensitive_words_support_builtin_custom_normalized_and_whitelist(monkeyp
     violations = result["data"]["violations"]
     assert any(item["sub_type"] == "custom_dict" for item in violations)
     assert all(item["span"]["start"] != 4 for item in violations)
+
+
+def test_sensitive_words_ignore_too_short_custom_words():
+    result = _run(
+        _base_input(
+            input_text="这个项目包赚，而且还有黑天鹅词",
+            guardrail_rules=["sensitive_words"],
+            sensitive_words_config={"builtin_dict_enabled": False, "custom_words": ["赚", "黑天鹅词"]},
+        )
+    )
+    assert result["code"] == 200
+    violations = result["data"]["violations"]
+    assert len(violations) == 1
+    assert violations[0]["sub_type"] == "custom_dict"
+    assert violations[0]["span"]["start"] > 4
+
+
+def test_sensitive_words_load_precompiled_bundle(monkeypatch):
+    _, _, sensitive_words = _load_main_and_modules()
+    bundle_path = OPERATOR_DIR / "_builtin_dict.preprocessed.test.json"
+    try:
+        bundle_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "min_word_length": 2,
+                    "buckets": {"黑": ["黑天鹅词"], "内": ["内幕交易"]},
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        monkeypatch.setattr(sensitive_words, "BUILTIN_DICT_PREPROCESSED_PATH", bundle_path)
+        monkeypatch.setattr(sensitive_words, "BUILTIN_DICT_PATH", OPERATOR_DIR / "_missing_builtin.txt")
+
+        bundle = sensitive_words._load_builtin_word_bundle()
+
+        assert bundle["min_word_length"] == 2
+        assert bundle["buckets"]["黑"] == ["黑天鹅词"]
+        assert bundle["buckets"]["内"] == ["内幕交易"]
+    finally:
+        bundle_path.unlink(missing_ok=True)
+
+
+def test_build_sensitive_words_bundle_generates_expected_buckets():
+    bundle_script = _load_script_module(
+        "safety_guardrails_bundle_builder_for_test",
+        "build_sensitive_words_bundle.py",
+    )
+    source_path = OPERATOR_DIR / "_builtin_dict.bundle_source.test.txt"
+    try:
+        source_path.write_text(
+            "# 注释应被忽略\n黑天鹅词\n赚\n包 赚\n内幕交易\n",
+            encoding="utf-8",
+        )
+
+        bundle = bundle_script.build_preprocessed_bundle(source_path, min_word_length=2)
+
+        assert bundle["version"] == 1
+        assert bundle["min_word_length"] == 2
+        assert bundle["buckets"]["黑"] == ["黑天鹅词"]
+        assert bundle["buckets"]["内"] == ["内幕交易"]
+        assert bundle["buckets"]["包"] == ["包赚"]
+        assert "赚" not in bundle["buckets"]
+    finally:
+        source_path.unlink(missing_ok=True)
+
+
+def test_build_sensitive_words_bundle_cli_writes_output():
+    bundle_script = _load_script_module(
+        "safety_guardrails_bundle_builder_cli_for_test",
+        "build_sensitive_words_bundle.py",
+    )
+    source_path = OPERATOR_DIR / "_builtin_dict.bundle_cli_source.test.txt"
+    output_path = OPERATOR_DIR / "_builtin_dict.bundle_cli_output.test.json"
+    try:
+        source_path.write_text("黑天鹅词\n内幕交易\n", encoding="utf-8")
+
+        exit_code = bundle_script.main(
+            [
+                "--input",
+                str(source_path),
+                "--output",
+                str(output_path),
+                "--min-word-length",
+                "2",
+            ]
+        )
+
+        assert exit_code == 0
+        payload = json.loads(output_path.read_text(encoding="utf-8"))
+        assert payload["buckets"]["黑"] == ["黑天鹅词"]
+        assert payload["buckets"]["内"] == ["内幕交易"]
+    finally:
+        source_path.unlink(missing_ok=True)
+        output_path.unlink(missing_ok=True)
 
 
 @pytest.mark.parametrize(
