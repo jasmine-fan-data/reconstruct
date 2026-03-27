@@ -1,0 +1,73 @@
+[  
+  { 
+    "name": "正常场景_基础文本生成",
+    "desc": "测试最基本的模型调用，验证算子能正常返回大模型响应",
+    "input":{
+        "messages": [
+            {"role": "user", "content": "什么是机器学习？"},
+            {"role": "assistant", "content": "机器学习是人工智能的一个分支，它使计算机能够从数据中学习并做出决策或预测，而无需明确编程。"},
+            {"role": "user", "content": "它有哪些主要类型？"}
+        ],
+        "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+        },
+        "system_prompt": "",
+        "params": {
+            "temperature": 0.7,
+            "top_p": 0.9,
+            "top_k": 80,
+            "max_tokens": 1024,
+            "frequency_penalty": 0,
+            "presence_penalty" : 0
+        }
+    }
+  },
+  { 
+    "name": "正常场景_带系统提示的文本生成",
+    "desc": "测试系统提示词功能，验证角色设定能影响模型输出风格",
+    "input":{
+        "messages": [
+            {"role": "user", "content": "什么是机器学习？"},
+            {"role": "assistant", "content": "机器学习是人工智能的一个分支，它使计算机能够从数据中学习并做出决策或预测，而无需明确编程。"},
+            {"role": "user", "content": "它有哪些主要类型？"}
+        ],
+        "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+        },
+        "system_prompt": "你是一位耐心且专业的AI导师，用通俗易懂的语言解释复杂概念。",
+        "params": {
+            "temperature": 0.7,
+            "top_p": 0.9,
+            "top_k": 50,
+            "max_tokens": 1024,
+            "frequency_penalty": 0,
+            "presence_penalty" : 0
+        }
+    }
+  },
+  { 
+    "name": "边界场景_空文本输入",
+    "desc": "输入文本为空，校验参数处理逻辑",
+    "input":{
+        "messages": [],
+        "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+        },
+        "system_prompt": "你是一位耐心且专业的AI导师，用通俗易懂的语言解释复杂概念。",
+        "params": {
+            "temperature": 0.7,
+            "top_p": 0.9,
+            "top_k": 50,
+            "max_tokens": 1024,
+            "frequency_penalty": 0,
+            "presence_penalty" : 0
+        }
+    }
+  }
+]

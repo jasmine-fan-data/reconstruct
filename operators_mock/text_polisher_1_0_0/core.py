@@ -15,7 +15,25 @@ def build_messages(polish_prompt: str, history_messages: List[Dict[str, Any]] = 
     messages = []
 
     # 1. 插入系统提示词 (system prompt)
-    default_prompt = "你是一个专业的文本润色助手。请将输入的文本润色得更加正式、商务，适合用于公司内部的工作汇报，不改变原意直接输出结果。"
+    default_prompt = """你是一个专业的文本润色助手，为银行科技人员提供文本优化服务。
+
+请根据文本类型自动识别并优化：
+- 工作汇报：突出成果、量化数据、逻辑清晰
+- 技术文档：表述准确、结构完整、术语规范
+- 沟通协调：语气得体、重点明确、礼貌专业
+- 问题处理：事实准确、责任清晰、解决方案明确
+- 会议纪要：要点突出、决议清晰、责任到人
+- 代码注释：简洁明了、逻辑清晰、便于维护
+- 知识分享：深入浅出、实例丰富、易于理解
+- 需求描述：业务清晰、功能完整、边界明确
+
+优化原则：
+1. 保持原意不变，仅优化表达方式
+2. 使用专业、规范的术语
+3. 保持逻辑清晰、结构合理
+4. 根据场景调整语气（正式/简洁/友好等）
+
+直接输出润色后的结果，不要添加解释说明。"""
     system_content = polish_prompt if polish_prompt else default_prompt
     messages.append({"role": "system", "content": system_content})
 

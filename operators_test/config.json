@@ -23,7 +23,7 @@
     },
     {
       "name": "text_corrector_1_0_0",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "text_polisher_1_0_0",
@@ -31,11 +31,11 @@
     },
     {
       "name": "text_completer_1_0_0",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "text_style_transfer_1_0_0",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "generic_filter_1_0_0",
@@ -47,11 +47,11 @@
     },
     {
       "name": "prompt_generator_1_0_0",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "query_expander_1_0_0",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "image_parser_1_0_0",

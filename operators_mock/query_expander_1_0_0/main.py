@@ -1,13 +1,112 @@
 # -*- coding: utf-8 -*-
 
 import json
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Tuple, Optional
 
 from log import logger
 from response import ResMsg, ResponseCode, ResponseMessage
 
 # 引入核心扩展逻辑
 from core import call_llm_for_expand
+
+# 允许的消息角色
+_ALLOWED_MESSAGE_ROLES = {"system", "user", "assistant"}
+
+# 允许的扩展类型
+_ALLOWED_EXPAND_TYPES = {"broaden", "deepen", "diverse_angles"}
+
+
+def _validate(inputs: dict) -> Tuple[Optional[dict], Optional[str]]:
+    """统一校验入口参数，并返回归一化后的结果。
+
+    Args:
+        inputs: 算子输入参数
+
+    Returns:
+        (validated_data, error): 校验通过返回归一化后的数据和None，否则返回None和错误信息
+    """
+    # 1. 校验 messages 参数
+    messages_raw = inputs.get("messages")
+    if not isinstance(messages_raw, list) or not messages_raw:
+        return None, "messages 必须为非空数组"
+
+    messages: List[Dict[str, str]] = []
+    for index, msg in enumerate(messages_raw):
+        if not isinstance(msg, dict):
+            return None, f"messages[{index}] 必须为对象"
+
+        role = msg.get("role")
+        content = msg.get("content")
+
+        if role is None or content is None:
+            return None, f"messages[{index}] 需包含 role 与 content 字段"
+
+        if not isinstance(role, str) or role not in _ALLOWED_MESSAGE_ROLES:
+            return None, f"messages[{index}].role 必须为 system/user/assistant 之一"
+
+        if not isinstance(content, str) or not content.strip():
+            return None, f"messages[{index}].content 必须为非空字符串"
+
+        messages.append({"role": role, "content": content.strip()})
+
+    # 2. 校验 llm_service 参数
+    llm_service_raw = inputs.get("llm_service")
+    if not isinstance(llm_service_raw, dict):
+        return None, "llm_service 必须为对象"
+
+    base_url = llm_service_raw.get("base_url")
+    api_key = llm_service_raw.get("api_key")
+    model_name = llm_service_raw.get("model_name")
+
+    if not isinstance(base_url, str) or not base_url.strip():
+        return None, "llm_service.base_url 必须为非空字符串"
+
+    if not isinstance(api_key, str) or not api_key.strip():
+        return None, "llm_service.api_key 必须为非空字符串"
+
+    if not isinstance(model_name, str) or not model_name.strip():
+        return None, "llm_service.model_name 必须为非空字符串"
+
+    llm_service = dict(llm_service_raw)
+    llm_service["base_url"] = base_url.strip()
+    llm_service["api_key"] = api_key.strip()
+    llm_service["model_name"] = model_name.strip()
+
+    # 3. 校验 expand_type 参数（可选）
+    expand_type_raw = inputs.get("expand_type", "broaden")
+    if expand_type_raw is not None and not isinstance(expand_type_raw, str):
+        return None, "expand_type 必须为字符串"
+
+    expand_type = expand_type_raw.strip() if isinstance(expand_type_raw, str) else "broaden"
+    if expand_type and expand_type not in _ALLOWED_EXPAND_TYPES:
+        return None, "expand_type 必须为 broaden/deepen/diverse_angles 之一"
+
+    # 4. 校验 expand_size 参数（可选）
+    expand_size_raw = inputs.get("expand_size", 3)
+    if expand_size_raw is not None:
+        try:
+            expand_size = int(expand_size_raw)
+            if expand_size < 1 or expand_size > 10:
+                return None, "expand_size 必须为 1-10 之间的整数"
+        except (ValueError, TypeError):
+            return None, "expand_size 必须为整数"
+    else:
+        expand_size = 3
+
+    # 5. 校验 extra_context 参数（可选）
+    extra_context_raw = inputs.get("extra_context", "")
+    if extra_context_raw is not None and not isinstance(extra_context_raw, str):
+        return None, "extra_context 必须为字符串"
+
+    extra_context = extra_context_raw.strip() if isinstance(extra_context_raw, str) else ""
+
+    return {
+        "messages": messages,
+        "llm_service": llm_service,
+        "expand_type": expand_type,
+        "expand_size": expand_size,
+        "extra_context": extra_context,
+    }, None
 
 
 def run(inputs: Dict[str, Any]):
@@ -31,45 +130,27 @@ def run(inputs: Dict[str, Any]):
       }
     """
     resp = ResMsg()
+    default_data = {}
+
     try:
-        # 1. 解析入参
-        messages: List[Dict[str, Any]] = inputs.get("messages", [])
-        llm_service = inputs.get("llm_service") or {}
-        expand_type = inputs.get("expand_type", "broaden").strip()
-        expand_size = inputs.get("expand_size", 3)
-        extra_context = inputs.get("extra_context", "").strip()
-
-        # 2. 基础参数校验
-        if not messages or not isinstance(messages, list):
+        # 统一参数校验
+        validated_data, error = _validate(inputs)
+        if error:
             resp.update(
                 code=ResponseCode.PARAM_FAIL,
-                msg="参数校验失败：messages必须为非空列表",
-                data={}
+                msg=f"{ResponseMessage.PARAM_FAIL}: {error}",
+                data=default_data
             )
             return resp.data
 
-        if not llm_service or not all([llm_service.get("base_url"), llm_service.get("api_key"), llm_service.get("model_name")]):
-            resp.update(
-                code=ResponseCode.PARAM_FAIL,
-                msg="参数校验失败：llm_service需包含base_url、api_key、model_name",
-                data={}
-            )
-            return resp.data
+        # 提取校验后的参数
+        messages = validated_data["messages"]
+        llm_service = validated_data["llm_service"]
+        expand_type = validated_data["expand_type"]
+        expand_size = validated_data["expand_size"]
+        extra_context = validated_data["extra_context"]
 
-        # 3. 扩展数量校验（确保≥1）
-        try:
-            expand_size = max(int(expand_size), 1)
-        except (ValueError, TypeError):
-            expand_size = 3
-            logger.warning("expand_size参数无效，已重置为默认值3")
-
-        # 4. 扩展方向校验（兜底为broaden）
-        valid_expand_types = ["broaden", "deepen", "diverse_angles"]
-        if expand_type not in valid_expand_types:
-            expand_type = "broaden"
-            logger.warning(f"expand_type参数无效（{expand_type}），已重置为默认值broaden")
-
-        # 5. 调用核心扩展逻辑
+        # 调用核心扩展逻辑
         expand_result = call_llm_for_expand(
             llm_cfg=llm_service,
             messages=messages,
@@ -78,7 +159,7 @@ def run(inputs: Dict[str, Any]):
             extra_context=extra_context
         )
 
-        # 6. 解析核心返回结果
+        # 解析核心返回结果
         final_data = {}
         if isinstance(expand_result, dict) and "expanded_queries" in expand_result:
             final_data = expand_result
@@ -87,11 +168,11 @@ def run(inputs: Dict[str, Any]):
             resp.update(
                 code=ResponseCode.BUSINESS_FAIL,
                 msg=ResponseMessage.BUSINESS_FAIL,
-                data={}
+                data=default_data
             )
             return resp.data
 
-        # 7. 组装成功响应
+        # 组装成功响应
         resp.update(
             code=ResponseCode.SUCCESS,
             msg=ResponseMessage.SUCCESS,
@@ -104,7 +185,7 @@ def run(inputs: Dict[str, Any]):
         resp.update(
             code=ResponseCode.BUSINESS_FAIL,
             msg=ResponseMessage.BUSINESS_FAIL,
-            data={}
+            data=default_data
         )
         return resp.data
 
@@ -164,9 +245,9 @@ if __name__ == "__main__":
 
     # 执行测试
     result_broaden = run(demo_input_broaden)
-    logger.info("=== 横向拓宽扩展结果 ===")
-    logger.info(json.dumps(result_broaden, ensure_ascii=False, indent=2))
+    print("=== 横向拓宽扩展结果 ===")
+    print(json.dumps(result_broaden, ensure_ascii=False, indent=2))
 
     result_deepen = run(demo_input_deepen)
-    logger.info("\n=== 深度追问扩展结果 ===")
-    logger.info(json.dumps(result_deepen, ensure_ascii=False, indent=2))
+    print("\n=== 深度追问扩展结果 ===")
+    print(json.dumps(result_deepen, ensure_ascii=False, indent=2))
