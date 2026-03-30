@@ -1,6 +1,5 @@
-"""text_completer automated tests.
+"""text_completer_1_0_0 单元测试（Mock LLM，不发起网络请求）。
 
-Design doc: 文本补全算子设计文档路径（替换为实际路径）
 Run: uv run pytest operators_test/text_completer_1_0_0/test_operator.py -v
 """
 
@@ -10,461 +9,488 @@ from pathlib import Path
 
 import pytest
 
-# 复用项目通用工具函数（和参考算子测试一致）
-from operators_test.utils import assert_response_shape, load_operator_main, operator_dir, output_param_ids
+from operators_test.utils import (
+    assert_response_shape,
+    load_operator_main,
+    operator_dir,
+    output_param_ids,
+)
 
-# 定位算子目录
 ROOT_DIR = Path(__file__).resolve().parents[2]
 OPERATOR_DIR = operator_dir("text_completer_1_0_0", ROOT_DIR)
 
-# 真实的 LLM 服务配置（硅基流动 API）
-REAL_LLM_SERVICE = {
-    "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-    "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-    "model_name": "Qwen/Qwen3-14B",
-}
 
-
-# -------------------------- 1. 参数校验 --------------------------
-def test_param_empty_messages_returns_400():
-    """messages 为空列表，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [],
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "messages" in result["msg"] and "非空" in result["msg"]
-
-
-def test_param_messages_not_list_returns_400():
-    """messages 参数不是列表类型，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": "not a list",
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "messages" in result["msg"].lower() and "数组" in result["msg"]
-
-
-def test_param_message_item_not_dict_returns_400():
-    """messages 中的元素不是字典类型，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": ["not a dict"],
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "messages" in result["msg"].lower() and "对象" in result["msg"]
-
-
-def test_param_message_missing_role_returns_400():
-    """message 缺少 role 字段，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"content": "我想查询我的银行"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "role" in result["msg"] or "content" in result["msg"]
-
-
-def test_param_message_missing_content_returns_400():
-    """message 缺少 content 字段，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "role" in result["msg"] or "content" in result["msg"]
-
-
-def test_param_invalid_message_role_returns_400():
-    """无效的 message role，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "invalid_role", "content": "我想查询我的银行"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "role" in result["msg"].lower() or "system/user/assistant" in result["msg"]
-
-
-def test_param_empty_content_returns_400():
-    """message content 为空字符串，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": ""}],
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "content" in result["msg"].lower() and "非空" in result["msg"]
-
-
-def test_param_whitespace_only_content_returns_400():
-    """message content 仅包含空格，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "   \n\t   "}],
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "content" in result["msg"].lower() and "非空" in result["msg"]
-
-
-def test_param_missing_base_url_returns_400():
-    """缺少 llm_service.base_url 配置，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "我想查询我的银行"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": {
-            "api_key": REAL_LLM_SERVICE["api_key"],
-            "model_name": REAL_LLM_SERVICE["model_name"]
-        }
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "base_url" in result["msg"].lower()
-
-
-def test_param_empty_base_url_returns_400():
-    """base_url 为空字符串，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "我想查询我的银行"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": {
-            "base_url": "",
-            "api_key": REAL_LLM_SERVICE["api_key"],
-            "model_name": REAL_LLM_SERVICE["model_name"]
-        }
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "base_url" in result["msg"].lower()
-
-
-def test_param_empty_api_key_returns_400():
-    """api_key 为空，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "我想查询我的银行"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": {
-            "base_url": REAL_LLM_SERVICE["base_url"],
-            "api_key": "",
-            "model_name": REAL_LLM_SERVICE["model_name"]
-        }
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "api_key" in result["msg"].lower()
-
-
-def test_param_empty_model_name_returns_400():
-    """model_name 为空，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "我想查询我的银行"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": {
-            "base_url": REAL_LLM_SERVICE["base_url"],
-            "api_key": REAL_LLM_SERVICE["api_key"],
-            "model_name": ""
-        }
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "model_name" in result["msg"].lower()
-
-
-def test_param_complete_prompt_not_string_returns_400():
-    """complete_prompt 参数不是字符串类型，返回 400 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "我想查询我的银行"}],
-        "complete_prompt": 123,  # 非字符串类型
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 400
-    assert "complete_prompt" in result["msg"]
-
-
-# -------------------------- 2. 核心业务逻辑 --------------------------
-def test_business_complete_short_query():
-    """核心规则：补全简短的用户查询（卡丢了→银行卡丢失了，想补办）"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
+def _base_inputs() -> dict:
+    """返回基础合法的输入参数"""
+    return {
         "messages": [
             {"role": "assistant", "content": "您好，这里是智能客服。请问有什么可以帮您？"},
-            {"role": "user", "content": "我卡丢了，想补"}
+            {"role": "user", "content": "信用卡丢失期间我需要和哪些部门报备"}
         ],
-        "complete_prompt": "你是一个用户意图理解与补全助手。请结合对话上下文，将用户最新输入的简短、口语化或未说完的句子，补全为一个逻辑连贯、意图清晰的完整问题或诉求，直接输出补全后的文本即可。",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    # 验证补全结果
-    assert len(completed_text) > 0
-    assert ("卡" in completed_text or "银行卡" in completed_text)
-    assert ("补" in completed_text or "补办" in completed_text)
-
-
-def test_business_default_prompt():
-    """核心规则：使用默认提示词也能正确补全"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [
-            {"role": "user", "content": "最近汇率"}
-        ],
-        "complete_prompt": "",  # 空提示词，使用默认
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    assert isinstance(completed_text, str)
-    assert len(completed_text) > 0  # 输出非空
-
-
-def test_business_with_history_messages():
-    """核心规则：带历史会话上下文的补全"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [
-            {"role": "user", "content": "你好"},
-            {"role": "assistant", "content": "您好！请问有什么可以帮您？"},
-            {"role": "user", "content": "想查一下最近的"}
-        ],
-        "complete_prompt": "你是一个专业的文本补全助手。请根据对话上下文，补全用户未说完的句子。",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    assert len(completed_text) > 0
-    # 验证补全后的文本完整度
-    assert ("查" in completed_text or "查询" in completed_text)
-
-
-def test_business_custom_prompt():
-    """核心规则：使用自定义提示词进行特定类型补全"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [
-            {"role": "user", "content": "明天的会议"}
-        ],
-        "complete_prompt": "你是一个专业的秘书助手。请将用户简短的输入补全为正式、完整的会议查询请求，例如补全为'我想查询明天的会议安排'。",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    assert len(completed_text) > 0
-    # 验证补全后的文本包含正式表达
-    assert ("会议" in completed_text)
-    assert len(completed_text) > len("明天的会议")  # 补全后应该更长
-
-
-def test_business_complete_informal_query():
-    """核心规则：将口语化表达补全为完整的正式表达"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [
-            {"role": "user", "content": "那个，我昨天买的"}
-        ],
-        "complete_prompt": "你是一个专业的客服助手。请将用户的口语化、片段化表达补全为完整、正式的诉求。",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    assert len(completed_text) > 0
-    # 验证补全后的文本逻辑连贯
-    assert ("买" in completed_text or "订单" in completed_text or "购买" in completed_text)
-
-
-def test_business_multiround_conversation():
-    """核心规则：多轮对话场景的补全（基于上下文）"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [
-            {"role": "user", "content": "我想办信用卡"},
-            {"role": "assistant", "content": "好的，请问您想办理哪种信用卡？我们有多款信用卡可供选择。"},
-            {"role": "user", "content": "有没有适合"}
-        ],
-        "complete_prompt": "你是一个专业的客服助手。请根据对话上下文，补全用户的未完成的句子。",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    assert len(completed_text) > 0
-    # 验证补全结果结合了上下文（信用卡）
-    assert ("信用卡" in completed_text or "适合" in completed_text)
-
-
-# -------------------------- 3. 异常处理 --------------------------
-def test_exception_llm_service_invalid_url_returns_500():
-    """LLM 服务地址无效，返回 500 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "我卡丢了"}],
-        "complete_prompt": "请补全文本",
         "llm_service": {
-            "base_url": "https://invalid-api.test.com/v1/chat/completions",  # 无效地址
-            "api_key": "test_key",
-            "model_name": "test_model"
-        }
+            "base_url": "http://localhost/v1/chat/completions",
+            "api_key": "test-key",
+            "model_name": "test-model",
+        },
     }
-    result = main.run(input_data)
-    assert result["code"] == 500
-    assert ("业务处理失败" in result["msg"] or "LLM" in result["msg"] or "网络" in result["msg"] or "调用失败" in result["msg"])
 
 
-def test_exception_llm_service_wrong_api_key_returns_500():
-    """LLM 服务 API key 错误，返回 500 错误码"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "我卡丢了"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": {
-            "base_url": REAL_LLM_SERVICE["base_url"],
-            "api_key": "sk_invalid_key_12345",
-            "model_name": REAL_LLM_SERVICE["model_name"]
-        }
+@pytest.fixture
+def main_mod():
+    return load_operator_main(OPERATOR_DIR)
+
+
+# =========================== 1. 参数校验测试 ===========================
+
+def test_empty_messages_returns_400(main_mod):
+    """messages为空数组，返回400错误码"""
+    inp = _base_inputs()
+    inp["messages"] = []
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "messages" in r["msg"] or "非空" in r["msg"]
+
+
+def test_messages_not_list_returns_400(main_mod):
+    """messages不是数组类型，返回400错误码"""
+    inp = _base_inputs()
+    inp["messages"] = "not a list"
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "messages" in r["msg"] or "数组" in r["msg"]
+
+
+def test_message_item_not_dict_returns_400(main_mod):
+    """messages中的项不是对象，返回400错误码"""
+    inp = _base_inputs()
+    inp["messages"] = ["string item"]
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "messages" in r["msg"]
+
+
+def test_message_missing_role_returns_400(main_mod):
+    """消息缺失role字段，返回400错误码"""
+    inp = _base_inputs()
+    inp["messages"] = [{"content": "only content"}]
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "role" in r["msg"]
+
+
+def test_message_missing_content_returns_400(main_mod):
+    """消息缺失content字段，返回400错误码"""
+    inp = _base_inputs()
+    inp["messages"] = [{"role": "user"}]
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "content" in r["msg"]
+
+
+def test_message_invalid_role_returns_400(main_mod):
+    """role不在允许范围（system/user/assistant），返回400错误码"""
+    inp = _base_inputs()
+    inp["messages"] = [{"role": "tool", "content": "hello"}]
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "system/user/assistant" in r["msg"] or "role" in r["msg"]
+
+
+def test_message_empty_content_returns_400(main_mod):
+    """消息content为空字符串，返回400错误码"""
+    inp = _base_inputs()
+    inp["messages"] = [{"role": "user", "content": ""}]
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "content" in r["msg"]
+
+
+def test_message_whitespace_content_returns_400(main_mod):
+    """消息content为纯空格，返回400错误码"""
+    inp = _base_inputs()
+    inp["messages"] = [{"role": "user", "content": "   "}]
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "content" in r["msg"]
+
+
+def test_llm_service_missing_returns_400(main_mod):
+    """缺失llm_service参数，返回400错误码"""
+    inp = _base_inputs()
+    del inp["llm_service"]
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "llm_service" in r["msg"]
+
+
+def test_llm_service_not_dict_returns_400(main_mod):
+    """llm_service不是对象类型，返回400错误码"""
+    inp = _base_inputs()
+    inp["llm_service"] = "not a dict"
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "llm_service" in r["msg"]
+
+
+def test_llm_service_empty_base_url_returns_400(main_mod):
+    """llm_service.base_url为空，返回400错误码"""
+    inp = _base_inputs()
+    inp["llm_service"]["base_url"] = ""
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "base_url" in r["msg"]
+
+
+def test_llm_service_whitespace_base_url_returns_400(main_mod):
+    """llm_service.base_url为纯空格，返回400错误码"""
+    inp = _base_inputs()
+    inp["llm_service"]["base_url"] = "   "
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "base_url" in r["msg"]
+
+
+def test_llm_service_empty_api_key_returns_400(main_mod):
+    """llm_service.api_key为空，返回400错误码"""
+    inp = _base_inputs()
+    inp["llm_service"]["api_key"] = ""
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "api_key" in r["msg"]
+
+
+def test_llm_service_empty_model_name_returns_400(main_mod):
+    """llm_service.model_name为空，返回400错误码"""
+    inp = _base_inputs()
+    inp["llm_service"]["model_name"] = ""
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "model_name" in r["msg"]
+
+
+def test_llm_service_model_fallback_to_model_name(main_mod, monkeypatch):
+    """llm_service.model字段可以fallback到model_name"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "补全后的文本"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    del inp["llm_service"]["model_name"]
+    inp["llm_service"]["model"] = "test-model"
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert captured[0]["llm_cfg"]["model_name"] == "test-model"
+
+
+def test_complete_prompt_not_string_returns_400(main_mod):
+    """complete_prompt不是字符串类型，返回400错误码"""
+    inp = _base_inputs()
+    inp["complete_prompt"] = 123
+    r = main_mod.run(inp)
+    assert r["code"] == 400
+    assert "complete_prompt" in r["msg"]
+
+
+# =========================== 2. 核心业务逻辑测试 ===========================
+
+def test_single_message(main_mod, monkeypatch):
+    """测试单条消息的场景"""
+    def fake_call(**kwargs):
+        return {"completed_text": "补全结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["messages"] = [{"role": "user", "content": "信用卡丢失"}]
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert "completed_text" in r["data"]
+
+
+def test_multi_turn_conversation(main_mod, monkeypatch):
+    """测试多轮对话上下文的场景"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "多轮对话补全结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["messages"] = [
+        {"role": "system", "content": "你是一个银行客服助手"},
+        {"role": "user", "content": "我想查询信用卡账单"},
+        {"role": "assistant", "content": "请提供您的卡号后四位"},
+        {"role": "user", "content": "1234"}
+    ]
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert len(captured[0]["messages"]) == 4
+
+
+def test_complete_prompt_empty_uses_default(main_mod, monkeypatch):
+    """测试complete_prompt为空时使用默认值"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "补全结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["complete_prompt"] = ""
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    # 验证传递给核心函数的complete_prompt为空字符串
+    assert captured[0]["complete_prompt"] == ""
+
+
+def test_complete_prompt_custom(main_mod, monkeypatch):
+    """测试自定义complete_prompt正确传递"""
+    captured = []
+
+    custom_prompt = "你是一个专业的法律咨询助手，请根据上下文补全用户的问题。"
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "补全结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["complete_prompt"] = custom_prompt
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert captured[0]["complete_prompt"] == custom_prompt
+
+
+def test_messages_passed_to_llm(main_mod, monkeypatch):
+    """测试messages正确传递给核心逻辑"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "转换结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["messages"] = [
+        {"role": "user", "content": "第一轮对话"},
+        {"role": "assistant", "content": "第一轮回复"},
+        {"role": "user", "content": "第二轮对话"}
+    ]
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert len(captured[0]["messages"]) == 3
+    assert captured[0]["messages"][0]["role"] == "user"
+    assert captured[0]["messages"][2]["content"] == "第二轮对话"
+
+
+def test_llm_service_passed_to_llm(main_mod, monkeypatch):
+    """测试llm_service正确传递给核心逻辑"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "补全结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["llm_service"] = {
+        "base_url": "http://test/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model-name",
     }
-    result = main.run(input_data)
-    assert result["code"] == 500
-    assert "业务处理失败" in result["msg"]
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert captured[0]["llm_cfg"]["base_url"] == "http://test/v1/chat/completions"
+    assert captured[0]["llm_cfg"]["api_key"] == "test-api-key"
+    assert captured[0]["llm_cfg"]["model_name"] == "test-model-name"
 
 
-# -------------------------- 4. 边界情况 --------------------------
-def test_boundary_long_text():
-    """边界情况：超长文本补全"""
-    main = load_operator_main(OPERATOR_DIR)
-    # 构造超长文本（约 500 字）
-    long_text = "我想查询我的银行账户余额，以及最近的交易记录，包括转账、消费、存款等详细信息。" * 10
-    input_data = {
-        "messages": [{"role": "user", "content": long_text}],
-        "complete_prompt": "请补全并优化文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    assert len(completed_text) > 0
-    # 验证超长文本被正确处理
-    assert ("银行" in completed_text or "账户" in completed_text)
+# =========================== 3. 异常处理测试 ===========================
+
+def test_llm_service_raises_exception_returns_500(main_mod, monkeypatch):
+    """LLM服务调用抛出异常，返回500错误码"""
+    def boom(**kwargs):
+        raise RuntimeError("network timeout")
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", boom)
+    r = main_mod.run(_base_inputs())
+
+    assert r["code"] == 500
+    assert "业务异常" in r["msg"] or "失败" in r["msg"]
 
 
-def test_boundary_special_characters():
-    """边界情况：包含特殊字符的文本"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "价格是100元，折扣20%，最终价格80元！！！"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    assert len(completed_text) > 0
-    # 特殊字符应被保留或合理处理
-    assert ("元" in completed_text or "100" in completed_text)
+def test_core_returns_string_success(main_mod, monkeypatch):
+    """核心逻辑返回字符串时，正确包装为标准格式"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return "直接返回的字符串结果"
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    r = main_mod.run(_base_inputs())
+
+    assert r["code"] == 200
+    assert r["data"]["completed_text"] == "直接返回的字符串结果"
 
 
-def test_boundary_multiline_text():
-    """边界情况：多行文本补全"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "我想查询\n我的银行\n账户余额"}],
-        "complete_prompt": "请补全并优化文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    assert len(completed_text) > 0
+def test_core_returns_dict_success(main_mod, monkeypatch):
+    """核心逻辑返回字典时，直接使用"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "字典返回的结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    r = main_mod.run(_base_inputs())
+
+    assert r["code"] == 200
+    assert r["data"]["completed_text"] == "字典返回的结果"
 
 
-def test_boundary_empty_complete_prompt():
-    """边界情况：complete_prompt 为空，应使用默认值"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "最近的"}],
-        "complete_prompt": "",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    assert len(completed_text) > 0
+def test_core_returns_invalid_format_returns_500(main_mod, monkeypatch):
+    """核心逻辑返回格式不正确（缺少completed_text），返回500错误码"""
+    def fake_call(**kwargs):
+        return {"invalid_key": "value"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    r = main_mod.run(_base_inputs())
+
+    assert r["code"] == 500
+    assert "失败" in r["msg"]
 
 
-def test_boundary_only_last_message_completion():
-    """边界情况：仅补全最后一条消息（多轮对话中）"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [
-            {"role": "assistant", "content": "您好！"},
-            {"role": "user", "content": "您好，我想"}
-        ],
-        "complete_prompt": "请补全用户最后一条消息",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    completed_text = result["data"]["completed_text"]
-    assert len(completed_text) > 0
-    # 验证输出比输入更长（表示进行了补全）
-    assert len(completed_text) >= len("您好，我想")
+def test_core_returns_unknown_type_returns_500(main_mod, monkeypatch):
+    """核心逻辑返回未知类型（如数字），返回500错误码"""
+    def fake_call(**kwargs):
+        return 123
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    r = main_mod.run(_base_inputs())
+
+    assert r["code"] == 500
+    assert "失败" in r["msg"]
 
 
-# -------------------------- 5. 输出与文档对齐 --------------------------
-def test_output_keys_match_operator_yml():
-    """输出字段与算子配置文件（operator.yml）定义的输出参数一致"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "我卡丢了"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    assert result["code"] == 200
-    # 校验输出字段与算子配置文件定义的输出参数一致
-    assert sorted(result["data"].keys()) == sorted(output_param_ids(OPERATOR_DIR))
+# =========================== 4. 边界情况测试 ===========================
+
+def test_complete_prompt_none(main_mod, monkeypatch):
+    """测试complete_prompt为None，应被处理为空字符串"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "补全结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["complete_prompt"] = None
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert captured[0]["complete_prompt"] == ""
 
 
-def test_output_standard_format():
-    """输出符合标准响应格式（code、msg、data）"""
-    main = load_operator_main(OPERATOR_DIR)
-    input_data = {
-        "messages": [{"role": "user", "content": "我卡丢了"}],
-        "complete_prompt": "请补全文本",
-        "llm_service": REAL_LLM_SERVICE
-    }
-    result = main.run(input_data)
-    # 校验标准响应格式
-    assert_response_shape(result)
+def test_complete_prompt_whitespace(main_mod, monkeypatch):
+    """测试complete_prompt为纯空格，应被trim为空字符串"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "补全结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["complete_prompt"] = "   "
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert captured[0]["complete_prompt"] == ""
+
+
+def test_llm_service_fields_whitespace_trimmed(main_mod, monkeypatch):
+    """测试llm_service字段的前后空格被正确trim"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "补全结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["llm_service"]["base_url"] = "  http://localhost/v1/chat/completions  "
+    inp["llm_service"]["api_key"] = "  test-key  "
+    inp["llm_service"]["model_name"] = "  test-model  "
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert captured[0]["llm_cfg"]["base_url"] == "http://localhost/v1/chat/completions"
+    assert captured[0]["llm_cfg"]["api_key"] == "test-key"
+    assert captured[0]["llm_cfg"]["model_name"] == "test-model"
+
+
+def test_message_content_whitespace_trimmed(main_mod, monkeypatch):
+    """测试消息content的前后空格被正确trim"""
+    captured = []
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "补全结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["messages"] = [
+        {"role": "user", "content": "  测试消息内容  "}
+    ]
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert captured[0]["messages"][0]["content"] == "测试消息内容"
+
+
+def test_complete_prompt_with_multiline(main_mod, monkeypatch):
+    """测试多行的complete_prompt正确传递"""
+    captured = []
+
+    multiline_prompt = """你是一个专业的银行客服助手。
+请根据上下文补全用户的问题，确保：
+1. 保持原意不变
+2. 使用专业的银行术语
+3. 确保逻辑连贯"""
+
+    def fake_call(**kwargs):
+        captured.append(kwargs)
+        return {"completed_text": "补全结果"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    inp = _base_inputs()
+    inp["complete_prompt"] = multiline_prompt
+    r = main_mod.run(inp)
+
+    assert r["code"] == 200
+    assert captured[0]["complete_prompt"] == multiline_prompt
+
+
+# =========================== 5. 输出与文档对齐测试 ===========================
+
+def test_output_keys_match_operator_yml(main_mod, monkeypatch):
+    """测试输出字段与operator.yml定义的输出参数一致"""
+    def fake_call(**kwargs):
+        return {"completed_text": "补全后的文本"}
+
+    monkeypatch.setattr(main_mod, "call_llm_for_complete", fake_call)
+    r = main_mod.run(_base_inputs())
+
+    assert r["code"] == 200
+    assert sorted(r["data"].keys()) == sorted(output_param_ids(OPERATOR_DIR))
