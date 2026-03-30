@@ -332,6 +332,81 @@ def test_build_sensitive_words_bundle_cli_writes_output():
         output_path.unlink(missing_ok=True)
 
 
+def test_build_sensitive_words_encoded_bundle_cli_writes_output():
+    encoded_script = _load_script_module(
+        "safety_guardrails_encoded_bundle_builder_cli_for_test",
+        "build_sensitive_words_encoded_bundle.py",
+    )
+    source_path = OPERATOR_DIR / "_builtin_dict.bundle_encoded_source.test.json"
+    output_path = OPERATOR_DIR / "_builtin_dict.bundle_encoded_output.test.dat"
+    try:
+        source_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "min_word_length": 2,
+                    "buckets": {"黑": ["黑天鹅词"], "内": ["内幕交易"]},
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+
+        exit_code = encoded_script.main(
+            [
+                "--input",
+                str(source_path),
+                "--output",
+                str(output_path),
+            ]
+        )
+
+        assert exit_code == 0
+        payload = output_path.read_text(encoding="ascii").strip()
+        assert payload
+        assert "黑天鹅词" not in payload
+        assert "内幕交易" not in payload
+    finally:
+        source_path.unlink(missing_ok=True)
+        output_path.unlink(missing_ok=True)
+
+
+def test_sensitive_words_load_encoded_bundle(monkeypatch):
+    _, _, sensitive_words = _load_main_and_modules()
+    encoded_script = _load_script_module(
+        "safety_guardrails_encoded_bundle_runtime_for_test",
+        "build_sensitive_words_encoded_bundle.py",
+    )
+    json_path = OPERATOR_DIR / "_builtin_dict.encoded_runtime_source.test.json"
+    dat_path = OPERATOR_DIR / "_builtin_dict.encoded_runtime_source.test.dat"
+    try:
+        json_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "min_word_length": 2,
+                    "buckets": {"黑": ["黑天鹅词"], "内": ["内幕交易"]},
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        encoded_script.write_encoded_bundle(json_path, dat_path)
+
+        monkeypatch.setattr(sensitive_words, "BUILTIN_DICT_ENCODED_PATH", dat_path)
+        monkeypatch.setattr(sensitive_words, "BUILTIN_DICT_PREPROCESSED_PATH", OPERATOR_DIR / "_missing_builtin.preprocessed.json")
+        monkeypatch.setattr(sensitive_words, "BUILTIN_DICT_PATH", OPERATOR_DIR / "_missing_builtin.txt")
+
+        bundle = sensitive_words._load_builtin_word_bundle()
+
+        assert bundle["min_word_length"] == 2
+        assert bundle["buckets"]["黑"] == ["黑天鹅词"]
+        assert bundle["buckets"]["内"] == ["内幕交易"]
+    finally:
+        json_path.unlink(missing_ok=True)
+        dat_path.unlink(missing_ok=True)
+
+
 @pytest.mark.parametrize(
     ("text", "sub_type", "severity"),
     [

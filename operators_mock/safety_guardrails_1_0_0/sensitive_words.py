@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import gzip
 import json
 import unicodedata
 from pathlib import Path
@@ -12,6 +14,7 @@ from schemas import SensitiveWordsConfig, Span, Violation
 
 BASE_DIR = Path(__file__).resolve().parent
 BUILTIN_DICT_PATH = BASE_DIR / "builtin_dict.txt"
+BUILTIN_DICT_ENCODED_PATH = BASE_DIR / "builtin_dict.preprocessed.dat"
 BUILTIN_DICT_PREPROCESSED_PATH = BASE_DIR / "builtin_dict.preprocessed.json"
 WHITELIST_PATH = BASE_DIR / "whitelist.txt"
 PREPROCESSED_BUNDLE_VERSION = 1
@@ -24,6 +27,21 @@ def _load_json_file(path: Path) -> Any:
         return None
     with path.open("r", encoding="utf-8") as file:
         return json.load(file)
+
+
+def _load_encoded_json_file(path: Path) -> Any:
+    """读取 Base85 + gzip 编码的 JSON 文件并返回解析结果。"""
+    if not path.exists():
+        return None
+    try:
+        encoded_payload = path.read_text(encoding="ascii").strip()
+        if not encoded_payload:
+            return None
+        compressed_payload = base64.b85decode(encoded_payload.encode("ascii"))
+        json_payload = gzip.decompress(compressed_payload).decode("utf-8")
+        return json.loads(json_payload)
+    except Exception:
+        return None
 
 
 def _load_word_file(path: Path) -> list[str]:
@@ -81,9 +99,8 @@ def _build_word_bundle(words: list[str], min_word_length: int) -> dict[str, Any]
     }
 
 
-def _load_builtin_word_bundle() -> dict[str, Any]:
-    """优先加载预处理词表；缺失时回退到源码词表动态构建。"""
-    bundle = _load_json_file(BUILTIN_DICT_PREPROCESSED_PATH)
+def _normalize_bundle_payload(bundle: Any) -> dict[str, Any] | None:
+    """校验并规范化预处理词表结构。"""
     if isinstance(bundle, dict):
         version = bundle.get("version")
         min_word_length = bundle.get("min_word_length")
@@ -110,6 +127,18 @@ def _load_builtin_word_bundle() -> dict[str, Any]:
                     "min_word_length": min_word_length,
                     "buckets": normalized_buckets,
                 }
+    return None
+
+
+def _load_builtin_word_bundle() -> dict[str, Any]:
+    """优先加载编码词表，其次读取预处理 JSON，最后回退到源码词表动态构建。"""
+    encoded_bundle = _normalize_bundle_payload(_load_encoded_json_file(BUILTIN_DICT_ENCODED_PATH))
+    if encoded_bundle:
+        return encoded_bundle
+
+    json_bundle = _normalize_bundle_payload(_load_json_file(BUILTIN_DICT_PREPROCESSED_PATH))
+    if json_bundle:
+        return json_bundle
 
     return _build_word_bundle(_load_word_file(BUILTIN_DICT_PATH), min_word_length=MIN_SENSITIVE_WORD_LENGTH)
 
