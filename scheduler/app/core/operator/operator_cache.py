@@ -73,9 +73,7 @@ class OperatorCacheManager:
                                 operator_version: Optional[str] = None,
                                 expected_hash: Optional[str] = None,
                                 published_path: str = None) -> Optional[Path]:
-        """
-        根据 MinIO 上的发布路径获取算子路径
-        """
+        """根据 MinIO 上的发布路径获取算子路径"""
         if not operator_code:
             logger.error("operator_code 为空")
             return None
@@ -122,8 +120,13 @@ class OperatorCacheManager:
         if need_download:
             enable_obs_download = self.config_accessor.is_feature_enabled('obs_download')
             if not enable_obs_download:
-                logger.warning(f"需要下载算子但 OBS 下载已禁用: {operator_code}")
-                return None
+                # 如果禁止下载，但本地目录存在且有效（即使缺少元数据或哈希不匹配），则直接使用
+                if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
+                    logger.warning(f"OBS下载已禁用，但本地存在有效算子目录，直接使用（忽略哈希校验）: {local_operator_dir}")
+                    return local_operator_dir
+                else:
+                    logger.warning(f"需要下载算子但 OBS 下载已禁用，且本地无有效缓存: {operator_code}")
+                    return None
             return await self._async_download_operator(
                 operator_code, operator_version, cache_key, expected_hash, published_path
             )
@@ -181,8 +184,7 @@ class OperatorCacheManager:
             async with self._cache_dir_lock:
                 if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
                     if expected_hash:
-                        is_hash_valid = await self._async_check_operator_hash(local_operator_dir, expected_hash)
-                        if is_hash_valid:
+                        if await self._async_check_operator_hash(local_operator_dir, expected_hash):
                             logger.info(f"并发下载后使用本地缓存算子: {operator_code}, 哈希值匹配")
                             return local_operator_dir
                     else:
@@ -194,20 +196,25 @@ class OperatorCacheManager:
                 logger.info(f"准备下载新版本，删除现有目录: {local_operator_dir}")
                 await self._async_safe_delete(local_operator_dir)
 
-            async with self._downloading_lock:
-                if operator_code in self._downloading_operators:
-                    logger.warning(f"算子 {operator_code} 正在被其他协程下载，等待...")
-                    while operator_code in self._downloading_operators:
-                        await asyncio.sleep(0.1)
-                    # 等待结束后重新检查
-                    async with self._cache_dir_lock:
-                        if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
-                            if expected_hash:
-                                if await self._async_check_operator_hash(local_operator_dir, expected_hash):
-                                    return local_operator_dir
-                            else:
-                                return local_operator_dir
-                self._downloading_operators.add(operator_code)
+            # 等待其他下载任务完成，避免重复下载
+            while True:
+                async with self._downloading_lock:
+                    if operator_code not in self._downloading_operators:
+                        self._downloading_operators.add(operator_code)
+                        break
+                # 释放锁后等待其他协程完成
+                await asyncio.sleep(0.1)
+
+            # 再次检查：等待期间其他协程可能已经完成了下载
+            async with self._cache_dir_lock:
+                if local_operator_dir.exists() and await self._async_is_valid_operator_dir(local_operator_dir):
+                    if expected_hash:
+                        if await self._async_check_operator_hash(local_operator_dir, expected_hash):
+                            logger.info(f"等待期间其他协程已完成下载，使用现有缓存: {operator_code}")
+                            return local_operator_dir
+                    else:
+                        logger.info(f"等待期间其他协程已完成下载，使用现有缓存: {operator_code}")
+                        return local_operator_dir
 
             try:
                 zip_name = Path(published_path).name
