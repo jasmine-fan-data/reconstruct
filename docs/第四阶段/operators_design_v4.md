@@ -69,6 +69,7 @@
     - [3.4.17 模型服务调用算子](#3417-模型服务调用算子)
     - [3.4.18 知识生成算子](#3418-知识生成算子)
     - [3.4.19 FAQ生成算子](#3419-faq生成算子)
+    - [3.4.20 报告生成算子](#3420-报告生成算子)
 - [4. 附录](#4-附录)
   - [4.1 术语表](#41-术语表)
   - [4.2 场景映射表](#42-场景映射表)
@@ -139,6 +140,7 @@
 | 17   | 大模型服务调用算子  | base_llm_caller      | 大模型服务调用     | 四期     | 新增     |
 | 18   | 知识生成算子 | knowledge_generator  | 文本切分、摘要总结、事实提取 | 四期     | 新增     |
 | 19 | FAQ生成算子 | faq_generator | FAQ生成 | 四期 | 新增 |
+| 20 | 报告生成算子 | report_generator | 富文本聚合生成 | 四期 | 新增 |
 
 ### 1.2 编排流程
 
@@ -5684,6 +5686,89 @@ c1 AND (c2 OR NOT c3)
 
 - 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500`
 - `corpus_list` 为空、`llm_service` 缺字段、或 `usr_prompt` 不包含 `{{content}}` 时返回 `code=400`，具体原因在 `msg` 中说明
+
+#### 3.4.20 报告生成算子
+
+**算子名称：** `report_generator`
+
+**功能说明：** 将上游传入的大模型节点的富文本输出，以及各个其它节点的自然语言文本、图片/图表引用、代码块、卡片等内容形式的数据进行解析聚合，生成统一的 Markdown 富文本格式输出。
+
+**输入参数：**
+
+| 参数名     | 类型   | 是否必填 | 默认值 | 取值范围 | 说明                                                         | 来源   |
+| ---------- | ------ | -------- | ------ | -------- | ------------------------------------------------------------ | ------ |
+| `raw_text` | string | 是       | 无     | -        | 上游大模型节点的富文本输出，可能包含 `<thinking>` 标签、代码块、图片引用等内容 | 上游传入 |
+| `metadata` | object | 否       | `{}`   | -        | 富文本元信息，包含 image、card、table、code 等可选字段       | 上游传入 |
+
+**metadata 字段结构：**
+
+| 字段名           | 类型   | 说明                                       |
+| ---------------- | ------ | ------------------------------------------ |
+| `image`          | object | 上游画图节点传入的图片元信息                |
+| `image.url`      | string | 图片 URL 地址                              |
+| `image.alt`      | string | 图片替代文本描述                           |
+| `image.action`   | string | 交互动作类型（如 `preview_image`）         |
+| `card`           | object | 上游插件节点传入的卡片元信息               |
+| `card.title`     | string | 卡片标题                                   |
+| `card.desc`      | string | 卡片描述内容                               |
+| `card.action_payload` | object | 卡片关联的操作载荷数据              |
+| `table`          | object | 上游表格节点传入的结构化表格数据           |
+| `table.headers`  | array  | 表头列定义，每项包含 `column` 字段         |
+| `table.rows`     | array  | 数据行列表，每项包含 `row` 数组（每元素含 `data` 字段） |
+| `code`           | object | 上游节点传入的代码块数据                   |
+| `code.language`  | string | 编程语言标识（如 `python`）                |
+| `code.content`   | string | 代码块文本内容                             |
+
+**输入示例：**
+
+```json
+{
+  "raw_text": "这是大模型的输入结果，为富文本，可能包含<thinking>标签、代码块等内容形式的数据",
+  "metadata": {
+    "image": {
+      "url": "https://example.com/image.png",
+      "alt": "月度趋势图",
+      "action": "preview_image"
+    },
+    "card": {
+      "title": "执行全量测试套件",
+      "desc": "运行完整的单元测试、集成测试和E2E测试，生成覆盖率报告",
+      "action_payload": {
+        "action": "run_test_suite",
+        "test_types": ["unit", "integration", "e2e"],
+        "parallel": true
+      }
+    },
+    "table": {
+      "headers": [{"column": "指标"}, {"column": "数量"}],
+      "rows": [
+        {"row": [{"data": "DAU"}, {"data": "500000"}]},
+        {"row": [{"data": "MAU"}, {"data": "2000000"}]}
+      ]
+    },
+    "code": {
+      "language": "python",
+      "content": "print('Hello, World!')"
+    }
+  }
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型   | 说明                           |
+| ------ | ------ | ------------------------------ |
+| `data` | string | 生成的 Markdown 富文本格式输出 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": "这是大模型的输入结果，为富文本，可能包含标签、代码块等内容形式的数据\n\n![月度趋势图](https://example.com/image.png)\n\n| 指标 | 数量 |\n| --- | --- |\n| DAU | 500000 |\n| MAU | 2000000 |\n\n```python\nprint('Hello, World!')\n```\n\n**执行全量测试套件**\n\n运行完整的单元测试、集成测试和E2E测试，生成覆盖率报告\n\n<details>\n<summary>操作详情</summary>\n\n```json\n{\n  \"action\": \"run_test_suite\",\n  \"test_types\": [\"unit\", \"integration\", \"e2e\"],\n  \"parallel\": true\n}\n```\n\n</details>"
+}
+```
 
 ## 4. 附录
 

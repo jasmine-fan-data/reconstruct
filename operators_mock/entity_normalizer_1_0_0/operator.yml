@@ -77,71 +77,73 @@ input_params:
     items: []
 
   - param_id: "vector_store"
-    param_name: "向量检索库配置"
-    desc: "向量库连接信息，行业实体必填，机构实体本地未命中时作为兜底"
+    param_name: "向量检索库连接信息"
+    desc: "向量检索库连接信息"
     data_type: "object"
-    type: "TYPE_FORM_OBJECT"
+    type: "TYPE_SELECT"
     default_value: {}
     number_range: {}
+    options: []
     multiple: false
-    placeholder: "请输入向量检索库配置"
-    required: false
+    placeholder: "请输入向量检索库连接信息"
+    required: true
     disabled: false
     preview: true
     items:
       - param_id: "TRS_DATABASE_HOSTS"
-        param_name: "连接地址"
-        desc: "向量库连接地址，多个地址用分号分隔"
+        param_name: "向量数据库连接地址"
+        desc: "向量数据库地址"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
+        default_value: "http://127.0.0.1:8088"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "http://127.0.0.1:8088"
-        required: false
+        placeholder: "向量数据库连接地址"
+        required: true
         disabled: false
         preview: true
         items: []
       - param_id: "TRS_DATABASE_DB"
         param_name: "数据库名"
-        desc: "向量库 schema 名称"
+        desc: "向量数据库名称"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "index_qa_db"
-        required: false
+        placeholder: "向量数据库名称"
+        required: true
         disabled: false
         preview: true
         items: []
       - param_id: "TRS_DATABASE_LICENSE"
-        param_name: "许可证"
-        desc: "向量库许可证字符串"
+        param_name: "访问令牌"
+        desc: "数据库访问令牌"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "license"
-        required: false
+        placeholder: "访问令牌"
+        required: true
         disabled: false
         preview: true
         items: []
 
   - param_id: "embedding_service"
     param_name: "Embedding服务配置"
-    desc: "Embedding 服务连接信息，行业实体必填，机构实体本地未命中时作为兜底"
+    desc: "Embedding服务连接信息"
     data_type: "object"
-    type: "TYPE_FORM_OBJECT"
+    type: "TYPE_SELECT"
     default_value: {}
     number_range: {}
+    options: []
     multiple: false
     placeholder: "请输入Embedding服务配置"
-    required: false
+    required: true
     disabled: false
     preview: true
     items:
@@ -161,43 +163,43 @@ input_params:
         items: []
       - param_id: "SourceSysId"
         param_name: "源系统ID"
-        desc: "源系统ID"
+        desc: "源系统标识"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
+        default_value: "05600004"
         number_range: {}
         options: []
         multiple: false
         placeholder: "源系统ID"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []
       - param_id: "ConsumerId"
         param_name: "消费者ID"
-        desc: "消费者ID"
+        desc: "服务消费者标识"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
+        default_value: "10890001"
         number_range: {}
         options: []
         multiple: false
         placeholder: "消费者ID"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []
       - param_id: "ServiceAdr"
         param_name: "服务地址"
-        desc: "服务地址"
+        desc: "ESB服务地址"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
+        default_value: "http://esb.spdbbiz.com:7603/services/S120021484"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "服务地址"
-        required: false
+        placeholder: "ESB服务地址"
+        required: true
         disabled: false
         preview: true
         items: []
@@ -211,21 +213,21 @@ input_params:
         options: []
         multiple: false
         placeholder: "服务动作"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []
       - param_id: "ApiName"
         param_name: "API名称"
-        desc: "Embedding 模型 API 名称"
+        desc: "API接口名称"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
+        default_value: "bge-m3-fengxian-new"
         number_range: {}
         options: []
         multiple: false
         placeholder: "API名称"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []

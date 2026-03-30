@@ -1,0 +1,299 @@
+operator_name: "报告生成算子"
+operator_code: "report_generator"
+operator_desc: "将上游大模型输出与各节点的图片、表格、代码块、卡片等数据解析聚合为统一的Markdown富文本"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "raw_text"
+    param_name: "待处理文本"
+    desc: "上游大模型节点的富文本输出，可能包含thinking标签、代码块等内容"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入待处理的文本"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "metadata"
+    param_name: "富文本元信息"
+    desc: "各节点传入的图片、卡片、表格、代码等结构化元信息"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "富文本元信息"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "image"
+        param_name: "图片信息"
+        desc: "上游画图节点传入的图片元信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "图片信息"
+        required: false
+        disabled: false
+        preview: false
+        items:
+          - param_id: "url"
+            param_name: "图片地址"
+            desc: "图片的URL地址"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "图片URL"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "alt"
+            param_name: "图片描述"
+            desc: "图片的替代文本描述"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "图片描述"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "action"
+            param_name: "交互动作"
+            desc: "图片的交互动作类型"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "如: preview_image"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+
+      - param_id: "card"
+        param_name: "卡片信息"
+        desc: "上游插件节点传入的卡片元信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "卡片信息"
+        required: false
+        disabled: false
+        preview: false
+        items:
+          - param_id: "title"
+            param_name: "卡片标题"
+            desc: "卡片的标题文本"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "卡片标题"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "desc"
+            param_name: "卡片描述"
+            desc: "卡片的描述内容"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "卡片描述"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "action_payload"
+            param_name: "操作载荷"
+            desc: "卡片关联的操作载荷数据"
+            data_type: "object"
+            type: "TYPE_FORM_OBJECT"
+            default_value: {}
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "操作载荷"
+            required: false
+            disabled: false
+            preview: false
+            items:
+              - param_id: "action"
+                param_name: "操作类型"
+                desc: "操作的动作类型标识"
+                data_type: "string"
+                type: "TYPE_INPUT"
+                default_value: ""
+                number_range: {}
+                options: []
+                multiple: false
+                placeholder: "如: run_test_suite"
+                required: false
+                disabled: false
+                preview: false
+                items: []
+
+      - param_id: "table"
+        param_name: "表格信息"
+        desc: "上游表格节点传入的结构化表格数据"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "表格信息"
+        required: false
+        disabled: false
+        preview: false
+        items:
+          - param_id: "headers"
+            param_name: "表头"
+            desc: "表格的列定义"
+            data_type: "array"
+            type: "TYPE_FORM_LIST"
+            default_value: []
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "表头列表"
+            required: false
+            disabled: false
+            preview: false
+            items:
+              - param_id: "column"
+                param_name: "列名"
+                desc: "列的名称"
+                data_type: "string"
+                type: "TYPE_INPUT"
+                default_value: ""
+                number_range: {}
+                options: []
+                multiple: false
+                placeholder: "列名"
+                required: false
+                disabled: false
+                preview: false
+                items: []
+          - param_id: "rows"
+            param_name: "数据行"
+            desc: "表格的数据行"
+            data_type: "array"
+            type: "TYPE_FORM_LIST"
+            default_value: []
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "数据行列表"
+            required: false
+            disabled: false
+            preview: false
+            items:
+              - param_id: "row"
+                param_name: "行数据"
+                desc: "单行的单元格数据"
+                data_type: "array"
+                type: "TYPE_FORM_LIST"
+                default_value: []
+                number_range: {}
+                options: []
+                multiple: false
+                placeholder: "行数据"
+                required: false
+                disabled: false
+                preview: false
+                items:
+                  - param_id: "data"
+                    param_name: "单元格数据"
+                    desc: "单元格的值"
+                    data_type: "string"
+                    type: "TYPE_INPUT"
+                    default_value: ""
+                    number_range: {}
+                    options: []
+                    multiple: false
+                    placeholder: "单元格值"
+                    required: false
+                    disabled: false
+                    preview: false
+                    items: []
+
+      - param_id: "code"
+        param_name: "代码信息"
+        desc: "上游节点传入的代码块数据"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "代码信息"
+        required: false
+        disabled: false
+        preview: false
+        items:
+          - param_id: "language"
+            param_name: "编程语言"
+            desc: "代码块的编程语言标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "如: python, javascript"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "content"
+            param_name: "代码内容"
+            desc: "代码块的文本内容"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "代码内容"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+
+output_params:
+  - param_id: "data"
+    param_name: "Markdown富文本"
+    desc: "生成的Markdown格式富文本输出"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
