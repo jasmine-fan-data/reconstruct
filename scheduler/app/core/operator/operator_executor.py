@@ -84,8 +84,12 @@ class OperatorExecutor:
             # 7. 异步加载算子
             operator_func = await runner.load_operator(temp_node, operator_dir)
 
-            # 8. 异步执行算子
-            result = await runner.run_operator(operator_func, resolved_inputs)
+            # 8. 异步执行算子，传入 package_file_hash 用于子进程模块缓存版本感知
+            result = await runner.run_operator(
+                operator_func,
+                resolved_inputs,
+                package_file_hash=package_file_hash
+            )
 
             # 9. 检查算子返回状态码，确定执行状态
             execution_status = ExecutionStatus.SUCCESS

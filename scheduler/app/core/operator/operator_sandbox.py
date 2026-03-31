@@ -15,12 +15,19 @@ from typing import Optional, Callable, Any, Dict
 from loguru import logger
 import traceback as tb
 from pathlib import Path
-import uuid
 
 from ..common.config_accessor import ConfigAccessor
 
 # ---------- 全局日志队列 ----------
 _log_queue = None
+
+# ---------- 子进程内单槽算子缓存 ----------
+# 每个子进程只保留"最近一次"加载的算子信息。
+# 连续调用同一算子时直接复用 run 函数，无需重复 import；
+# 切换到不同算子时先清理上一个算子的模块，再加载新算子，确保互不污染。
+_cached_operator_key: Optional[str] = None       # 当前缓存的算子唯一标识
+_cached_operator_dir: Optional[str] = None       # 当前缓存的算子目录路径
+_cached_run_func: Optional[Callable] = None      # 当前缓存的 run 函数
 
 
 class ProcessSandbox:
@@ -56,22 +63,37 @@ class ProcessSandbox:
         process_pool_config = config_accessor.process_pool
 
         pool_size = process_pool_config.get('pool_size')
+        # max_tasks_per_child 允许配置为 null/None，表示子进程不限制任务数
         max_tasks_per_child = process_pool_config.get('max_tasks_per_child')
         process_timeout = process_pool_config.get('process_timeout')
 
-        if not pool_size or not max_tasks_per_child or not process_timeout:
+        if not pool_size or not process_timeout:
             logger.warning(f"进程池配置不完整: pool_size={pool_size}, "
                            f"max_tasks_per_child={max_tasks_per_child}, "
                            f"process_timeout={process_timeout}")
 
         return {
             'pool_size': pool_size,
-            'max_tasks_per_child': max_tasks_per_child,
+            # None 表示不限制，传给 maxtasksperchild 时直接用 None 即可
+            'max_tasks_per_child': max_tasks_per_child if max_tasks_per_child else None,
             'process_timeout': process_timeout
         }
 
     @classmethod
-    async def load_and_execute(cls, operator_dir: Path, inputs: Dict[str, Any], trace_id: str = None) -> Any:
+    async def load_and_execute(cls, operator_dir: Path, inputs: Dict[str, Any],
+                               trace_id: str = None,
+                               cache_version: str = None) -> Any:
+        """
+        在进程池中加载并执行算子。
+
+        :param operator_dir:    算子本地目录
+        :param inputs:          算子输入参数
+        :param trace_id:        链路追踪 ID
+        :param cache_version:   算子版本标识（通常传 package_file_hash），用于
+                                控制子进程内的模块缓存失效。相同目录但 hash 不同时
+                                会强制重新 import，实现热更新感知。
+                                不传则以目录路径为 key，不感知版本变化。
+        """
         logger.info(f"进程沙箱加载执行算子: {operator_dir.name}")
 
         try:
@@ -88,7 +110,7 @@ class ProcessSandbox:
                 None,
                 lambda: pool.apply_async(
                     cls._execute_in_child_process,
-                    (operator_dir_str, inputs, trace_id)
+                    (operator_dir_str, inputs, trace_id, cache_version)
                 ).get(timeout=process_timeout)
             )
 
@@ -119,8 +141,6 @@ class ProcessSandbox:
 
                 if pool_size is None:
                     raise ValueError("进程池配置 pool_size 未设置，请检查配置文件")
-                if max_tasks_per_child is None:
-                    raise ValueError("进程池配置 max_tasks_per_child 未设置，请检查配置文件")
 
                 # 获取日志队列，必须在创建进程池前设置
                 queue = cls._log_queue or _log_queue
@@ -129,14 +149,18 @@ class ProcessSandbox:
                 else:
                     logger.info(f"进程池创建时使用日志队列: {queue}")
 
-                # 创建进程池，将队列传递给子进程初始化函数
+                # 创建进程池，将日志队列传递给子进程初始化函数
+                # maxtasksperchild=None 表示子进程不限制处理任务数，避免频繁重建进程
                 cls._process_pool = multiprocessing.Pool(
                     processes=pool_size,
                     maxtasksperchild=max_tasks_per_child,
                     initializer=cls._child_process_init,
                     initargs=(queue,)
                 )
-                logger.info(f"创建进程池执行算子，进程数: {pool_size}")
+                logger.info(
+                    f"创建进程池，进程数: {pool_size}, "
+                    f"max_tasks_per_child: {max_tasks_per_child or '不限制'}"
+                )
             return cls._process_pool
 
     @classmethod
@@ -250,98 +274,122 @@ class ProcessSandbox:
         except Exception as e:
             logger.warning(f"设置子进程日志队列失败: {e}")
 
-    @staticmethod
-    def _cleanup_module_cache(operator_dir_str: str):
-        modules_to_remove = []
-        for module_name in list(sys.modules.keys()):
-            module = sys.modules[module_name]
-            if hasattr(module, '__file__') and module.__file__:
-                if operator_dir_str in module.__file__:
-                    modules_to_remove.append(module_name)
-
-        for module_name in modules_to_remove:
-            try:
-                del sys.modules[module_name]
-            except KeyError:
-                pass
-
-        importlib.invalidate_caches()
-
     @classmethod
-    def _execute_in_child_process(cls, operator_dir_str: str, inputs: Dict[str, Any], trace_id: str = None) -> Dict[str, Any]:
+    def _execute_in_child_process(cls, operator_dir_str: str, inputs: Dict[str, Any],
+                                   trace_id: str = None,
+                                   cache_version: str = None) -> Dict[str, Any]:
+        """
+        在子进程中执行算子。
+
+        采用单槽缓存策略：
+        - 子进程只记住"最近一次"加载的算子（key = 目录路径 + hash）。
+        - 连续调用同一算子：缓存命中，直接执行，跳过 import，大幅提速。
+        - 切换到不同算子：先清理上一个算子在 sys.modules 中的所有模块，
+          再 import 新算子并更新缓存，确保算子之间完全隔离、互不污染。
+        """
         pid = os.getpid()
         operator_dir = Path(operator_dir_str)
         start_time = time.time()
 
+        # 构造缓存 key：目录路径 + 版本 hash（hash 变化即触发重新加载）
+        cache_key = f"{operator_dir_str}#{cache_version}" if cache_version else operator_dir_str
+
+        # 引用子进程级全局单槽缓存变量
+        global _cached_operator_key, _cached_operator_dir, _cached_run_func
+
         original_sys_path = sys.path.copy()
 
         try:
-            cls._cleanup_module_cache(operator_dir_str)
+            # ---- 判断是否命中单槽缓存 ----
+            if cache_key == _cached_operator_key and _cached_run_func is not None:
+                # 同一算子，直接复用已加载的 run 函数
+                run_func = _cached_run_func
+                operator_name = getattr(run_func, '_operator_name', operator_dir.name)
+                logger.debug(f"[PID:{pid}] 命中单槽缓存，跳过 import: {operator_name}")
+                cls._current_trace_id = trace_id or ''
+                cls._current_operator_name = operator_name
+            else:
+                # 切换到不同算子（或首次执行）：
+                # 先清理上一个算子留在 sys.modules 中的所有模块，防止跨算子污染
+                if _cached_operator_dir is not None:
+                    cls._cleanup_module_cache(_cached_operator_dir)
+                    if _cached_operator_dir in sys.path:
+                        sys.path.remove(_cached_operator_dir)
+                    importlib.invalidate_caches()
+                    logger.debug(f"[PID:{pid}] 已清理上一个算子的模块缓存: {_cached_operator_dir}")
 
-            sys.path.clear()
-            sys.path.extend(original_sys_path)
+                # ---- 校验算子目录 ----
+                if not operator_dir.exists():
+                    return {
+                        "error": f"算子目录不存在: {operator_dir}",
+                        "type": "DirectoryNotFoundError"
+                    }
 
-            if not operator_dir.exists():
-                return {
-                    "error": f"算子目录不存在: {operator_dir}",
-                    "type": "DirectoryNotFoundError"
-                }
+                main_file = operator_dir / "main.py"
+                if not main_file.exists():
+                    return {
+                        "error": f"main.py不存在: {main_file}",
+                        "type": "FileNotFoundError"
+                    }
 
-            main_file = operator_dir / "main.py"
-            if not main_file.exists():
-                return {
-                    "error": f"main.py不存在: {main_file}",
-                    "type": "FileNotFoundError"
-                }
+                # 读取 operator.yml（轻量，不涉及 import）
+                config = {}
+                operator_yml = operator_dir / "operator.yml"
+                if operator_yml.exists():
+                    import yaml
+                    with open(operator_yml, 'r', encoding='utf-8') as f:
+                        config = yaml.safe_load(f) or {}
 
-            config = {}
-            operator_yml = operator_dir / "operator.yml"
-            if operator_yml.exists():
-                import yaml
-                with open(operator_yml, 'r', encoding='utf-8') as f:
-                    config = yaml.safe_load(f) or {}
+                operator_name = config.get('operator_name', operator_dir.name)
+                operator_version = config.get('operator_version', 'unknown')
 
-            operator_name = config.get('operator_name', operator_dir.name)
-            operator_version = config.get('operator_version', 'unknown')
+                cls._current_trace_id = trace_id or ''
+                cls._current_operator_name = operator_name
 
-            cls._current_trace_id = trace_id or ''
-            cls._current_operator_name = operator_name
+                logger.debug(f"[PID:{pid}] 加载算子: {operator_name} v{operator_version}")
 
-            logger.debug(f"[PID:{pid}] 加载算子: {operator_name} v{operator_version}")
-
-            if operator_dir_str not in sys.path:
+                # 将算子目录加入 sys.path
                 sys.path.insert(0, operator_dir_str)
 
-            module_name = f"operator_{operator_dir.name}_{uuid.uuid4().hex[:8]}"
+                module_name = f"operator_{operator_dir.name}_{cache_version or 'default'}"
 
-            spec = importlib.util.spec_from_file_location(
-                module_name,
-                str(main_file),
-                submodule_search_locations=[operator_dir_str]
-            )
-            if spec is None:
-                return {
-                    "error": f"无法创建模块spec: {main_file}",
-                    "type": "ImportError"
-                }
+                spec = importlib.util.spec_from_file_location(
+                    module_name,
+                    str(main_file),
+                    submodule_search_locations=[operator_dir_str]
+                )
+                if spec is None:
+                    return {
+                        "error": f"无法创建模块spec: {main_file}",
+                        "type": "ImportError"
+                    }
 
-            module = importlib.util.module_from_spec(spec)
-            module.__dict__.update({
-                '__name__': module_name,
-                '__file__': str(main_file),
-                '__package__': None,
-                '__doc__': None,
-            })
-            spec.loader.exec_module(module)
+                module = importlib.util.module_from_spec(spec)
+                module.__dict__.update({
+                    '__name__': module_name,
+                    '__file__': str(main_file),
+                    '__package__': None,
+                    '__doc__': None,
+                })
+                spec.loader.exec_module(module)
 
-            run_func = cls._find_run_function(module)
-            if not run_func:
-                return {
-                    "error": f"模块中没有找到run函数",
-                    "type": "AttributeError"
-                }
+                run_func = cls._find_run_function(module)
+                if not run_func:
+                    return {
+                        "error": "模块中没有找到run函数",
+                        "type": "AttributeError"
+                    }
 
-            logger.debug(f"[PID:{pid}] 执行算子: {operator_name}")
+                run_func._operator_name = operator_name
+
+                # 更新单槽缓存
+                _cached_operator_key = cache_key
+                _cached_operator_dir = operator_dir_str
+                _cached_run_func = run_func
+                logger.debug(f"[PID:{pid}] 算子已加载并写入单槽缓存: {operator_name}")
+
+            # ---- 执行算子 ----
+            logger.debug(f"[PID:{pid}] 执行算子: {getattr(run_func, '_operator_name', operator_dir.name)}")
 
             if inspect.iscoroutinefunction(run_func):
                 loop = asyncio.new_event_loop()
@@ -364,12 +412,16 @@ class ProcessSandbox:
                     }
 
             execution_time = time.time() - start_time
-            logger.debug(f"[PID:{pid}] 算子执行完成，耗时: {execution_time:.2f}秒")
+            logger.debug(f"[PID:{pid}] 算子执行完成，耗时: {execution_time:.3f}秒")
             return result
 
         except Exception as e:
             execution_time = time.time() - start_time
-            logger.error(f"[PID:{pid}] 算子执行异常，耗时: {execution_time:.2f}秒，错误: {e}")
+            logger.error(f"[PID:{pid}] 算子执行异常，耗时: {execution_time:.3f}秒，错误: {e}")
+            # 执行异常时清空单槽缓存，避免下次复用到损坏状态的模块
+            _cached_operator_key = None
+            _cached_operator_dir = None
+            _cached_run_func = None
             return {
                 "error": str(e),
                 "type": type(e).__name__,
@@ -377,14 +429,27 @@ class ProcessSandbox:
                 "execution_time": execution_time
             }
         finally:
-            cls._cleanup_module_cache(operator_dir_str)
-            if operator_dir_str in sys.path:
-                sys.path.remove(operator_dir_str)
-            importlib.invalidate_caches()
-            sys.path.clear()
-            sys.path.extend(original_sys_path)
+            # 仅重置当次请求的上下文标识；sys.path 和模块缓存由单槽逻辑统一管理
             cls._current_trace_id = ''
             cls._current_operator_name = ''
+
+    @staticmethod
+    def _cleanup_module_cache(operator_dir_str: str):
+        """清理指定算子目录在 sys.modules 中的所有相关模块"""
+        modules_to_remove = []
+        for module_name in list(sys.modules.keys()):
+            module = sys.modules[module_name]
+            if hasattr(module, '__file__') and module.__file__:
+                if operator_dir_str in module.__file__:
+                    modules_to_remove.append(module_name)
+
+        for module_name in modules_to_remove:
+            try:
+                del sys.modules[module_name]
+            except KeyError:
+                pass
+
+        importlib.invalidate_caches()
 
     @staticmethod
     def _find_run_function(module) -> Optional[Callable]:
@@ -398,6 +463,30 @@ class ProcessSandbox:
         return None
 
     @classmethod
+    async def warmup(cls):
+        """
+        预热进程池：在服务启动阶段提前创建所有工作进程，
+        避免首次真实请求时承担进程初始化开销。
+        """
+        logger.info("开始预热进程池...")
+        pool = await cls._get_process_pool()
+
+        # 向每个工作进程各投递一个空任务，触发实际的进程创建和初始化
+        pool_config = cls._get_pool_config()
+        pool_size = pool_config['pool_size'] or 1
+
+        loop = asyncio.get_event_loop()
+        tasks = [
+            loop.run_in_executor(
+                None,
+                lambda: pool.apply_async(_noop_warmup_task).get(timeout=30)
+            )
+            for _ in range(pool_size)
+        ]
+        await asyncio.gather(*tasks, return_exceptions=True)
+        logger.info(f"进程池预热完成，{pool_size} 个工作进程已就绪")
+
+    @classmethod
     async def shutdown(cls):
         async with cls._pool_lock:
             if cls._process_pool:
@@ -406,3 +495,8 @@ class ProcessSandbox:
                 cls._process_pool.join()
                 cls._process_pool = None
                 logger.info("进程池已关闭")
+
+
+def _noop_warmup_task():
+    """进程池预热用的空任务，在子进程中执行，触发进程初始化"""
+    return {"warmup": True, "pid": os.getpid()}

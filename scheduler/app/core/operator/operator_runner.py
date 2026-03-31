@@ -75,15 +75,27 @@ class OperatorRunner:
             )
             raise
 
-    async def run_operator(self, operator_dir, inputs):
-        """在进程沙箱中执行算子函数"""
+    async def run_operator(self, operator_dir, inputs, package_file_hash: str = None):
+        """
+        在进程沙箱中执行算子函数。
+
+        :param operator_dir:        算子本地目录路径
+        :param inputs:              算子输入参数
+        :param package_file_hash:   算子包的 MD5 哈希，用于子进程内模块缓存的版本感知。
+                                    相同目录但 hash 变化时，子进程会重新 import 算子代码。
+        """
         logger.info(f"使用进程沙箱执行算子: {operator_dir.name}")
 
         try:
             # 获取trace_id
             trace_id = self._get_trace_id()
 
-            result = await ProcessSandbox.load_and_execute(operator_dir, inputs, trace_id)
+            result = await ProcessSandbox.load_and_execute(
+                operator_dir,
+                inputs,
+                trace_id,
+                cache_version=package_file_hash
+            )
 
             logger.info(f"进程沙箱执行完成: {operator_dir.name}")
             return result
