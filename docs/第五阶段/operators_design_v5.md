@@ -5783,6 +5783,7 @@ c1 AND (c2 OR NOT c3)
 | 同业（tj_ty）      | 同业场景，查询银行同业对比指标                               |
 | 管会（ncma）       | 管会场景，查询银行内部管理会计指标                           |
 | 监管（jg）         | 监管场景，查询银行监管报表指标                               |
+| 时讯与晨报（rtbn） | 时讯与晨报场景 |
 | MDI接口            | Multi-Dimensional Index，多维指标查询接口                    |
 | ESF接口            | Enterprise Service Framework，企业服务框架接口               |
 | Function Call      | LLM的函数调用能力，使模型能够调用外部函数                    |
