@@ -61,6 +61,13 @@ async def lifespan(app: FastAPI):
     # 初始化Redis日志客户端
     redis_logger = RedisLogger()
 
+    # 预热进程池：在服务就绪前提前创建全部工作进程，
+    # 避免第一个真实请求承担进程池初始化开销
+    try:
+        await ProcessSandbox.warmup()
+    except Exception as e:
+        logger.warning(f"进程池预热失败（不影响服务启动）: {e}")
+
     # 启动缓存清理任务
     cleanup_task = None
     if ConfigAccessor().get_cache_value('enable_cache_clean', False):

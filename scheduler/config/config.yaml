@@ -91,7 +91,7 @@ process_pool:
   # 进程池中工作进程的数量
   pool_size: 4
   # 每个子进程在被回收前最大执行任务数，用于防止内存泄漏
-  max_tasks_per_child: 128
+  max_tasks_per_child: 1024
   # 单个算子执行超时时间（秒）
   process_timeout: 300
 
