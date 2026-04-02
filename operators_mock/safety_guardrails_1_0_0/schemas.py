@@ -83,7 +83,7 @@ class GuardrailConfig:
 
 @dataclass(frozen=True)
 class Decision:
-    hit_rules: list[str]
+    hit_rules: list[dict[str, str]]
     max_severity: str
     effective_action: str
     llm_used: bool

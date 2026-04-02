@@ -157,10 +157,12 @@ def decide_action_and_result(
     else:
         processed_text = None
 
-    hit_rules: list[str] = []
+    hit_rules: list[dict[str, str]] = []
+    seen_rules: set[str] = set()
     for violation in violations:
-        if violation.rule not in hit_rules:
-            hit_rules.append(violation.rule)
+        if violation.rule not in seen_rules:
+            hit_rules.append({"rule_name": violation.rule})
+            seen_rules.add(violation.rule)
 
     decision = Decision(
         hit_rules=hit_rules,

@@ -49,7 +49,7 @@ if __name__ == "__main__":
         "private_info_config": {"detection_mode": "rule_only", "mask_style": "partial"},
         "sensitive_words_config": {
             "builtin_dict_enabled": True,
-            "custom_words": ["内幕交易"],
+            "custom_words": [{"word": "内幕交易"}],
         },
         "injection_detect_config": {
             "check_sql_injection": True,

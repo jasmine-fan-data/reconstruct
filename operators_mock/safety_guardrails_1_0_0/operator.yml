@@ -23,7 +23,7 @@ input_params:
     param_name: "启用规则列表"
     desc: "需要启用的安全检测规则"
     data_type: "array"
-    type: "TYPE_CHECKBOX"
+    type: "TYPE_SELECT"
     default_value: ["private_info", "sensitive_words", "injection_detect"]
     number_range: {}
     options:
@@ -50,7 +50,6 @@ input_params:
       on_llm_error: "review"
       severity_threshold: "medium"
     number_range: {}
-    options: []
     multiple: false
     placeholder: ""
     required: false
@@ -129,7 +128,6 @@ input_params:
       detection_mode: "hybrid"
       mask_style: "partial"
     number_range: {}
-    options: []
     multiple: false
     placeholder: ""
     required: false
@@ -184,7 +182,6 @@ input_params:
       builtin_dict_enabled: true
       custom_words: []
     number_range: {}
-    options: []
     multiple: false
     placeholder: ""
     required: false
@@ -198,7 +195,11 @@ input_params:
         type: "TYPE_RADIO"
         default_value: true
         number_range: {}
-        options: []
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
         multiple: false
         placeholder: ""
         required: false
@@ -218,7 +219,21 @@ input_params:
         required: false
         disabled: false
         preview: false
-        items: []
+        items:
+          - param_id: "word"
+            param_name: "敏感词"
+            desc: "自定义敏感词文本"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "请输入敏感词"
+            required: true
+            disabled: false
+            preview: false
+            items: []
 
   - param_id: "injection_detect_config"
     param_name: "注入检测配置"
@@ -230,7 +245,6 @@ input_params:
       check_xss: true
       check_command_injection: true
     number_range: {}
-    options: []
     multiple: false
     placeholder: ""
     required: false
@@ -244,7 +258,11 @@ input_params:
         type: "TYPE_RADIO"
         default_value: true
         number_range: {}
-        options: []
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
         multiple: false
         placeholder: ""
         required: false
@@ -258,7 +276,11 @@ input_params:
         type: "TYPE_RADIO"
         default_value: true
         number_range: {}
-        options: []
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
         multiple: false
         placeholder: ""
         required: false
@@ -272,7 +294,11 @@ input_params:
         type: "TYPE_RADIO"
         default_value: true
         number_range: {}
-        options: []
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
         multiple: false
         placeholder: ""
         required: false
@@ -289,7 +315,6 @@ input_params:
       llm_timeout: 10
       max_text_length: 10000
     number_range: {}
-    options: []
     multiple: false
     placeholder: ""
     required: false
@@ -329,7 +354,7 @@ input_params:
     param_name: "LLM调用配置"
     desc: "仅在 private_info 的 hybrid 或 llm_only 模式下使用"
     data_type: "object"
-    type: "TYPE_FORM_OBJECT"
+    type: "TYPE_SELECT"
     default_value: {}
     number_range: {}
     options: []
@@ -388,7 +413,11 @@ output_params:
     desc: "文本是否通过安全检测"
     data_type: "boolean"
     type: "TYPE_RADIO"
-    options: []
+    options:
+      - name: "是"
+        value: true
+      - name: "否"
+        value: false
     items: []
 
   - param_id: "action"
@@ -462,7 +491,6 @@ output_params:
         desc: "命中片段在原文中的位置"
         data_type: "object"
         type: "TYPE_FORM_OBJECT"
-        options: []
         items:
           - param_id: "start"
             param_name: "起始位置"
@@ -491,7 +519,6 @@ output_params:
     desc: "决策过程摘要，用于审计与排障"
     data_type: "object"
     type: "TYPE_FORM_OBJECT"
-    options: []
     items:
       - param_id: "hit_rules"
         param_name: "命中规则"
@@ -499,7 +526,14 @@ output_params:
         data_type: "array"
         type: "TYPE_FORM_LIST"
         options: []
-        items: []
+        items:
+          - param_id: "rule_name"
+            param_name: "规则名称"
+            desc: "命中的规则类型标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
       - param_id: "max_severity"
         param_name: "最高风险等级"
         desc: "所有命中项中的最高风险等级"
@@ -519,14 +553,22 @@ output_params:
         desc: "是否调用了 LLM 进行语义检测"
         data_type: "boolean"
         type: "TYPE_RADIO"
-        options: []
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
         items: []
       - param_id: "degraded"
         param_name: "是否降级"
         desc: "是否处于降级状态"
         data_type: "boolean"
         type: "TYPE_RADIO"
-        options: []
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
         items: []
       - param_id: "degraded_reason"
         param_name: "降级原因"
@@ -540,5 +582,9 @@ output_params:
         desc: "输入文本是否因超长被截断"
         data_type: "boolean"
         type: "TYPE_RADIO"
-        options: []
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
         items: []

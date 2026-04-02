@@ -79,7 +79,7 @@ LLM 检测失败后的降级动作，仅支持 `pass` / `review` / `block`。
   "sensitive_words_config": {
     "builtin_dict_enabled": true,
     "custom_words": [
-      "内幕交易"
+      {"word": "内幕交易"}
     ]
   },
   "injection_detect_config": {
@@ -145,7 +145,7 @@ LLM 检测失败后的降级动作，仅支持 `pass` / `review` / `block`。
 
 | 字段名 | 类型 | 取值/返回 | 说明 |
 | ------ | ---- | --------- | ---- |
-| `hit_rules` | array[string] | 规则列表 | 命中的规则类型集合 |
+| `hit_rules` | array[object] | 规则列表 | 命中的规则类型集合，每项包含 `rule_name` 字段 |
 | `max_severity` | string | `none/low/medium/high` | 命中项的最高风险等级 |
 | `effective_action` | string | `pass/mask/block/review` | 实际执行动作（便于审计直接引用） |
 | `llm_used` | boolean | `true/false` | 是否调用过 LLM |
@@ -192,8 +192,8 @@ LLM 检测失败后的降级动作，仅支持 `pass` / `review` / `block`。
     ],
     "decision": {
       "hit_rules": [
-        "private_info",
-        "injection_detect"
+        {"rule_name": "private_info"},
+        {"rule_name": "injection_detect"}
       ],
       "max_severity": "high",
       "effective_action": "block",

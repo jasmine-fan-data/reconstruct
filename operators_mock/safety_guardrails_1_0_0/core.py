@@ -49,6 +49,21 @@ def _coerce_string_list(value: Any) -> list[str]:
     return result
 
 
+def _coerce_dict_list(value: Any, key: str) -> list[str]:
+    """将 [{"key": "value"}, ...] 格式的列表提取为字符串列表，同时兼容平铺字符串列表。"""
+    if not isinstance(value, list):
+        return []
+    result: list[str] = []
+    for item in value:
+        if isinstance(item, dict):
+            text = str(item.get(key, "")).strip()
+        else:
+            text = str(item).strip()
+        if text:
+            result.append(text)
+    return result
+
+
 def _coerce_bool(value: Any, default: bool) -> bool:
     """解析表单配置中常见的类布尔值。"""
     if value is None:
@@ -118,7 +133,7 @@ def _normalize_sensitive_words_config(value: Any) -> SensitiveWordsConfig:
     """规范化敏感词词典配置。"""
     data = _coerce_dict(value)
     builtin_enabled = _coerce_bool(data.get("builtin_dict_enabled"), True)
-    custom_words = _coerce_string_list(data.get("custom_words"))
+    custom_words = _coerce_dict_list(data.get("custom_words"), key="word")
     return SensitiveWordsConfig(
         builtin_dict_enabled=bool(builtin_enabled),
         custom_words=custom_words,
