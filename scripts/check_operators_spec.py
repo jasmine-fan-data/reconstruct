@@ -2,14 +2,14 @@
 
 import yaml
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 # 必须存在的顶层字段
 REQUIRED_TOP_FIELDS = {"operator_name", "operator_desc", "operator_version", "input_params", "output_params"}
 
 # 输入输出参数中必须存在的字段
-REQUIRED_PARAM_FIELDS = {"param_id", "param_name", "desc", "data_type", "type", "options"}
+REQUIRED_PARAM_FIELDS = {"param_id", "param_name", "data_type", "type"}
 
 # 允许的 type 枚举值
 ALLOWED_TYPES = {
@@ -20,12 +20,36 @@ ALLOWED_TYPES = {
     "TYPE_RADIO",
     "TYPE_CHECKBOX",
     "TYPE_FORM_LIST",
-    "TYPE_FORM_OBJECT"
+    "TYPE_FORM_OBJECT",
+    "TYPE_SWITCH",
 }
 
 # 允许的 data_type 值
 ALLOWED_DATA_TYPES = {"integer", "string", "float", "boolean", "array", "object"}
 
+# RL-003: data_type -> 允许的 type 映射
+DATA_TYPE_ALLOWED_TYPES: Dict[str, set] = {
+    "string":  {"TYPE_INPUT", "TYPE_TEXTAREA", "TYPE_SELECT", "TYPE_RADIO", "TYPE_CHECKBOX"},
+    "float":   {"TYPE_NUMBER", "TYPE_SELECT", "TYPE_RADIO", "TYPE_CHECKBOX"},
+    "integer": {"TYPE_NUMBER", "TYPE_SELECT", "TYPE_RADIO", "TYPE_CHECKBOX"},
+    "array":   {"TYPE_FORM_LIST", "TYPE_SELECT", "TYPE_RADIO", "TYPE_CHECKBOX"},
+    "object":  {"TYPE_FORM_OBJECT", "TYPE_SELECT", "TYPE_RADIO", "TYPE_CHECKBOX"},
+    "boolean": {"TYPE_SWITCH", "TYPE_SELECT", "TYPE_RADIO", "TYPE_CHECKBOX"},
+}
+
+# RL-003/006-011: 允许非空 number_range 的 data_type
+DATA_TYPES_ALLOWING_NUMBER_RANGE = {"integer", "float"}
+
+# RL-005: 允许携带 options 的 type
+TYPES_WITH_OPTIONS = {"TYPE_SELECT", "TYPE_RADIO", "TYPE_CHECKBOX"}
+
+# 服务对象 param_id 集合
+SERVICE_OBJECT_IDS = {"llm_service", "embedding_service", "rerank_service", "vector_store"}
+
+
+# ---------------------------------------------------------------------------
+# 工具函数
+# ---------------------------------------------------------------------------
 
 def load_yaml(file_path: str) -> Optional[Dict[str, Any]]:
     """加载 YAML 文件"""
@@ -37,8 +61,41 @@ def load_yaml(file_path: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+def _is_service_object(param_id: Optional[str]) -> bool:
+    """判断是否为服务对象参数（豁免 options/items 校验）"""
+    return param_id is not None and param_id in SERVICE_OBJECT_IDS
+
+
+def _validate_option_value_type(option_value: str, data_type: str, path: str) -> Tuple[List[str], List[str]]:
+    """
+    RL-005: 校验 option 的 value 类型是否与 data_type 一致。
+    返回 (errors, warnings)。
+    """
+    errors: List[str] = []
+    if not option_value:
+        return errors, []
+    if data_type == "integer":
+        try:
+            int(option_value)
+        except (ValueError, TypeError):
+            errors.append(f"错误: [{path}] option 的 value 应为整数，因为 data_type 为 integer")
+    elif data_type == "float":
+        try:
+            float(option_value)
+        except (ValueError, TypeError):
+            errors.append(f"错误: [{path}] option 的 value 应为浮点数，因为 data_type 为 float")
+    elif data_type == "boolean":
+        if str(option_value).lower() not in ("true", "false"):
+            errors.append(f"错误: [{path}] option 的 value 应为布尔值，因为 data_type 为 boolean")
+    return errors, []
+
+
+# ---------------------------------------------------------------------------
+# 顶层结构校验
+# ---------------------------------------------------------------------------
+
 def check_top_level(data: Dict[str, Any]) -> bool:
-    """检查顶层结构"""
+    """检查顶层必填字段"""
     ok = True
     for field in REQUIRED_TOP_FIELDS:
         if field not in data:
@@ -47,115 +104,214 @@ def check_top_level(data: Dict[str, Any]) -> bool:
     return ok
 
 
+# ---------------------------------------------------------------------------
+# 单参数校验
+# ---------------------------------------------------------------------------
+
 def check_param(param: Dict[str, Any], context: str, is_input_param: bool = True) -> bool:
-    """检查单个参数（支持递归嵌套）
+    """
+    校验单个参数，支持递归嵌套。
 
     Args:
         param: 参数字典
-        context: 上下文路径
-        is_input_param: 是否为输入参数（True表示输入参数，False表示输出参数）
+        context: 路径描述（用于错误信息定位）
+        is_input_param: True 表示输入参数，False 表示输出参数
     """
     ok = True
 
-    # 检查必填字段
+    # --- 必填字段校验 ---
     for field in REQUIRED_PARAM_FIELDS:
-        if field not in param:
-            print(f"错误: [{context}] 参数缺少字段: {field}")
+        if field not in param or param[field] is None:
+            print(f"错误: [{context}] 缺少必填字段: {field}")
             ok = False
 
-    # 检查 type 是否在允许范围内
+    param_id = param.get("param_id")
+    if not param_id or not str(param_id).strip():
+        print(f"错误: [{context}] param_id 不能为空")
+        ok = False
+
+    if not param.get("param_name") or not str(param.get("param_name", "")).strip():
+        print(f"错误: [{context}] param_name 不能为空")
+        ok = False
+
+    # 统一做小写处理
+    raw_data_type = param.get("data_type")
+    data_type = str(raw_data_type).lower() if raw_data_type is not None else None
     param_type = param.get("type")
-    if param_type and param_type not in ALLOWED_TYPES:
-        print(f"错误: [{context}] 参数 type '{param_type}' 不在允许的枚举中")
-        ok = False
 
-    # 检查 data_type 是否在允许范围内
-    data_type = param.get("data_type")
-    if data_type and data_type not in ALLOWED_DATA_TYPES:
-        print(f"错误: [{context}] 参数 data_type '{data_type}' 不在允许的枚举中")
+    # --- data_type 枚举校验 ---
+    if not data_type or data_type not in ALLOWED_DATA_TYPES:
+        print(f"错误: [{context}] data_type '{data_type}' 不在允许的枚举中，"
+              f"允许的值: {', '.join(sorted(ALLOWED_DATA_TYPES))}")
         ok = False
+        data_type = None
 
-    # 检查 number_range（仅当 type 为 TYPE_NUMBER 且是输入参数时有效）
-    if param_type == "TYPE_NUMBER" and is_input_param:
+    # --- type 枚举校验 ---
+    if not param_type or param_type not in ALLOWED_TYPES:
+        print(f"错误: [{context}] type '{param_type}' 不在允许的枚举中，"
+              f"允许的值: {', '.join(sorted(ALLOWED_TYPES))}")
+        ok = False
+        param_type = None
+
+    # --- RL-003: data_type -> type 映射校验 ---
+    if data_type and param_type:
+        allowed_for_dt = DATA_TYPE_ALLOWED_TYPES.get(data_type, set())
+        if param_type not in allowed_for_dt:
+            print(f"错误: [{context}] data_type 为 {data_type} 时，type 不允许为 {param_type}，"
+                  f"允许的值: {', '.join(sorted(allowed_for_dt))}")
+            ok = False
+
+    # --- RL-003 + RL-006~011: number_range 校验（仅输入参数）---
+    if is_input_param:
         number_range = param.get("number_range")
-        if number_range and isinstance(number_range, dict):
-            if "min" not in number_range or "max" not in number_range:
-                print(f"警告: [{context}] number_range 应包含 min 和 max 键")
-        elif not number_range:
-            print(f"警告: [{context}] TYPE_NUMBER 参数建议提供 number_range")
-
-    # 对于输出参数的TYPE_NUMBER类型，不要求number_range
-    elif param_type == "TYPE_NUMBER" and not is_input_param:
-        # 输出参数的TYPE_NUMBER类型不需要number_range，跳过检查
-        pass
-
-    # 检查 options（仅当 type 为 TYPE_SELECT 或 TYPE_RADIO 时有效）
-    if param_type in ["TYPE_SELECT", "TYPE_RADIO", "TYPE_CHECKBOX"]:
-        options = param.get("options", [])
-        if not isinstance(options, list):
-            print(f"错误: [{context}] options 应为列表")
-            ok = False
-        else:
-            for opt in options:
-                if not isinstance(opt, dict) or "name" not in opt or "value" not in opt:
-                    print(f"错误: [{context}] 每个 option 应为包含 name 和 value 的字典")
-                    ok = False
-
-    # 检查 items（嵌套参数，仅当 type 为 TYPE_FORM_LIST 时有效）
-    if param_type == "TYPE_FORM_LIST":
-        items = param.get("items", [])
-        if not isinstance(items, list):
-            print(f"错误: [{context}] items 应为列表")
-            ok = False
-        else:
-            for idx, item in enumerate(items):
-                if not isinstance(item, dict):
-                    print(f"错误: [{context}] items[{idx}] 应为字典")
+        if number_range is not None and number_range != {} and number_range != []:
+            if data_type is None or data_type not in DATA_TYPES_ALLOWING_NUMBER_RANGE:
+                print(f"错误: [{context}] data_type 为 {data_type} 时，number_range 必须为空")
+                ok = False
+            else:
+                if not isinstance(number_range, dict) \
+                        or "min" not in number_range \
+                        or "max" not in number_range:
+                    print(f"错误: [{context}] number_range 必须包含 min 和 max")
                     ok = False
                 else:
-                    # 递归检查子项时，传递相同的is_input_param值
-                    item_ok = check_param(item, f"{context}.items[{idx}]", is_input_param)
-                    if not item_ok:
+                    min_val = number_range.get("min")
+                    max_val = number_range.get("max")
+                    if not isinstance(min_val, (int, float)) or not isinstance(max_val, (int, float)):
+                        print(f"错误: [{context}] number_range 的 min 和 max 必须为数字")
                         ok = False
+                    elif data_type == "integer":
+                        # 整数精度校验：double 值不得含小数部分
+                        if int(min_val) != min_val or int(max_val) != max_val:
+                            print(f"错误: [{context}] data_type 为 integer 时，"
+                                  f"number_range 的 min 和 max 必须为整数")
+                            ok = False
 
-    # 仅对输入参数检查 default_value 类型是否与 data_type 匹配
-    if is_input_param and "default_value" in param:
+    # --- RL-005: options 校验 ---
+    if param_type in TYPES_WITH_OPTIONS:
+        options = param.get("options")
+        if is_input_param and not _is_service_object(param_id):
+            # 输入参数（非服务对象）：必须提供 options，否则报错
+            if not options:
+                print(f"错误: [{context}] {param_type} 类型必须提供 options")
+                ok = False
+        elif not is_input_param:
+            # 输出参数：建议提供 options，降级为警告
+            if not options:
+                print(f"警告: [{context}] 输出参数的 {param_type} 类型建议提供 options")
+
+        # RL-005: option 结构 + value 类型一致性校验
+        if options:
+            if not isinstance(options, list):
+                print(f"错误: [{context}] options 应为列表")
+                ok = False
+            else:
+                for j, opt in enumerate(options):
+                    opt_path = f"{context}.options[{j}]"
+                    if not isinstance(opt, dict) or "name" not in opt or "value" not in opt:
+                        print(f"错误: [{opt_path}] 每个 option 应为包含 name 和 value 的字典")
+                        ok = False
+                    elif data_type and opt.get("value") is not None:
+                        errs, _ = _validate_option_value_type(str(opt["value"]), data_type, opt_path)
+                        for e in errs:
+                            print(e)
+                        if errs:
+                            ok = False
+    else:
+        # 非 TYPES_WITH_OPTIONS 不应携带 options
+        options = param.get("options")
+        if options:
+            print(f"错误: [{context}] type 为 {param_type} 时不应提供 options，"
+                  f"仅 TYPE_SELECT/TYPE_RADIO/TYPE_CHECKBOX 可以有 options")
+            ok = False
+
+    # --- RL-004: multiple 只有 TYPE_SELECT 可以为 true（仅输入参数）---
+    if is_input_param and param.get("multiple") is True and param_type != "TYPE_SELECT":
+        print(f"错误: [{context}] 仅 TYPE_SELECT 类型可以设置 multiple 为 true")
+        ok = False
+
+    # --- RL-006~011: items 校验 ---
+    items = param.get("items")
+    has_items = isinstance(items, list) and len(items) > 0
+
+    if param_type == "TYPE_FORM_LIST":
+        if not has_items:
+            print(f"错误: [{context}] TYPE_FORM_LIST 类型必须提供 items")
+            ok = False
+    elif param_type == "TYPE_FORM_OBJECT":
+        if not has_items:
+            print(f"错误: [{context}] TYPE_FORM_OBJECT 类型必须提供 items")
+            ok = False
+    else:
+        # 其他类型有 items 时报错（服务对象豁免）
+        if has_items and not _is_service_object(param_id):
+            print(f"错误: [{context}] type 为 {param_type} 时 items 必须为空")
+            ok = False
+
+    # --- RL-003: default_value 类型校验（仅输入参数）---
+    if is_input_param and "default_value" in param and param["default_value"] is not None:
         dv = param["default_value"]
-        dt = param.get("data_type")
-        if dt == "array" and not isinstance(dv, list):
-            print(f"警告: [{context}] default_value 应为列表，因为 data_type 为 array")
-        elif dt == "string" and not isinstance(dv, str):
-            print(f"警告: [{context}] default_value 应为字符串，因为 data_type 为 string")
-        elif dt == "number" and not isinstance(dv, (int, float)):
-            print(f"警告: [{context}] default_value 应为数字，因为 data_type 为 number")
-        elif dt == "boolean" and not isinstance(dv, bool):
-            print(f"警告: [{context}] default_value 应为布尔值，因为 data_type 为 boolean")
+        if data_type == "array" and not isinstance(dv, list):
+            print(f"错误: [{context}] default_value 应为列表，因为 data_type 为 array")
+            ok = False
+        elif data_type == "object" and not isinstance(dv, dict):
+            print(f"错误: [{context}] default_value 应为对象，因为 data_type 为 object")
+            ok = False
+        elif data_type == "string" and not isinstance(dv, str):
+            print(f"错误: [{context}] default_value 应为字符串，因为 data_type 为 string")
+            ok = False
+        elif data_type in ("integer", "float") and not isinstance(dv, (int, float)):
+            print(f"错误: [{context}] default_value 应为数字，因为 data_type 为 {data_type}")
+            ok = False
+        elif data_type == "boolean" and not isinstance(dv, bool):
+            print(f"错误: [{context}] default_value 应为布尔值，因为 data_type 为 boolean")
+            ok = False
+
+    # --- 递归校验 items ---
+    if has_items:
+        for i, item in enumerate(items):
+            item_path = f"{context}.items[{i}]"
+            if not isinstance(item, dict):
+                print(f"错误: [{item_path}] 应为字典")
+                ok = False
+            else:
+                if not check_param(item, item_path, is_input_param):
+                    ok = False
 
     return ok
 
 
+# ---------------------------------------------------------------------------
+# 参数列表校验
+# ---------------------------------------------------------------------------
+
 def check_params_list(params: List[Dict[str, Any]], context: str, is_input_param: bool = True) -> bool:
-    """检查参数列表
+    """
+    校验参数列表。
 
     Args:
         params: 参数列表
-        context: 上下文路径
+        context: 路径描述
         is_input_param: 是否为输入参数
     """
     ok = True
     for idx, param in enumerate(params):
         if not isinstance(param, dict):
-            print(f"错误: [{context}] 参数[{idx}] 应为字典")
+            print(f"错误: [{context}[{idx}]] 应为字典")
             ok = False
         else:
-            param_ok = check_param(param, f"{context}[{idx}].{param.get('param_id', '?')}", is_input_param)
-            if not param_ok:
+            param_ctx = f"{context}[{idx}].{param.get('param_id', '?')}"
+            if not check_param(param, param_ctx, is_input_param):
                 ok = False
     return ok
 
 
+# ---------------------------------------------------------------------------
+# operator.yml 校验
+# ---------------------------------------------------------------------------
+
 def validate_operator_yml(file_path: str) -> bool:
-    """验证单个算子描述文件"""
+    """验证单个算子描述文件（operator.yml）"""
     print(f"开始验证文件: {file_path}")
     data = load_yaml(file_path)
 
@@ -175,26 +331,28 @@ def validate_operator_yml(file_path: str) -> bool:
     if not isinstance(input_params, list):
         print("错误: input_params 应为列表")
         return False
-    if not check_params_list(input_params, "input_params", is_input_param=True):
-        return False
+    input_ok = check_params_list(input_params, "input_params", is_input_param=True)
 
     # 检查 output_params（is_input_param=False）
     output_params = data.get("output_params", [])
     if not isinstance(output_params, list):
         print("错误: output_params 应为列表")
         return False
-    if not check_params_list(output_params, "output_params", is_input_param=False):
-        return False
+    output_ok = check_params_list(output_params, "output_params", is_input_param=False)
 
-    print(f"文件 {os.path.basename(file_path)} 格式检查通过")
-    return True
+    if input_ok and output_ok:
+        print(f"文件 {os.path.basename(file_path)} 格式检查通过")
+        return True
+    return False
 
+
+# ---------------------------------------------------------------------------
+# 算子包目录结构校验
+# ---------------------------------------------------------------------------
 
 def check_directory_structure(operator_dir: str) -> bool:
-    """检查算子目录结构"""
+    """检查算子目录结构（必须包含 main.py 和 operator.yml）"""
     ok = True
-
-    # 检查必需的文件
     required_files = ['main.py', 'operator.yml']
     for file_name in required_files:
         file_path = os.path.join(operator_dir, file_name)
@@ -202,7 +360,6 @@ def check_directory_structure(operator_dir: str) -> bool:
             print(f"错误: 缺少必需文件: {file_name}")
             ok = False
 
-    # 检查是否有 Python 文件
     python_files = [f for f in os.listdir(operator_dir) if f.endswith('.py')]
     if not python_files:
         print("警告: 没有找到 Python 实现文件")
@@ -226,21 +383,25 @@ def validate_operator_package(operator_dir: str) -> bool:
     if not check_directory_structure(operator_dir):
         return False
 
-    # 验证 operator.yml 文件
+    # 验证 operator.yml
     yml_file = os.path.join(operator_dir, "operator.yml")
     if not os.path.exists(yml_file):
-        print(f"错误: 缺少 operator.yml 文件")
+        print("错误: 缺少 operator.yml 文件")
         return False
-
     yml_result = validate_operator_yml(yml_file)
 
-    # 检查 main.py 文件
+    # 验证 main.py 中存在 run() 函数
     main_file = os.path.join(operator_dir, "main.py")
     if os.path.exists(main_file):
         with open(main_file, 'r', encoding='utf-8') as f:
             content = f.read()
-            if 'def run(' not in content:
-                print("警告: main.py 中没有找到 run() 函数")
+        has_run = (
+            "def run(" in content
+            or "def run (" in content
+            or "def run\t(" in content
+        )
+        if not has_run:
+            print("警告: main.py 中没有找到 run() 函数")
     else:
         print("错误: 缺少 main.py 文件")
         return False
@@ -297,7 +458,8 @@ if __name__ == "__main__":
         f"{BASE_DIR}/database_querier_1_0_0",
         f"{BASE_DIR}/base_llm_caller_1_0_0",
         f"{BASE_DIR}/faq_generator_1_0_0",
-        f"{BASE_DIR}/knowledge_generator_1_0_0"
+        f"{BASE_DIR}/knowledge_generator_1_0_0",
+        f"{BASE_DIR}/report_generator_1_0_0"
     ]
 
     if not operator_packages:
