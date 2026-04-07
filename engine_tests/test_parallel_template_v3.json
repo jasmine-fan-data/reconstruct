@@ -1,5 +1,6 @@
 {
     "trace_id": "trace_parallel_example_001",
+    "stream": false,
     "template": {
         "id": "parallel_execution_example",
         "name": "三期算子并行执行编排模板",

@@ -95,6 +95,7 @@ class ExecuteRequest(BaseModel):
     template: TemplateInfo
     trace_id: Optional[str] = None
     operators: List[OperatorInfo] = []
+    stream: bool = False
 
 
 class APIResponse(BaseModel):

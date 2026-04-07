@@ -13,7 +13,7 @@ from .template_result_collector import TemplateResultCollector
 
 
 class TemplateExecutor:
-    def __init__(self, flow, messages, trace_id=None, template=None, operators=None):
+    def __init__(self, flow, messages, trace_id=None, template=None, operators=None, stream_callback=None):
         if hasattr(flow, 'dict'):
             self.original_flow_dict = flow.dict()
         else:
@@ -31,6 +31,7 @@ class TemplateExecutor:
         self.operators = operators or []
         self.timer = ExecutionTimer()
         self.original_messages = messages
+        self.stream_callback = stream_callback   # 流式回调
 
         # 设置上下文中的 trace_id
         self.ctx.set_trace_id(self.trace_id)
@@ -253,7 +254,7 @@ class TemplateExecutor:
 
         self.ctx.set_execution_context('executor', self)
 
-        app = TemplateBuilder(self.flow, self.ctx, self.logs).build_simple()
+        app = TemplateBuilder(self.flow, self.ctx, self.logs, self.stream_callback).build_simple()
 
         await app.ainvoke(
             {
@@ -277,7 +278,7 @@ class TemplateExecutor:
         self.ctx.set_execution_context('executor', self)
 
         # 构建并行执行图
-        app = TemplateBuilder(self.flow, self.ctx, self.logs).build()
+        app = TemplateBuilder(self.flow, self.ctx, self.logs, self.stream_callback).build()
 
         # 初始化状态
         initial_state = {

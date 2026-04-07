@@ -15,9 +15,10 @@ from ..operator.operator_cache import OperatorCacheManager
 class TemplateRunner:
     """模板运行器，负责执行模板中的节点"""
 
-    def __init__(self, ctx, node_logs):
+    def __init__(self, ctx, node_logs, stream_callback=None):
         self.ctx = ctx
         self.node_logs = node_logs
+        self.stream_callback = stream_callback
         self.operator_runner = OperatorRunner(ctx, node_logs)
         self.config_accessor = ConfigAccessor()
         self.retry_handler = RetryTimeoutHandler(self.config_accessor)
@@ -79,6 +80,8 @@ class TemplateRunner:
                 log["output"] = {"skipped": True, "message": "node_skipped_by_config"}
                 log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
 
+            # 触发流式回调
+            await self._trigger_stream_callback(log)
             return {"node_id": node.id}
 
         logger.info(f"===== 执行节点：{node.name} ({node.id}) =====")
@@ -118,7 +121,7 @@ class TemplateRunner:
         start = time.time()
 
         # 获取缓存管理器实例
-        cache_manager = OperatorCacheManager()                         # <-- NEW
+        cache_manager = OperatorCacheManager()
         operator_dir = None
 
         try:
@@ -259,6 +262,9 @@ class TemplateRunner:
             if operator_dir:
                 await cache_manager.release_operator_path(operator_dir)
 
+            # 触发流式回调
+            await self._trigger_stream_callback(log)
+
         # 返回节点执行结果
         return {"node_id": node.id}
 
@@ -267,3 +273,15 @@ class TemplateRunner:
         if hasattr(self.ctx, 'executor') and hasattr(self.ctx.executor, 'trace_id'):
             return self.ctx.executor.trace_id
         return 'unknown_trace_id'
+
+    async def _trigger_stream_callback(self, log):
+        """触发流式回调，将日志推送到客户端"""
+        if self.stream_callback:
+            try:
+                if hasattr(log, 'dict'):
+                    log_data = log.dict()
+                else:
+                    log_data = log
+                await self.stream_callback(log_data)
+            except Exception as e:
+                logger.error(f"流式回调执行失败: {e}")
