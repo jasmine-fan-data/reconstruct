@@ -10,6 +10,7 @@ from ..operator.operator_runner import OperatorRunner
 from ..common.config_accessor import ConfigAccessor
 from ..common.retry_timeout_handler import RetryTimeoutHandler
 from ..operator.operator_cache import OperatorCacheManager
+from ..utils.time_utils import TimeUtils
 
 
 class TemplateRunner:
@@ -74,11 +75,13 @@ class TemplateRunner:
             if hasattr(log, 'status'):
                 log.status = NodeStatus.SKIPPED
                 log.output = {"skipped": True, "message": "node_skipped_by_config"}
-                log.end_time = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+                log.end_time = TimeUtils.get_formatted_time()
+                log.start_time = TimeUtils.get_formatted_time()
             else:
                 log["status"] = NodeStatus.SKIPPED
                 log["output"] = {"skipped": True, "message": "node_skipped_by_config"}
-                log["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+                log["end_time"] = TimeUtils.get_formatted_time()
+                log["start_time"] = TimeUtils.get_formatted_time()
 
             # 触发流式回调
             await self._trigger_stream_callback(log)
@@ -112,7 +115,7 @@ class TemplateRunner:
         trace_id = self._get_trace_id()
 
         # ===== 执行起止时间 =====
-        start_time_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        start_time_str = TimeUtils.get_formatted_time()
         if hasattr(log, 'start_time'):
             log.start_time = start_time_str
         else:
@@ -241,7 +244,7 @@ class TemplateRunner:
             else:
                 log["latency_ms"] = duration
 
-            end_time_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+            end_time_str = TimeUtils.get_formatted_time()
             if hasattr(log, 'end_time'):
                 log.end_time = end_time_str
             else:

@@ -15,7 +15,7 @@ router = APIRouter(prefix="/runtime/graph", tags=["runtime"])
 
 @router.post("/execute")
 @log_flow_execution
-async def execute_flow(req: ExecuteRequest, request: Request):
+async def execute_flow(req: ExecuteRequest, request: Request = None):
     """
     执行流程，支持普通响应或SSE流式响应
     """
@@ -24,7 +24,7 @@ async def execute_flow(req: ExecuteRequest, request: Request):
     logger.info(f"入口节点: {req.flow_json.entry_node}")
     logger.info(f"输出节点: {req.flow_json.output_nodes}")
 
-    # 非流式模式：保持原有逻辑
+    # 非流式模式
     if not req.stream:
         executor = TemplateExecutor(
             req.flow_json,
@@ -41,7 +41,7 @@ async def execute_flow(req: ExecuteRequest, request: Request):
             data=ExecuteResponseData(**result),
         )
 
-    # 流式模式：使用队列和回调
+    # 流式模式
     queue = asyncio.Queue()
 
     async def stream_callback(log_data: dict):
@@ -62,6 +62,9 @@ async def execute_flow(req: ExecuteRequest, request: Request):
     # 后台执行任务
     execute_task = asyncio.create_task(executor.execute())
 
+    # 结果返回的排除字段列表，如logs
+    EXCLUDE_FIELDS = []
+
     async def event_generator():
         """SSE事件生成器"""
         # 发送流程开始事件
@@ -69,7 +72,7 @@ async def execute_flow(req: ExecuteRequest, request: Request):
 
         # 循环从队列中获取节点日志，直到执行完成
         while not execute_task.done() or not queue.empty():
-            if await request.is_disconnected():
+            if request is not None and await request.is_disconnected():
                 logger.info(f"客户端已断开，取消执行任务: {executor.trace_id}")
                 execute_task.cancel()
                 break
@@ -83,7 +86,8 @@ async def execute_flow(req: ExecuteRequest, request: Request):
         # 获取执行最终结果
         try:
             result = await execute_task
-            yield f"data: {json.dumps({'type': 'flow_end', 'result': result}, ensure_ascii=False)}\n\n"
+            filtered_result = {k: v for k, v in result.items() if k not in EXCLUDE_FIELDS}
+            yield f"data: {json.dumps({'type': 'flow_end', 'result': filtered_result}, ensure_ascii=False)}\n\n"
         except asyncio.CancelledError:
             logger.warning(f"流式执行被取消: {executor.trace_id}")
             yield f"data: {json.dumps({'type': 'error', 'message': '执行被取消'}, ensure_ascii=False)}\n\n"

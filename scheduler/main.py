@@ -81,7 +81,7 @@ async def execute_flow_directly(
         flow_json_data = flow_data.get("flow_json", {})
         messages_data = flow_data.get("messages", [])
 
-        request = ExecuteRequest(
+        execute_request = ExecuteRequest(
             messages=messages_data,
             flow_json=FlowJson(**flow_json_data),
             trace_id=trace_id,
@@ -92,7 +92,7 @@ async def execute_flow_directly(
         logger.info(f"消息数量: {len(messages_data)}")
 
         # 2. 直接调用接口的执行函数
-        result = await execute_flow(request)
+        result = await execute_flow(execute_request, request=None)
         result_dict = result.dict()
 
         # 保存执行结果到日志文件
