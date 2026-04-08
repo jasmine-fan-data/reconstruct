@@ -13,7 +13,7 @@ from .template_result_collector import TemplateResultCollector
 
 
 class TemplateExecutor:
-    def __init__(self, flow, messages, trace_id=None, template=None, operators=None):
+    def __init__(self, flow, messages, trace_id=None, template=None, operators=None, stream_callback=None):
         if hasattr(flow, 'dict'):
             self.original_flow_dict = flow.dict()
         else:
@@ -32,12 +32,27 @@ class TemplateExecutor:
         self.timer = ExecutionTimer()
         self.original_messages = messages
 
+        # 追踪已经推送过流式事件的节点 ID，用于执行结束后补发跳过节点
+        self._notified_node_ids: set = set()
+
+        # 包装 stream_callback：每次推送时记录 node_id，避免后续重复推送
+        if stream_callback:
+            async def _tracking_callback(log_data: dict):
+                node_id = log_data.get('node_id')
+                if node_id:
+                    self._notified_node_ids.add(node_id)
+                await stream_callback(log_data)
+
+            self.stream_callback = _tracking_callback
+        else:
+            self.stream_callback = None
+
         # 设置上下文中的 trace_id
         self.ctx.set_trace_id(self.trace_id)
 
         self._process_internal_flow_structure()
 
-        # 初始化每个节点的日志
+        # 初始化每个节点的日志，默认状态为 SKIPPED
         self.logs = []
         for n in self.flow.nodes:
             operator_code = n.operator_code or n.operator_id or "unknown"
@@ -79,6 +94,9 @@ class TemplateExecutor:
             else:
                 logger.info("没有并行结构，使用简单执行模式")
                 await self._run_graph()
+
+            # 流式模式下，补发所有尚未推送的 SKIPPED 节点事件
+            await self._flush_skipped_stream_events()
 
             # 记录结束时间
             self.timer.end()
@@ -141,6 +159,30 @@ class TemplateExecutor:
             logger.error(f"使用的Trace ID: {self.trace_id}")
 
             return result_dict
+
+    async def _flush_skipped_stream_events(self):
+        """
+        流式执行结束后，为所有尚未推送过流式事件的节点补发一次事件。
+
+        背景：
+        - TemplateRunner.run() 对每个实际执行（含 skip_operator_ids 提前跳过）的节点
+          都会触发 stream_callback，同时 _tracking_callback 会记录 node_id。
+        - 流程路由未到达的节点（真正被跳过的）永远不会调用 runner.run()，
+          因此其 stream_callback 从未被触发，客户端收不到这些节点的跳过状态。
+        - 本方法在图执行结束后遍历 self.logs，将所有未推送的节点补发一次。
+        """
+        if not self.stream_callback:
+            return
+
+        for log in self.logs:
+            node_id = log.node_id if hasattr(log, 'node_id') else log.get('node_id')
+            if node_id and node_id not in self._notified_node_ids:
+                try:
+                    log_data = log.dict() if hasattr(log, 'dict') else log
+                    logger.info(f"补发跳过节点流式事件: {log_data.get('node', node_id)} ({node_id})")
+                    await self.stream_callback(log_data)
+                except Exception as e:
+                    logger.error(f"补发跳过节点流式事件失败: {node_id}, 错误: {e}")
 
     def _determine_execution_status(self):
         """确定整体执行状态"""
@@ -253,7 +295,7 @@ class TemplateExecutor:
 
         self.ctx.set_execution_context('executor', self)
 
-        app = TemplateBuilder(self.flow, self.ctx, self.logs).build_simple()
+        app = TemplateBuilder(self.flow, self.ctx, self.logs, self.stream_callback).build_simple()
 
         await app.ainvoke(
             {
@@ -271,24 +313,19 @@ class TemplateExecutor:
             logger.info(
                 f"模板: {self.template.get('name') if isinstance(self.template, dict) else getattr(self.template, 'name', 'Unknown')}")
         logger.info(f"入口节点: {self.flow.entry_node}")
-        logger.info(f"输出节点: self.flow.output_nodes")
+        logger.info(f"输出节点: {self.flow.output_nodes}")
         logger.info(f"输入消息: {self.original_messages}")
 
         self.ctx.set_execution_context('executor', self)
 
-        # 构建并行执行图
-        app = TemplateBuilder(self.flow, self.ctx, self.logs).build()
+        app = TemplateBuilder(self.flow, self.ctx, self.logs, self.stream_callback).build()
 
-        # 初始化状态
-        initial_state = {
-            "active_nodes": self.flow.entry_node,  # 入口节点作为初始活跃节点
-            "pending_nodes": [],  # 初始时没有待处理节点
-            "completed_nodes": [],  # 初始时没有完成节点
-            "should_stop": False,
-            "node_results": {}
-        }
-
-        logger.info(f"初始状态: {initial_state}")
-
-        # 执行图
-        await app.ainvoke(initial_state)
+        await app.ainvoke(
+            {
+                "active_nodes": self.flow.entry_node,
+                "pending_nodes": [],
+                "completed_nodes": [],
+                "should_stop": False,
+                "node_results": {},
+            }
+        )

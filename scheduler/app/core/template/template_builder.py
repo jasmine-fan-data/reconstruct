@@ -11,10 +11,11 @@ from typing import TypedDict, List
 
 
 class TemplateBuilder:
-    def __init__(self, flow, ctx, logs):
+    def __init__(self, flow, ctx, logs, stream_callback=None):
         self.flow = flow
         self.ctx = ctx
         self.logs = logs
+        self.stream_callback = stream_callback
 
     def build(self):
         # 定义状态结构
@@ -32,7 +33,7 @@ class TemplateBuilder:
             node_results: dict
 
         builder = StateGraph(GraphState)
-        runner = TemplateRunner(self.ctx, self.logs)
+        runner = TemplateRunner(self.ctx, self.logs, self.stream_callback)
         router = TemplateRouter(self.flow, self.ctx)
 
         # 添加节点处理函数
@@ -180,7 +181,7 @@ class TemplateBuilder:
     def build_simple(self):
         """简单版本的构建器，用于向后兼容"""
         builder = StateGraph(dict)
-        runner = TemplateRunner(self.ctx, self.logs)
+        runner = TemplateRunner(self.ctx, self.logs, self.stream_callback)
         router = TemplateRouter(self.flow, self.ctx)
 
         # 添加所有节点
