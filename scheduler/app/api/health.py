@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import asyncio
 from fastapi import APIRouter
 from loguru import logger
 
@@ -10,6 +11,9 @@ from ..core.utils.time_utils import TimeUtils
 
 
 router = APIRouter(prefix="/health", tags=["health"])
+
+# 健康检查中 OBS 连通性验证的最长等待时间（秒）
+_OBS_HEALTH_TIMEOUT = 5.0
 
 
 @router.get("")
@@ -44,8 +48,14 @@ async def health_check():
         if config_accessor.is_feature_enabled('obs_download'):
             try:
                 minio_client = MinioClient()
-                is_healthy = await minio_client.health_check()
+                is_healthy = await asyncio.wait_for(
+                    minio_client.health_check(),
+                    timeout=_OBS_HEALTH_TIMEOUT,
+                )
                 services["obs"] = "connected" if is_healthy else "disconnected"
+            except asyncio.TimeoutError:
+                logger.error(f"OBS健康检查超时（超过 {_OBS_HEALTH_TIMEOUT}s）")
+                services["obs"] = "timeout"
             except Exception as e:
                 logger.error(f"OBS检查失败: {e}")
                 services["obs"] = "disconnected"
@@ -59,12 +69,12 @@ async def health_check():
 
     # 判断整体状态
     status = "unhealthy" if any(
-        s == "disconnected" or s == "unknown"
+        s in ("disconnected", "unknown", "timeout")
         for s in services.values()
     ) else "healthy"
 
     return {
         "status": status,
         "timestamp": TimeUtils.get_formatted_time_iso(),
-        "services": services
+        "services": services,
     }
