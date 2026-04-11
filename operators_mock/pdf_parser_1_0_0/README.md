@@ -1,109 +1,139 @@
-# pdf_parser_1_0_0 -- PDF 解析算子
+# pdf_parser_1_0_0
 
 ## 功能说明
 
-对 PDF 文件进行内容提取，支持文本提取、表格识别、元信息读取三种解析模式，可单独使用也可组合使用。适用于 AI 阅读、文档问答、知识库入库前的文档预处理等场景。
+将 PDF 文档解析为第五阶段统一结构：
 
-**核心能力：**
+- `parse_info`
+- `blocks`
+- `views`
+- `ocr_pages`
 
-1. **文本提取**：逐页提取 PDF 文本内容，保留段落结构和基本排版
-2. **表格识别**：识别 PDF 中的表格并转为结构化数据（二维数组或 Markdown 格式）
-3. **元信息提取**：读取 PDF 文件的元数据（标题、作者、页数、创建时间等）
-4. **页码范围控制**：支持指定页码范围解析，避免解析超大文件时的资源消耗
-5. **OCR 支持（可选）**：对扫描件类 PDF，通过外部 OCR 服务或多模态模型进行文字识别
+底层采用 `PyMuPDF + pdfplumber + 内部 VL` 的混合方案：
+
+- `PyMuPDF` 负责原生文本提取、页面渲染和基础版面信息
+- `pdfplumber` 负责表格识别
+- 内部视觉模型负责扫描页或低文本覆盖页的 OCR 补充
+
+第一版重点满足 AI 阅读、文档总结和文档问答场景，不追求复杂版面的极致还原。
 
 ## 输入参数
 
-| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
-| --- | --- | --- | --- | --- | --- | --- |
-| `file_data` | string | 是 | 无 | - | PDF 文件数据，支持 Base64 编码字符串或可访问的文件 URL | 上游传入 |
-| `input_format` | string | 是 | 无 | `base64` / `url` | 输入数据的格式类型 | 本轮配置 |
-| `parse_type` | array | 否 | `["text_extract"]` | - | 解析类型列表，支持多选组合 | 本轮配置 |
-| `page_range` | string | 否 | `all` | - | 页码范围，如 `all`、`1-5`、`1,3,5-8` | 本轮配置 |
-| `table_output_format` | string | 否 | `markdown` | `markdown` / `array` / `html` | 表格输出格式 | 本轮配置 |
-| `ocr_enabled` | boolean | 否 | `false` | - | 是否启用 OCR（针对扫描件） | 本轮配置 |
-| `llm_service` | object | 否 | 无 | - | 多模态/视觉模型服务连接信息，OCR 启用时必填 | 本轮配置 |
-| `storage_service` | object | 否 | 无 | - | 对象存储服务连接信息，`input_format=url` 且为对象存储路径时使用 | 本轮配置 |
+| 参数名 | 类型 | 是否必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `file_data` | string | 是 | - | 文件内容，支持 Base64、URL、对象存储路径或本地文件路径 |
+| `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` |
+| `file_name` | string | 否 | `""` | 原始文件名，用于日志和类型识别 |
+| `storage_service` | object | 条件 | - | `input_format=storage` 时必填 |
+| `ocr_mode` | string | 否 | `auto` | `off`、`auto`、`force` |
+| `llm_service` | object | 条件 | - | `ocr_mode` 不为 `off` 时必填 |
+| `page_range` | string | 否 | `all` | 页码范围，如 `1-5`、`1,3,5-8` |
+| `render_dpi` | integer | 否 | `200` | 页面渲染 DPI |
+| `vl_max_pages` | integer | 否 | `0` | 最多允许调用视觉模型的页数，`0` 表示不限制 |
 
-### 子参数说明
+### `storage_service`
 
-#### `parse_type` 预定义类型
-
-| 类型值 | 说明 |
-| --- | --- |
-| `text_extract` | 文本提取，逐页提取文本内容 |
-| `table_extract` | 表格识别，提取页面中的表格并结构化输出 |
-| `meta_extract` | 元信息提取，读取 PDF 文件的元数据 |
-
-#### `llm_service` 子结构（OCR 场景使用）
-
-| 子参数名 | 类型 | 是否必填 | 说明 |
-| --- | --- | --- | --- |
-| `base_url` | string | 是 | 多模态模型服务接口地址 |
-| `api_key` | string | 是 | 模型调用密钥 |
-| `model_name` | string | 是 | 调用的多模态模型名称 |
-
-#### `storage_service` 子结构
-
-| 子参数名 | 类型 | 是否必填 | 说明 |
+| 字段名 | 类型 | 是否必填 | 说明 |
 | --- | --- | --- | --- |
 | `endpoint` | string | 是 | 存储服务端点地址 |
 | `access_key` | string | 是 | 存储服务访问密钥 |
-| `secret_key` | string | 是 | 存储服务秘钥 |
+| `secret_key` | string | 是 | 存储服务密钥 |
 | `bucket_name` | string | 是 | 存储桶名称 |
-| `secure` | boolean | 否 | 是否启用 HTTPS，默认 false |
+| `secure` | boolean | 否 | 是否启用 HTTPS |
 
-## 输出参数
+### `llm_service`
 
-| 参数名 | 类型 | 说明 |
-| --- | --- | --- |
-| `pages` | array | 逐页解析结果列表 |
-| `pages[].page_number` | integer | 页码（从 1 开始） |
-| `pages[].text` | string | 该页提取的文本内容（`text_extract` 模式下） |
-| `pages[].tables` | array | 该页识别的表格列表（`table_extract` 模式下） |
-| `metadata` | object | PDF 元信息（`meta_extract` 模式下） |
-| `total_pages` | integer | PDF 总页数 |
-| `parsed_pages` | integer | 实际解析的页数 |
+| 字段名 | 类型 | 是否必填 | 说明 |
+| --- | --- | --- | --- |
+| `base_url` | string | 是 | 模型服务地址 |
+| `api_key` | string | 是 | 模型服务密钥 |
+| `model_name` | string | 是 | 视觉模型名称 |
 
-### metadata 子结构
+## 输出结构
+
+### `parse_info`
 
 | 字段名 | 类型 | 说明 |
 | --- | --- | --- |
-| `title` | string | 文档标题 |
-| `author` | string | 作者 |
-| `subject` | string | 主题 |
-| `creator` | string | 创建工具 |
-| `producer` | string | PDF 生成工具 |
-| `creation_date` | string | 创建时间 |
-| `modification_date` | string | 最后修改时间 |
-| `page_count` | integer | 总页数 |
-| `file_size` | integer | 文件大小（字节） |
+| `file_type` | string | 固定为 `pdf` |
+| `parser_name` | string | 固定为 `pymupdf_pdfplumber` |
+| `has_ocr` | boolean | 本次解析是否实际调用了 OCR |
+| `page_count` | integer | PDF 总页数 |
+
+### `blocks`
+
+`blocks` 为统一内容块列表，每一项包含：
+
+| 字段名 | 类型 | 说明 |
+| --- | --- | --- |
+| `block_id` | string | 内容块唯一标识 |
+| `block_type` | string | `heading`、`paragraph`、`list_item`、`table`、`ocr_text` |
+| `text` | string | 该块的主要可读内容 |
+| `order_no` | integer | 在整份文档中的顺序号 |
+| `path_text` | string | 当前章节路径，缺失时回落为页级上下文 |
+| `page_no` | integer | 所在页码 |
+| `sheet_name` | string | PDF 固定为空字符串 |
+
+### `views`
+
+| 字段名 | 类型 | 说明 |
+| --- | --- | --- |
+| `plain_text` | string | 全文纯文本 |
+| `reading_markdown` | string | 面向阅读和总结的 Markdown 文本 |
+
+### `ocr_pages`
+
+| 字段名 | 类型 | 说明 |
+| --- | --- | --- |
+| `page_no` | integer | 实际调用 OCR 的页码 |
+| `reason` | string | 触发 OCR 的原因，如 `scan_page`、`low_text_coverage`、`force` |
 
 ## 处理逻辑
 
-1. **文件获取**：根据 `input_format` 获取 PDF 文件二进制数据（Base64 解码或 URL 下载）
-2. **页码解析**：解析 `page_range` 参数，确定需要处理的页码列表
-3. **逐页处理**：对每一页按 `parse_type` 依次执行：
-   - `text_extract`：使用 PyMuPDF(fitz) 提取文本块，按阅读顺序拼接
-   - `table_extract`：使用 pdfplumber 识别表格区域，提取为结构化数据
-   - `meta_extract`：在首页处理时读取 PDF 元数据
-4. **OCR 处理**（可选）：若 `ocr_enabled=true`，对文本提取结果为空的页面，将页面渲染为图片并调用多模态模型识别文字
-5. **结果组装**：按页码组织输出，附加元信息和统计数据
+1. 根据 `input_format` 获取 PDF 文件内容。
+2. 解析 `page_range`，确定目标页。
+3. 使用 `PyMuPDF` 提取原生文本，并按行恢复阅读顺序。
+4. 使用 `pdfplumber` 提取表格。
+5. 按表格区域对文本块去重，避免表格内文字重复输出。
+6. 按 `ocr_mode` 判断是否对页面调用视觉模型。
+7. 统一整理为 `blocks`、`views` 和 `ocr_pages`。
+
+## OCR 行为
+
+### `off`
+
+只使用原生文本和表格解析，不调用视觉模型。
+
+### `auto`
+
+满足以下情况之一时调用 OCR：
+
+- 页面没有可用原生文本
+- 原生文本极少
+- 页面像扫描页，文本覆盖明显偏低
+
+### `force`
+
+对目标页全部调用 OCR。
+
+`vl_max_pages` 可限制最多调用多少页 OCR，超过上限的页不会继续调用视觉模型。
 
 ## 输入示例
 
 ```json
 {
-  "file_data": "JVBERi0xLjQKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZw...",
+  "file_data": "JVBERi0xLjQKJ...",
   "input_format": "base64",
-  "parse_type": [
-    {"parsetype": "text_extract"},
-    {"parsetype": "table_extract"},
-    {"parsetype": "meta_extract"}
-  ],
+  "file_name": "example.pdf",
+  "ocr_mode": "auto",
+  "llm_service": {
+    "base_url": "https://example.com/v1/chat/completions",
+    "api_key": "sk-demo",
+    "model_name": "Qwen-VL"
+  },
   "page_range": "1-5",
-  "table_output_format": "markdown",
-  "ocr_enabled": false
+  "render_dpi": 200,
+  "vl_max_pages": 2
 }
 ```
 
@@ -114,61 +144,82 @@
   "code": 200,
   "msg": "请求成功",
   "data": {
-    "pages": [
+    "parse_info": {
+      "file_type": "pdf",
+      "parser_name": "pymupdf_pdfplumber",
+      "has_ocr": true,
+      "page_count": 12
+    },
+    "blocks": [
       {
-        "page_number": 1,
-        "text": "第一章 总则\n\n本制度适用于信用卡业务的日常管理...",
-        "tables": []
+        "block_id": "block_0001",
+        "block_type": "heading",
+        "text": "第一章 总则",
+        "order_no": 1,
+        "path_text": "第一章 总则",
+        "page_no": 1,
+        "sheet_name": ""
       },
       {
-        "page_number": 2,
-        "text": "第二章 申请与审批\n\n第一条 信用卡申请需提供以下材料...",
-        "tables": [
-          "| 序号 | 材料名称 | 是否必须 |\n| --- | --- | --- |\n| 1 | 身份证复印件 | 是 |\n| 2 | 收入证明 | 是 |\n| 3 | 房产证明 | 否 |"
-        ]
+        "block_id": "block_0002",
+        "block_type": "paragraph",
+        "text": "本制度适用于信用卡业务的日常管理。",
+        "order_no": 2,
+        "path_text": "第一章 总则",
+        "page_no": 1,
+        "sheet_name": ""
+      },
+      {
+        "block_id": "block_0003",
+        "block_type": "table",
+        "text": "| 序号 | 材料名称 |\n| --- | --- |\n| 1 | 身份证复印件 |",
+        "order_no": 3,
+        "path_text": "第一章 总则",
+        "page_no": 2,
+        "sheet_name": ""
+      },
+      {
+        "block_id": "block_0004",
+        "block_type": "ocr_text",
+        "text": "扫描页补充识别内容",
+        "order_no": 4,
+        "path_text": "第一章 总则",
+        "page_no": 3,
+        "sheet_name": ""
       }
     ],
-    "metadata": {
-      "title": "信用卡业务管理制度",
-      "author": "合规部",
-      "subject": "",
-      "creator": "Microsoft Word",
-      "producer": "Microsoft PDF",
-      "creation_date": "2024-06-15T10:30:00",
-      "modification_date": "2024-12-01T14:22:00",
-      "page_count": 28,
-      "file_size": 1048576
+    "views": {
+      "plain_text": "第一章 总则\n\n本制度适用于信用卡业务的日常管理。",
+      "reading_markdown": "# 第一章 总则\n\n本制度适用于信用卡业务的日常管理。"
     },
-    "total_pages": 28,
-    "parsed_pages": 5
+    "ocr_pages": [
+      {
+        "page_no": 3,
+        "reason": "scan_page"
+      }
+    ]
   }
 }
 ```
 
-## 依赖说明
+## 依赖
 
-| 库名 | 用途 | 说明 |
-| --- | --- | --- |
-| PyMuPDF (fitz) | 文本提取、页面渲染 | PDF 文本提取主力库，性能好 |
-| pdfplumber | 表格识别 | 表格提取效果优于 PyMuPDF |
+| 库名 | 说明 |
+| --- | --- |
+| `PyMuPDF` | 原生文本提取、页面渲染 |
+| `pdfplumber` | 表格识别 |
+| `Pillow` | 图片渲染支持 |
+| `requests` | 调用视觉模型服务 |
 
-注：OCR 场景通过 `llm_service` 调用外部多模态模型，不引入本地 OCR 依赖。
-
-## 使用场景
-
-1. **AI 阅读**：上传 PDF 文档后自动提取全文和表格，供下游 LLM 进行问答
-2. **知识库入库**：PDF 文档内容提取后传入 knowledge_generator 算子进行知识切分
-3. **文档解析**：提取 PDF 中的表格数据用于结构化分析
-
-## 目录结构（计划）
+## 目录
 
 ```text
 pdf_parser_1_0_0/
-├── main.py         # 算子入口，参数校验与异常处理
-├── core.py         # PDF 解析核心逻辑（文本提取、表格识别、元信息读取）
-├── ocr_handler.py  # OCR 处理逻辑（调用多模态模型）
-├── response.py     # 响应结构与错误码
-├── log.py          # 日志配置
-├── operator.yml    # 算子定义文件
+├── main.py
+├── core.py
+├── parser.py
+├── response.py
+├── storage_service.py
+├── operator.yml
 └── README.md
 ```
