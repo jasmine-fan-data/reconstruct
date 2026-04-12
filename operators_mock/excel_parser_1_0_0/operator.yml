@@ -1,0 +1,325 @@
+operator_name: "Excel解析算子"
+operator_code: "excel_parser"
+operator_desc: "将Excel(.xlsx)文件解析为统一内容块，使用openpyxl读取Sheet和单元格内容，适用于AI阅读和数据分析场景"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "file_data"
+    param_name: "文件数据"
+    desc: "文件内容，支持Base64编码、可下载URL、对象存储对象键或本地文件路径"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入文件数据"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "input_format"
+    param_name: "输入格式"
+    desc: "输入数据的格式类型"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "base64"
+    number_range: {}
+    options: [
+      {"name": "Base64编码", "value": "base64"},
+      {"name": "URL链接", "value": "url"},
+      {"name": "对象存储", "value": "storage"},
+      {"name": "本地文件路径", "value": "local_path"}
+    ]
+    multiple: false
+    placeholder: "请选择输入格式"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "file_name"
+    param_name: "文件名称"
+    desc: "原始文件名，用于类型识别与日志记录"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入文件名"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "storage_service"
+    param_name: "存储服务配置"
+    desc: "对象存储连接配置，input_format=storage时必填"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入存储服务配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "endpoint"
+        param_name: "服务端点"
+        desc: "存储服务端点地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务端点"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "access_key"
+        param_name: "访问密钥"
+        desc: "存储服务访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "访问密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secret_key"
+        param_name: "密钥"
+        desc: "存储服务密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "bucket_name"
+        param_name: "存储桶"
+        desc: "存储桶名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "存储桶名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secure"
+        param_name: "启用HTTPS"
+        desc: "是否启用HTTPS连接"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options: [{"name": "是", "value": true}, {"name": "否", "value": false}]
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "sheet_selection"
+    param_name: "Sheet选择"
+    desc: "Sheet选择策略，all读取全部，或逗号分隔的Sheet名称"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: "all"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "all 或 Sheet1,Sheet3"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "has_header"
+    param_name: "首行为表头"
+    desc: "是否将首行作为表头"
+    data_type: "boolean"
+    type: "TYPE_SELECT"
+    default_value: true
+    number_range: {}
+    options: [{"name": "是", "value": true}, {"name": "否", "value": false}]
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "max_rows_per_sheet"
+    param_name: "每Sheet最大行数"
+    desc: "每个Sheet最大读取行数（不含表头），0表示不限制"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 10000
+    number_range:
+      min: 0
+      max: 1000000
+    options: []
+    multiple: false
+    placeholder: "请输入最大行数"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "parse_info"
+    param_name: "解析信息"
+    desc: "解析摘要信息"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "file_type"
+        param_name: "文件类型"
+        desc: "固定为excel"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "parser_name"
+        param_name: "解析器名称"
+        desc: "固定为openpyxl"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "has_ocr"
+        param_name: "是否OCR"
+        desc: "固定为false，Excel解析不涉及OCR"
+        data_type: "boolean"
+        type: "TYPE_SWITCH"
+        options: []
+        items: []
+      - param_id: "page_count"
+        param_name: "页数"
+        desc: "固定为0，Excel无分页概念"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+
+  - param_id: "blocks"
+    param_name: "内容块列表"
+    desc: "按文档顺序排列的内容块，包含sheet_table类型"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "block_id"
+        param_name: "块ID"
+        desc: "内容块唯一标识（UUID）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "block_type"
+        param_name: "块类型"
+        desc: "固定为sheet_table"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "text"
+        param_name: "文本内容"
+        desc: "Markdown格式表格"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "order_no"
+        param_name: "顺序号"
+        desc: "在文档中的顺序号，从1开始"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "path_text"
+        param_name: "路径文本"
+        desc: "Sheet名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "page_no"
+        param_name: "页码"
+        desc: "固定为0，Excel无分页"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "sheet_name"
+        param_name: "Sheet名称"
+        desc: "所属Sheet名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "views"
+    param_name: "阅读视图"
+    desc: "面向阅读和总结的文本视图"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "plain_text"
+        param_name: "纯文本"
+        desc: "全文纯文本，各块按顺序拼接"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "reading_markdown"
+        param_name: "阅读Markdown"
+        desc: "面向阅读和总结的Markdown文本"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "ocr_pages"
+    param_name: "OCR页面列表"
+    desc: "固定为空数组，Excel解析不涉及OCR"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "page_no"
+        param_name: "页码"
+        desc: "发生OCR的页码"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "reason"
+        param_name: "原因"
+        desc: "触发OCR的原因"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []

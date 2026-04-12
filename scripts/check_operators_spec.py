@@ -459,7 +459,12 @@ if __name__ == "__main__":
         f"{BASE_DIR}/base_llm_caller_1_0_0",
         f"{BASE_DIR}/faq_generator_1_0_0",
         f"{BASE_DIR}/knowledge_generator_1_0_0",
-        f"{BASE_DIR}/report_generator_1_0_0"
+        f"{BASE_DIR}/report_generator_1_0_0",
+        # 5阶段算子
+        f"{BASE_DIR}/data_merger_1_0_0",
+        f"{BASE_DIR}/pdf_parser_1_0_0",
+        f"{BASE_DIR}/word_parser_1_0_0",
+        f"{BASE_DIR}/excel_parser_1_0_0",
     ]
 
     if not operator_packages:
