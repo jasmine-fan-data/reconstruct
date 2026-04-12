@@ -1,177 +1,163 @@
-# word_parser_1_0_0 -- Word 解析算子
+# word_parser_1_0_0 — Word 解析算子
 
 ## 功能说明
 
-对 Word 文档（.docx）进行内容提取，支持正文文本提取（保留标题层级结构）、表格提取、元信息读取三种解析模式。适用于 AI 阅读、文档问答、知识库入库前的文档预处理等场景。
+将 `.docx`（OOXML）文档解析为第五阶段统一的 **`parse_info` / `blocks` / `views` / `ocr_pages`** 结构，主解析器为 **python-docx**。适用于 AI 阅读、文档问答前置解析。
 
-**核心能力：**
+**能力概要**
 
-1. **结构化文本提取**：提取文档正文，保留标题层级（Heading 1/2/3...）结构，输出带层级标记的文本
-2. **表格提取**：提取文档中的所有表格，转为结构化数据（二维数组或 Markdown 格式）
-3. **元信息提取**：读取文档属性（标题、作者、创建时间、修改时间、段落数、字数等）
-4. **样式识别**：识别标题、正文、列表等段落样式，辅助结构化输出
+1. **结构化内容**：标题（`heading`）、正文段落（`paragraph`）、列表项（`list_item`）、表格（`table`）。
+2. **章节路径**：通过标题层级自动维护 `path_text`（如 `第1章 总则 > 1.1 适用范围`）。
+3. **阅读视图**：始终生成 `plain_text` 与 `reading_markdown`。
+4. **页眉页脚**：`include_headers_footers=true` 时将页眉页脚文本纳入内容块。
+5. **输入支持**：`base64`、`url`、`storage`（MinIO）、`local_path`。
+
+## 目录结构
+
+```text
+word_parser_1_0_0/
+├── main.py            # run()、_validate()
+├── core.py            # python-docx 解析核心逻辑
+├── storage_service.py # Base64 / URL / MinIO / 本地文件下载
+├── response.py        # ResMsg、响应码、自定义异常
+├── log.py
+├── operator.yml       # 算子描述（operators_spec_v5）
+└── README.md
+```
 
 ## 输入参数
 
-| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
-| --- | --- | --- | --- | --- | --- | --- |
-| `file_data` | string | 是 | 无 | - | Word 文件数据，支持 Base64 编码字符串或可访问的文件 URL | 上游传入 |
-| `input_format` | string | 是 | 无 | `base64` / `url` | 输入数据的格式类型 | 本轮配置 |
-| `parse_type` | array | 否 | `["text_extract"]` | - | 解析类型列表，支持多选组合 | 本轮配置 |
-| `table_output_format` | string | 否 | `markdown` | `markdown` / `array` / `html` | 表格输出格式 | 本轮配置 |
-| `preserve_structure` | boolean | 否 | `true` | - | 是否保留标题层级结构 | 本轮配置 |
-| `storage_service` | object | 否 | 无 | - | 对象存储服务连接信息，`input_format=url` 且为对象存储路径时使用 | 本轮配置 |
+| 参数名 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `file_data` | string | 是 | - | 文件内容，支持 Base64、可下载 URL、对象存储对象键或本地文件路径 |
+| `input_format` | string | 是 | - | `base64`、`url`、`storage`、`local_path` |
+| `file_name` | string | 否 | `""` | 原始文件名，建议带 `.docx`，用于类型识别与日志 |
+| `storage_service` | object | 条件 | - | `input_format=storage` 时必填，见下表 |
+| `include_headers_footers` | boolean | 否 | `false` | 是否将页眉页脚内容纳入内容块 |
 
-### 子参数说明
+### storage_service 字段
 
-#### `parse_type` 预定义类型
-
-| 类型值 | 说明 |
-| --- | --- |
-| `text_extract` | 文本提取，提取文档正文（可选保留标题层级结构） |
-| `table_extract` | 表格提取，提取文档中的所有表格 |
-| `meta_extract` | 元信息提取，读取文档属性 |
-
-#### `storage_service` 子结构
-
-| 子参数名 | 类型 | 是否必填 | 说明 |
+| 字段名 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `endpoint` | string | 是 | 存储服务端点地址 |
 | `access_key` | string | 是 | 存储服务访问密钥 |
-| `secret_key` | string | 是 | 存储服务秘钥 |
+| `secret_key` | string | 是 | 存储服务密钥 |
 | `bucket_name` | string | 是 | 存储桶名称 |
-| `secure` | boolean | 否 | 是否启用 HTTPS，默认 false |
-
-## 输出参数
-
-| 参数名 | 类型 | 说明 |
-| --- | --- | --- |
-| `sections` | array | 结构化文本内容，按标题层级组织（`text_extract` 模式下） |
-| `sections[].heading` | string | 标题文本（无标题的正文段落此字段为空） |
-| `sections[].level` | integer | 标题层级，0 表示正文，1-9 对应 Heading 1-9 |
-| `sections[].content` | string | 该标题下的正文内容 |
-| `full_text` | string | 纯文本内容（不含结构化标记），所有段落拼接 |
-| `tables` | array | 文档中的表格列表（`table_extract` 模式下） |
-| `tables[].index` | integer | 表格在文档中的序号（从 1 开始） |
-| `tables[].content` | string/array | 表格内容（格式由 `table_output_format` 决定） |
-| `tables[].row_count` | integer | 表格行数 |
-| `tables[].col_count` | integer | 表格列数 |
-| `metadata` | object | 文档元信息（`meta_extract` 模式下） |
-
-### metadata 子结构
-
-| 字段名 | 类型 | 说明 |
-| --- | --- | --- |
-| `title` | string | 文档标题 |
-| `author` | string | 作者 |
-| `last_modified_by` | string | 最后修改者 |
-| `created` | string | 创建时间 |
-| `modified` | string | 最后修改时间 |
-| `paragraph_count` | integer | 段落数 |
-| `word_count` | integer | 字数（近似值） |
-| `table_count` | integer | 表格数量 |
-| `file_size` | integer | 文件大小（字节） |
-
-## 处理逻辑
-
-1. **文件获取**：根据 `input_format` 获取 Word 文件二进制数据（Base64 解码或 URL 下载）
-2. **文档加载**：使用 python-docx 加载 .docx 文件
-3. **文本提取**（`text_extract`）：
-   - 遍历文档所有段落，读取 `paragraph.style.name` 判断是标题还是正文
-   - 若 `preserve_structure=true`，按标题层级组织为 `sections` 结构
-   - 同时拼接所有段落文本为 `full_text`
-4. **表格提取**（`table_extract`）：
-   - 遍历 `document.tables`，逐表格读取行列内容
-   - 按 `table_output_format` 转为 Markdown/HTML/二维数组
-5. **元信息提取**（`meta_extract`）：读取 `document.core_properties` 获取文档属性
-6. **结果组装**：合并各模式的输出结果
+| `secure` | boolean | 否 | 是否启用 HTTPS，默认 `false` |
 
 ## 输入示例
 
 ```json
 {
-  "file_data": "UEsDBBQAAAAIAGRhZ1kAAAAAAAAAAA...",
+  "file_data": "<Base64 或 URL 或 对象键 或 本地路径>",
   "input_format": "base64",
-  "parse_type": [
-    {"parsetype": "text_extract"},
-    {"parsetype": "table_extract"},
-    {"parsetype": "meta_extract"}
-  ],
-  "table_output_format": "markdown",
-  "preserve_structure": true
+  "file_name": "sample.docx",
+  "include_headers_footers": false
 }
 ```
 
-## 输出示例
+## 输出说明
+
+统一返回结构：
 
 ```json
 {
   "code": 200,
   "msg": "请求成功",
   "data": {
-    "sections": [
-      {
-        "heading": "第一章 总则",
-        "level": 1,
-        "content": "本制度适用于信用卡业务的日常管理，旨在规范业务流程、防范风险。"
-      },
-      {
-        "heading": "第一节 适用范围",
-        "level": 2,
-        "content": "本制度适用于总行及各分支行的信用卡业务部门。"
-      },
-      {
-        "heading": "第二章 申请与审批",
-        "level": 1,
-        "content": "信用卡申请需提供以下材料..."
-      }
-    ],
-    "full_text": "第一章 总则\n本制度适用于信用卡业务的日常管理...\n第一节 适用范围\n本制度适用于...",
-    "tables": [
-      {
-        "index": 1,
-        "content": "| 序号 | 材料名称 | 是否必须 |\n| --- | --- | --- |\n| 1 | 身份证复印件 | 是 |\n| 2 | 收入证明 | 是 |",
-        "row_count": 3,
-        "col_count": 3
-      }
-    ],
-    "metadata": {
-      "title": "信用卡业务管理制度",
-      "author": "合规部",
-      "last_modified_by": "张三",
-      "created": "2024-06-15T10:30:00",
-      "modified": "2024-12-01T14:22:00",
-      "paragraph_count": 156,
-      "word_count": 12800,
-      "table_count": 5,
-      "file_size": 524288
-    }
+    "parse_info": {},
+    "blocks": [],
+    "views": {},
+    "ocr_pages": []
   }
 }
 ```
 
-## 依赖说明
+### parse_info 字段
 
-| 库名 | 用途 | 说明 |
+| 字段名 | 类型 | 说明 |
 | --- | --- | --- |
-| python-docx | Word 文档解析 | 读取 .docx 格式文件的标准库 |
+| `file_type` | string | 固定为 `word` |
+| `parser_name` | string | 固定为 `python_docx` |
+| `has_ocr` | boolean | 固定为 `false`（Word 不涉及 OCR） |
+| `page_count` | integer | 固定为 `0`（Word 无固定分页概念） |
 
-注：仅支持 .docx 格式（Office Open XML），不支持旧版 .doc 格式。
+### blocks 字段
 
-## 使用场景
+`blocks` 为 `Array<Object>`，每项为一个内容块：
 
-1. **AI 阅读**：上传 Word 文档后自动提取全文和表格，供下游 LLM 进行问答
-2. **知识库入库**：Word 文档结构化提取后传入 knowledge_generator 算子进行知识切分，标题层级可用于切分锚点
-3. **文档解析**：提取 Word 中的表格数据用于结构化分析
+| 字段名 | 类型 | 说明 |
+| --- | --- | --- |
+| `block_id` | string | 内容块唯一标识（UUID） |
+| `block_type` | string | `heading`、`paragraph`、`list_item`、`table` |
+| `text` | string | 块的主要可读内容；表格块为 Markdown 格式 |
+| `order_no` | integer | 在文档中的顺序号（从 1 开始） |
+| `path_text` | string | 所处章节路径，如 `第1章 总则 > 1.1 适用范围` |
+| `page_no` | integer | 固定为 `0`（Word 无固定分页） |
+| `sheet_name` | string | 固定为 `""`（非 Excel） |
 
-## 目录结构（计划）
+### views 字段
 
-```text
-word_parser_1_0_0/
-├── main.py         # 算子入口，参数校验与异常处理
-├── core.py         # Word 解析核心逻辑（文本提取、表格识别、元信息读取）
-├── response.py     # 响应结构与错误码
-├── log.py          # 日志配置
-├── operator.yml    # 算子定义文件
-└── README.md
+| 字段名 | 类型 | 说明 |
+| --- | --- | --- |
+| `plain_text` | string | 全文纯文本，各块按顺序拼接 |
+| `reading_markdown` | string | 面向阅读和总结的 Markdown 文本 |
+
+### ocr_pages 字段
+
+固定返回空数组 `[]`，Word 解析不涉及 OCR。
+
+## 输出示例（节选）
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "parse_info": {
+      "file_type": "word",
+      "parser_name": "python_docx",
+      "has_ocr": false,
+      "page_count": 0
+    },
+    "blocks": [
+      {
+        "block_id": "550e8400-e29b-41d4-a716-446655440000",
+        "block_type": "heading",
+        "text": "第1章 总则",
+        "order_no": 1,
+        "path_text": "第1章 总则",
+        "page_no": 0,
+        "sheet_name": ""
+      },
+      {
+        "block_id": "550e8400-e29b-41d4-a716-446655440001",
+        "block_type": "paragraph",
+        "text": "本制度用于规范知识点加工流程。",
+        "order_no": 2,
+        "path_text": "第1章 总则",
+        "page_no": 0,
+        "sheet_name": ""
+      }
+    ],
+    "views": {
+      "plain_text": "第1章 总则\n本制度用于规范知识点加工流程。",
+      "reading_markdown": "# 第1章 总则\n本制度用于规范知识点加工流程。\n"
+    },
+    "ocr_pages": []
+  }
+}
+```
+
+## 依赖
+
+- `python-docx`
+- 项目依赖见根目录 `pyproject.toml`
+
+## 校验与测试
+
+```bash
+uv run python scripts/check_operators_spec.py
+uv run ruff check operators_mock/word_parser_1_0_0
+uv run pytest operators_test/word_parser_1_0_0 -v
 ```
