@@ -8,7 +8,7 @@ Text Analyzer 算子日志配置
 import logging
 
 logger = logging.getLogger(__name__)
-formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 
 console = logging.StreamHandler()
 console.setLevel(logging.INFO)

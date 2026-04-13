@@ -88,33 +88,34 @@ class PDFParser:
         """解析 PDF 并返回页内容。"""
 
         try:
-            doc = fitz.open(stream=pdf_bytes, filetype="pdf")
-            total_pages = len(doc)
-            page_numbers = self._parse_page_range(page_range, total_pages)
-            logger.info(f"PDF total pages: {total_pages}, parsing pages: {page_numbers}")
+            with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+                total_pages = len(doc)
+                page_numbers = self._parse_page_range(page_range, total_pages)
+                logger.info(f"PDF total pages: {total_pages}, parsing pages: {page_numbers}")
 
-            plumber_pdf = None
-            if HAS_PDFPLUMBER:
-                plumber_pdf = pdfplumber.open(io.BytesIO(pdf_bytes))
+                plumber_pdf = None
+                if HAS_PDFPLUMBER:
+                    plumber_pdf = pdfplumber.open(io.BytesIO(pdf_bytes))
 
-            page_contents: List[PageContent] = []
-            for page_no in page_numbers:
-                plumber_page = None
-                if plumber_pdf and page_no <= len(plumber_pdf.pages):
-                    plumber_page = plumber_pdf.pages[page_no - 1]
-                page_contents.append(
-                    self._parse_page(
-                        doc=doc,
-                        page_no=page_no,
-                        ocr_mode=ocr_mode,
-                        plumber_page=plumber_page,
-                    )
-                )
+                try:
+                    page_contents: List[PageContent] = []
+                    for page_no in page_numbers:
+                        plumber_page = None
+                        if plumber_pdf and page_no <= len(plumber_pdf.pages):
+                            plumber_page = plumber_pdf.pages[page_no - 1]
+                        page_contents.append(
+                            self._parse_page(
+                                doc=doc,
+                                page_no=page_no,
+                                ocr_mode=ocr_mode,
+                                plumber_page=plumber_page,
+                            )
+                        )
+                finally:
+                    if plumber_pdf:
+                        plumber_pdf.close()
 
-            if plumber_pdf:
-                plumber_pdf.close()
-            doc.close()
-            return page_contents, total_pages
+                return page_contents, total_pages
         except Exception:
             logger.exception("PDF parse failed")
             raise

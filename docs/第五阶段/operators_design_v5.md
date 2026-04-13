@@ -5112,98 +5112,159 @@ c1 AND (c2 OR NOT c3)
 
 **算子名称：** image_parser
 
-**功能说明**：对输入的图像数据进行多模态解析，支持图片内容理解（生成描述）、纯文本 text_extract 提取以及结构化表格提取，以便下游大模型或业务流程进一步处理与分析图像信息。
+**功能说明**：对文档型图片、扫描图、截图等输入调用内部视觉模型(VL)进行 OCR 和结构化解析，输出统一内容块结构（parse_info / blocks / views / ocr_pages），适用于 AI 阅读和文档问答场景。
 
 **输入参数：**
 
-| 参数名               | 类型  | 是否必填 | 默认值    | 取值范围                                                          | 说明                                                         | 来源<img>        |
-|-------------------| ----- | -------- | --------- | ----------------------------------------------------------------- | ------------------------------------------------------------ | ----------------- |
-| `image_data`      | string  | 是       | 无        | -                                                                 | 图像数据，支持多种格式（如 Base64 编码字符串或可访问的 URL 等） | 上游传入          |
-| `parse_type`      | array | 否       | `["text_extract"]` | `general_summary`（内容理解）, `text_extract`（文字提取）, `table_extract`（表格提取） | 解析类型（支持多选配置）                                     | 本轮配置          |
-| `input_format`    | json  | 是       | 无        | -                                                                 | 输入数据的格式配置（如指定数据源类型）                                   | 本轮配置          |
-| `image_service`   | json  | 是       | 无        | -                                                                 | 多模态/视觉模型服务连接信息                                   | 本轮配置          |
-| `storage_service` | json  | 是       | 无        | -                                                                 | 对象存储服务连接信息（用于保存或读取图像文件）                                   | 本轮配置          |
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `file_data` | string | 是 | 无 | - | 图片内容，支持 Base64 编码、可下载 URL、对象存储对象键或本地文件路径 | 上游传入 |
+| `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 输入数据格式类型 | 本轮配置 |
+| `file_name` | string | 否 | `""` | - | 原始文件名，用于类型识别与日志记录 | 上游传入 |
+| `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
+| `llm_service` | object | 是 | 无 | - | 视觉模型服务配置，始终必填 | 本轮配置 |
+| `image_mode` | string | 否 | `auto` | `auto`、`document`、`general` | 解析模式 | 本轮配置 |
 
-**parse_type 预定义类型：**
+**image_mode 说明：**
 
-- `general_summary`：图片内容理解，生成对图像整体内容的自然语言描述摘要。
-- `text_extract`：纯文本提取，识别并提取出图片中的所有文字内容。
-- `table_extract`：结构化表格提取，识别图片中的表格结构，并转化为 Markdown 或 HTML 格式的结构化数据。
+| 值 | 含义 |
+|----|------|
+| `auto` | 自动判断图片类型，选择合适的解析策略 |
+| `document` | 按文档型图片处理，侧重文字提取和表格识别 |
+| `general` | 按通用图片处理，侧重内容理解和描述生成 |
 
-**image_service 结构：**
+**llm_service 子结构：**
 
-```json
-{
-  "base_url": "https://api.xxx.com/v1/images/completions",
-  "api_key": "sk-xxxx",
-  "model_name": "gpt-4o"
-}
-```
+| 字段名 | 类型 | 是否必填 | 说明 |
+|--------|------|----------|------|
+| `base_url` | string | 是 | 模型服务接口地址 |
+| `api_key` | string | 是 | 模型调用密钥 |
+| `model_name` | string | 是 | 多模态模型名称，如 `Qwen-VL` |
 
-**storage_service 结构：**
+**storage_service 子结构：**
 
-```json
-{ 
-  "endpoint": "https://s3.cn-north-1.amazonaws.com.cn",
-  "access_key": "your-access-key",
-  "secret_key": "your-secret-key",
-  "bucket_name": "znwd-images",
-  "image_path": "completion/images/",
-  "secure": true
-}
-```
+| 字段名 | 类型 | 是否必填 | 说明 |
+|--------|------|----------|------|
+| `endpoint` | string | 是 | 存储服务端点地址 |
+| `access_key` | string | 是 | 访问密钥 |
+| `secret_key` | string | 是 | 密钥 |
+| `bucket_name` | string | 是 | 存储桶名称 |
+| `secure` | boolean | 否 | 是否启用 HTTPS |
 
 **输入示例：**
 
 ```json
 {
-  "image_data": "znwd1/image_sample.jpg",
-  "parse_type":[
-    {"parsetype":"general_summary"},
-    {"parsetype":"text_extract"},
-    {"parsetype":"table_extract"}
-  ],
-  "input_format": "url",
-  "image_service": {
+  "file_data": "images/sample.png",
+  "input_format": "storage",
+  "file_name": "sample.png",
+  "storage_service": {
+    "endpoint": "http://172.18.132.71:9000",
+    "access_key": "minioadmin",
+    "secret_key": "transwarp123",
+    "bucket_name": "znwd",
+    "secure": false
+  },
+  "llm_service": {
     "base_url": "https://api.xxx.com/v1/chat/completions",
     "api_key": "sk-xxxx",
-    "model_name": "gpt-4o"
+    "model_name": "Qwen-VL"
   },
-  "storage_service": {
-    "endpoint": "https://s3.cn-north-1.amazonaws.com.cn",
-    "access_key": "your-access-key",
-    "secret_key": "your-secret-key",
-    "bucket_name": "znwd-images",
-    "image_path": "completion/images/",
-    "secure": true
-  }
+  "image_mode": "document"
 }
 ```
 
-
 **输出参数：**
 
-| 参数名        | 类型 | 说明                                           |
-| ------------- | ---- | ---------------------------------------------- |
-| `parser_info` | json | 解析结果的完整集合，包含摘要、文本和表格数据等 |
+统一返回 `parse_info` + `blocks` + `views` + `ocr_pages`：
 
-**parser_info 结构：**
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `parse_info` | object | 解析元信息，包含文件类型、解析器、是否 OCR、检测模式等 |
+| `blocks` | array | 按阅读顺序排列的内容块数组，每个元素包含 block_id、block_type、text 等 |
+| `views` | object | 多视图输出，包含纯文本、Markdown、内容摘要、布局描述 |
+| `ocr_pages` | array | OCR 页面信息数组 |
 
-| 字段名           | 类型   | 说明                                                                                                  |
-| ---------------- | ------ | ----------------------------------------------------------------------------------------------------- |
-| `parser_summary` | string | 当 `parse_type` 包含 `general_summary` 时返回，对图片内容的通用自然语言描述                              |
-| `parser_text`    | string | 当 `parse_type` 包含 `text_extract` 时返回，识别出的纯文本内容                                                 |
-| `parser_table`   | array  | 当 `parse_type` 包含 `table_extract` 时返回，结构化表格数据列表（如 HTML、Markdown 格式的字符串数组） |
+**parse_info 结构：**
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `file_type` | string | 固定为 `"image"` |
+| `parser_name` | string | 固定为 `"vl"` |
+| `has_ocr` | boolean | 是否执行了 OCR |
+| `page_count` | integer | 固定为 `0` |
+| `detected_mode` | string | 检测到的图片类型：`document`（文档型）或 `general`（通用图片）；指定模式时与 `image_mode` 一致 |
+
+**blocks 元素结构：**
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `block_id` | string | 唯一标识（UUID） |
+| `block_type` | string | 内容类型：`ocr_text`（文字）、`table`（表格） |
+| `text` | string | 文本内容，表格为 Markdown 格式 |
+| `order_no` | integer | 排序序号（从 1 开始） |
+| `path_text` | string | 保留字段，固定为空 |
+| `page_no` | integer | 保留字段，固定为 `0` |
+| `sheet_name` | string | 保留字段，固定为空 |
+
+**views 结构：**
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `plain_text` | string | 纯文本视图，表格转为制表符分隔格式 |
+| `reading_markdown` | string | Markdown 视图，表格保留原始 Markdown 格式 |
+| `content_summary` | string | 内容摘要，一句话概括图片主题 |
+| `layout_description` | string | 布局描述，详细描述图片视觉布局和版式特征 |
+
+**ocr_pages 元素结构：**
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `page_no` | integer | 页码 |
+| `reason` | string | OCR 原因，固定为 `"vl_ocr"` |
 
 **输出示例：**
 
 ```json
 {
-  "parser_info": {
-    "parser_summary": "这是一张餐饮行业的增值税普通发票扫描件，主要包含了商户名称、开票日期、消费明细以及总金额等信息。",
-    "parser_text": "发票代码：011002300111\n发票号码：12345678\n开票日期：2023年10月24日\n价税合计（大写）：壹佰贰拾捌元伍角整\n（小写）：128.50",
-    "parser_table":[
-     {"parser_tab":"| 货物或应税劳务、服务名称 | 规格型号 | 单位 | 数量 | 单价 | 金额 |\n| --- | --- | --- | --- | --- | --- |\n| 餐饮服务*餐费 | 无 | 份 | 1 | 128.50 | 128.50 |"}
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "parse_info": {
+      "file_type": "image",
+      "parser_name": "vl",
+      "has_ocr": true,
+      "page_count": 0,
+      "detected_mode": "document"
+    },
+    "blocks": [
+      {
+        "block_id": "uuid-xxx",
+        "block_type": "ocr_text",
+        "text": "提取的文字内容...",
+        "order_no": 1,
+        "path_text": "",
+        "page_no": 0,
+        "sheet_name": ""
+      },
+      {
+        "block_id": "uuid-yyy",
+        "block_type": "table",
+        "text": "| 列1 | 列2 |\n| --- | --- |\n| 值1 | 值2 |",
+        "order_no": 2,
+        "path_text": "",
+        "page_no": 0,
+        "sheet_name": ""
+      }
+    ],
+    "views": {
+      "plain_text": "提取的文字内容...\n| 列1 | 列2 |...",
+      "reading_markdown": "提取的文字内容...\n| 列1 | 列2 |...",
+      "content_summary": "这是一张制度说明文档首页",
+      "layout_description": "图片为纵向A4文档布局，顶部为红色标题栏，中间主体为双栏文本，左栏包含3段正文，右栏嵌入一张柱状图，底部为蓝色页脚..."
+    },
+    "ocr_pages": [
+      {"page_no": 1, "reason": "vl_ocr"}
     ]
   }
 }

@@ -1,63 +1,147 @@
 operator_name: "图片解析算子"
 operator_code: "image_parser"
-operator_desc: "对输入的图像数据进行多模态解析，支持图片内容理解、纯文本提取以及结构化表格提取，便于下游流程处理图像信息。"
+operator_desc: "对文档型图片、扫描图、截图等输入调用内部视觉模型进行OCR和结构化解析，输出统一内容块结构"
 operator_version: "1.0.0"
 
 input_params:
-  - param_id: "image_data"
-    param_name: "图像数据"
-    desc: "图像数据，支持Base64编码字符串或可访问的URL等格式"
+  - param_id: "file_data"
+    param_name: "文件数据"
+    desc: "图片内容，支持Base64编码、可下载公网HTTP/HTTPS URL、对象存储对象键或工作区内本地文件路径"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入图片数据"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "input_format"
+    param_name: "输入格式"
+    desc: "输入数据的格式类型；url 仅支持公网 HTTP/HTTPS，local_path 仅支持工作区内文件"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "base64"
+    number_range: {}
+    options: [
+      {"name": "Base64编码", "value": "base64"},
+      {"name": "URL链接", "value": "url"},
+      {"name": "对象存储", "value": "storage"},
+      {"name": "本地文件路径", "value": "local_path"}
+    ]
+    multiple: false
+    placeholder: "请选择输入格式"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "file_name"
+    param_name: "文件名称"
+    desc: "原始文件名，用于类型识别与日志记录"
     data_type: "string"
     type: "TYPE_INPUT"
     default_value: ""
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请输入图片URL或Base64编码字符串"
-    required: true
+    placeholder: "请输入文件名，如 image.png"
+    required: false
     disabled: false
     preview: false
     items: []
 
-  - param_id: "parse_type"
-    param_name: "解析类型"
-    desc: "图片解析的类型（支持多选）"
-    data_type: "array"
-    type: "TYPE_SELECT"
-    default_value: [{"parsetype":"text_extract"}]
+  - param_id: "storage_service"
+    param_name: "存储服务配置"
+    desc: "对象存储连接配置，input_format=storage时必填"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
     number_range: {}
-    options: [
-      {"name": "内容理解", "value": "general_summary"},
-      {"name": "文字提取", "value": "text_extract"},
-      {"name": "表格提取", "value": "table_extract"}
-    ]
-    multiple: true
-    placeholder: "请选择解析类型"
+    options: []
+    multiple: false
+    placeholder: "请输入存储服务配置"
     required: false
     disabled: false
-    preview: false
-
-
-  - param_id: "input_format"
-    param_name: "输入格式"
-    desc: "输入图像数据的格式（如url/base64等）"
-    data_type: "string"
-    type: "TYPE_SELECT"
-    default_value: ""
-    number_range: {}
-    options: [
-      {"name": "URL", "value": "url"},
-      {"name": "Base64编码", "value": "base64"}
-    ]
-    multiple: false
-    placeholder: "请选择输入数据格式"
-    required: true
-    disabled: false
-    preview: false
+    preview: true
+    items:
+      - param_id: "endpoint"
+        param_name: "服务端点"
+        desc: "存储服务端点地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务端点"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "access_key"
+        param_name: "访问密钥"
+        desc: "存储服务访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "访问密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secret_key"
+        param_name: "密钥"
+        desc: "存储服务密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "bucket_name"
+        param_name: "存储桶"
+        desc: "存储桶名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "存储桶名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secure"
+        param_name: "启用HTTPS"
+        desc: "是否启用HTTPS连接"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options: [{"name": "是", "value": true}, {"name": "否", "value": false}]
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
 
   - param_id: "llm_service"
     param_name: "多模态模型服务配置"
-    desc: "多模态/视觉模型服务的连接信息"
+    desc: "视觉模型服务连接信息，image_parser 始终必填"
     data_type: "object"
     type: "TYPE_FORM_OBJECT"
     default_value: {}
@@ -78,7 +162,7 @@ input_params:
         number_range: {}
         options: []
         multiple: false
-        placeholder: "https://api.xxx.com/v1/images/completions"
+        placeholder: "https://api.xxx.com/v1/chat/completions"
         required: true
         disabled: false
         preview: true
@@ -102,150 +186,190 @@ input_params:
         desc: "调用的多模态模型名称"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: "gpt-4o"
+        default_value: "Qwen-VL"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "gpt-4o/qwen-vl-plus"
+        placeholder: "Qwen-VL / qwen2.5-vl-32b-instruct"
         required: true
         disabled: false
         preview: true
         items: []
 
-  - param_id: "storage_service"
-    param_name: "对象存储服务配置"
-    desc: "对象存储服务的连接信息（用于读取/保存图片）"
-    data_type: "object"
-    type: "TYPE_FORM_OBJECT"
-    default_value: {}
+  - param_id: "image_mode"
+    param_name: "解析模式"
+    desc: "图片解析模式：auto自动判断实际模式并回填 detected_mode，document文档型侧重结构化提取，general通用图片侧重内容理解"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "auto"
     number_range: {}
-    options: []
+    options: [
+      {"name": "自动判断", "value": "auto"},
+      {"name": "文档型", "value": "document"},
+      {"name": "通用图片", "value": "general"}
+    ]
     multiple: false
-    placeholder: "请配置存储服务信息"
-    required: true
+    placeholder: "请选择解析模式"
+    required: false
     disabled: false
-    preview: true
-    items:
-      - param_id: "endpoint"
-        param_name: "存储服务端点"
-        desc: "对象存储服务的端点地址"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "https://s3.cn-north-1.amazonaws.com.cn"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "存储服务端点URL"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "access_key"
-        param_name: "访问密钥"
-        desc: "存储服务的访问密钥"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "your-access-key"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "secret_key"
-        param_name: "秘钥"
-        desc: "存储服务的秘钥"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "your-secret-key"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "bucket_name"
-        param_name: "存储桶名称"
-        desc: "图片文件所在的存储桶名称"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "znwd-images"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "存储桶名称"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "image_path"
-        param_name: "图片存储路径"
-        desc: "图片文件在存储桶中的路径"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "completion/images/"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "图片文件路径"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "secure"
-        param_name: "安全连接"
-        desc: "是否启用HTTPS安全连接"
-        data_type: "boolean"
-        type: "TYPE_SELECT"
-        default_value: true
-        number_range: {}
-        options: [
-          {"name": "是", "value": true},
-          {"name": "否", "value": false}
-        ]
-        multiple: false
-        placeholder: "是否启用HTTPS"
-        required: true
-        disabled: false
-        preview: true
+    preview: false
+    items: []
 
 output_params:
-  - param_id: "parser_info"
-    param_name: "解析结果集合"
-    desc: "图片解析的完整结果，包含摘要、文本、表格等数据"
+  - param_id: "parse_info"
+    param_name: "解析信息"
+    desc: "解析元信息"
     data_type: "object"
     type: "TYPE_FORM_OBJECT"
     options: []
     items:
-      - param_id: "parser_summary"
-        param_name: "内容理解摘要"
-        desc: "图片内容的自然语言描述摘要"
+      - param_id: "file_type"
+        param_name: "文件类型"
+        desc: "固定为image"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "parser_name"
+        param_name: "解析器名称"
+        desc: "固定为vl"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "has_ocr"
+        param_name: "是否OCR"
+        desc: "固定为true，image_parser始终通过VL进行OCR"
+        data_type: "boolean"
+        type: "TYPE_SWITCH"
+        options: []
+        items: []
+      - param_id: "page_count"
+        param_name: "页数"
+        desc: "固定为0，图片无页概念"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "detected_mode"
+        param_name: "实际解析模式"
+        desc: "实际使用的解析模式，仅返回 document 或 general；输入为 auto 时返回自动识别结果"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "blocks"
+    param_name: "内容块列表"
+    desc: "按顺序排列的内容块，包含ocr_text和table类型"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "block_id"
+        param_name: "块ID"
+        desc: "内容块唯一标识（UUID）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "block_type"
+        param_name: "块类型"
+        desc: "ocr_text或table之一"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "text"
+        param_name: "文本内容"
+        desc: "块的主要可读内容；表格块为Markdown格式"
         data_type: "string"
         type: "TYPE_TEXTAREA"
         options: []
         items: []
-      - param_id: "parser_text"
-        param_name: "提取的纯文本"
-        desc: "从图片中识别出的所有文字内容"
+      - param_id: "order_no"
+        param_name: "顺序号"
+        desc: "在文档中的顺序号，从1开始"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "path_text"
+        param_name: "路径"
+        desc: "固定为空字符串"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "page_no"
+        param_name: "页码"
+        desc: "固定为0，图片无页概念"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "sheet_name"
+        param_name: "Sheet名称"
+        desc: "固定为空字符串，非Excel文档"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "views"
+    param_name: "阅读视图"
+    desc: "阅读、总结与展示视图"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "plain_text"
+        param_name: "纯文本"
+        desc: "不保留Markdown表格和版式标记的纯文本"
         data_type: "string"
         type: "TYPE_TEXTAREA"
         options: []
         items: []
-      - param_id: "parser_table"
-        param_name: "提取的表格数据"
-        desc: "从图片中识别的结构化表格数据列表"
-        data_type: "array"
-        type: "TYPE_FORM_LIST"
+      - param_id: "reading_markdown"
+        param_name: "阅读Markdown"
+        desc: "保留段落、表格等结构的Markdown文本"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
         options: []
-        items:
-          - param_id: "parser_tab"
-            param_name: "表格内容"
-            desc: "Markdown/HTML格式的表格字符串"
-            data_type: "string"
-            type: "TYPE_TEXTAREA"
-            options: []
-            items: []
+        items: []
+      - param_id: "content_summary"
+        param_name: "内容摘要"
+        desc: "对图片核心内容或文档主题的一句话概括"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "layout_description"
+        param_name: "布局描述"
+        desc: "由VL生成的版式与视觉布局描述，只描述布局和构图，不承担内容摘要职责"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "ocr_pages"
+    param_name: "OCR页面列表"
+    desc: "包含一条记录，page_no固定为1"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "page_no"
+        param_name: "页码"
+        desc: "固定为1"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "reason"
+        param_name: "原因"
+        desc: "触发OCR的原因"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
