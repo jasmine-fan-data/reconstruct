@@ -7,6 +7,7 @@
     - [1.1.2 指标问答类别](#112-指标问答类别)
     - [1.1.3 多模态与分析类别](#113-多模态与分析类别)
     - [1.1.4 数据加工类别](#114-数据加工类别)
+    - [1.1.5 文件解析与操作类别](#115-文件解析与操作类别)
   - [1.2 编排流程](#12-编排流程)
     - [1.2.1 知识问答流程](#121-知识问答流程)
     - [1.2.2 指标问答流程](#122-指标问答流程)
@@ -63,13 +64,18 @@
     - [3.4.11 安全护栏算子](#3411-安全护栏算子)
     - [3.4.12 Prompt生成算子](#3412-prompt生成算子)
     - [3.4.13 扩展问题生成算子](#3413-扩展问题生成算子)
-    - [3.4.14 图片解析算子](#3414-图片解析算子)
-    - [3.4.15 HTTP调用算子](#3415-http调用算子)
-    - [3.4.16 数据库查询算子](#3416-数据库查询算子)
-    - [3.4.17 模型服务调用算子](#3417-模型服务调用算子)
-    - [3.4.18 知识生成算子](#3418-知识生成算子)
-    - [3.4.19 FAQ生成算子](#3419-faq生成算子)
-    - [3.4.20 报告生成算子](#3420-报告生成算子)
+    - [3.4.14 HTTP调用算子](#3414-http调用算子)
+    - [3.4.15 数据库查询算子](#3415-数据库查询算子)
+    - [3.4.16 模型服务调用算子](#3416-模型服务调用算子)
+    - [3.4.17 知识生成算子](#3417-知识生成算子)
+    - [3.4.18 FAQ生成算子](#3418-faq生成算子)
+    - [3.4.19 报告生成算子](#3419-报告生成算子)
+    - [3.4.20 数据合并算子](#3420-数据合并算子)
+  - [3.5 文件解析与操作算子](#35-文件解析与操作算子)
+    - [3.5.1 图片解析算子](#351-图片解析算子)
+    - [3.5.2 PDF解析算子](#352-pdf解析算子)
+    - [3.5.3 Word解析算子](#353-word解析算子)
+    - [3.5.4 Excel解析算子](#354-excel解析算子)
 - [4. 附录](#4-附录)
   - [4.1 术语表](#41-术语表)
   - [4.2 场景映射表](#42-场景映射表)
@@ -98,9 +104,9 @@
 | ---- | -------------- | ---------------------- | ---------- | -------- | -------- |
 | 1    | 实体抽取算子   | `entity_extractor`     | 实体抽取   | 二期     |          |
 | 2    | 指标映射算子   | `index_mapper`         | 指标映射   | 二期     |          |
-| 3    | 函数调用算子   | `function_caller`        | 函数调用   | 二期     |      |
+| 3    | 函数调用算子   | `function_caller`        | 函数调用   | 二期     | 优化     |
 | 4    | 参数标准化算子 | `parameter_normalizer` | 信息格式化 | 二期     |          |
-| 5    | 查询调用算子   | `index_query_caller`   | 查询调用   | 二期     |          |
+| 5    | 查询调用算子   | `index_query_caller`   | 查询调用   | 二期     | 优化     |
 | 6    | 结果格式化算子 | `result_formatter`     | 结果格式化 | 二期     |          |
 
 #### 1.1.3 多模态与分析类别
@@ -134,13 +140,22 @@
 | 11   | 安全护栏算子     | safety_guardrails    | 安全校验与过滤     | 四期     | 新增     |
 | 12   | Prompt生成算子 | prompt_generator     | Prompt生成与优化 | 四期     | 新增     |
 | 13   | 扩展问题生成算子   | query_expander       | 问题扩展        | 四期     | 新增     |
-| 14   | 图片解析算子     | image_parser         | 图片内容解析      | 四期     | 新增     |
-| 15   | HTTP调用算子   | http_caller          | HTTP请求调用    | 四期     | 新增     |
-| 16   | 数据库查询算子    | database_querier     | 数据库查询       | 四期     | 新增     |
-| 17   | 大模型服务调用算子  | base_llm_caller      | 大模型服务调用     | 四期     | 新增     |
-| 18   | 知识生成算子 | knowledge_generator  | 文本切分、摘要总结、事实提取 | 四期     | 新增     |
-| 19 | FAQ生成算子 | faq_generator | FAQ生成 | 四期 | 新增 |
-| 20 | 报告生成算子 | report_generator | 富文本聚合生成 | 四期 | 新增 |
+| 14   | HTTP调用算子   | http_caller          | HTTP请求调用    | 四期     | 新增     |
+| 15   | 数据库查询算子    | database_querier     | 数据库查询       | 四期     | 新增     |
+| 16   | 大模型服务调用算子  | base_llm_caller      | 大模型服务调用     | 四期     | 新增     |
+| 17   | 知识生成算子 | knowledge_generator  | 文本切分、摘要总结、事实提取 | 四期     | 新增     |
+| 18 | FAQ生成算子 | faq_generator | FAQ生成 | 四期 | 新增 |
+| 19 | 报告生成算子 | report_generator | 富文本聚合生成 | 四期 | 新增 |
+| 20 | 数据合并算子 | `data_merger` | 多路数据合并与去重 | 五期 | 新增 |
+
+#### 1.1.5 文件解析与操作类别
+
+| 序号 | 算子名称     | 算子编号       | 算子组成               | 开发阶段 | 本期状态 |
+| ---- | ------------ | -------------- | ---------------------- | -------- | -------- |
+| 1    | 图片解析算子  | `image_parser` | 图片内容解析           | 四期     | 优化     |
+| 2    | PDF解析算子  | `pdf_parser`   | PDF文档解析            | 五期     | 新增     |
+| 3    | Word解析算子 | `word_parser`  | Word文档解析           | 五期     | 新增     |
+| 4    | Excel解析算子 | `excel_parser` | Excel文档解析          | 五期     | 新增     |
 
 ### 1.2 编排流程
 
@@ -5106,172 +5121,7 @@ c1 AND (c2 OR NOT c3)
   ]
 }
 ```
-
-
-#### 3.4.14 图片解析算子
-
-**算子名称：** image_parser
-
-**功能说明**：对文档型图片、扫描图、截图等输入调用内部视觉模型(VL)进行 OCR 和结构化解析，输出统一内容块结构（parse_info / blocks / views / ocr_pages），适用于 AI 阅读和文档问答场景。
-
-**输入参数：**
-
-| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
-|--------|------|----------|--------|----------|------|------|
-| `file_data` | string | 是 | 无 | - | 图片内容，支持 Base64 编码、可下载 URL、对象存储对象键或本地文件路径 | 上游传入 |
-| `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 输入数据格式类型 | 本轮配置 |
-| `file_name` | string | 否 | `""` | - | 原始文件名，用于类型识别与日志记录 | 上游传入 |
-| `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
-| `llm_service` | object | 是 | 无 | - | 视觉模型服务配置，始终必填 | 本轮配置 |
-| `image_mode` | string | 否 | `auto` | `auto`、`document`、`general` | 解析模式 | 本轮配置 |
-
-**image_mode 说明：**
-
-| 值 | 含义 |
-|----|------|
-| `auto` | 自动判断图片类型，选择合适的解析策略 |
-| `document` | 按文档型图片处理，侧重文字提取和表格识别 |
-| `general` | 按通用图片处理，侧重内容理解和描述生成 |
-
-**llm_service 子结构：**
-
-| 字段名 | 类型 | 是否必填 | 说明 |
-|--------|------|----------|------|
-| `base_url` | string | 是 | 模型服务接口地址 |
-| `api_key` | string | 是 | 模型调用密钥 |
-| `model_name` | string | 是 | 多模态模型名称，如 `Qwen-VL` |
-
-**storage_service 子结构：**
-
-| 字段名 | 类型 | 是否必填 | 说明 |
-|--------|------|----------|------|
-| `endpoint` | string | 是 | 存储服务端点地址 |
-| `access_key` | string | 是 | 访问密钥 |
-| `secret_key` | string | 是 | 密钥 |
-| `bucket_name` | string | 是 | 存储桶名称 |
-| `secure` | boolean | 否 | 是否启用 HTTPS |
-
-**输入示例：**
-
-```json
-{
-  "file_data": "images/sample.png",
-  "input_format": "storage",
-  "file_name": "sample.png",
-  "storage_service": {
-    "endpoint": "http://172.18.132.71:9000",
-    "access_key": "minioadmin",
-    "secret_key": "transwarp123",
-    "bucket_name": "znwd",
-    "secure": false
-  },
-  "llm_service": {
-    "base_url": "https://api.xxx.com/v1/chat/completions",
-    "api_key": "sk-xxxx",
-    "model_name": "Qwen-VL"
-  },
-  "image_mode": "document"
-}
-```
-
-**输出参数：**
-
-统一返回 `parse_info` + `blocks` + `views` + `ocr_pages`：
-
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `parse_info` | object | 解析元信息，包含文件类型、解析器、是否 OCR、检测模式等 |
-| `blocks` | array | 按阅读顺序排列的内容块数组，每个元素包含 block_id、block_type、text 等 |
-| `views` | object | 多视图输出，包含纯文本、Markdown、内容摘要、布局描述 |
-| `ocr_pages` | array | OCR 页面信息数组 |
-
-**parse_info 结构：**
-
-| 字段名 | 类型 | 说明 |
-|--------|------|------|
-| `file_type` | string | 固定为 `"image"` |
-| `parser_name` | string | 固定为 `"vl"` |
-| `has_ocr` | boolean | 是否执行了 OCR |
-| `page_count` | integer | 固定为 `0` |
-| `detected_mode` | string | 检测到的图片类型：`document`（文档型）或 `general`（通用图片）；指定模式时与 `image_mode` 一致 |
-
-**blocks 元素结构：**
-
-| 字段名 | 类型 | 说明 |
-|--------|------|------|
-| `block_id` | string | 唯一标识（UUID） |
-| `block_type` | string | 内容类型：`ocr_text`（文字）、`table`（表格） |
-| `text` | string | 文本内容，表格为 Markdown 格式 |
-| `order_no` | integer | 排序序号（从 1 开始） |
-| `path_text` | string | 保留字段，固定为空 |
-| `page_no` | integer | 保留字段，固定为 `0` |
-| `sheet_name` | string | 保留字段，固定为空 |
-
-**views 结构：**
-
-| 字段名 | 类型 | 说明 |
-|--------|------|------|
-| `plain_text` | string | 纯文本视图，表格转为制表符分隔格式 |
-| `reading_markdown` | string | Markdown 视图，表格保留原始 Markdown 格式 |
-| `content_summary` | string | 内容摘要，一句话概括图片主题 |
-| `layout_description` | string | 布局描述，详细描述图片视觉布局和版式特征 |
-
-**ocr_pages 元素结构：**
-
-| 字段名 | 类型 | 说明 |
-|--------|------|------|
-| `page_no` | integer | 页码 |
-| `reason` | string | OCR 原因，固定为 `"vl_ocr"` |
-
-**输出示例：**
-
-```json
-{
-  "code": 200,
-  "msg": "请求成功",
-  "data": {
-    "parse_info": {
-      "file_type": "image",
-      "parser_name": "vl",
-      "has_ocr": true,
-      "page_count": 0,
-      "detected_mode": "document"
-    },
-    "blocks": [
-      {
-        "block_id": "uuid-xxx",
-        "block_type": "ocr_text",
-        "text": "提取的文字内容...",
-        "order_no": 1,
-        "path_text": "",
-        "page_no": 0,
-        "sheet_name": ""
-      },
-      {
-        "block_id": "uuid-yyy",
-        "block_type": "table",
-        "text": "| 列1 | 列2 |\n| --- | --- |\n| 值1 | 值2 |",
-        "order_no": 2,
-        "path_text": "",
-        "page_no": 0,
-        "sheet_name": ""
-      }
-    ],
-    "views": {
-      "plain_text": "提取的文字内容...\n| 列1 | 列2 |...",
-      "reading_markdown": "提取的文字内容...\n| 列1 | 列2 |...",
-      "content_summary": "这是一张制度说明文档首页",
-      "layout_description": "图片为纵向A4文档布局，顶部为红色标题栏，中间主体为双栏文本，左栏包含3段正文，右栏嵌入一张柱状图，底部为蓝色页脚..."
-    },
-    "ocr_pages": [
-      {"page_no": 1, "reason": "vl_ocr"}
-    ]
-  }
-}
-```
-
-
-#### 3.4.15 HTTP调用算子
+#### 3.4.14 HTTP调用算子
 
 **算子名称：** http_caller
 
@@ -5347,7 +5197,7 @@ c1 AND (c2 OR NOT c3)
 }
 ```
 
-#### 3.4.16 数据库查询算子
+#### 3.4.15 数据库查询算子
 
 **算子名称：** `database_querier`
 
@@ -5516,7 +5366,7 @@ c1 AND (c2 OR NOT c3)
 - 日志不得输出 `license` 或解码后的凭据。
 
 
-#### 3.4.17 模型服务调用算子
+#### 3.4.16 模型服务调用算子
 
 **算子名称：** base_llm_caller
 
@@ -5594,7 +5444,7 @@ c1 AND (c2 OR NOT c3)
 - `input_data` 为空或 `transform_type` 传入非法值时返回 `code=400`
 - 解析/转换失败（如非法 JSON、非法 XML）时返回 `code=500`，具体原因在 `msg` 中说明
 
-#### 3.4.18 知识生成算子
+#### 3.4.17 知识生成算子
 
 **算子名称：** `knowledge_generator`
 
@@ -5677,7 +5527,7 @@ c1 AND (c2 OR NOT c3)
 - LLM 返回内容超过 max_content_size 时会自动截断
 - `简单切分` 策略不需要 llm_service，可直接执行
 
-#### 3.4.19 FAQ生成算子
+#### 3.4.18 FAQ生成算子
 
 **算子名称：** `faq_generator`
 
@@ -5748,7 +5598,7 @@ c1 AND (c2 OR NOT c3)
 - 所有异常均在算子内部捕获，不向外抛出；异常时返回 `code=500`
 - `corpus_list` 为空、`llm_service` 缺字段、或 `usr_prompt` 不包含 `{{content}}` 时返回 `code=400`，具体原因在 `msg` 中说明
 
-#### 3.4.20 报告生成算子
+#### 3.4.19 报告生成算子
 
 **算子名称：** `report_generator`
 
@@ -5828,6 +5678,375 @@ c1 AND (c2 OR NOT c3)
   "code": 200,
   "msg": "请求成功",
   "data": "这是大模型的输入结果，为富文本，可能包含标签、代码块等内容形式的数据\n\n![月度趋势图](https://example.com/image.png)\n\n| 指标 | 数量 |\n| --- | --- |\n| DAU | 500000 |\n| MAU | 2000000 |\n\n```python\nprint('Hello, World!')\n```\n\n**执行全量测试套件**\n\n运行完整的单元测试、集成测试和E2E测试，生成覆盖率报告\n\n<details>\n<summary>操作详情</summary>\n\n```json\n{\n  \"action\": \"run_test_suite\",\n  \"test_types\": [\"unit\", \"integration\", \"e2e\"],\n  \"parallel\": true\n}\n```\n\n</details>"
+}
+```
+
+#### 3.4.20 数据合并算子
+
+**算子名称：** `data_merger`
+
+**功能说明：** 对多路数据源执行字段映射、合并、去重、排序和截断，输入输出均使用固定字段的对象数组。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `data_sources` | array | 是 | 无 | - | 多路数据源及其字段映射配置 | 上游传入 |
+| `merge_strategy` | string | 否 | `concat` | `concat`、`union`、`intersect` | 合并策略 | 本轮配置 |
+| `dedup_enabled` | boolean | 否 | `false` | - | 是否按 `dedup_rules` 去重 | 本轮配置 |
+| `dedup_rules` | array | 否 | `[]` | - | 按映射后字段配置去重依据 | 本轮配置 |
+| `dedup_keep` | string | 否 | `first` | `first`、`last`、`highest_score` | 去重保留策略 | 本轮配置 |
+| `score_field` | string | 否 | 无 | - | `dedup_keep` 为 `highest_score` 时使用的分数字段 | 本轮配置 |
+| `sort_by` | string | 否 | 无 | - | 排序字段 | 本轮配置 |
+| `sort_order` | string | 否 | `desc` | `asc`、`desc` | 排序方向 | 本轮配置 |
+| `max_results` | integer | 否 | `0` | 0-1000 | 最大返回数，0 表示不限制 | 本轮配置 |
+
+**data_sources 子结构：**
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `source_id` | string | 数据源唯一标识 |
+| `records` | array | 记录列表，每条包含 `id`、`relevance`、`raw` |
+| `field_mappings` | array | 源字段到目标字段的映射，每项包含 `source_field` 和 `target_field` |
+| `extra_fields` | array | 为该来源的每条记录补充固定字段，每项包含 `field_name` 和 `field_value` |
+
+**输入示例：**
+
+```json
+{
+  "data_sources": [
+    {
+      "source_id": "knowledge_base_qa",
+      "records": [
+        {"id": "doc_001", "relevance": 0.92, "raw": "{\"doc_title\": \"信用卡申请流程\", \"content\": \"需要提交身份证、收入证明等材料\"}"}
+      ],
+      "field_mappings": [
+        {"source_field": "doc_title", "target_field": "title"},
+        {"source_field": "content", "target_field": "text"}
+      ],
+      "extra_fields": [
+        {"field_name": "source_table", "field_value": "knowledge_base_qa"}
+      ]
+    }
+  ],
+  "merge_strategy": "concat",
+  "sort_by": "relevance_score",
+  "sort_order": "desc",
+  "max_results": 10
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `merged_data` | array | 合并后的结果列表，每条包含 `source_id`、`id`、`relevance`、`raw` 及映射后字段 |
+| `total_count` | integer | 最终输出的记录数量 |
+| `source_stats` | array | 各数据源输入、输出和解析失败统计 |
+| `dedup_removed` | integer | 本次去重移除的记录数 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "merged_data": [
+      {
+        "source_id": "knowledge_base_qa",
+        "id": "doc_001",
+        "relevance": 0.92,
+        "raw": {"doc_title": "信用卡申请流程", "content": "需要提交身份证、收入证明等材料"},
+        "title": "信用卡申请流程",
+        "text": "需要提交身份证、收入证明等材料",
+        "source_table": "knowledge_base_qa"
+      }
+    ],
+    "total_count": 1,
+    "source_stats": [
+      {"source_id": "knowledge_base_qa", "input_count": 1, "output_count": 1, "parse_failures": 0}
+    ],
+    "dedup_removed": 0
+  }
+}
+```
+
+### 3.5 文件解析与操作算子
+
+#### 3.5.1 图片解析算子
+
+**算子名称：** `image_parser`
+
+**功能说明：** 对文档型图片、扫描图、截图等输入调用内部视觉模型(VL)进行 OCR 和结构化解析，输出统一内容块结构（parse_info / blocks / views / ocr_pages），适用于 AI 阅读和文档问答场景。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `file_data` | string | 是 | 无 | - | 图片内容，支持 Base64 编码、可下载 URL、对象存储对象键或本地文件路径 | 上游传入 |
+| `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 输入数据格式类型 | 本轮配置 |
+| `file_name` | string | 否 | `""` | - | 原始文件名，用于类型识别与日志记录 | 上游传入 |
+| `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
+| `llm_service` | object | 是 | 无 | - | 视觉模型服务配置，始终必填 | 本轮配置 |
+| `image_mode` | string | 否 | `auto` | `auto`、`document`、`general` | 解析模式 | 本轮配置 |
+
+**输入示例：**
+
+```json
+{
+  "file_data": "images/sample.png",
+  "input_format": "storage",
+  "file_name": "sample.png",
+  "storage_service": {
+    "endpoint": "http://172.18.132.71:9000",
+    "access_key": "minioadmin",
+    "secret_key": "transwarp123",
+    "bucket_name": "znwd",
+    "secure": false
+  },
+  "llm_service": {
+    "base_url": "https://api.xxx.com/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "Qwen-VL"
+  },
+  "image_mode": "document"
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `parse_info` | object | 解析元信息，包含 `file_type`(固定 `image`)、`parser_name`(固定 `vl`)、`has_ocr`、`page_count`(固定 `0`)、`detected_mode` |
+| `blocks` | array | 内容块数组，每个元素包含 `block_type`(ocr_text/table)、`text`、`order_no` |
+| `views` | object | 多视图输出，包含 `plain_text`、`reading_markdown`、`content_summary`、`layout_description` |
+| `ocr_pages` | array | OCR 页面信息数组 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "parse_info": {
+      "file_type": "image",
+      "parser_name": "vl",
+      "has_ocr": true,
+      "page_count": 0,
+      "detected_mode": "document"
+    },
+    "blocks": [
+      {"block_type": "ocr_text", "text": "提取的文字内容...", "order_no": 1},
+      {"block_type": "table", "text": "| 列1 | 列2 |\n| --- | --- |\n| 值1 | 值2 |", "order_no": 2}
+    ],
+    "views": {
+      "plain_text": "提取的文字内容...",
+      "reading_markdown": "提取的文字内容...",
+      "content_summary": "这是一张制度说明文档首页",
+      "layout_description": "图片为纵向A4文档布局，顶部为红色标题栏..."
+    },
+    "ocr_pages": [{"page_no": 1, "reason": "vl_ocr"}]
+  }
+}
+```
+
+#### 3.5.2 PDF解析算子
+
+**算子名称：** `pdf_parser`
+
+**功能说明：** 将 PDF 文档解析为统一内容块，支持文本提取、表格识别和按页 OCR 补充，适用于 AI 阅读与文档问答场景。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `file_data` | string | 是 | 无 | - | 文件内容，支持 Base64 编码、URL、对象存储路径或本地文件路径 | 上游传入 |
+| `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 文件数据来源类型 | 本轮配置 |
+| `file_name` | string | 否 | `""` | - | 原始文件名，用于类型识别和日志记录 | 上游传入 |
+| `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
+| `ocr_mode` | string | 否 | `auto` | `off`、`auto`、`force` | OCR 启用方式 | 本轮配置 |
+| `llm_service` | object | 条件 | 无 | - | 视觉模型服务配置，`ocr_mode` 不为 `off` 时必填 | 本轮配置 |
+| `page_range` | string | 否 | `all` | - | 页码范围，如 `all`、`1-5`、`1,3,5-8` | 本轮配置 |
+| `render_dpi` | integer | 否 | `200` | 50-600 | 页面渲染 DPI，用于 OCR 图片生成 | 本轮配置 |
+| `vl_max_pages` | integer | 否 | `0` | 0-10000 | 最多允许调用视觉模型的页数，0 表示不限制 | 本轮配置 |
+
+**输入示例：**
+
+```json
+{
+  "file_data": "/path/to/sample.pdf",
+  "input_format": "local_path",
+  "file_name": "sample.pdf",
+  "ocr_mode": "off",
+  "page_range": "1-2"
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `parse_info` | object | 解析摘要信息，包含 `file_type`(固定 `pdf`)、`parser_name`、`has_ocr`、`page_count` |
+| `blocks` | array | 统一内容块数组，每个元素包含 `block_type`(heading/paragraph/list_item/table/ocr_text)、`text`、`order_no`、`page_no` |
+| `views` | object | 全文视图，包含 `plain_text` 和 `markdown` |
+| `ocr_pages` | array | 本次实际调用 OCR 的页面列表 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "parse_info": {
+      "file_type": "pdf",
+      "parser_name": "pymupdf",
+      "has_ocr": false,
+      "page_count": 2
+    },
+    "blocks": [
+      {"block_type": "heading", "text": "第一章 概述", "order_no": 1, "page_no": 1},
+      {"block_type": "paragraph", "text": "本文档介绍系统的整体架构设计...", "order_no": 2, "page_no": 1}
+    ],
+    "views": {
+      "plain_text": "第一章 概述\n本文档介绍系统的整体架构设计...",
+      "markdown": "# 第一章 概述\n\n本文档介绍系统的整体架构设计..."
+    },
+    "ocr_pages": []
+  }
+}
+```
+
+#### 3.5.3 Word解析算子
+
+**算子名称：** `word_parser`
+
+**功能说明：** 将 Word(.docx) 文档解析为统一内容块，使用 python-docx 提取标题、段落、列表项和表格，适用于 AI 阅读和文档问答场景。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `file_data` | string | 是 | 无 | - | 文件内容，支持 Base64 编码、URL、对象存储路径或本地文件路径 | 上游传入 |
+| `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 输入数据格式类型 | 本轮配置 |
+| `file_name` | string | 否 | `""` | - | 原始文件名，建议带 .docx 后缀 | 上游传入 |
+| `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
+| `include_headers_footers` | boolean | 否 | `false` | - | 是否将页眉页脚文本纳入内容块 | 本轮配置 |
+
+**输入示例：**
+
+```json
+{
+  "file_data": "/path/to/sample.docx",
+  "input_format": "local_path",
+  "file_name": "sample.docx",
+  "include_headers_footers": false
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `parse_info` | object | 解析摘要信息，包含 `file_type`(固定 `word`)、`parser_name`(固定 `python_docx`)、`has_ocr`(固定 `false`)、`page_count`(固定 `0`) |
+| `blocks` | array | 按文档顺序排列的内容块数组，每个元素包含 `block_type`(heading/paragraph/list_item/table)、`text`、`order_no`、`path_text` |
+| `views` | object | 全文视图，包含 `plain_text` 和 `markdown` |
+| `ocr_pages` | array | 固定为空数组 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "parse_info": {
+      "file_type": "word",
+      "parser_name": "python_docx",
+      "has_ocr": false,
+      "page_count": 0
+    },
+    "blocks": [
+      {"block_type": "heading", "text": "项目背景", "order_no": 1, "path_text": "项目背景"},
+      {"block_type": "paragraph", "text": "本项目旨在构建智能问答系统...", "order_no": 2, "path_text": "项目背景"}
+    ],
+    "views": {
+      "plain_text": "项目背景\n本项目旨在构建智能问答系统...",
+      "markdown": "# 项目背景\n\n本项目旨在构建智能问答系统..."
+    },
+    "ocr_pages": []
+  }
+}
+```
+
+#### 3.5.4 Excel解析算子
+
+**算子名称：** `excel_parser`
+
+**功能说明：** 将 Excel(.xlsx) 文件解析为统一内容块，使用 openpyxl 读取 Sheet 和单元格内容，适用于 AI 阅读和数据分析场景。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `file_data` | string | 是 | 无 | - | 文件内容，支持 Base64 编码、URL、对象存储路径或本地文件路径 | 上游传入 |
+| `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 输入数据格式类型 | 本轮配置 |
+| `file_name` | string | 否 | `""` | - | 原始文件名 | 上游传入 |
+| `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
+| `sheet_selection` | string | 否 | `all` | - | Sheet 选择策略，`all` 读取全部，或逗号分隔的 Sheet 名称 | 本轮配置 |
+| `has_header` | boolean | 否 | `true` | - | 是否将首行作为表头 | 本轮配置 |
+| `max_rows_per_sheet` | integer | 否 | `10000` | 0-1000000 | 每 Sheet 最大读取行数（不含表头），0 表示不限制 | 本轮配置 |
+
+**输入示例：**
+
+```json
+{
+  "file_data": "/path/to/sample.xlsx",
+  "input_format": "local_path",
+  "file_name": "sample.xlsx",
+  "sheet_selection": "all",
+  "has_header": true
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `parse_info` | object | 解析摘要信息，包含 `file_type`(固定 `excel`)、`parser_name`(固定 `openpyxl`)、`has_ocr`(固定 `false`)、`page_count`(固定 `0`) |
+| `blocks` | array | 按文档顺序排列的内容块数组，每个元素包含 `block_type`(固定 `sheet_table`)、`text`(Markdown 格式表格)、`order_no`、`sheet_name` |
+| `views` | object | 全文视图，包含 `plain_text` 和 `markdown` |
+| `ocr_pages` | array | 固定为空数组 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "parse_info": {
+      "file_type": "excel",
+      "parser_name": "openpyxl",
+      "has_ocr": false,
+      "page_count": 0
+    },
+    "blocks": [
+      {
+        "block_type": "sheet_table",
+        "text": "| 姓名 | 年龄 | 部门 |\n| --- | --- | --- |\n| 张三 | 28 | 技术部 |",
+        "order_no": 1,
+        "sheet_name": "Sheet1"
+      }
+    ],
+    "views": {
+      "plain_text": "Sheet1:\n姓名 | 年龄 | 部门\n张三 | 28 | 技术部",
+      "markdown": "## Sheet1\n\n| 姓名 | 年龄 | 部门 |\n| --- | --- | --- |\n| 张三 | 28 | 技术部 |"
+    },
+    "ocr_pages": []
+  }
 }
 ```
 
