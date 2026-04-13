@@ -5784,9 +5784,9 @@ c1 AND (c2 OR NOT c3)
 
 | 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
 |--------|------|----------|--------|----------|------|------|
-| `file_data` | string | 是 | 无 | - | 图片内容，支持 Base64 编码、可下载 URL、对象存储对象键或本地文件路径 | 上游传入 |
+| `file_data` | string | 是 | 无 | - | 图片内容，支持 Base64 编码、可下载 URL、对象存储对象键或本地文件路径 | 本轮配置 |
 | `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 输入数据格式类型 | 本轮配置 |
-| `file_name` | string | 否 | `""` | - | 原始文件名，用于类型识别与日志记录 | 上游传入 |
+| `file_name` | string | 否 | `""` | - | 原始文件名，用于类型识别与日志记录 | 本轮配置 |
 | `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
 | `llm_service` | object | 是 | 无 | - | 视觉模型服务配置，始终必填 | 本轮配置 |
 | `image_mode` | string | 否 | `auto` | `auto`、`document`、`general` | 解析模式 | 本轮配置 |
@@ -5862,9 +5862,9 @@ c1 AND (c2 OR NOT c3)
 
 | 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
 |--------|------|----------|--------|----------|------|------|
-| `file_data` | string | 是 | 无 | - | 文件内容，支持 Base64 编码、URL、对象存储路径或本地文件路径 | 上游传入 |
+| `file_data` | string | 是 | 无 | - | 文件内容，支持 Base64 编码、URL、对象存储路径或本地文件路径 | 本轮配置 |
 | `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 文件数据来源类型 | 本轮配置 |
-| `file_name` | string | 否 | `""` | - | 原始文件名，用于类型识别和日志记录 | 上游传入 |
+| `file_name` | string | 否 | `""` | - | 原始文件名，用于类型识别和日志记录 | 本轮配置 |
 | `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
 | `ocr_mode` | string | 否 | `auto` | `off`、`auto`、`force` | OCR 启用方式 | 本轮配置 |
 | `llm_service` | object | 条件 | 无 | - | 视觉模型服务配置，`ocr_mode` 不为 `off` 时必填 | 本轮配置 |
@@ -5931,7 +5931,7 @@ c1 AND (c2 OR NOT c3)
 |--------|------|----------|--------|----------|------|------|
 | `file_data` | string | 是 | 无 | - | 文件内容，支持 Base64 编码、URL、对象存储路径或本地文件路径 | 上游传入 |
 | `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 输入数据格式类型 | 本轮配置 |
-| `file_name` | string | 否 | `""` | - | 原始文件名，建议带 .docx 后缀 | 上游传入 |
+| `file_name` | string | 否 | `""` | - | 原始文件名，建议带 .docx 后缀 | 本轮配置 |
 | `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
 | `include_headers_footers` | boolean | 否 | `false` | - | 是否将页眉页脚文本纳入内容块 | 本轮配置 |
 
@@ -5993,7 +5993,7 @@ c1 AND (c2 OR NOT c3)
 |--------|------|----------|--------|----------|------|------|
 | `file_data` | string | 是 | 无 | - | 文件内容，支持 Base64 编码、URL、对象存储路径或本地文件路径 | 上游传入 |
 | `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 输入数据格式类型 | 本轮配置 |
-| `file_name` | string | 否 | `""` | - | 原始文件名 | 上游传入 |
+| `file_name` | string | 否 | `""` | - | 原始文件名 | 本轮配置 |
 | `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
 | `sheet_selection` | string | 否 | `all` | - | Sheet 选择策略，`all` 读取全部，或逗号分隔的 Sheet 名称 | 本轮配置 |
 | `has_header` | boolean | 否 | `true` | - | 是否将首行作为表头 | 本轮配置 |

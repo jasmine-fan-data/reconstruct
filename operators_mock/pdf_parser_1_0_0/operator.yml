@@ -16,7 +16,7 @@ input_params:
     placeholder: "请输入文件数据"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "input_format"
@@ -39,7 +39,7 @@ input_params:
     placeholder: "请选择输入格式"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "file_name"
@@ -54,7 +54,7 @@ input_params:
     placeholder: "请输入文件名"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "storage_service"
@@ -164,7 +164,7 @@ input_params:
     placeholder: "请选择 OCR 模式"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "llm_service"
@@ -236,7 +236,7 @@ input_params:
     placeholder: "请输入页码范围"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "render_dpi"
@@ -253,7 +253,7 @@ input_params:
     placeholder: "请输入渲染 DPI"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "vl_max_pages"
@@ -270,7 +270,7 @@ input_params:
     placeholder: "请输入 OCR 页数上限"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
 output_params:

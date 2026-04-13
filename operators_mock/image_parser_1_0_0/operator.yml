@@ -16,7 +16,7 @@ input_params:
     placeholder: "请输入图片数据"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "input_format"
@@ -36,7 +36,7 @@ input_params:
     placeholder: "请选择输入格式"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "file_name"
@@ -51,7 +51,7 @@ input_params:
     placeholder: "请输入文件名，如 image.png"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "storage_service"
@@ -212,7 +212,7 @@ input_params:
     placeholder: "请选择解析模式"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
 output_params:
