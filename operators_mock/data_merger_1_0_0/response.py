@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
 
+from __future__ import annotations
+
+from typing import Any
+
 
 class ResponseCode:
     """响应状态码。"""
@@ -59,6 +63,11 @@ class ResMsg:
             self._data = data
         if msg is not None:
             self._msg = msg
+
+    def add_field(self, name: str, value: Any) -> None:
+        """增加额外字段，方便扩展。"""
+        if name and value is not None:
+            self.__dict__[name] = value
 
     @property
     def data(self) -> dict:

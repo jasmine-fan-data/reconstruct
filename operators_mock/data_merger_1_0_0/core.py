@@ -139,20 +139,15 @@ def _merge_sources(
     score_field: str,
 ) -> list[dict[str, Any]]:
     """根据合并策略生成待输出记录列表。"""
-    if merge_strategy == "concat":
+    if merge_strategy in {"concat", "union"}:
+        # concat 和 union 在此阶段均为简单拼接，去重逻辑在 merge_data 中统一处理
         merged_records: list[dict[str, Any]] = []
         for source in processed_sources:
             merged_records.extend(source["records"])
         return merged_records
 
-    dedup_fields = [rule["field_name"] for rule in dedup_rules]
-    if merge_strategy == "union":
-        merged_records = []
-        for source in processed_sources:
-            merged_records.extend(source["records"])
-        return merged_records
-
     if merge_strategy == "intersect":
+        dedup_fields = [rule["field_name"] for rule in dedup_rules]
         common_keys = _find_intersection_keys(processed_sources, dedup_fields)
         intersected_records = []
         for source in processed_sources:
@@ -214,20 +209,19 @@ def _deduplicate_keep_first(records: list[dict[str, Any]], dedup_fields: list[st
 
 
 def _deduplicate_keep_last(records: list[dict[str, Any]], dedup_fields: list[str]) -> list[dict[str, Any]]:
-    seen_keys = set()
-    retained_records = []
-    passthrough_records = []
-    for record in reversed(records):
+    """按 last 策略去重，保留每个去重键最后一次出现的记录，无键记录直接保留。"""
+    last_index_for_key: dict[tuple[Any, ...], int] = {}
+    for index, record in enumerate(records):
         key = _build_dedup_key(record["payload"], dedup_fields)
-        if key is None:
-            passthrough_records.append(record)
-            continue
-        if key not in seen_keys:
-            retained_records.append(record)
-            seen_keys.add(key)
-    retained_records.reverse()
-    passthrough_records.reverse()
-    return _restore_original_order(records, retained_records + passthrough_records)
+        if key is not None:
+            last_index_for_key[key] = index
+
+    kept_indices = set(last_index_for_key.values())
+    return [
+        record
+        for index, record in enumerate(records)
+        if _build_dedup_key(record["payload"], dedup_fields) is None or index in kept_indices
+    ]
 
 
 def _deduplicate_keep_highest_score(
@@ -251,6 +245,7 @@ def _deduplicate_keep_highest_score(
             continue
 
         existing_score = _extract_numeric(existing_record["payload"].get(score_field))
+        # 分数相等时保留先出现的记录（first-wins）
         if current_score > existing_score:
             best_records[key] = record
 
@@ -265,21 +260,12 @@ def _deduplicate_keep_highest_score(
     return ordered_records
 
 
-def _restore_original_order(
-    original_records: list[dict[str, Any]],
-    selected_records: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """按原始顺序恢复已选记录。"""
-    selected_ids = {id(record) for record in selected_records}
-    return [record for record in original_records if id(record) in selected_ids]
-
-
 def _build_dedup_key(payload: dict[str, Any], dedup_fields: list[str]) -> tuple[Any, ...] | None:
     """基于映射后的对象构建去重键。"""
     values = []
     for field_name in dedup_fields:
         if field_name not in payload:
-            logger.warning("data_merger 去重字段缺失: field_name=%s, payload=%s", field_name, payload)
+            logger.debug("data_merger 去重字段缺失: field_name=%s", field_name)
             return None
         values.append(payload[field_name])
     return tuple(values)

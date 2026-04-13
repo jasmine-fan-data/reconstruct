@@ -237,3 +237,296 @@ def test_output_keys_match_operator_yml():
     result = main.run(_build_valid_inputs())
     assert result["code"] == 200
     assert sorted(result["data"].keys()) == sorted(output_param_ids(OPERATOR_DIR))
+
+
+def test_intersect_keeps_common_records():
+    main = load_operator_main(OPERATOR_DIR)
+    result = main.run(
+        {
+            "data_sources": [
+                {
+                    "source_id": "source_a",
+                    "records": [
+                        {
+                            "id": "doc_001",
+                            "relevance": 0.9,
+                            "raw": json.dumps({"doc_id": "doc_001", "title": "A"}, ensure_ascii=False),
+                        },
+                        {
+                            "id": "doc_002",
+                            "relevance": 0.8,
+                            "raw": json.dumps({"doc_id": "doc_002", "title": "B"}, ensure_ascii=False),
+                        },
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+                {
+                    "source_id": "source_b",
+                    "records": [
+                        {
+                            "id": "doc_001",
+                            "relevance": 0.85,
+                            "raw": json.dumps({"doc_id": "doc_001", "title": "A"}, ensure_ascii=False),
+                        },
+                        {
+                            "id": "doc_003",
+                            "relevance": 0.7,
+                            "raw": json.dumps({"doc_id": "doc_003", "title": "C"}, ensure_ascii=False),
+                        },
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+            ],
+            "merge_strategy": "intersect",
+            "dedup_rules": [{"field_name": "doc_id"}],
+        }
+    )
+    assert result["code"] == 200
+    assert result["data"]["total_count"] == 1  # doc_001 is common, dedup keeps one
+    parsed = json.loads(result["data"]["merged_data"][0]["raw"])
+    assert parsed["doc_id"] == "doc_001"
+
+
+def test_dedup_keep_first():
+    main = load_operator_main(OPERATOR_DIR)
+    result = main.run(
+        {
+            "data_sources": [
+                {
+                    "source_id": "s1",
+                    "records": [
+                        {
+                            "id": "r1",
+                            "relevance": 0.9,
+                            "raw": json.dumps({"doc_id": "x", "score": 10}, ensure_ascii=False),
+                        },
+                        {
+                            "id": "r2",
+                            "relevance": 0.8,
+                            "raw": json.dumps({"doc_id": "x", "score": 20}, ensure_ascii=False),
+                        },
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+            ],
+            "dedup_enabled": True,
+            "dedup_rules": [{"field_name": "doc_id"}],
+            "dedup_keep": "first",
+        }
+    )
+    assert result["code"] == 200
+    assert result["data"]["total_count"] == 1
+    parsed = json.loads(result["data"]["merged_data"][0]["raw"])
+    assert parsed["score"] == 10  # first occurrence
+
+
+def test_dedup_keep_last():
+    main = load_operator_main(OPERATOR_DIR)
+    result = main.run(
+        {
+            "data_sources": [
+                {
+                    "source_id": "s1",
+                    "records": [
+                        {
+                            "id": "r1",
+                            "relevance": 0.9,
+                            "raw": json.dumps({"doc_id": "x", "score": 10}, ensure_ascii=False),
+                        },
+                        {
+                            "id": "r2",
+                            "relevance": 0.8,
+                            "raw": json.dumps({"doc_id": "x", "score": 20}, ensure_ascii=False),
+                        },
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+            ],
+            "dedup_enabled": True,
+            "dedup_rules": [{"field_name": "doc_id"}],
+            "dedup_keep": "last",
+        }
+    )
+    assert result["code"] == 200
+    assert result["data"]["total_count"] == 1
+    parsed = json.loads(result["data"]["merged_data"][0]["raw"])
+    assert parsed["score"] == 20  # last occurrence
+
+
+def test_max_results_truncation():
+    main = load_operator_main(OPERATOR_DIR)
+    inputs = _build_valid_inputs()
+    inputs["max_results"] = 2
+    result = main.run(inputs)
+    assert result["code"] == 200
+    assert result["data"]["total_count"] == 2
+
+
+def test_sort_ascending():
+    main = load_operator_main(OPERATOR_DIR)
+    result = main.run(
+        {
+            "data_sources": [
+                {
+                    "source_id": "s1",
+                    "records": [
+                        {"id": "r1", "relevance": 0.9, "raw": json.dumps({"score": 30}, ensure_ascii=False)},
+                        {"id": "r2", "relevance": 0.5, "raw": json.dumps({"score": 10}, ensure_ascii=False)},
+                        {"id": "r3", "relevance": 0.7, "raw": json.dumps({"score": 20}, ensure_ascii=False)},
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+            ],
+            "sort_by": "score",
+            "sort_order": "asc",
+        }
+    )
+    assert result["code"] == 200
+    scores = [json.loads(r["raw"])["score"] for r in result["data"]["merged_data"]]
+    assert scores == [10, 20, 30]
+
+
+def test_dedup_enabled_with_concat():
+    main = load_operator_main(OPERATOR_DIR)
+    result = main.run(
+        {
+            "data_sources": [
+                {
+                    "source_id": "s1",
+                    "records": [
+                        {"id": "r1", "relevance": 0.9, "raw": json.dumps({"doc_id": "x"}, ensure_ascii=False)},
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+                {
+                    "source_id": "s2",
+                    "records": [
+                        {"id": "r2", "relevance": 0.8, "raw": json.dumps({"doc_id": "x"}, ensure_ascii=False)},
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+            ],
+            "merge_strategy": "concat",
+            "dedup_enabled": True,
+            "dedup_rules": [{"field_name": "doc_id"}],
+            "dedup_keep": "first",
+        }
+    )
+    assert result["code"] == 200
+    assert result["data"]["total_count"] == 1
+    assert result["data"]["dedup_removed"] == 1
+
+
+def test_compound_dedup_rules():
+    main = load_operator_main(OPERATOR_DIR)
+    result = main.run(
+        {
+            "data_sources": [
+                {
+                    "source_id": "s1",
+                    "records": [
+                        {"id": "r1", "relevance": 0.9, "raw": json.dumps({"a": "1", "b": "1"}, ensure_ascii=False)},
+                        {"id": "r2", "relevance": 0.8, "raw": json.dumps({"a": "1", "b": "2"}, ensure_ascii=False)},
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+                {
+                    "source_id": "s2",
+                    "records": [
+                        {"id": "r3", "relevance": 0.7, "raw": json.dumps({"a": "1", "b": "1"}, ensure_ascii=False)},
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+            ],
+            "merge_strategy": "union",
+            "dedup_rules": [{"field_name": "a"}, {"field_name": "b"}],
+            "dedup_keep": "first",
+        }
+    )
+    assert result["code"] == 200
+    assert result["data"]["total_count"] == 2  # (1,1) and (1,2)
+
+
+def test_raw_non_object_returns_parse_error_in_stats():
+    main = load_operator_main(OPERATOR_DIR)
+    result = main.run(
+        {
+            "data_sources": [
+                {
+                    "source_id": "s1",
+                    "records": [
+                        {"id": "r1", "relevance": 0.9, "raw": "[1, 2, 3]"},
+                        {"id": "r2", "relevance": 0.8, "raw": '"a string"'},
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+            ],
+        }
+    )
+    assert result["code"] == 200
+    assert result["data"]["total_count"] == 0
+    stats = result["data"]["source_stats"][0]
+    assert stats["parse_errors"] == 2
+
+
+def test_duplicate_source_id_returns_400():
+    main = load_operator_main(OPERATOR_DIR)
+    result = main.run(
+        {
+            "data_sources": [
+                {
+                    "source_id": "dup",
+                    "records": [{"id": "r1", "relevance": 0.9, "raw": json.dumps({"x": 1}, ensure_ascii=False)}],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+                {
+                    "source_id": "dup",
+                    "records": [{"id": "r2", "relevance": 0.8, "raw": json.dumps({"x": 2}, ensure_ascii=False)}],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+            ],
+        }
+    )
+    assert result["code"] == 400
+    assert "不能重复" in result["msg"]
+
+
+def test_sort_with_missing_field_puts_records_last():
+    main = load_operator_main(OPERATOR_DIR)
+    result = main.run(
+        {
+            "data_sources": [
+                {
+                    "source_id": "s1",
+                    "records": [
+                        {"id": "r1", "relevance": 0.9, "raw": json.dumps({"score": 30}, ensure_ascii=False)},
+                        {"id": "r2", "relevance": 0.5, "raw": json.dumps({"name": "no_score"}, ensure_ascii=False)},
+                        {"id": "r3", "relevance": 0.7, "raw": json.dumps({"score": 10}, ensure_ascii=False)},
+                    ],
+                    "field_mappings": [],
+                    "extra_fields": [],
+                },
+            ],
+            "sort_by": "score",
+            "sort_order": "desc",
+        }
+    )
+    assert result["code"] == 200
+    merged_data = result["data"]["merged_data"]
+    assert len(merged_data) == 3
+    # Records with score field should come first (sorted desc), missing field last
+    assert json.loads(merged_data[0]["raw"])["score"] == 30
+    assert json.loads(merged_data[1]["raw"])["score"] == 10
+    assert "score" not in json.loads(merged_data[2]["raw"])
