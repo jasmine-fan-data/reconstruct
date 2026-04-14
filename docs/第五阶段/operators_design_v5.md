@@ -156,6 +156,8 @@
 | 2    | PDF解析算子  | `pdf_parser`   | PDF文档解析            | 五期     | 新增     |
 | 3    | Word解析算子 | `word_parser`  | Word文档解析           | 五期     | 新增     |
 | 4    | Excel解析算子 | `excel_parser` | Excel文档解析          | 五期     | 新增     |
+| 5    | 文件转换算子 | `file_converter` | 文件获取与Base64编码转换 | 五期 | 新增 |
+| 6    | 文件元信息提取算子 | `file_meta_extractor` | 文件类型识别与属性提取 | 五期 | 新增 |
 
 ### 1.2 编排流程
 
@@ -6049,6 +6051,261 @@ c1 AND (c2 OR NOT c3)
   }
 }
 ```
+
+#### 3.5.5 文件转换算子
+
+**算子名称：** `file_converter`
+
+**功能说明：** 将不同来源的文件统一转换为 Base64 编码，支持 URL 下载、对象存储读取、Base64 编解码和本地文件读取。作为文档解析类算子的前置处理步骤，纯文件获取与编码转换，不做任何内容分析或类型检测。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `file_data` | string | 是 | 无 | - | 文件数据，根据 input_format 不同含义不同：Base64 字符串、URL 地址、对象存储路径、本地文件路径 | 上游传入 |
+| `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` | 输入数据格式类型 | 本轮配置 |
+| `file_name` | string | 否 | `""` | - | 文件名，用于日志记录和透传到输出 | 上游传入 |
+| `storage_service` | object | 条件 | 无 | - | 对象存储连接配置，`input_format=storage` 时必填 | 本轮配置 |
+| `max_file_size_mb` | integer | 否 | `50` | 1-500 | 允许的最大文件大小（MB） | 本轮配置 |
+
+**storage_service 结构：**
+
+| 字段名 | 类型 | 是否必填 | 说明 |
+|--------|------|----------|------|
+| `endpoint` | string | 是 | 对象存储服务地址，仅填写 `host:port`，不要带 `http://` 或 `https://` |
+| `access_key` | string | 是 | 访问密钥 |
+| `secret_key` | string | 是 | 密钥 |
+| `bucket_name` | string | 是 | 存储桶名称 |
+| `secure` | boolean | 否 | 是否启用 HTTPS；`false` 使用 HTTP，`true` 使用 HTTPS |
+
+**输入示例：**
+
+```json
+{
+  "file_data": "documents/report.pdf",
+  "input_format": "storage",
+  "file_name": "report.pdf",
+  "storage_service": {
+    "endpoint": "172.18.132.71:9000",
+    "access_key": "minioadmin",
+    "secret_key": "transwarp123",
+    "bucket_name": "znwd",
+    "secure": false
+  }
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `file_data` | string | 文件内容的 Base64 编码字符串（标准化格式，无换行无空格） |
+| `file_name` | string | 文件名（透传输入值，或从 URL/存储路径中提取） |
+| `file_size` | integer | 文件大小（字节） |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "file_data": "JVBERi0xLjQK...",
+    "file_name": "report.pdf",
+    "file_size": 1048576
+  }
+}
+```
+
+**处理逻辑：**
+
+1. 参数校验：file_data 非空、input_format 合法性、storage 必填项检查
+2. 文件获取：根据 input_format 获取二进制数据（base64 解码 / URL 下载含 SSRF 防护 / MinIO SDK / 工作区内本地文件）
+3. 大小校验：检查文件是否超过 max_file_size_mb 限制
+4. Base64 标准化编码：确保输出格式一致（无换行无空格）
+5. 文件名提取：透传输入的 file_name，或从 URL/存储路径中提取
+
+**返回规则：**
+
+| 状态码 | 含义 |
+|--------|------|
+| 200 | 请求成功 |
+| 400 | 输入不合法或文件不满足约束，`msg` 中追加具体原因 |
+| 500 | 下载、对象存储访问或其他处理异常，`msg` 中追加具体原因 |
+
+**使用场景：**
+
+- 文档解析前置：在 pdf_parser / word_parser / excel_parser 之前，统一将各种来源的文件转为 Base64 格式输入
+- AI 阅读：用户上传文件 URL 或存储路径后，先通过 file_converter 获取文件内容，再交给 file_meta_extractor 判断文件类型
+- 文件类型路由：将 file_converter 的输出传入 file_meta_extractor 获取类型信息，再结合模板编排的条件节点路由到不同的解析流程
+
+#### 3.5.6 文件元信息提取算子
+
+**算子名称：** `file_meta_extractor`
+
+**功能说明：** 提取文件的基础元信息，包括文件类型识别（基于 magic bytes）、文件大类判定（document / image / text / unknown）、文档属性（页数、标题、作者、创建/修改时间等）、图片属性（尺寸、色彩模式）和文本属性（编码、行数、字符数）。无需完整解析文件内容，仅读取文件头部和结构性信息，执行速度快、资源消耗低。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `file_data` | string | 是 | 无 | - | 文件的 Base64 编码字符串 | 上游传入 |
+| `file_name` | string | 否 | `""` | - | 文件名（含扩展名），用于补充展示和文本类辅助识别 | 上游传入 |
+
+**输入示例：**
+
+```json
+{
+  "file_data": "JVBERi0xLjQK...",
+  "file_name": "policy_2024.pdf"
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `file_name` | string | 文件名 |
+| `file_extension` | string | 文件扩展名（小写），如 `pdf`、`docx`、`xlsx` |
+| `mime_type` | string | MIME 类型，如 `application/pdf` |
+| `file_category` | string | 文件大类：`document` / `image` / `text` / `unknown` |
+| `file_size` | integer | 文件大小（字节） |
+| `file_size_readable` | string | 可读的文件大小，如 `1.5 MB`、`320 KB` |
+| `doc_properties` | object | 文档类型文件特有属性（PDF/Word/Excel），非文档类型为空对象 |
+| `image_properties` | object | 图片类型文件特有属性，非图片类型为空对象 |
+| `text_properties` | object | 文本类型文件特有属性，非文本类型为空对象 |
+
+**doc_properties 子结构：**
+
+| 字段名 | 类型 | 适用类型 | 说明 |
+|--------|------|----------|------|
+| `page_count` | integer | PDF | PDF 总页数 |
+| `title` | string | PDF/Word | 文档标题 |
+| `author` | string | PDF/Word | 文档作者 |
+| `creation_date` | string | PDF/Word/Excel | 文档创建时间（ISO 格式，如 `2026-02-05T23:33:22Z`） |
+| `modification_date` | string | PDF/Word/Excel | 文档修改时间（ISO 格式，如 `2026-04-11T21:54:02+08:00`） |
+| `paragraph_count` | integer | Word | Word 段落数 |
+| `table_count` | integer | Word | Word 表格数 |
+| `sheet_names` | array[object] | Excel | Excel 的 Sheet 名称对象列表，结构为 `[{ "name": "Sheet1" }]` |
+| `sheet_count` | integer | Excel | Excel 的 Sheet 数量 |
+
+**image_properties 子结构：**
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `width` | integer | 图片宽度（像素） |
+| `height` | integer | 图片高度（像素） |
+| `color_mode` | string | 色彩模式，如 `RGB`、`RGBA`、`L`（灰度） |
+
+**text_properties 子结构：**
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `encoding` | string | 检测到的文本编码，如 `utf-8`、`gbk`、`ascii` |
+| `line_count` | integer | 文本行数 |
+| `char_count` | integer | 字符数 |
+
+**输出示例（PDF）：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "file_name": "policy_2024.pdf",
+    "file_extension": "pdf",
+    "mime_type": "application/pdf",
+    "file_category": "document",
+    "file_size": 1048576,
+    "file_size_readable": "1.0 MB",
+    "doc_properties": {
+      "page_count": 28,
+      "title": "2024年度政策汇编",
+      "author": "合规部",
+      "creation_date": "2026-02-05T23:33:22Z",
+      "modification_date": "2026-04-11T21:54:02+08:00"
+    },
+    "image_properties": {},
+    "text_properties": {}
+  }
+}
+```
+
+**输出示例（Excel）：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "file_name": "financial_report.xlsx",
+    "file_extension": "xlsx",
+    "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "file_category": "document",
+    "file_size": 256000,
+    "file_size_readable": "250.0 KB",
+    "doc_properties": {
+      "sheet_names": [
+        {"name": "Summary"},
+        {"name": "Revenue"},
+        {"name": "Expenses"}
+      ],
+      "sheet_count": 3,
+      "creation_date": "2026-04-14T10:30:00+00:00",
+      "modification_date": "2026-04-14T10:30:00+00:00"
+    },
+    "image_properties": {},
+    "text_properties": {}
+  }
+}
+```
+
+**处理逻辑：**
+
+1. Base64 解码文件数据
+2. 读取文件头部 magic bytes（前 32 字节）匹配签名，识别 MIME 类型；不会仅凭文件后缀将未知二进制数据判定为文档类型
+3. Office Open XML 格式（docx/xlsx/pptx）本质是 ZIP 包，通过读取内部 `[Content_Types].xml` 区分具体类型
+4. 文本文件作为兜底判定（无 NULL 字节的文件视为文本）
+5. 判定文件大类：document / image / text / unknown
+6. 按类型提取属性：
+   - PDF：使用 PyMuPDF 读取页数、文档属性（标题、作者、创建时间、修改时间）
+   - Word：使用 python-docx 读取段落数、表格数和文档属性（标题、作者、创建时间、修改时间）
+   - Excel：使用 openpyxl 的只读模式获取 Sheet 列表和文档属性（创建时间、修改时间）
+   - 图片：使用 Pillow 读取尺寸和色彩模式
+   - 文本：使用 chardet 检测编码，统计行数和字符数
+7. 组装并返回结果
+
+**类型检测支持列表：**
+
+| magic bytes 签名 | MIME 类型 | 扩展名 | 说明 |
+|---|---|---|---|
+| `%PDF` | `application/pdf` | pdf | PDF 文档 |
+| PK(ZIP) + `[Content_Types].xml` | .../wordprocessingml.document | docx | Word 文档 |
+| PK(ZIP) + `[Content_Types].xml` | .../spreadsheetml.sheet | xlsx | Excel 文档 |
+| PK(ZIP) + `[Content_Types].xml` | .../presentationml.presentation | pptx | PPT 文档 |
+| `\xff\xd8\xff` | `image/jpeg` | jpg | JPEG 图片 |
+| `\x89PNG` | `image/png` | png | PNG 图片 |
+| `GIF8` | `image/gif` | gif | GIF 图片 |
+| `RIFF` + `WEBP` | `image/webp` | webp | WebP 图片 |
+| `BM` | `image/bmp` | bmp | BMP 图片 |
+
+**错误返回说明：**
+
+| 错误码 | 含义 |
+|--------|------|
+| 400 | 参数校验失败，包括 Base64 解码失败、输入类型错误、必填项为空 |
+| 500 | 未预期异常或业务处理失败 |
+
+**说明：**
+
+- 文件类型无法识别不是错误场景，返回 `code=200`
+- 当文件无法识别时，通过 `file_category=unknown`、`mime_type=application/octet-stream` 表达结果
+
+**使用场景：**
+
+1. **文件路由预判**：在文档解析流程开始前，先通过 file_meta_extractor 识别文件类型，然后在模板编排中用条件节点路由到 pdf_parser / word_parser / excel_parser / image_parser
+2. **文件上传校验**：检查用户上传文件的类型和大小是否符合要求，不合规时提前拦截
+3. **AI 阅读入口**：展示文件基本信息（类型、页数、Sheet 列表、创建/修改时间等），供用户确认后再进行详细解析
 
 ## 4. 附录
 
