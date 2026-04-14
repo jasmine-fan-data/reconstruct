@@ -54,7 +54,14 @@ if __name__ == "__main__":
         "database_querier_1_0_0",
         "base_llm_caller_1_0_0",
         "faq_generator_1_0_0",
-        "knowledge_generator_1_0_0"
+        "knowledge_generator_1_0_0",
+        "data_merger_1_0_0",
+        # 文件解析与操作类别
+        "pdf_parser_1_0_0",
+        "word_parser_1_0_0",
+        "excel_parser_1_0_0",
+        "file_converter_1_0_0",
+        "file_meta_extractor_1_0_0",
     ]
 
     os.makedirs(backup_dir, exist_ok=True)

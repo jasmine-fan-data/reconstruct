@@ -465,6 +465,8 @@ if __name__ == "__main__":
         f"{BASE_DIR}/pdf_parser_1_0_0",
         f"{BASE_DIR}/word_parser_1_0_0",
         f"{BASE_DIR}/excel_parser_1_0_0",
+        f"{BASE_DIR}/file_converter_1_0_0",
+        f"{BASE_DIR}/file_meta_extractor_1_0_0",
     ]
 
     if not operator_packages:
