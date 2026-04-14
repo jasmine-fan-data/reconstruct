@@ -1,0 +1,182 @@
+operator_name: "文件转换算子"
+operator_code: "file_converter"
+operator_desc: "将不同来源的文件统一转换为Base64编码，支持URL下载、对象存储读取、Base64编解码和本地文件读取"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "file_data"
+    param_name: "文件数据"
+    desc: "文件数据，支持Base64编码、可下载公网URL、对象存储对象键或工作区内本地文件路径"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入文件数据"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "input_format"
+    param_name: "输入格式"
+    desc: "输入数据的格式类型；url仅支持公网HTTP/HTTPS，local_path仅支持工作区内文件"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "base64"
+    number_range: {}
+    options: [
+      {"name": "Base64编码", "value": "base64"},
+      {"name": "URL链接", "value": "url"},
+      {"name": "对象存储", "value": "storage"},
+      {"name": "本地文件路径", "value": "local_path"}
+    ]
+    multiple: false
+    placeholder: "请选择输入格式"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "file_name"
+    param_name: "文件名称"
+    desc: "原始文件名，用于日志记录和透传到输出"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入文件名，如 report.pdf"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "storage_service"
+    param_name: "存储服务配置"
+    desc: "对象存储连接配置，input_format=storage时必填"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入存储服务配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "endpoint"
+        param_name: "服务端点"
+        desc: "存储服务端点地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务端点"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "access_key"
+        param_name: "访问密钥"
+        desc: "存储服务访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "访问密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secret_key"
+        param_name: "密钥"
+        desc: "存储服务密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "bucket_name"
+        param_name: "存储桶"
+        desc: "存储桶名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "存储桶名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secure"
+        param_name: "启用HTTPS"
+        desc: "是否启用HTTPS连接"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options: [{"name": "是", "value": true}, {"name": "否", "value": false}]
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "max_file_size_mb"
+    param_name: "最大文件大小(MB)"
+    desc: "允许的最大文件大小，超过则报错"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 50
+    number_range:
+      min: 1
+      max: 500
+    options: []
+    multiple: false
+    placeholder: "50"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "file_data"
+    param_name: "文件数据"
+    desc: "文件内容的Base64编码字符串"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
+  - param_id: "file_name"
+    param_name: "文件名称"
+    desc: "文件名"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "file_size"
+    param_name: "文件大小"
+    desc: "文件大小（字节）"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
