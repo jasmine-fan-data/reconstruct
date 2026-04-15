@@ -460,6 +460,7 @@ if __name__ == "__main__":
         f"{BASE_DIR}/knowledge_generator_1_0_0",
         f"{BASE_DIR}/report_generator_1_0_0",
         f"{BASE_DIR}/data_merger_1_0_0",
+        f"{BASE_DIR}/history_messages_generator_1_0_0",
         # 文件解析与操作类别
         f"{BASE_DIR}/image_parser_1_0_0",
         f"{BASE_DIR}/pdf_parser_1_0_0",
