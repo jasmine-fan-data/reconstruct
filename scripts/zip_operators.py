@@ -62,7 +62,7 @@ if __name__ == "__main__":
         "word_parser_1_0_0",
         "excel_parser_1_0_0",
         "file_converter_1_0_0",
-        "file_meta_extractor_1_0_0",
+        "file_meta_extractor_1_0_0"
     ]
 
     os.makedirs(backup_dir, exist_ok=True)
