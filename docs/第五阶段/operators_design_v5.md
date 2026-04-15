@@ -71,11 +71,14 @@
     - [3.4.18 FAQ生成算子](#3418-faq生成算子)
     - [3.4.19 报告生成算子](#3419-报告生成算子)
     - [3.4.20 数据合并算子](#3420-数据合并算子)
+    - [3.4.21 历史对话生成算子](#3421-历史对话生成算子)
   - [3.5 文件解析与操作算子](#35-文件解析与操作算子)
     - [3.5.1 图片解析算子](#351-图片解析算子)
     - [3.5.2 PDF解析算子](#352-pdf解析算子)
     - [3.5.3 Word解析算子](#353-word解析算子)
     - [3.5.4 Excel解析算子](#354-excel解析算子)
+    - [3.5.5 文件转换算子](#355-文件转换算子)
+    - [3.5.6 文件元信息提取算子](#356-文件元信息提取算子)
 - [4. 附录](#4-附录)
   - [4.1 术语表](#41-术语表)
   - [4.2 场景映射表](#42-场景映射表)
@@ -147,6 +150,7 @@
 | 18 | FAQ生成算子 | faq_generator | FAQ生成 | 四期 | 新增 |
 | 19 | 报告生成算子 | report_generator | 富文本聚合生成 | 四期 | 新增 |
 | 20 | 数据合并算子 | `data_merger` | 多路数据合并与去重 | 五期 | 新增 |
+| 21 | 历史对话生成算子 | `history_messages_generator` | 多格式对话记录转标准 messages | 五期 | 新增 |
 
 #### 1.1.5 文件解析与操作类别
 
@@ -5773,6 +5777,122 @@ c1 AND (c2 OR NOT c3)
   }
 }
 ```
+
+#### 3.4.21 历史对话生成算子
+
+**算子名称：** `history_messages_generator`
+
+**功能说明：** 将平台原始会话记录转换为 OpenAI 标准 messages 格式，支持轮次截断、System Prompt 注入和当前问题追加。
+
+- 支持三种来源格式：OpenAI 标准格式、创设平台格式、自定义格式（通过字段映射）
+- 平台格式支持 `llm_answer` 嵌套解析
+- 支持按轮次从最近对话向前截断，控制上下文窗口长度
+- 支持在消息头部注入 System Prompt
+- 支持追加当前用户问题（优先使用改写后的 query）
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `raw_messages` | string | 是 | 无 | - | 原始历史对话记录的 JSON 字符串 | 上游传入 |
+| `source_format` | string | 是 | 无 | `openai` / `platform` / `custom` | 输入记录的格式类型 | 本轮配置 |
+| `query` | string | 否 | `""` | - | 当前用户问题，追加到 messages 末尾 | 上游传入 |
+| `rewritten_query` | string | 否 | `""` | - | 改写后的用户问题，若提供则优先使用此字段代替 query | 上游传入 |
+| `system_prompt` | string | 否 | `""` | - | 系统提示词，插入到 messages 开头 | 本轮配置 |
+| `max_turns` | integer | 否 | `10` | `1`-`100` | 最大保留的对话轮次数，从最近对话向前截取 | 本轮配置 |
+| `field_mapping` | object | 否 | `{}` | - | 自定义格式的字段映射规则，仅 `source_format=custom` 时使用 | 本轮配置 |
+
+**field_mapping 子结构：**
+
+| 字段名 | 类型 | 是否必填 | 说明 |
+|--------|------|----------|------|
+| `role_field` | string | 是 | 原始记录中表示角色的字段名 |
+| `content_field` | string | 是 | 原始记录中表示消息内容的字段名 |
+| `role_values` | array | 是 | 角色值映射列表，每项包含 `before`（原始角色值）和 `after`（标准角色值：`user`/`assistant`/`system`） |
+
+**输入示例（OpenAI 格式）：**
+
+```json
+{
+  "raw_messages": "[{\"role\":\"user\",\"content\":\"信用卡怎么申请\"},{\"role\":\"assistant\",\"content\":\"您可以通过手机银行或网点申请\"}]",
+  "source_format": "openai",
+  "query": "需要什么材料？",
+  "system_prompt": "你是一个专业的银行客服助手。",
+  "max_turns": 5
+}
+```
+
+**输入示例（创设平台格式）：**
+
+```json
+{
+  "raw_messages": "[{\"query\":\"你好\",\"answer\":\"你好，有什么可以帮您？\"},{\"query\":\"信用卡被冻结了\",\"answer\":\"{\\\"llm_answer\\\":\\\"信用卡被冻结通常是由于风险监控触发...\\\"}\"}]",
+  "source_format": "platform",
+  "query": "那怎么解除冻结呢？",
+  "rewritten_query": "信用卡被冻结后如何解除？",
+  "system_prompt": "你是一个专业的银行客服助手，请用简洁专业的语言回答用户问题。",
+  "max_turns": 5
+}
+```
+
+**输入示例（自定义格式）：**
+
+```json
+{
+  "raw_messages": "[{\"sender\":\"customer\",\"message\":\"信用卡怎么申请\"},{\"sender\":\"agent\",\"message\":\"您可以通过手机银行申请\"}]",
+  "source_format": "custom",
+  "field_mapping": {
+    "role_field": "sender",
+    "content_field": "message",
+    "role_values": [
+      {"before": "customer", "after": "user"},
+      {"before": "agent", "after": "assistant"}
+    ]
+  },
+  "query": "需要什么材料？",
+  "max_turns": 5
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `messages` | array | OpenAI 标准格式消息列表，每项包含 `role` 和 `content` |
+| `total_turns` | integer | 输出中实际保留的对话轮次数（不含 system 和当前 query） |
+| `original_turns` | integer | 输入记录中的原始轮次数（截断前） |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "messages": [
+      {"role": "system", "content": "你是一个专业的银行客服助手，请用简洁专业的语言回答用户问题。"},
+      {"role": "user", "content": "你好"},
+      {"role": "assistant", "content": "你好，有什么可以帮您？"},
+      {"role": "user", "content": "信用卡被冻结了"},
+      {"role": "assistant", "content": "信用卡被冻结通常是由于风险监控触发..."},
+      {"role": "user", "content": "信用卡被冻结后如何解除？"}
+    ],
+    "total_turns": 2,
+    "original_turns": 2
+  }
+}
+```
+
+**补充说明：**
+
+- 参数校验失败时返回 `code=400`
+- 算子运行异常时返回 `code=500`
+- `raw_messages` 必须为合法 JSON 数组字符串，否则返回参数校验失败
+- OpenAI 格式要求每条记录包含 `role` 和 `content` 字段
+- 平台格式的 `answer` 字段支持纯字符串和含 `llm_answer` 的 JSON 字符串两种形态
+- 自定义格式要求 `field_mapping` 中包含 `role_field`、`content_field` 和 `role_values`，且映射后的角色值必须为 `user`/`assistant`/`system` 之一
+- 轮次截断从最近的 user+assistant 对向前保留，截断时会保留 user 前连续的 system 消息
+- `rewritten_query` 优先级高于 `query`，两者都为空时不追加当前问题
 
 ### 3.5 文件解析与操作算子
 
