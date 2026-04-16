@@ -422,6 +422,7 @@ if __name__ == "__main__":
         f"{BASE_DIR}/doc_reranker_1_0_0",
         f"{BASE_DIR}/data_filter_1_0_0",
         f"{BASE_DIR}/answer_aggregator_1_0_0",
+        f"{BASE_DIR}/answer_evaluator_1_0_0",
         # 指标问答
         f"{BASE_DIR}/index_query_caller_1_0_0",
         f"{BASE_DIR}/entity_extractor_1_0_0",
@@ -467,7 +468,7 @@ if __name__ == "__main__":
         f"{BASE_DIR}/word_parser_1_0_0",
         f"{BASE_DIR}/excel_parser_1_0_0",
         f"{BASE_DIR}/file_converter_1_0_0",
-        f"{BASE_DIR}/file_meta_extractor_1_0_0",
+        f"{BASE_DIR}/file_meta_extractor_1_0_0"
     ]
 
     if not operator_packages:

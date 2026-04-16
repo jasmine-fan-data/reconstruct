@@ -18,6 +18,7 @@ if __name__ == "__main__":
         "faq_retriever_1_0_0",
         "query_rewriter_1_0_0",
         "intent_classifier_1_0_0",
+        "answer_evaluator_1_0_0",
         # 指标问答
         "entity_extractor_1_0_0",
         "function_caller_1_0_0",

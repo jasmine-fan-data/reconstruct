@@ -33,6 +33,7 @@
     - [3.1.5 重排序算子](#315-重排序算子)
     - [3.1.6 筛选过滤算子](#316-筛选过滤算子)
     - [3.1.7 答案聚合算子](#317-答案聚合算子)
+    - [3.1.8 答案质量评估算子](#318-答案质量评估算子)
   - [3.2 指标问答算子](#32-指标问答算子)
     - [3.2.1 实体抽取算子](#321-实体抽取算子)
     - [3.2.2 指标映射算子](#322-指标映射算子)
@@ -100,6 +101,7 @@
 | 5    | 重排序算子   | `doc_reranker`      | 重排序               | 一期     |          |
 | 6    | 筛选过滤算子 | `data_filter`       | 相关性判断、合规筛查 | 一期     |          |
 | 7    | 答案聚合算子 | `answer_aggregator` | 答案聚合             | 一期     |          |
+| 8    | 答案质量评估算子 | `answer_evaluator` | 答案质量评估         | 五期     | 新增     |
 
 #### 1.1.2 指标问答类别
 
@@ -1426,6 +1428,72 @@ index_config示例：
     "completion_tokens": 128,
     "total_tokens": 970
   }
+}
+```
+
+#### 3.1.8 答案质量评估算子
+
+**算子名称：**`answer_evaluator`
+
+**功能说明**：对生成的答案进行多维度质量评估。通过一次 LLM 调用，从相关性、事实一致性、完整性三个维度对答案打分（1-5 分），并计算综合总分。低于阈值的答案会被标记为未通过，为编排流程提供质量信号。
+
+该算子为纯评估算子，不触发任何重试或重新生成动作。下游流程由编排模板的条件路由节点根据 `is_passed` 结果控制。
+
+**输入参数：**
+
+| 参数名            | 类型   | 是否必填 | 默认值  | 取值范围 | 说明                                                         | 来源     |
+| ----------------- | ------ | -------- | ------- | -------- | ------------------------------------------------------------ | -------- |
+| `question`        | string | 是       | 无      | -        | 用户原始问题                                                 | 本轮配置 |
+| `answer`          | string | 是       | 无      | -        | 待评估的答案文本                                             | 本轮配置 |
+| `candidate_docs`  | string | 否       | 无      | -        | 参考文档列表（JSON 字符串），用于事实一致性评估；为空时跳过事实一致性评估 | 本轮配置 |
+| `llm_service`     | json   | 是       | 无      | -        | LLM 调用配置                                                 | 本轮配置 |
+| `score_threshold` | float  | 否       | 3.0     | 1.0 ~ 5.0 | 总分阈值，低于此值判定为未通过                               | 本轮配置 |
+| `doc_chunk_field` | string | 否       | content | -        | 候选文档中切片文本的字段名，如 content、chunk、text          | 本轮配置 |
+
+`candidate_docs` 标准传入格式为 JSON 字符串：`'[{"content": "文档内容", ...}]'`。文档元素的字段不固定，通过 `doc_chunk_field` 参数指定实际字段名，算子从该字段提取参考文本。
+
+**输入示例：**
+
+```json
+{
+  "question": "信用卡怎么提升额度？",
+  "answer": "提升信用卡额度需要保持良好的用卡记录、按时还款，并可通过手机银行或拨打客服热线申请提额。",
+  "candidate_docs": "[{\"retriever_from\":\"emb_res\",\"content_no\":\"doc_001\",\"content\":\"信用卡提额需要良好的用卡记录和按时还款记录，可通过手机银行或客服热线申请。\",\"score\":0.92,\"metadata\":{\"doc_id\":\"d001\",\"name\":\"信用卡使用指南.pdf\"}}]",
+  "llm_service": {
+    "base_url": "https://api.xxx.com/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "qwen2.5-7b"
+  },
+  "score_threshold": 3.0,
+  "doc_chunk_field": "content"
+}
+```
+
+**输出参数：**
+
+| 参数名                       | 类型    | 说明                                                |
+| ---------------------------- | ------- | --------------------------------------------------- |
+| `relevance_score`            | integer | 相关性评分（1-5 分）                                |
+| `relevance_reason`           | string  | 相关性评分理由                                      |
+| `factual_consistency_score`  | integer | 事实一致性评分（0-5 分，0 表示无参考文档无法评估）  |
+| `factual_consistency_reason` | string  | 事实一致性评分理由                                  |
+| `completeness_score`         | integer | 完整性评分（1-5 分）                                |
+| `completeness_reason`        | string  | 完整性评分理由                                      |
+| `overall_score`              | float   | 总分（三维度等权平均，保留一位小数）                |
+| `is_passed`                  | boolean | 总分是否达到阈值                                    |
+
+**输出示例：**
+
+```json
+{
+  "relevance_score": 4,
+  "relevance_reason": "答案直接回应了用户关于信用卡提额的问题",
+  "factual_consistency_score": 5,
+  "factual_consistency_reason": "答案中的所有事实均可在参考文档中找到依据",
+  "completeness_score": 4,
+  "completeness_reason": "答案较为完整地回答了提额方式和条件",
+  "overall_score": 4.3,
+  "is_passed": true
 }
 ```
 
