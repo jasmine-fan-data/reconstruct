@@ -73,6 +73,7 @@
     - [3.4.19 报告生成算子](#3419-报告生成算子)
     - [3.4.20 数据合并算子](#3420-数据合并算子)
     - [3.4.21 历史对话生成算子](#3421-历史对话生成算子)
+    - [3.4.22 上下文压缩算子](#3422-上下文压缩算子)
   - [3.5 文件解析与操作算子](#35-文件解析与操作算子)
     - [3.5.1 图片解析算子](#351-图片解析算子)
     - [3.5.2 PDF解析算子](#352-pdf解析算子)
@@ -153,6 +154,7 @@
 | 19 | 报告生成算子 | report_generator | 富文本聚合生成 | 四期 | 新增 |
 | 20 | 数据合并算子 | `data_merger` | 多路数据合并与去重 | 五期 | 新增 |
 | 21 | 历史对话生成算子 | `history_messages_generator` | 多格式对话记录转标准 messages | 五期 | 新增 |
+| 22 | 上下文压缩算子 | `context_compressor` | 多轮对话上下文长度压缩 | 五期 | 新增 |
 
 #### 1.1.5 文件解析与操作类别
 
@@ -6016,6 +6018,138 @@ c1 AND (c2 OR NOT c3)
 - 自定义格式要求 `field_mapping` 中包含 `role_field`、`content_field` 和 `role_values`，且映射后的角色值必须为 `user`/`assistant`/`system` 之一
 - 轮次截断从最近的 user+assistant 对向前保留，截断时会保留 user 前连续的 system 消息
 - `rewritten_query` 优先级高于 `query`，两者都为空时不追加当前问题
+
+#### 3.4.22 上下文压缩算子
+
+**算子名称：** `context_compressor`
+
+**功能说明：** 对 OpenAI 标准格式的 messages 数组进行上下文长度压缩，支持规则截断、语义摘要和关键信息提取三种策略，防止多轮对话超出 LLM 上下文窗口限制。
+
+- 支持三种压缩策略：
+  - `truncate`：纯规则截断，优先保留 system 消息，从末尾向前保留最近对话
+  - `summarize`：保留最近 N 轮对话，将更早历史通过 LLM 生成摘要后合并为 system 消息
+  - `extract_key`：保留最近 N 轮对话，将更早历史通过 LLM 提取关键信息后合并为 system 消息
+- 所有策略最终均以 truncate 兜底，确保输出不超过 `max_tokens`
+- 输出同时返回压缩前后 token 估算数，便于调用方评估压缩效果
+
+**处理逻辑：**
+
+1. 对输入参数执行统一校验，包括 messages 格式、strategy 枚举值、max_tokens 范围等。
+2. 若 `strategy=truncate`：
+   - 分离开头的 system 消息与非 system 消息；
+   - 优先保留 system 消息（超限时从末尾截断）；
+   - 从非 system 消息末尾向前遍历，累加 token 数直至达到 `max_tokens` 上限。
+3. 若 `strategy=summarize`：
+   - 将 messages 拆分为保留部分（最近 `reserve_turns` 轮）和历史部分；
+   - 将历史部分拼接为对话文本，通过 LLM 生成摘要；
+   - 将摘要与原有 system 消息合并，追加保留部分，最终以 truncate 兜底。
+4. 若 `strategy=extract_key`：
+   - 将 messages 拆分为保留部分（最近 `reserve_turns` 轮）和历史部分；
+   - 将历史部分拼接为对话文本，通过 LLM 提取关键信息；
+   - 将关键信息与原有 system 消息合并，追加保留部分，最终以 truncate 兜底。
+5. 统计压缩后 messages 的 token 数，连同原始 token 数一起返回。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+| ------ | ---- | -------- | ------ | -------- | ---- | ---- |
+| `messages` | array | 是 | 无 | - | OpenAI 标准格式消息列表，每项包含 `role` 和 `content` | 上游传入 |
+| `strategy` | string | 是 | 无 | `truncate` / `summarize` / `extract_key` | 压缩策略 | 本轮配置 |
+| `max_tokens` | integer | 否 | `4000` | `1`-`100000` | 压缩后的最大目标 token 数（按字符估算） | 本轮配置 |
+| `llm_service` | json | 否 | 无 | - | LLM 服务连接配置；`summarize` 和 `extract_key` 策略必填 | 本轮配置 |
+| `reserve_turns` | integer | 否 | `1` | `0`-`100` | 语义压缩策略下保留的最近对话轮次数 | 本轮配置 |
+
+**messages 数组元素字段：**
+
+| 字段名 | 类型 | 是否必填 | 说明 |
+| ------ | ---- | -------- | ---- |
+| `role` | string | 是 | 消息角色：`user` / `assistant` / `system` |
+| `content` | string | 是 | 消息内容 |
+
+**llm_service 子结构：**
+
+| 字段名 | 类型 | 是否必填 | 说明 |
+| ------ | ---- | -------- | ---- |
+| `base_url` | string | 是 | LLM API 服务地址 |
+| `api_key` | string | 是 | 服务访问密钥 |
+| `model_name` | string | 是 | 使用的 LLM 模型名称 |
+
+**输入示例（规则截断）：**
+
+```json
+{
+  "messages": [
+    {"role": "system", "content": "你是一个客服助手。"},
+    {"role": "user", "content": "你好"},
+    {"role": "assistant", "content": "你好！有什么可以帮您？"},
+    {"role": "user", "content": "信用卡额度怎么提升？"},
+    {"role": "assistant", "content": "信用卡额度提升可以通过手机银行申请。"}
+  ],
+  "strategy": "truncate",
+  "max_tokens": 4000
+}
+```
+
+**输入示例（语义摘要）：**
+
+```json
+{
+  "messages": [
+    {"role": "system", "content": "你是一个客服助手。"},
+    {"role": "user", "content": "你好"},
+    {"role": "assistant", "content": "你好！有什么可以帮您？"},
+    {"role": "user", "content": "信用卡额度怎么提升？"},
+    {"role": "assistant", "content": "信用卡额度提升可以通过手机银行申请。"}
+  ],
+  "strategy": "summarize",
+  "max_tokens": 4000,
+  "llm_service": {
+    "base_url": "https://api.xxx.com/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "qwen2.5-7b"
+  },
+  "reserve_turns": 1
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+| ------ | ---- | ---- |
+| `messages` | array | 压缩后的 OpenAI 标准格式消息列表 |
+| `strategy` | string | 实际使用的压缩策略 |
+| `original_tokens` | integer | 原始 messages 的估算 token 数 |
+| `compressed_tokens` | integer | 压缩后 messages 的估算 token 数 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "messages": [
+      {"role": "system", "content": "你是一个客服助手。"},
+      {"role": "user", "content": "信用卡额度怎么提升？"},
+      {"role": "assistant", "content": "信用卡额度提升可以通过手机银行申请。"}
+    ],
+    "strategy": "truncate",
+    "original_tokens": 42,
+    "compressed_tokens": 25
+  }
+}
+```
+
+**补充说明：**
+
+- 参数校验失败时返回 `code=400`
+- 算子运行异常时返回 `code=500`
+- `messages` 中每条记录必须包含 `role`（string）和 `content`（string）字段
+- `strategy` 为 `summarize` 或 `extract_key` 时，`llm_service` 为必填项
+- Token 估算规则：中文字符约 1 token，英文单词约 1 token，为近似值
+- 规则截断策略优先保留 system 消息，从非 system 消息末尾向前保留
+- 语义策略下若 `reserve_turns=0`，则全部历史参与摘要/提取
+- 语义策略最终以 truncate 兜底，确保输出不超过 `max_tokens`
 
 ### 3.5 文件解析与操作算子
 

@@ -1,0 +1,213 @@
+operator_name: "上下文压缩算子"
+operator_code: "context_compressor"
+operator_desc: "对 OpenAI 标准格式的 messages 数组进行上下文长度压缩，支持规则截断、语义摘要和关键信息提取三种策略，防止多轮对话超出 LLM 上下文窗口限制。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "原始消息列表"
+    desc: "OpenAI 标准格式消息列表，包含 role 和 content 字段"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请添加消息项"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options:
+          - name: "用户"
+            value: "user"
+          - name: "助手"
+            value: "assistant"
+          - name: "系统"
+            value: "system"
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入消息内容"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "strategy"
+    param_name: "压缩策略"
+    desc: "选择上下文压缩策略"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "truncate"
+    number_range: {}
+    options:
+      - name: "规则截断"
+        value: "truncate"
+      - name: "语义摘要"
+        value: "summarize"
+      - name: "关键信息提取"
+        value: "extract_key"
+    multiple: false
+    placeholder: "请选择压缩策略"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "max_tokens"
+    param_name: "最大 Token 数"
+    desc: "压缩后的最大目标 token 数（按字符估算）"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 4000
+    number_range:
+      min: 1
+      max: 100000
+    options: []
+    multiple: false
+    placeholder: "请输入最大 token 数"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM 服务配置"
+    desc: "语义摘要和关键信息提取策略必填"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置 LLM 服务"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM API 服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：https://api.xxx.com/v1/chat/completions"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API 密钥"
+        desc: "服务访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入 API 密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "使用的 LLM 模型"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：qwen2.5-7b"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "reserve_turns"
+    param_name: "保留轮次"
+    desc: "语义压缩策略下保留的最近对话轮次数"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 1
+    number_range:
+      min: 0
+      max: 100
+    options: []
+    multiple: false
+    placeholder: "请输入保留轮次"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "messages"
+    param_name: "压缩后消息列表"
+    desc: "压缩后的 OpenAI 标准格式消息列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息角色"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "strategy"
+    param_name: "压缩策略"
+    desc: "实际使用的压缩策略"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "original_tokens"
+    param_name: "原始 Token 数"
+    desc: "原始 messages 的估算 token 数"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "compressed_tokens"
+    param_name: "压缩后 Token 数"
+    desc: "压缩后 messages 的估算 token 数"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
