@@ -17,7 +17,7 @@
 | 参数名 | 类型 | 是否必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
 | `file_data` | string | 是 | - | 文件数据，支持 Base64 编码、可下载公网 URL、对象存储对象键或工作区内本地文件路径 |
-| `input_format` | string | 是 | `base64` | `base64`、`url`、`storage`、`local_path` |
+| `input_format` | string | 是 | `storage` | `base64`、`url`、`storage`、`local_path` |
 | `file_name` | string | 否 | `""` | 原始文件名，用于日志记录和透传到输出 |
 | `storage_service` | object | 条件 | - | `input_format=storage` 时必填 |
 | `max_file_size_mb` | integer | 否 | `50` | 允许的最大文件大小（MB），超出则报错，范围 1-500 |

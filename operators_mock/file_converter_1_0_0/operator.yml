@@ -24,7 +24,7 @@ input_params:
     desc: "输入数据的格式类型；url仅支持公网HTTP/HTTPS，local_path仅支持工作区内文件"
     data_type: "string"
     type: "TYPE_SELECT"
-    default_value: "base64"
+    default_value: "storage"
     number_range: {}
     options: [
       {"name": "Base64编码", "value": "base64"},
