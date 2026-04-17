@@ -8,21 +8,27 @@ import json
 import re
 import urllib.error
 import urllib.request
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 from prompts import EXTRACT_KEY_PROMPT, SUMMARIZE_PROMPT
+
+
+TOKEN_PATTERN = re.compile(r"[\u4e00-\u9fff]|[A-Za-z0-9_]+|[^\s]")
+MIN_HISTORY_TOKENS_FOR_LLM = 200
+MAX_HISTORY_TOKENS_FOR_LLM = 2000
 
 
 def _estimate_tokens(text: str) -> int:
     """估算文本 token 数。
 
-    规则：中文字符 ≈ 1 token，英文按空格分词 ≈ 1 token。
+    规则：
+    - 中文字符 ≈ 1 token
+    - 英文、数字、下划线连续串 ≈ 1 token
+    - 其他非空白字符 ≈ 1 token
     """
     if not text:
         return 0
-    chinese_chars = len(re.findall(r"[\u4e00-\u9fff]", text))
-    english_words = len(re.findall(r"[a-zA-Z]+", text))
-    return chinese_chars + english_words
+    return len(TOKEN_PATTERN.findall(str(text)))
 
 
 def _messages_tokens(messages: List[Dict[str, str]]) -> int:
@@ -110,33 +116,22 @@ def truncate_strategy(messages: List[Dict[str, str]], max_tokens: int) -> List[D
 def _truncate_text(text: str, max_tokens: int) -> str:
     """从末尾截断文本，使其估算 token 数不超过 max_tokens。
 
-    采用与 _estimate_tokens 一致的估算规则：中文字符 ≈ 1 token，英文单词 ≈ 1 token。
-    空格、标点、数字等非 token 内容随最近的 token 一并保留。
+    采用与 _estimate_tokens 一致的估算规则：
+    中文字符 ≈ 1 token，英文/数字连续串 ≈ 1 token，其它非空白字符 ≈ 1 token。
     """
     if max_tokens <= 0:
         return ""
 
+    text = str(text)
+    end = 0
     current = 0
-    result = []
-    i = 0
-    while i < len(text) and current < max_tokens:
-        ch = text[i]
-        if re.match(r"[\u4e00-\u9fff]", ch):
-            result.append(ch)
-            current += 1
-            i += 1
-        elif re.match(r"[a-zA-Z]", ch):
-            word = ""
-            while i < len(text) and re.match(r"[a-zA-Z]", text[i]):
-                word += text[i]
-                i += 1
-            result.append(word)
-            current += 1
-        else:
-            result.append(ch)
-            i += 1
+    for match in TOKEN_PATTERN.finditer(text):
+        current += 1
+        if current > max_tokens:
+            break
+        end = match.end()
 
-    return "".join(result)
+    return text[:end]
 
 
 def _build_history_text(messages: List[Dict[str, str]]) -> str:
@@ -197,9 +192,17 @@ def _call_llm(prompt: str, llm_service: Dict[str, str]) -> str:
     return content.strip()
 
 
+def _limit_history_for_llm(messages: List[Dict[str, str]], max_tokens: int) -> List[Dict[str, str]]:
+    """在调用 LLM 前限制历史规模，避免历史过长时先在上游超限。"""
+    history_budget = max(MIN_HISTORY_TOKENS_FOR_LLM, min(MAX_HISTORY_TOKENS_FOR_LLM, max_tokens * 4))
+    if _messages_tokens(messages) <= history_budget:
+        return messages
+    return truncate_strategy(messages, history_budget)
+
+
 def summarize_strategy(
     messages: List[Dict[str, str]], max_tokens: int, llm_service: Dict[str, str], reserve_turns: int = 1
-) -> List[Dict[str, str]]:
+) -> Tuple[List[Dict[str, str]], str]:
     """摘要压缩策略：保留最近 reserve_turns 轮，将更早历史摘要为 system message。
 
     Args:
@@ -212,13 +215,17 @@ def summarize_strategy(
         压缩后的消息数组。
     """
     if not messages:
-        return []
+        return [], "summarize"
 
     # 计算轮次：从末尾向前数 user+assistant 对
     reserved, history = _split_messages(messages, reserve_turns)
 
     if not history:
-        return truncate_strategy(messages, max_tokens)
+        return truncate_strategy(messages, max_tokens), "truncate"
+
+    history = _limit_history_for_llm(history, max_tokens)
+    if not history:
+        return truncate_strategy(messages, max_tokens), "truncate"
 
     history_text = _build_history_text(history)
     prompt = SUMMARIZE_PROMPT.format(history_text=history_text)
@@ -232,12 +239,12 @@ def summarize_strategy(
 
     result = [{"role": "system", "content": system_content}]
     result.extend(reserved)
-    return truncate_strategy(result, max_tokens)
+    return truncate_strategy(result, max_tokens), "summarize"
 
 
 def extract_key_strategy(
     messages: List[Dict[str, str]], max_tokens: int, llm_service: Dict[str, str], reserve_turns: int = 1
-) -> List[Dict[str, str]]:
+) -> Tuple[List[Dict[str, str]], str]:
     """关键信息提取策略：保留最近 reserve_turns 轮，将更早历史提取为 system message。
 
     Args:
@@ -250,12 +257,16 @@ def extract_key_strategy(
         压缩后的消息数组。
     """
     if not messages:
-        return []
+        return [], "extract_key"
 
     reserved, history = _split_messages(messages, reserve_turns)
 
     if not history:
-        return truncate_strategy(messages, max_tokens)
+        return truncate_strategy(messages, max_tokens), "truncate"
+
+    history = _limit_history_for_llm(history, max_tokens)
+    if not history:
+        return truncate_strategy(messages, max_tokens), "truncate"
 
     history_text = _build_history_text(history)
     prompt = EXTRACT_KEY_PROMPT.format(history_text=history_text)
@@ -268,7 +279,7 @@ def extract_key_strategy(
 
     result = [{"role": "system", "content": system_content}]
     result.extend(reserved)
-    return truncate_strategy(result, max_tokens)
+    return truncate_strategy(result, max_tokens), "extract_key"
 
 
 def _split_messages(

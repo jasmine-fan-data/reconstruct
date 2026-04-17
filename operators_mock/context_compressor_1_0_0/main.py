@@ -55,6 +55,7 @@ def _validate_inputs(inputs: Dict[str, Any]) -> Dict[str, Any]:
             detail="messages 必须为数组",
         )
 
+    normalized_messages = []
     for idx, msg in enumerate(messages):
         if not isinstance(msg, dict):
             raise ParamValidationError(
@@ -62,18 +63,24 @@ def _validate_inputs(inputs: Dict[str, Any]) -> Dict[str, Any]:
                 param_name="messages",
                 detail=f"messages[{idx}] 必须为对象",
             )
-        if "role" not in msg or not isinstance(msg.get("role"), str):
+        if "role" not in msg:
             raise ParamValidationError(
                 message=ResponseMessage.PARAM_FAIL,
                 param_name="messages",
-                detail=f"messages[{idx}] 缺少 role 字段或类型错误",
+                detail=f"messages[{idx}] 缺少 role 字段",
             )
-        if "content" not in msg or not isinstance(msg.get("content"), str):
+        if "content" not in msg:
             raise ParamValidationError(
                 message=ResponseMessage.PARAM_FAIL,
                 param_name="messages",
-                detail=f"messages[{idx}] 缺少 content 字段或类型错误",
+                detail=f"messages[{idx}] 缺少 content 字段",
             )
+        normalized_messages.append(
+            {
+                "role": str(msg.get("role", "")),
+                "content": str(msg.get("content", "")),
+            }
+        )
 
     strategy = inputs.get("strategy")
     if not strategy or not isinstance(strategy, str):
@@ -140,7 +147,7 @@ def _validate_inputs(inputs: Dict[str, Any]) -> Dict[str, Any]:
         )
 
     normalized_inputs = dict(inputs)
-    normalized_inputs["messages"] = messages
+    normalized_inputs["messages"] = normalized_messages
     normalized_inputs["strategy"] = strategy
     normalized_inputs["max_tokens"] = max_tokens
     normalized_inputs["reserve_turns"] = reserve_turns
@@ -161,7 +168,7 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
         normalized_inputs = _validate_inputs(inputs)
 
         messages = normalized_inputs.get("messages", [])
-        strategy = normalized_inputs.get("strategy")
+        requested_strategy = normalized_inputs.get("strategy")
         max_tokens = normalized_inputs.get("max_tokens", 4000)
         reserve_turns = normalized_inputs.get("reserve_turns", 1)
         llm_service = normalized_inputs.get("llm_service", {})
@@ -169,23 +176,24 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
         original_tokens = _messages_tokens(messages)
 
         logger.info(
-            f"context_compressor start, strategy={strategy}, "
+            f"context_compressor start, strategy={requested_strategy}, "
             f"max_tokens={max_tokens}, original_tokens={original_tokens}, "
             f"messages_count={len(messages)}"
         )
 
-        if strategy == "truncate":
+        if requested_strategy == "truncate":
             compressed = truncate_strategy(messages, max_tokens)
-        elif strategy == "summarize":
-            compressed = summarize_strategy(messages, max_tokens, llm_service, reserve_turns)
+            applied_strategy = "truncate"
+        elif requested_strategy == "summarize":
+            compressed, applied_strategy = summarize_strategy(messages, max_tokens, llm_service, reserve_turns)
         else:  # extract_key
-            compressed = extract_key_strategy(messages, max_tokens, llm_service, reserve_turns)
+            compressed, applied_strategy = extract_key_strategy(messages, max_tokens, llm_service, reserve_turns)
 
         compressed_tokens = _messages_tokens(compressed)
 
         data = {
             "messages": compressed,
-            "strategy": strategy,
+            "strategy": applied_strategy,
             "original_tokens": original_tokens,
             "compressed_tokens": compressed_tokens,
         }
