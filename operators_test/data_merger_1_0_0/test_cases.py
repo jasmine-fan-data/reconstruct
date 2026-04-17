@@ -26,5 +26,5 @@ def test_run_cases():
         print(json.dumps(result, ensure_ascii=False, indent=2))
 
         assert_response_shape(result)
-        assert "merged_data" in result["data"]
-        assert isinstance(result["data"]["merged_data"], list)
+        assert "candidate_docs" in result["data"]
+        assert isinstance(result["data"]["candidate_docs"], list)

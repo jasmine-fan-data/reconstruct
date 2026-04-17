@@ -1,26 +1,26 @@
 operator_name: "数据合并算子"
 operator_code: "data_merger"
-operator_desc: "对多路数据源执行字段映射、合并、去重、排序和截断，输入输出均使用固定字段的对象数组。"
+operator_desc: "对多路检索结果提取字段并合并，支持按索引覆盖映射，输出可直接传给 doc_reranker 的 candidate_docs。"
 operator_version: "1.0.0"
 
 input_params:
-  - param_id: "data_sources"
-    param_name: "数据源列表"
-    desc: "多路数据源及其字段映射配置。"
+  - param_id: "retrieval_results"
+    param_name: "检索结果列表"
+    desc: "上游 generic_knowledge_retriever 的检索结果。"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请配置一个或多个数据源"
+    placeholder: "请添加检索结果"
     required: true
     disabled: false
     preview: true
     items:
-      - param_id: "source_id"
-        param_name: "数据源标识"
-        desc: "数据源唯一标识。"
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "检索来源索引名。"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
@@ -32,23 +32,51 @@ input_params:
         disabled: false
         preview: true
         items: []
-      - param_id: "records"
-        param_name: "记录列表"
-        desc: "每条记录包含 id、relevance、raw。"
+      - param_id: "retrieval_mode"
+        param_name: "检索模式"
+        desc: "上游使用的检索模式。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如 vector"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "count"
+        param_name: "结果数量"
+        desc: "该索引返回的结果数。"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "结果数量"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "raw_results"
+        param_name: "原始结果"
+        desc: "原始检索结果列表，每项包含 id、relevance、raw。"
         data_type: "array"
         type: "TYPE_FORM_LIST"
         default_value: []
         number_range: {}
         options: []
         multiple: false
-        placeholder: "请填写记录列表"
+        placeholder: "请添加原始结果"
         required: true
         disabled: false
         preview: true
         items:
           - param_id: "id"
-            param_name: "记录ID"
-            desc: "原始记录唯一标识，直接透传。"
+            param_name: "主键值"
+            desc: "检索结果的主键值。"
             data_type: "string"
             type: "TYPE_INPUT"
             default_value: ""
@@ -62,13 +90,11 @@ input_params:
             items: []
           - param_id: "relevance"
             param_name: "相关度"
-            desc: "原始记录相关度，直接透传。"
+            desc: "原始检索得分。"
             data_type: "float"
             type: "TYPE_NUMBER"
             default_value: 0
-            number_range:
-              min: 0
-              max: 1
+            number_range: {}
             options: []
             multiple: false
             placeholder: "例如 0.92"
@@ -78,7 +104,7 @@ input_params:
             items: []
           - param_id: "raw"
             param_name: "原始记录"
-            desc: "原始记录的 JSON 字符串。"
+            desc: "该条记录的 JSON 字符串。"
             data_type: "string"
             type: "TYPE_TEXTAREA"
             default_value: ""
@@ -90,90 +116,147 @@ input_params:
             disabled: false
             preview: true
             items: []
-      - param_id: "field_mappings"
-        param_name: "字段映射规则"
-        desc: "定义源字段到目标字段的映射。"
-        data_type: "array"
-        type: "TYPE_FORM_LIST"
-        default_value: []
+      - param_id: "error"
+        param_name: "错误信息"
+        desc: "上游索引错误信息，非空时当前算子返回 500。"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
         number_range: {}
         options: []
         multiple: false
-        placeholder: "请配置字段映射"
+        placeholder: "错误信息"
         required: false
         disabled: false
         preview: true
         items:
-          - param_id: "source_field"
-            param_name: "源字段名"
-            desc: "原始字段名。"
+          - param_id: "code"
+            param_name: "错误码"
+            desc: "上游错误码。"
             data_type: "string"
             type: "TYPE_INPUT"
             default_value: ""
             number_range: {}
             options: []
             multiple: false
-            placeholder: "例如 doc_title"
-            required: true
+            placeholder: "例如 500"
+            required: false
             disabled: false
             preview: true
             items: []
-          - param_id: "target_field"
-            param_name: "目标字段名"
-            desc: "映射后的字段名。"
+          - param_id: "message"
+            param_name: "错误消息"
+            desc: "上游错误描述。"
             data_type: "string"
-            type: "TYPE_INPUT"
+            type: "TYPE_TEXTAREA"
             default_value: ""
             number_range: {}
             options: []
             multiple: false
-            placeholder: "例如 title"
-            required: true
+            placeholder: "错误描述"
+            required: false
             disabled: false
             preview: true
             items: []
-      - param_id: "extra_fields"
-        param_name: "附加字段"
-        desc: "为该来源的每条记录补充固定字段。"
-        data_type: "array"
-        type: "TYPE_FORM_LIST"
-        default_value: []
+
+  - param_id: "field_mappings"
+    param_name: "字段映射列表"
+    desc: "按索引声明字段映射，未配置时按同名字段读取，仍取不到则输出空字符串。支持点号路径。"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请添加字段映射"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "对应 retrieval_results 中的 index_name，不能重复。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "请配置附加字段"
+        placeholder: "例如 knowledge_base_qa"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content_no"
+        param_name: "内容编号映射"
+        desc: "映射到 candidate_docs.content_no，可留空表示回退读取同名字段。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如 content_no 或 meta.content_no"
         required: false
         disabled: false
         preview: true
-        items:
-          - param_id: "field_name"
-            param_name: "字段名"
-            desc: "新增字段名。"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            default_value: ""
-            number_range: {}
-            options: []
-            multiple: false
-            placeholder: "例如 source_table"
-            required: true
-            disabled: false
-            preview: true
-            items: []
-          - param_id: "field_value"
-            param_name: "字段值"
-            desc: "新增字段值。"
-            data_type: "string"
-            type: "TYPE_INPUT"
-            default_value: ""
-            number_range: {}
-            options: []
-            multiple: false
-            placeholder: "例如 knowledge_base_qa"
-            required: true
-            disabled: false
-            preview: true
-            items: []
+        items: []
+      - param_id: "content"
+        param_name: "内容映射"
+        desc: "映射到 candidate_docs.content，可留空表示回退读取同名字段。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如 content 或 meta.content"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "doc_id"
+        param_name: "文档 ID 映射"
+        desc: "映射到 metadata.doc_id，可留空表示回退读取同名字段。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如 doc_id 或 meta.doc_id"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "name"
+        param_name: "文档名称映射"
+        desc: "映射到 metadata.name，可留空表示回退读取同名字段。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如 name 或 meta.name"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "corpus"
+        param_name: "上下文映射"
+        desc: "映射到 metadata.corpus，可留空表示回退读取同名字段。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如 corpus 或 meta.corpus"
+        required: false
+        disabled: false
+        preview: true
+        items: []
 
   - param_id: "merge_strategy"
     param_name: "合并策略"
@@ -195,7 +278,7 @@ input_params:
 
   - param_id: "dedup_enabled"
     param_name: "启用去重"
-    desc: "是否按 dedup_rules 去重。union 和 intersect 隐含启用。"
+    desc: "concat 模式下是否额外按 dedup_rules 去重。"
     data_type: "boolean"
     type: "TYPE_RADIO"
     default_value: false
@@ -212,28 +295,28 @@ input_params:
 
   - param_id: "dedup_rules"
     param_name: "去重规则"
-    desc: "按映射后字段配置去重依据。"
+    desc: "去重字段支持 retriever_from、content_no、content、score、metadata.doc_id、metadata.name、metadata.corpus。"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     default_value: []
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请配置去重规则"
+    placeholder: "请配置去重字段"
     required: false
     disabled: false
     preview: true
     items:
       - param_id: "field_name"
         param_name: "字段名"
-        desc: "映射后的去重字段名。"
+        desc: "例如 content_no 或 metadata.doc_id。"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "例如 doc_id"
+        placeholder: "例如 content_no"
         required: true
         disabled: false
         preview: true
@@ -259,14 +342,14 @@ input_params:
 
   - param_id: "score_field"
     param_name: "分数字段"
-    desc: "dedup_keep 为 highest_score 时使用的分数字段。"
+    desc: "dedup_keep=highest_score 时使用的字段名，默认 score。"
     data_type: "string"
     type: "TYPE_INPUT"
-    default_value: ""
+    default_value: "score"
     number_range: {}
     options: []
     multiple: false
-    placeholder: "例如 relevance_score"
+    placeholder: "例如 score"
     required: false
     disabled: false
     preview: true
@@ -274,14 +357,14 @@ input_params:
 
   - param_id: "sort_by"
     param_name: "排序字段"
-    desc: "按映射后字段排序，为空则不排序。"
+    desc: "排序字段支持 retriever_from、content_no、content、score、metadata.doc_id、metadata.name、metadata.corpus。"
     data_type: "string"
     type: "TYPE_INPUT"
     default_value: ""
     number_range: {}
     options: []
     multiple: false
-    placeholder: "例如 relevance_score"
+    placeholder: "例如 score"
     required: false
     disabled: false
     preview: true
@@ -322,41 +405,69 @@ input_params:
     items: []
 
 output_params:
-  - param_id: "merged_data"
-    param_name: "合并结果"
-    desc: "合并后的结果列表，每项包含来源信息和处理后的 raw。"
+  - param_id: "candidate_docs"
+    param_name: "候选文档列表"
+    desc: "可直接传给 doc_reranker 的候选文档。"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     options: []
     items:
-      - param_id: "source_id"
-        param_name: "数据源标识"
-        desc: "结果来源数据源。"
+      - param_id: "retriever_from"
+        param_name: "检索来源"
+        desc: "来源索引名。"
         data_type: "string"
         type: "TYPE_INPUT"
         options: []
         items: []
-      - param_id: "id"
-        param_name: "记录ID"
-        desc: "原始记录唯一标识。"
+      - param_id: "content_no"
+        param_name: "内容编号"
+        desc: "片段编号。"
         data_type: "string"
         type: "TYPE_INPUT"
         options: []
         items: []
-      - param_id: "relevance"
-        param_name: "相关度"
-        desc: "原始记录相关度。"
-        data_type: "float"
-        type: "TYPE_NUMBER"
-        options: []
-        items: []
-      - param_id: "raw"
-        param_name: "处理后记录"
-        desc: "映射、补充字段后的 JSON 字符串。"
+      - param_id: "content"
+        param_name: "内容"
+        desc: "片段内容。"
         data_type: "string"
         type: "TYPE_TEXTAREA"
         options: []
         items: []
+      - param_id: "score"
+        param_name: "得分"
+        desc: "原始检索得分。"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "下游 doc_reranker 必需的文档元数据。"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        options: []
+        items:
+          - param_id: "doc_id"
+            param_name: "文档 ID"
+            desc: "原始文档 ID。"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "name"
+            param_name: "文档名称"
+            desc: "原始文档名称。"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "corpus"
+            param_name: "上下文内容"
+            desc: "用于重排序的上下文内容。"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            options: []
+            items: []
 
   - param_id: "total_count"
     param_name: "总记录数"
@@ -368,35 +479,35 @@ output_params:
 
   - param_id: "source_stats"
     param_name: "来源统计"
-    desc: "各数据源输入、输出和解析失败统计。"
+    desc: "各索引输入、输出和解析失败统计。"
     data_type: "array"
     type: "TYPE_FORM_LIST"
     options: []
     items:
-      - param_id: "source_id"
-        param_name: "数据源标识"
-        desc: "统计对应的数据源。"
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "统计对应的索引。"
         data_type: "string"
         type: "TYPE_INPUT"
         options: []
         items: []
       - param_id: "input_count"
         param_name: "输入记录数"
-        desc: "该数据源的原始记录数。"
+        desc: "该索引的原始记录数。"
         data_type: "integer"
         type: "TYPE_NUMBER"
         options: []
         items: []
       - param_id: "output_count"
         param_name: "输出记录数"
-        desc: "该数据源最终保留的记录数。"
+        desc: "该索引最终保留的记录数。"
         data_type: "integer"
         type: "TYPE_NUMBER"
         options: []
         items: []
       - param_id: "parse_errors"
         param_name: "解析失败数"
-        desc: "该数据源 raw 解析失败的记录数。"
+        desc: "raw 解析失败的记录数。"
         data_type: "integer"
         type: "TYPE_NUMBER"
         options: []

@@ -1005,7 +1005,7 @@ index_config示例：
 | `rewritten_query`  | string      | 否       | 无     | -        | 问题重写后的输入           | 上游传入（来自重写扩展算子）         |
 | `expanded_queries` | array       | 否       | 无     | -        | 问题扩展后的输入           | 上游传入（来自重写扩展算子）         |
 | `messages`         | array       | 是       | 无     | -        | 原始输入（支持多轮会话）   | 上游传入（来自用户原始对话）         |
-| `candidate_docs`   | array[json] | 是       | 无     | -        | 候选文档列表               | 上游传入（来自FAQ检索/混合检索算子） |
+| `candidate_docs`   | array[json] | 是       | 无     | -        | 候选文档列表               | 上游传入（来自 FAQ 检索、混合检索或 `data_merger`） |
 | `rerank_service`   | json        | 是       | 无     | -        | Rerank 服务连接信息        | 本轮配置                             |
 | `top_k`            | int         | 否       | 5      | ≥1       | 重排序后返回的最终文档数量 | 本轮配置                             |
 
@@ -1078,7 +1078,7 @@ index_config示例：
 }
 ```
 
-注：candidate_docs 里的 type 取值为 faq 或 doc。
+注：`candidate_docs` 至少应包含 `content_no`、`content`、`score`、`metadata.doc_id`、`metadata.name`、`metadata.corpus`；`metadata` 中可继续携带其他扩展字段。
 
 **输出参数：**
 
@@ -5759,52 +5759,97 @@ c1 AND (c2 OR NOT c3)
 
 **算子名称：** `data_merger`
 
-**功能说明：** 对多路数据源执行字段映射、合并、去重、排序和截断，输入输出均使用固定字段的对象数组。
+**功能说明：** 对多路检索结果执行字段提取、合并、去重、排序和截断。输入直接接收上游 `generic_knowledge_retriever` 的 `retrieval_results`，输出为可直接传给 `doc_reranker` 的 `candidate_docs`。
 
 **输入参数：**
 
 | 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
 |--------|------|----------|--------|----------|------|------|
-| `data_sources` | array | 是 | 无 | - | 多路数据源及其字段映射配置 | 上游传入 |
+| `retrieval_results` | array | 是 | 无 | - | 上游 `generic_knowledge_retriever` 的检索结果 | 上游传入 |
+| `field_mappings` | array | 否 | `[]` | - | 按 `index_name` 声明的字段映射覆盖配置 | 本轮配置 |
 | `merge_strategy` | string | 否 | `concat` | `concat`、`union`、`intersect` | 合并策略 | 本轮配置 |
-| `dedup_enabled` | boolean | 否 | `false` | - | 是否按 `dedup_rules` 去重 | 本轮配置 |
-| `dedup_rules` | array | 否 | `[]` | - | 按映射后字段配置去重依据 | 本轮配置 |
+| `dedup_enabled` | boolean | 否 | `false` | - | `concat` 模式下是否按 `dedup_rules` 去重 | 本轮配置 |
+| `dedup_rules` | array | 否 | `[]` | - | 按输出字段配置去重依据 | 本轮配置 |
 | `dedup_keep` | string | 否 | `first` | `first`、`last`、`highest_score` | 去重保留策略 | 本轮配置 |
-| `score_field` | string | 否 | 无 | - | `dedup_keep` 为 `highest_score` 时使用的分数字段 | 本轮配置 |
-| `sort_by` | string | 否 | 无 | - | 排序字段 | 本轮配置 |
+| `score_field` | string | 否 | `score` | - | `dedup_keep` 为 `highest_score` 时使用的分数字段 | 本轮配置 |
+| `sort_by` | string | 否 | `""` | - | 排序字段 | 本轮配置 |
 | `sort_order` | string | 否 | `desc` | `asc`、`desc` | 排序方向 | 本轮配置 |
 | `max_results` | integer | 否 | `0` | 0-1000 | 最大返回数，0 表示不限制 | 本轮配置 |
 
-**data_sources 子结构：**
+**retrieval_results 子结构：**
 
 | 字段名 | 类型 | 说明 |
 |--------|------|------|
-| `source_id` | string | 数据源唯一标识 |
-| `records` | array | 记录列表，每条包含 `id`、`relevance`、`raw` |
-| `field_mappings` | array | 源字段到目标字段的映射，每项包含 `source_field` 和 `target_field` |
-| `extra_fields` | array | 为该来源的每条记录补充固定字段，每项包含 `field_name` 和 `field_value` |
+| `index_name` | string | 检索来源索引名 |
+| `raw_results` | array | 原始检索结果列表，每项包含 `id`、`relevance`、`raw` |
+| `error` | object | 上游索引错误信息，非空时当前算子直接返回 500 |
+
+**field_mappings 子结构：**
+
+| 字段名 | 类型 | 是否必填 | 说明 |
+|--------|------|----------|------|
+| `index_name` | string | 是 | 对应 `retrieval_results` 中的索引名，不能重复 |
+| `content_no` | string | 否 | 映射到 `candidate_docs.content_no`，支持点号路径 |
+| `content` | string | 否 | 映射到 `candidate_docs.content`，支持点号路径 |
+| `doc_id` | string | 否 | 映射到 `candidate_docs.metadata.doc_id`，支持点号路径 |
+| `name` | string | 否 | 映射到 `candidate_docs.metadata.name`，支持点号路径 |
+| `corpus` | string | 否 | 映射到 `candidate_docs.metadata.corpus`，支持点号路径 |
+
+**字段提取规则：**
+
+1. 当前索引存在显式映射时，按映射路径读取
+2. 映射未配置或映射路径取不到时，回退读取同名字段
+3. 同名字段也不存在时，输出空字符串
+
+说明：
+
+- 支持对象层级路径，例如 `meta.content`、`extra.doc.id`
+- 不支持数组表达式，例如 `items[0].content`
 
 **输入示例：**
 
 ```json
 {
-  "data_sources": [
+  "retrieval_results": [
     {
-      "source_id": "knowledge_base_qa",
-      "records": [
-        {"id": "doc_001", "relevance": 0.92, "raw": "{\"doc_title\": \"信用卡申请流程\", \"content\": \"需要提交身份证、收入证明等材料\"}"}
+      "index_name": "knowledge_base_qa",
+      "raw_results": [
+        {
+          "id": "chunk_001",
+          "relevance": 0.92,
+          "raw": "{\"content_no\":\"chunk_001\",\"content\":\"信用卡申请需要提交身份证、收入证明等材料...\",\"doc_id\":\"doc_001\",\"doc_name\":\"信用卡申请流程.pdf\",\"corpus\":\"信用卡申请需要提交身份证、收入证明等材料，审批通过后方可发卡。\"}"
+        }
       ],
-      "field_mappings": [
-        {"source_field": "doc_title", "target_field": "title"},
-        {"source_field": "content", "target_field": "text"}
+      "error": {}
+    },
+    {
+      "index_name": "faq_index",
+      "raw_results": [
+        {
+          "id": "faq_101",
+          "relevance": 0.88,
+          "raw": "{\"faq_id\":\"faq_101\",\"answer\":\"您可以通过手机银行申请信用卡...\",\"meta\":{\"doc_id\":\"faq_doc_101\",\"corpus\":\"您可以通过手机银行、网银或柜台申请信用卡。\"},\"faq_name\":\"信用卡 FAQ\"}"
+        }
       ],
-      "extra_fields": [
-        {"field_name": "source_table", "field_value": "knowledge_base_qa"}
-      ]
+      "error": {}
+    }
+  ],
+  "field_mappings": [
+    {
+      "index_name": "knowledge_base_qa",
+      "name": "doc_name"
+    },
+    {
+      "index_name": "faq_index",
+      "content_no": "faq_id",
+      "content": "answer",
+      "doc_id": "meta.doc_id",
+      "name": "faq_name",
+      "corpus": "meta.corpus"
     }
   ],
   "merge_strategy": "concat",
-  "sort_by": "relevance_score",
+  "sort_by": "score",
   "sort_order": "desc",
   "max_results": 10
 }
@@ -5814,9 +5859,9 @@ c1 AND (c2 OR NOT c3)
 
 | 参数名 | 类型 | 说明 |
 |--------|------|------|
-| `merged_data` | array | 合并后的结果列表，每条包含 `source_id`、`id`、`relevance`、`raw` 及映射后字段 |
+| `candidate_docs` | array | 合并后的候选文档列表，可直接传给 `doc_reranker` |
 | `total_count` | integer | 最终输出的记录数量 |
-| `source_stats` | array | 各数据源输入、输出和解析失败统计 |
+| `source_stats` | array | 各索引输入、输出和解析失败统计 |
 | `dedup_removed` | integer | 本次去重移除的记录数 |
 
 **输出示例：**
@@ -5826,25 +5871,35 @@ c1 AND (c2 OR NOT c3)
   "code": 200,
   "msg": "请求成功",
   "data": {
-    "merged_data": [
+    "candidate_docs": [
       {
-        "source_id": "knowledge_base_qa",
-        "id": "doc_001",
-        "relevance": 0.92,
-        "raw": {"doc_title": "信用卡申请流程", "content": "需要提交身份证、收入证明等材料"},
-        "title": "信用卡申请流程",
-        "text": "需要提交身份证、收入证明等材料",
-        "source_table": "knowledge_base_qa"
+        "retriever_from": "knowledge_base_qa",
+        "content_no": "chunk_001",
+        "content": "信用卡申请需要提交身份证、收入证明等材料...",
+        "score": 0.92,
+        "metadata": {
+          "doc_id": "doc_001",
+          "name": "信用卡申请流程.pdf",
+          "corpus": "信用卡申请需要提交身份证、收入证明等材料，审批通过后方可发卡。"
+        }
       }
     ],
     "total_count": 1,
     "source_stats": [
-      {"source_id": "knowledge_base_qa", "input_count": 1, "output_count": 1, "parse_failures": 0}
+      {"index_name": "knowledge_base_qa", "input_count": 1, "output_count": 1, "parse_errors": 0}
     ],
     "dedup_removed": 0
   }
 }
 ```
+
+**返回规则：**
+
+| 状态码 | 含义 |
+|--------|------|
+| 200 | 请求成功 |
+| 400 | 参数错误，例如 `retrieval_results` 非法、`field_mappings` 结构错误、`index_name` 重复、去重或排序字段非法 |
+| 500 | 业务处理失败，例如上游索引返回错误、`raw` 解析失败 |
 
 #### 3.4.21 历史对话生成算子
 
