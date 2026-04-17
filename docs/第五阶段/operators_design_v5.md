@@ -74,6 +74,7 @@
     - [3.4.20 数据合并算子](#3420-数据合并算子)
     - [3.4.21 历史对话生成算子](#3421-历史对话生成算子)
     - [3.4.22 上下文压缩算子](#3422-上下文压缩算子)
+    - [3.4.23 引用溯源算子](#3423-引用溯源算子)
   - [3.5 文件解析与操作算子](#35-文件解析与操作算子)
     - [3.5.1 图片解析算子](#351-图片解析算子)
     - [3.5.2 PDF解析算子](#352-pdf解析算子)
@@ -155,6 +156,7 @@
 | 20 | 数据合并算子 | `data_merger` | 多路数据合并与去重 | 五期 | 新增 |
 | 21 | 历史对话生成算子 | `history_messages_generator` | 多格式对话记录转标准 messages | 五期 | 新增 |
 | 22 | 上下文压缩算子 | `context_compressor` | 多轮对话上下文长度压缩 | 五期 | 新增 |
+| 23 | 引用溯源算子 | `citation_generator` | 答案引用标注与来源溯源 | 五期 | 新增 |
 
 #### 1.1.5 文件解析与操作类别
 
@@ -6150,6 +6152,162 @@ c1 AND (c2 OR NOT c3)
 - 规则截断策略优先保留 system 消息，从非 system 消息末尾向前保留
 - 语义策略下若 `reserve_turns=0`，则全部历史参与摘要/提取
 - 语义策略最终以 truncate 兜底，确保输出不超过 `max_tokens`
+
+#### 3.4.23 引用溯源算子
+
+**算子名称：** `citation_generator`
+
+**功能说明：** 基于检索文档和生成答案，为每句话/段落标注来源文档并生成引用标记。
+
+- 接收上游生成的 `answer` 文本和 `candidate_docs` 候选文档列表
+- 通过文本相似度（SequenceMatcher）将答案中的每一句话与候选文档进行匹配
+- 为匹配到的句子插入引用标记（如 `[1]`、`[doc_001]` 或上标数字）
+- 输出带引用标注的答案、引用明细和去重后的参考文献列表
+
+**处理逻辑：**
+
+1. 对 `answer` 按句号、感叹号、问号、换行符切分为句子列表
+2. 对每个句子，使用 SequenceMatcher 计算与所有候选文档的文本相似度
+3. 若相似度 >= `similarity_threshold`，视为有效匹配，按相似度降序取前 `max_citations_per_sentence` 篇
+4. 为每个匹配文档分配引用序号（首次出现时创建参考文献条目）
+5. 根据 `citation_format` 在句子末尾插入引用标记：
+   - `bracket_number`：`[1]` 格式，按参考文献出现的先后顺序编号
+   - `bracket_id`：`[doc_001]` 格式，直接使用文档的 `doc_id` 作为标记
+   - `superscript`：上标数字格式（1-9 支持，超过 9 时回退为方括号数字格式）
+6. 回填每个引用在答案文本中的字符位置信息
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+| ------ | ---- | -------- | ------ | -------- | ---- | ---- |
+| `answer` | string | 是 | 无 | - | 大模型生成的答案文本 | 本轮配置 |
+| `candidate_docs` | array | 是 | 无 | - | 候选文档列表，结构与 answer_aggregator 保持一致 | 本轮配置 |
+| `citation_format` | string | 否 | `bracket_number` | `bracket_number` / `bracket_id` / `superscript` | 引用标记的显示格式 | 本轮配置 |
+| `similarity_threshold` | float | 否 | `0.55` | `[0,1]` | 句子与文档内容的最低相似度，低于该值不生成引用 | 本轮配置 |
+| `max_citations_per_sentence` | integer | 否 | `2` | `[1,5]` | 每句话最多匹配几篇来源文档 | 本轮配置 |
+
+**输入示例：**
+
+```json
+{
+  "answer": "员工每年享有5天带薪年假。年假不可跨年度累计。",
+  "candidate_docs": [
+    {
+      "content_no": "cn-3-1",
+      "content": "员工每年享有5天带薪年假，用于休息和调养。",
+      "score": 0.95,
+      "metadata": {
+        "doc_id": "doc_001",
+        "name": "员工手册2024.pdf"
+      }
+    },
+    {
+      "content_no": "cn-5-2",
+      "content": "年假不可跨年度累计，需在当年内休完。",
+      "score": 0.88,
+      "metadata": {
+        "doc_id": "doc_002",
+        "name": "考勤管理制度.pdf"
+      }
+    }
+  ],
+  "citation_format": "bracket_number",
+  "similarity_threshold": 0.55,
+  "max_citations_per_sentence": 2
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+| ------ | ---- | ---- |
+| `annotated_answer` | string | 插入了引用标记后的最终答案文本 |
+| `citations` | array | 细粒度引用明细（含位置信息） |
+| `references` | array | 去重后的参考文献列表 |
+
+`citations` 数组元素字段如下：
+
+| 字段名 | 类型 | 说明 |
+| ------ | ---- | ---- |
+| `citation_index` | integer | 引用序号 |
+| `doc_id` | string | 来源文档唯一标识 |
+| `content_no` | string | 来源文档内容编号 |
+| `source_name` | string | 来源文档名称 |
+| `matched_snippet` | string | 与答案句子匹配的文档片段 |
+| `score` | float | 文本相似度得分 |
+| `matched_positions` | object | 该引用在答案中的起始和结束位置 |
+
+`references` 数组元素字段如下：
+
+| 字段名 | 类型 | 说明 |
+| ------ | ---- | ---- |
+| `index` | integer | 引用序号 |
+| `doc_id` | string | 文档唯一标识 |
+| `name` | string | 文档来源文件名称 |
+| `content_no` | string | 文档内容编号 |
+| `score` | float | 文档原始相关度评分 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "annotated_answer": "员工每年享有5天带薪年假[1]。年假不可跨年度累计[2]。",
+    "citations": [
+      {
+        "citation_index": 1,
+        "doc_id": "doc_001",
+        "content_no": "cn-3-1",
+        "source_name": "员工手册2024.pdf",
+        "matched_snippet": "员工每年享有5天带薪年假，用于休息和调养。",
+        "score": 0.92,
+        "matched_positions": {
+          "answer_start": 0,
+          "answer_end": 12
+        }
+      },
+      {
+        "citation_index": 2,
+        "doc_id": "doc_002",
+        "content_no": "cn-5-2",
+        "source_name": "考勤管理制度.pdf",
+        "matched_snippet": "年假不可跨年度累计，需在当年内休完。",
+        "score": 0.89,
+        "matched_positions": {
+          "answer_start": 14,
+          "answer_end": 24
+        }
+      }
+    ],
+    "references": [
+      {
+        "index": 1,
+        "doc_id": "doc_001",
+        "name": "员工手册2024.pdf",
+        "content_no": "cn-3-1",
+        "score": 0.95
+      },
+      {
+        "index": 2,
+        "doc_id": "doc_002",
+        "name": "考勤管理制度.pdf",
+        "content_no": "cn-5-2",
+        "score": 0.88
+      }
+    ]
+  }
+}
+```
+
+**补充说明：**
+
+- 参数校验失败时返回 `code=400`
+- 算子运行异常时返回 `code=500`
+- `candidate_docs` 为空时直接透传原答案，不生成任何引用
+- 兼容上游只传 `reference` 字段的情况（等价于 `candidate_docs`）
+- 相似度计算使用 SequenceMatcher，先判断完全包含关系，再综合整体相似度和子句最大匹配得分
 
 ### 3.5 文件解析与操作算子
 

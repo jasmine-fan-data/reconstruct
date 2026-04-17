@@ -1,0 +1,71 @@
+[
+  {
+    "name": "basic_citation_generation",
+    "desc": "基本的引用标注生成，两句话分别对应两篇文档",
+    "input": {
+      "answer": "员工每年享有5天带薪年假。年假不可跨年度累计。",
+      "candidate_docs": [
+        {
+          "content_no": "cn-3-1",
+          "content": "员工每年享有5天带薪年假，用于休息和调养。",
+          "score": 0.95,
+          "metadata": {
+            "doc_id": "doc_001",
+            "name": "员工手册2024.pdf"
+          }
+        },
+        {
+          "content_no": "cn-5-2",
+          "content": "年假不可跨年度累计，需在当年内休完。",
+          "score": 0.88,
+          "metadata": {
+            "doc_id": "doc_002",
+            "name": "考勤管理制度.pdf"
+          }
+        }
+      ],
+      "citation_format": "bracket_number",
+      "similarity_threshold": 0.55
+    }
+  },
+  {
+    "name": "single_doc_multiple_sentences",
+    "desc": "多篇答案句子来自同一篇文档，引用序号应合并",
+    "input": {
+      "answer": "信用卡申请需要身份证。审批通过后方可发卡。",
+      "candidate_docs": [
+        {
+          "content_no": "chunk_001",
+          "content": "信用卡申请需要提交身份证、收入证明等材料，审批通过后方可发卡。",
+          "score": 0.92,
+          "metadata": {
+            "doc_id": "doc_003",
+            "name": "信用卡申请流程.pdf"
+          }
+        }
+      ],
+      "citation_format": "bracket_number",
+      "similarity_threshold": 0.55
+    }
+  },
+  {
+    "name": "no_match_due_to_high_threshold",
+    "desc": "相似度阈值设置过高，导致没有任何引用产生",
+    "input": {
+      "answer": "这是一个与候选文档完全无关的答案。",
+      "candidate_docs": [
+        {
+          "content_no": "chunk_001",
+          "content": "员工每年享有5天带薪年假。",
+          "score": 0.95,
+          "metadata": {
+            "doc_id": "doc_001",
+            "name": "员工手册2024.pdf"
+          }
+        }
+      ],
+      "citation_format": "bracket_number",
+      "similarity_threshold": 0.99
+    }
+  }
+]
