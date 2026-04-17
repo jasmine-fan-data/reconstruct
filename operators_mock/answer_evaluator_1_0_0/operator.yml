@@ -16,7 +16,7 @@ input_params:
     placeholder: "请输入用户问题"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "answer"
@@ -31,7 +31,7 @@ input_params:
     placeholder: "请输入待评估的答案"
     required: true
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "candidate_docs"
@@ -46,7 +46,7 @@ input_params:
     placeholder: "请输入候选文档列表JSON"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "llm_service"
@@ -120,7 +120,7 @@ input_params:
     placeholder: "请输入总分阈值"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
   - param_id: "doc_chunk_field"
@@ -135,7 +135,7 @@ input_params:
     placeholder: "请输入字段名，如 content、chunk、text 等"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
 output_params:

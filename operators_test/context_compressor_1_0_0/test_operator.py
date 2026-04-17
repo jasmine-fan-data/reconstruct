@@ -7,6 +7,7 @@ Run: uv run pytest operators_test/context_compressor_1_0_0/test_operator.py -v
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from unittest import mock
 
@@ -110,6 +111,19 @@ class TestTruncate:
         assert r["code"] == 200
         assert r["data"]["compressed_tokens"] == 2
         assert r["data"]["messages"] == [{"role": "system", "content": "系统"}]
+
+    def test_truncate_limits_numeric_content(self):
+        inputs = {
+            "messages": [
+                {"role": "user", "content": "1234567890"},
+            ],
+            "strategy": "truncate",
+            "max_tokens": 1,
+        }
+        r = _run(inputs)
+        assert r["code"] == 200
+        assert r["data"]["compressed_tokens"] == 1
+        assert r["data"]["messages"] == [{"role": "user", "content": "1234567890"}]
 
 
 class TestSummarize:
@@ -238,6 +252,48 @@ class TestSummarize:
         assert r["code"] == 200
         assert r["data"]["messages"] == [{"role": "system", "content": "系统规则\n前置对话摘要：全部历史摘要"}]
 
+    @mock.patch("core.urllib.request.urlopen")
+    def test_summarize_limits_history_before_calling_llm(self, mock_urlopen):
+        captured_request = {}
+
+        def _fake_urlopen(request, timeout=60):
+            captured_request["payload"] = json.loads(request.data.decode("utf-8"))
+            mock_response = mock.Mock()
+            mock_response.read.return_value = json.dumps({"choices": [{"message": {"content": "历史摘要"}}]}).encode(
+                "utf-8"
+            )
+            context = mock.Mock()
+            context.__enter__ = mock.Mock(return_value=mock_response)
+            context.__exit__ = mock.Mock(return_value=False)
+            return context
+
+        mock_urlopen.side_effect = _fake_urlopen
+
+        messages = [{"role": "system", "content": "系统规则"}]
+        for idx in range(300):
+            messages.append({"role": "user", "content": f"第{idx}轮用户问题 " + ("A" * 20)})
+            messages.append({"role": "assistant", "content": f"第{idx}轮助手回答 " + ("B" * 20)})
+
+        inputs = {
+            "messages": messages,
+            "strategy": "summarize",
+            "max_tokens": 100,
+            "reserve_turns": 1,
+            "llm_service": {
+                "base_url": "http://localhost/v1/chat/completions",
+                "api_key": "sk-test",
+                "model_name": "test-model",
+            },
+        }
+
+        r = _run(inputs)
+
+        assert r["code"] == 200
+        prompt = captured_request["payload"]["messages"][0]["content"]
+        assert "第0轮用户问题" not in prompt
+        assert "第299轮用户问题" not in prompt
+        assert "第298轮用户问题" in prompt
+
 
 class TestExtractKey:
     @mock.patch("core.urllib.request.urlopen")
@@ -298,6 +354,7 @@ class TestExtractKey:
         }
         r = _run(inputs)
         assert r["code"] == 200
+        assert r["data"]["strategy"] == "truncate"
         # 保留了最近 1 轮（user+assistant）
         assert len(r["data"]["messages"]) == 2
 
@@ -357,6 +414,11 @@ class TestParamValidation:
     def test_inputs_not_dict(self):
         r = _run("not dict")
         assert r["code"] == 400
+
+    def test_message_accepts_non_string_role_and_content_when_keys_exist(self):
+        r = _run({"messages": [{"role": 1, "content": 12345}], "strategy": "truncate", "max_tokens": 1})
+        assert r["code"] == 200
+        assert r["data"]["compressed_tokens"] == 1
 
 
 class TestErrorHandling:
@@ -418,3 +480,14 @@ class TestSpecCompliance:
     def test_error_response_has_code_msg_data(self):
         r = _run(None)
         assert_response_shape(r)
+
+
+class TestLogging:
+    def test_repeated_load_does_not_duplicate_handlers(self):
+        logger = logging.getLogger("log")
+        logger.handlers.clear()
+
+        for _ in range(3):
+            load_operator_main(OPERATOR_DIR)
+
+        assert len(logger.handlers) == 1
