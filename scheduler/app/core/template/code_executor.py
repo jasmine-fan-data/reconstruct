@@ -7,6 +7,7 @@ from loguru import logger
 
 # 允许的安全内置函数
 SAFE_BUILTINS = {
+    # 基础
     'print': print,
     'len': len,
     'str': str,
@@ -17,20 +18,39 @@ SAFE_BUILTINS = {
     'dict': dict,
     'tuple': tuple,
     'set': set,
+    'type': type,
+    'isinstance': isinstance,
+    # 数学与比较
     'min': min,
     'max': max,
     'sum': sum,
     'abs': abs,
     'round': round,
+    'pow': pow,
+    'divmod': divmod,
+    'hash': hash,
+    'callable': callable,
+    # 序列/迭代器
     'enumerate': enumerate,
     'zip': zip,
     'range': range,
     'sorted': sorted,
     'reversed': reversed,
+    'map': map,
+    'filter': filter,
     'any': any,
     'all': all,
-    'isinstance': isinstance,
-    'type': type,
+    # 属性访问
+    'getattr': getattr,
+    'setattr': setattr,
+    'hasattr': hasattr,
+    # 字符/字符串
+    'chr': chr,
+    'ord': ord,
+    'repr': repr,
+    'ascii': ascii,
+    # 动态导入（核心）
+    '__import__': __import__,
 }
 
 
