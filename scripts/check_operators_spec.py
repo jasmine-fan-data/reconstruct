@@ -470,6 +470,8 @@ if __name__ == "__main__":
         f"{BASE_DIR}/excel_parser_1_0_0",
         f"{BASE_DIR}/file_converter_1_0_0",
         f"{BASE_DIR}/file_meta_extractor_1_0_0"
+        f"{BASE_DIR}/citation_generator_1_0_0",
+        f"{BASE_DIR}/report_generator_1_0_0"
     ]
 
     if not operator_packages:
