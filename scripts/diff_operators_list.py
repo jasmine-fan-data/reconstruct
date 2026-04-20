@@ -79,6 +79,8 @@ if __name__ == "__main__":
         "excel_parser_1_0_0",
         "file_converter_1_0_0",
         "file_meta_extractor_1_0_0",
+        "citation_generator_1_0_0",
+        "report_generator_1_0_0"
     ]
     dirs_in_list = set(directories_to_zip)
 
