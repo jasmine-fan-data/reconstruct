@@ -8,10 +8,10 @@ class NodeExecutionLog(BaseModel):
     """节点执行日志"""
     node: str
     node_id: str
-    operator_id: str
-    operator_code: str
-    operator_version: str
-    operator_type: str
+    operator_id: Optional[str] = None
+    operator_code: Optional[str] = None
+    operator_version: Optional[str] = None
+    operator_type: Optional[str] = None
     status: str
     latency_ms: int
     error: Optional[str] = None

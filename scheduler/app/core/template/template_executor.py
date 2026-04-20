@@ -59,11 +59,12 @@ class TemplateExecutor:
             operator_type = getattr(n, 'operators_type_name', None) or "unknown"
             operator_version = getattr(n, 'operator_version', None) or "default"
             operator_version_id = getattr(n, 'operator_version_id', None)
+            operator_id = getattr(n, 'operator_id', None) or ""
 
             self.logs.append(NodeExecutionLog(
                 node=n.name,
                 node_id=n.id,
-                operator_id=n.operator_id,
+                operator_id=operator_id,
                 operator_code=operator_code,
                 operator_type=operator_type,
                 operator_version=operator_version,

@@ -37,9 +37,9 @@ class OperatorConfig(BaseModel):
 
 class FlowNode(BaseModel):
     id: str
-    operator_id: str
+    operator_id: Optional[str] = None
     name: str
-    operator_code: str
+    operator_code: Optional[str] = None
     operator_version: Optional[str] = None
     operator_version_id: Optional[str] = None
     published_path: Optional[str] = None
@@ -51,6 +51,7 @@ class FlowNode(BaseModel):
     max_retries: Optional[int] = None
     timeout_ms: Optional[int] = None
     retry_interval_ms: Optional[int] = None
+    node_type: Optional[str] = "operator"      # 新增字段，默认为算子节点
 
 
 class FlowEdge(BaseModel):

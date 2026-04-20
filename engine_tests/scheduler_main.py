@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 if __name__ == "__main__":
 
     # 1. 读取配置文件
-    config_file = Path("engine_tests/test_knowledge_template_v1.json")
+    config_file = Path("test_code_template_v5.json")
     with open(config_file, 'r', encoding='utf-8') as f:
         config_data = json.load(f)
 
