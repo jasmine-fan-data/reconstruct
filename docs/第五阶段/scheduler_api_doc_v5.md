@@ -1,22 +1,26 @@
 ## 0. 变更说明
 
-相较于一期，接口发生的变化如下：
+二期：相较于一期，接口发生的变化如下：
 
 - 输入、输出的结构有所调整
 - 算子支持指定具体版本
 - 支持了算子的单独调试（独立接口）
 - 去除了模板的流式支持（暂时用不到）
 
-相较于二期，接口发生的变化如下：
+三期：相较于二期，接口发生的变化如下：
 
 - 模板调试支持了重试相关参数
 - 新增了whl算子包的打包接口
 
-相较于三期，接口发生的变化如下：
+五期：相较于三期，接口发生的变化如下：
 
 - 模板执行支持 stream 流式，由参数控制
 - 流式参数非必传，默认不开（兼容老接口）
 - 若主动开启了流式，则以 SSE 格式返回
+
+五期：相较于上个版本，接口发生的变化如下：
+
+- 支持在模板编排里插入可执行的代码节点
 
 ## 1. 算子调试-非流式
 
@@ -2356,9 +2360,448 @@ data: {"type": "flow_end", "result": {"run_id": "run-1775545123839-15f22b16", "t
 data: [DONE]
 ```
 
-## 4. 算子打包-非流式
+## 4. 模板调试-代码节点
 
 ### 4.1 接口请求
+
+测试脚本：
+
+```shell
+$ curl -X POST http://127.0.0.1:8000/runtime/graph/execute \
+  -H "Content-Type: application/json" \
+  -d @test_code_template_v5.json | jq '.'
+```
+
+test_code_template_v5.json 的内容
+
+```json
+{
+    "trace_id": "test_code_node_001",
+    "stream": false,
+    "template": {
+        "id": "code_node_test",
+        "name": "代码节点测试模板",
+        "description": "测试内联代码节点串联上下游",
+        "version": "1.0.0"
+    },
+    "messages": [
+        {
+            "role": "user",
+            "content": "hello"
+        }
+    ],
+    "flow_json": {
+        "nodes": [
+            {
+                "id": "n1_query_rewriter",
+                "name": "查询重写器",
+                "operator_id": "21f919cdfb1f83655474052df2429f25",
+                "operator_code": "query_rewriter",
+                "operator_name": "重写扩展算子",
+                "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
+                "operator_version": "1.0.0",
+                "published_path": "operators/query_rewriter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b701",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "messages": "${messages}",
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    },
+                    "rewrite_rounds": 2,
+                    "expand_size": 3
+                }
+            },
+            {
+                "id": "n2_code_processor",
+                "name": "代码处理节点",
+                "node_type": "code",
+                "inputs": {
+                    "code": "def main(ctx):\n    import time\n    text = ctx.get('rewritten_query', '')\n    time.sleep(0.1)\n    return {'upper_query': text.upper(), 'length': len(text)}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}"
+                }
+            },
+            {
+                "id": "n3_answer_aggregator",
+                "name": "答案聚合器",
+                "operator_id": "b5e1b6af4b390e1a88abeb43eda02b24",
+                "operator_code": "answer_aggregator",
+                "operator_name": "答案聚合算子",
+                "operator_version_id": "8d98a9fa842866a161708abf91de508f",
+                "operator_version": "1.0.0",
+                "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b709",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "candidate_docs": "${n8_data_filter.data.candidate_docs}",
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    }
+                }
+            }
+        ],
+        "edges": [
+            {
+                "source": "n1_query_rewriter",
+                "target": "n2_code_processor"
+            },
+            {
+                "source": "n2_code_processor",
+                "target": "n3_answer_aggregator"
+            }
+        ],
+        "entry_node": [
+            {
+                "node_id": "n1_query_rewriter",
+                "operator_code": "query_rewriter"
+            }
+        ],
+        "output_nodes": [
+            {
+                "node_id": "n3_answer_aggregator",
+                "operator_code": "answer_aggregator"
+            }
+        ]
+    }
+}
+```
+
+### 4.2 接口返回
+
+```json
+{
+  "code": 200,
+  "message": "ok",
+  "data": {
+    "run_id": "run-1776675077908-fc3a92dc",
+    "trace_id": "test_code_node_001",
+    "status": "success",
+    "start_time": "2026-04-20 16:51:17",
+    "end_time": "2026-04-20 16:51:24",
+    "latency_ms": 6285,
+    "messages": [
+      {
+        "role": "user",
+        "content": "hello"
+      }
+    ],
+    "output": {
+      "id": "019daa164d876ce20c5eba20f313494c",
+      "object": "chat.completion",
+      "created": 1776675082,
+      "model": "Qwen/Qwen3-14B",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "您好，欢迎致电银行服务热线！我是您的客服代表，请问您需要办理什么业务呢？",
+            "reference": []
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 48,
+        "completion_tokens": 21,
+        "total_tokens": 69,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "system_fingerprint": ""
+    },
+    "logs": [
+      {
+        "node": "查询重写器",
+        "node_id": "n1_query_rewriter",
+        "operator_id": "21f919cdfb1f83655474052df2429f25",
+        "operator_code": "query_rewriter",
+        "operator_version": "1.0.0",
+        "operator_type": "知识问答类别",
+        "status": "success",
+        "latency_ms": 3321,
+        "error": null,
+        "inputs": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+          },
+          "rewrite_rounds": 2,
+          "expand_size": 3
+        },
+        "output": {
+          "code": 200,
+          "msg": "请求成功",
+          "data": {
+            "rewritten_query": "hello",
+            "expanded_queries": [
+              {
+                "query": "你好，有什么可以帮助你的吗？"
+              },
+              {
+                "query": "您好，请问有什么问题需要咨询？"
+              },
+              {
+                "query": "欢迎，很高兴为你服务。"
+              }
+            ]
+          }
+        },
+        "start_time": "2026-04-20 16:51:17",
+        "end_time": "2026-04-20 16:51:21",
+        "is_final_output": false,
+        "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
+        "package_file_hash": null,
+        "max_retries": null,
+        "timeout_ms": null,
+        "retry_interval_ms": null,
+        "retry_count": 0,
+        "timeout_count": 0
+      },
+      {
+        "node": "代码处理节点",
+        "node_id": "n2_code_processor",
+        "operator_id": "",
+        "operator_code": "unknown",
+        "operator_version": "default",
+        "operator_type": "unknown",
+        "status": "success",
+        "latency_ms": 107,
+        "error": null,
+        "inputs": {
+          "code": "def main(ctx):\n    import time\n    text = ctx.get('rewritten_query', '')\n    time.sleep(0.1)\n    return {'upper_query': text.upper(), 'length': len(text)}",
+          "rewritten_query": "hello"
+        },
+        "output": {
+          "upper_query": "HELLO",
+          "length": 5
+        },
+        "start_time": "2026-04-20 16:51:21",
+        "end_time": "2026-04-20 16:51:21",
+        "is_final_output": false,
+        "operator_version_id": null,
+        "package_file_hash": null,
+        "max_retries": null,
+        "timeout_ms": null,
+        "retry_interval_ms": null,
+        "retry_count": 0,
+        "timeout_count": 0
+      },
+      {
+        "node": "答案聚合器",
+        "node_id": "n3_answer_aggregator",
+        "operator_id": "b5e1b6af4b390e1a88abeb43eda02b24",
+        "operator_code": "answer_aggregator",
+        "operator_version": "1.0.0",
+        "operator_type": "知识问答类别",
+        "status": "success",
+        "latency_ms": 2832,
+        "error": null,
+        "inputs": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "rewritten_query": "hello",
+          "expanded_queries": [
+            {
+              "query": "你好，有什么可以帮助你的吗？"
+            },
+            {
+              "query": "您好，请问有什么问题需要咨询？"
+            },
+            {
+              "query": "欢迎，很高兴为你服务。"
+            }
+          ],
+          "candidate_docs": null,
+          "llm_service": {
+            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+            "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+            "model_name": "Qwen/Qwen3-14B"
+          }
+        },
+        "output": {
+          "data": {
+            "id": "019daa164d876ce20c5eba20f313494c",
+            "object": "chat.completion",
+            "created": 1776675082,
+            "model": "Qwen/Qwen3-14B",
+            "choices": [
+              {
+                "index": 0,
+                "message": {
+                  "role": "assistant",
+                  "content": "您好，欢迎致电银行服务热线！我是您的客服代表，请问您需要办理什么业务呢？",
+                  "reference": []
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "usage": {
+              "prompt_tokens": 48,
+              "completion_tokens": 21,
+              "total_tokens": 69,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            },
+            "system_fingerprint": ""
+          },
+          "msg": "请求成功",
+          "code": 200
+        },
+        "start_time": "2026-04-20 16:51:21",
+        "end_time": "2026-04-20 16:51:24",
+        "is_final_output": true,
+        "operator_version_id": "8d98a9fa842866a161708abf91de508f",
+        "package_file_hash": null,
+        "max_retries": null,
+        "timeout_ms": null,
+        "retry_interval_ms": null,
+        "retry_count": 0,
+        "timeout_count": 0
+      }
+    ],
+    "flow_json": {
+      "nodes": [
+        {
+          "id": "n1_query_rewriter",
+          "operator_id": "21f919cdfb1f83655474052df2429f25",
+          "name": "查询重写器",
+          "operator_code": "query_rewriter",
+          "operator_version": "1.0.0",
+          "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
+          "published_path": "operators/query_rewriter_1_0_0.zip",
+          "inputs": {
+            "messages": "${messages}",
+            "llm_service": {
+              "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+              "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+              "model_name": "Qwen/Qwen3-14B"
+            },
+            "rewrite_rounds": 2,
+            "expand_size": 3
+          },
+          "operator_name": "重写扩展算子",
+          "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b701",
+          "max_retries": null,
+          "timeout_ms": null,
+          "retry_interval_ms": null,
+          "node_type": "operator"
+        },
+        {
+          "id": "n2_code_processor",
+          "operator_id": null,
+          "name": "代码处理节点",
+          "operator_code": null,
+          "operator_version": null,
+          "operator_version_id": null,
+          "published_path": null,
+          "inputs": {
+            "code": "def main(ctx):\n    import time\n    text = ctx.get('rewritten_query', '')\n    time.sleep(0.1)\n    return {'upper_query': text.upper(), 'length': len(text)}",
+            "rewritten_query": "${n1_query_rewriter.data.rewritten_query}"
+          },
+          "operator_name": null,
+          "operators_type_id": null,
+          "operators_type_name": null,
+          "package_file_hash": null,
+          "max_retries": null,
+          "timeout_ms": null,
+          "retry_interval_ms": null,
+          "node_type": "code"
+        },
+        {
+          "id": "n3_answer_aggregator",
+          "operator_id": "b5e1b6af4b390e1a88abeb43eda02b24",
+          "name": "答案聚合器",
+          "operator_code": "answer_aggregator",
+          "operator_version": "1.0.0",
+          "operator_version_id": "8d98a9fa842866a161708abf91de508f",
+          "published_path": "operators/answer_aggregator_1_0_0.zip",
+          "inputs": {
+            "messages": "${messages}",
+            "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+            "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+            "candidate_docs": "${n8_data_filter.data.candidate_docs}",
+            "llm_service": {
+              "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+              "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+              "model_name": "Qwen/Qwen3-14B"
+            }
+          },
+          "operator_name": "答案聚合算子",
+          "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+          "operators_type_name": "知识问答类别",
+          "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b709",
+          "max_retries": 0,
+          "timeout_ms": 30000,
+          "retry_interval_ms": 200,
+          "node_type": "operator"
+        }
+      ],
+      "edges": [
+        {
+          "source": "n1_query_rewriter",
+          "target": "n2_code_processor",
+          "condition": null
+        },
+        {
+          "source": "n2_code_processor",
+          "target": "n3_answer_aggregator",
+          "condition": null
+        }
+      ],
+      "entry_node": [
+        {
+          "node_id": "n1_query_rewriter",
+          "operator_code": "query_rewriter"
+        }
+      ],
+      "output_nodes": [
+        {
+          "node_id": "n3_answer_aggregator",
+          "operator_code": "answer_aggregator"
+        }
+      ]
+    },
+    "template": {
+      "id": "code_node_test",
+      "name": "代码节点测试模板",
+      "description": "测试内联代码节点串联上下游",
+      "version": "1.0.0"
+    }
+  }
+}
+```
+
+## 5. 算子打包-非流式
+
+### 5.1 接口请求
 
 ```shell
 $ curl -X POST "http://127.0.0.1:8000/runtime/build/operators_wheel" \
@@ -2382,7 +2825,7 @@ $ curl -X POST "http://127.0.0.1:8000/runtime/build/operators_wheel" \
   }'
 ```
 
-### 4.2 接口返回
+### 5.2 接口返回
 
 ```json
 {

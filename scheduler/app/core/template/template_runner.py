@@ -11,6 +11,7 @@ from ..common.config_accessor import ConfigAccessor
 from ..common.retry_timeout_handler import RetryTimeoutHandler
 from ..operator.operator_cache import OperatorCacheManager
 from ..utils.time_utils import TimeUtils
+from .code_executor import CodeExecutor
 
 
 class TemplateRunner:
@@ -135,6 +136,41 @@ class TemplateRunner:
                 log.inputs = resolved
             else:
                 log["inputs"] = resolved
+
+            # 代码节点分支
+            node_type = getattr(node, 'node_type', 'operator')  # 兼容旧版，默认为 operator
+            if node_type == "code":
+                logger.info(f"检测到代码节点: {node.id}，执行内联代码")
+
+                code_str = resolved.get("code")
+                if not code_str:
+                    raise ValueError("代码节点必须提供 'code' 字段")
+
+                timeout_sec = (timeout_ms_val or 30000) / 1000.0
+                upstream_outputs = self.ctx.node_outputs.copy()
+
+                code_result = await CodeExecutor.execute(
+                    code=code_str,
+                    context=resolved,
+                    upstream=upstream_outputs,
+                    timeout_seconds=timeout_sec
+                )
+
+                logger.info(f"代码节点执行成功: {node.id}")
+
+                self.ctx.set_node_output(node.id, code_result)
+
+                if hasattr(log, 'status'):
+                    log.status = NodeStatus.SUCCESS
+                    log.error = None
+                    log.output = code_result
+                else:
+                    log["status"] = NodeStatus.SUCCESS
+                    log["error"] = None
+                    log["output"] = code_result
+
+                # 跳过后面的算子加载与执行流程，直接进入 finally
+                return {"node_id": node.id}
 
             # 异步加载算子目录
             operator_dir = await self.operator_runner.load_operator(node)

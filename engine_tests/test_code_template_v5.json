@@ -1,0 +1,101 @@
+{
+    "trace_id": "test_code_node_001",
+    "stream": false,
+    "template": {
+        "id": "code_node_test",
+        "name": "代码节点测试模板",
+        "description": "测试内联代码节点串联上下游",
+        "version": "1.0.0"
+    },
+    "messages": [
+        {
+            "role": "user",
+            "content": "hello"
+        }
+    ],
+    "flow_json": {
+        "nodes": [
+            {
+                "id": "n1_query_rewriter",
+                "name": "查询重写器",
+                "operator_id": "21f919cdfb1f83655474052df2429f25",
+                "operator_code": "query_rewriter",
+                "operator_name": "重写扩展算子",
+                "operator_version_id": "33975c0d40e2305a28dc164a9b1f44c9",
+                "operator_version": "1.0.0",
+                "published_path": "operators/query_rewriter_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b701",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "inputs": {
+                    "messages": "${messages}",
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    },
+                    "rewrite_rounds": 2,
+                    "expand_size": 3
+                }
+            },
+            {
+                "id": "n2_code_processor",
+                "name": "代码处理节点",
+                "node_type": "code",
+                "inputs": {
+                    "code": "def main(ctx):\n    import time\n    text = ctx.get('rewritten_query', '')\n    time.sleep(0.1)\n    return {'upper_query': text.upper(), 'length': len(text)}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}"
+                }
+            },
+            {
+                "id": "n3_answer_aggregator",
+                "name": "答案聚合器",
+                "operator_id": "b5e1b6af4b390e1a88abeb43eda02b24",
+                "operator_code": "answer_aggregator",
+                "operator_name": "答案聚合算子",
+                "operator_version_id": "8d98a9fa842866a161708abf91de508f",
+                "operator_version": "1.0.0",
+                "published_path": "operators/answer_aggregator_1_0_0.zip",
+                "package_file_hash": "aeafb841ad29d75cd2f9a82274d9b709",
+                "operators_type_id": "b5318c20c54e239e5921d07d23d8ebea",
+                "operators_type_name": "知识问答类别",
+                "max_retries": 0,
+                "timeout_ms": 30000,
+                "retry_interval_ms": 200,
+                "inputs": {
+                    "messages": "${messages}",
+                    "rewritten_query": "${n1_query_rewriter.data.rewritten_query}",
+                    "expanded_queries": "${n1_query_rewriter.data.expanded_queries}",
+                    "candidate_docs": "${n8_data_filter.data.candidate_docs}",
+                    "llm_service": {
+                        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+                        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+                        "model_name": "Qwen/Qwen3-14B"
+                    }
+                }
+            }
+        ],
+        "edges": [
+            {
+                "source": "n1_query_rewriter",
+                "target": "n2_code_processor"
+            },
+            {
+                "source": "n2_code_processor",
+                "target": "n3_answer_aggregator"
+            }
+        ],
+        "entry_node": [
+            {
+                "node_id": "n1_query_rewriter",
+                "operator_code": "query_rewriter"
+            }
+        ],
+        "output_nodes": [
+            {
+                "node_id": "n3_answer_aggregator",
+                "operator_code": "answer_aggregator"
+            }
+        ]
+    }
+}
