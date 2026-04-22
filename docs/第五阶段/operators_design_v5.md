@@ -3713,9 +3713,8 @@ audio_data = response.content  # MP3 格式音频二进制数据
 | `rewritten_query`   | string | 否       | 无     | -        | 问题重写后的输入               | 上游传入（来自重写扩展算子） |
 | `expanded_queries`  | array  | 否       | 无     | -        | 问题扩展后的输入               | 上游传入（来自重写扩展算子） |
 | `messages`          | array  | 是       | 无     | -        | 原始输入（支持多轮会话）       | 上游传入（来自用户原始对话） |
-| `vector_store`      | json   | 是       | 无     | -        | 向量检索库连接信息             | 本轮配置                     |
 | `embedding_service` | json   | 是       | 无     | -        | Embedding服务连接信息          | 本轮配置                     |
-| `index_config`      | array  | 是       | 无     | -        | 索引配置列表（见下方详细说明） | 本轮配置                     |
+| `index_config`      | array  | 是       | 无     | -        | 索引配置列表，每项包含对应的向量库连接信息 | 本轮配置                     |
 
 **index_config 配置项说明：**
 
@@ -3731,11 +3730,13 @@ audio_data = response.content  # MP3 格式音频二进制数据
 | `remove_vector_field` | boolean | 否       | true     | 是否从结果中移除向量字段内容               |
 | `filter_emb`          | string  | 否       | 空字符串 | 向量过滤条件表达式，直接透传给向量库           |
 | `filter_text`         | string  | 否       | 空字符串 | 全文过滤条件表达式，直接透传给全文库           |
+| `vector_store`        | object  | 是       | -        | 当前索引对应的向量检索库连接信息，包含 `TRS_DATABASE_HOSTS`、`TRS_DATABASE_DB`、`TRS_DATABASE_LICENSE` |
 
 **参数校验规则：**
 
-1. 当 `retrieval_mode` 为 `vector` 或 `hybrid` 时，`vector_field` 必须不为空
-2. 当 `retrieval_mode` 为 `fulltext` 时，`text_field` 或 `filter_text` 至少有一项不能为空
+1. 每个 `index_config` 都必须提供自己的 `vector_store`
+2. 当 `retrieval_mode` 为 `vector` 或 `hybrid` 时，`vector_field` 必须不为空
+3. 当 `retrieval_mode` 为 `fulltext` 时，`text_field` 或 `filter_text` 至少有一项不能为空
 
 index_config 示例：
 
@@ -3752,7 +3753,12 @@ index_config 示例：
       "id_field": "content_no",
       "remove_vector_field": true,
       "filter_emb": "is_valid='有效' AND sharing_scope IN ('面向客户','面向员工')",
-      "filter_text": ""
+      "filter_text": "",
+      "vector_store": {
+        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+        "TRS_DATABASE_DB": "knowledge_qa_db",
+        "TRS_DATABASE_LICENSE": "xxxx"
+      }
     },
     {
       "index_name": "faq_index",
@@ -3764,7 +3770,12 @@ index_config 示例：
       "id_field": "content_no",
       "remove_vector_field": true,
       "filter_emb": "",
-      "filter_text": ""
+      "filter_text": "",
+      "vector_store": {
+        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+        "TRS_DATABASE_DB": "knowledge_base_db",
+        "TRS_DATABASE_LICENSE": "xxxx"
+      }
     }
   ]
 }
@@ -3785,11 +3796,6 @@ index_config 示例：
         {"query": "如何解冻信用卡"},
         {"query": "信用卡被冻结的原因"}
     ],
-    "vector_store": {
-        "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
-        "TRS_DATABASE_DB": "index_qa_db",
-        "TRS_DATABASE_LICENSE": "xxxx"
-    },
     "embedding_service": {
         "ModelSDKUrl": "http://21.64.210.175/api/esf/gateway",
         "SourceSysId": "05600004",
@@ -3809,7 +3815,12 @@ index_config 示例：
             "remove_vector_field": true,
             "filter_emb": "is_valid='有效'",
             "filter_text": "",
-            "id_field": "content_no"
+            "id_field": "content_no",
+            "vector_store": {
+                "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+                "TRS_DATABASE_DB": "knowledge_qa_db",
+                "TRS_DATABASE_LICENSE": "xxxx"
+            }
         },
         {
             "index_name": "faq_index",
@@ -3821,7 +3832,12 @@ index_config 示例：
             "id_field": "content_no",
             "remove_vector_field": true,
             "filter_emb": "",
-            "filter_text": ""
+            "filter_text": "",
+            "vector_store": {
+                "TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088",
+                "TRS_DATABASE_DB": "knowledge_base_db",
+                "TRS_DATABASE_LICENSE": "xxxx"
+            }
         }
     ]
 }

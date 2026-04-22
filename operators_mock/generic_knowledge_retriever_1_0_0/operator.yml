@@ -95,91 +95,6 @@ input_params:
         preview: false
         items: []
 
-  - param_id: "vector_store"
-    param_name: "向量检索库连接信息"
-    desc: "向量检索库连接信息"
-    data_type: "object"
-    type: "TYPE_SELECT"
-    default_value: {}
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入向量检索库连接信息"
-    required: true
-    disabled: false
-    preview: true
-    items:
-      - param_id: "TRS_DATABASE_HOSTS"
-        param_name: "向量数据库连接地址"
-        desc: "向量数据库地址"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "http://127.0.0.1:8088"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "向量数据库连接地址"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "TRS_DATABASE_USER"
-        param_name: "用户名"
-        desc: "数据库用户名"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "root"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "数据库用户名"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "TRS_DATABASE_PD"
-        param_name: "密码"
-        desc: "数据库密码"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "数据库密码"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "TRS_DATABASE_DB"
-        param_name: "向量库名"
-        desc: "向量数据库名称"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "向量数据库名称"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "TRS_DATABASE_LICENSE"
-        param_name: "访问令牌"
-        desc: "数据库访问令牌"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "访问令牌"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-
   - param_id: "embedding_service"
     param_name: "Embedding服务配置"
     desc: "Embedding服务连接信息，用于向量检索"
@@ -444,6 +359,62 @@ input_params:
         disabled: false
         preview: true
         items: []
+      - param_id: "vector_store"
+        param_name: "向量检索库连接信息"
+        desc: "当前索引对应的向量检索库连接信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入当前索引的向量检索库连接信息"
+        required: true
+        disabled: false
+        preview: true
+        items:
+          - param_id: "TRS_DATABASE_HOSTS"
+            param_name: "向量数据库连接地址"
+            desc: "向量数据库地址"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: "http://127.0.0.1:8088"
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "向量数据库连接地址"
+            required: true
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "TRS_DATABASE_DB"
+            param_name: "向量库名"
+            desc: "向量数据库名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "向量数据库名称"
+            required: true
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "TRS_DATABASE_LICENSE"
+            param_name: "访问令牌"
+            desc: "数据库访问令牌"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "访问令牌"
+            required: true
+            disabled: false
+            preview: true
+            items: []
 
 output_params:
   - param_id: "retrieval_results"

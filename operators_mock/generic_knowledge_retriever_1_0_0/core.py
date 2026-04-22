@@ -66,6 +66,7 @@ _MOCK_DOC_STORE = [
 def generic_search(
     query: str,
     expanded_queries: List[Dict[str, str]],
+    vector_store: Dict[str, Any],
     embedding_service: Dict[str, Any],
     index_config: Dict[str, Any]
 ) -> Dict[str, Any]:
@@ -75,6 +76,7 @@ def generic_search(
     Args:
         query: 检索查询文本
         expanded_queries: 扩展查询列表
+        vector_store: 当前索引对应的向量库连接信息
         embedding_service: Embedding服务配置
         index_config: 单个索引的配置，包含：
             - index_name: 索引名称
@@ -108,6 +110,7 @@ def generic_search(
     filter_text = index_config.get("filter_text", "")
 
     logger.info(f"开始检索索引: {index_name}")
+    logger.info(f"向量库: {vector_store.get('TRS_DATABASE_DB', '')}")
     logger.info(f"检索模式: {retrieval_mode}, top_k: {top_k}, threshold: {threshold}")
     logger.info(f"查询: {query}")
     if retrieval_mode in ["vector", "hybrid"]:
