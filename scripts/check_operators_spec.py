@@ -43,8 +43,19 @@ DATA_TYPES_ALLOWING_NUMBER_RANGE = {"integer", "float"}
 # RL-005: 允许携带 options 的 type
 TYPES_WITH_OPTIONS = {"TYPE_SELECT", "TYPE_RADIO", "TYPE_CHECKBOX"}
 
-# 服务对象 param_id 集合
-SERVICE_OBJECT_IDS = {"llm_service", "embedding_service", "rerank_service", "vector_store"}
+# RL-BUILTIN: 平台内置服务保留参数的结构定义。
+# 键为保留的 param_id，值为该服务对象必须包含的子字段 param_id 列表（全部为 string 类型）。
+# 当用户定义的参数 param_id 与此处的键匹配时，其结构必须严格符合此定义，
+# 不允许缺字段、多字段或修改子字段类型。
+BUILTIN_SERVICE_SCHEMAS: Dict[str, List[str]] = {
+    "llm_service": ["base_url", "api_key", "model_name"],
+    "embedding_service": ["ModelSDKUrl", "SourceSysId", "ConsumerId", "ServiceAdr", "ServiceAction", "ApiName"],
+    "rerank_service": ["ModelSDKUrl", "SourceSysId", "ConsumerId", "ServiceAdr", "ServiceAction", "ApiName"],
+    "vector_store": ["TRS_DATABASE_HOSTS", "TRS_DATABASE_DB", "TRS_DATABASE_LICENSE"],
+}
+
+# 服务对象 param_id 集合，由 BUILTIN_SERVICE_SCHEMAS 派生，保持单一数据源
+SERVICE_OBJECT_IDS = set(BUILTIN_SERVICE_SCHEMAS.keys())
 
 
 # ---------------------------------------------------------------------------
@@ -62,7 +73,7 @@ def load_yaml(file_path: str) -> Optional[Dict[str, Any]]:
 
 
 def _is_service_object(param_id: Optional[str]) -> bool:
-    """判断是否为服务对象参数（豁免 options/items 校验）"""
+    """判断是否为服务对象参数"""
     return param_id is not None and param_id in SERVICE_OBJECT_IDS
 
 
@@ -88,6 +99,81 @@ def _validate_option_value_type(option_value: str, data_type: str, path: str) ->
         if str(option_value).lower() not in ("true", "false"):
             errors.append(f"错误: [{path}] option 的 value 应为布尔值，因为 data_type 为 boolean")
     return errors, []
+
+
+# ---------------------------------------------------------------------------
+# RL-BUILTIN: 内置服务参数结构校验
+# ---------------------------------------------------------------------------
+
+def _validate_builtin_service(param: Dict[str, Any], path: str) -> bool:
+    """
+    RL-BUILTIN: 校验平台内置服务保留参数的结构合法性。
+
+    规则：
+      1. data_type 必须为 object
+      2. type 必须为 TYPE_SELECT（平台通过下拉选择方式注入服务配置）
+      3. items 必须包含且仅包含规定的子字段（不允许缺失或新增）
+      4. 每个规定子字段的 data_type 必须为 string
+    """
+    ok = True
+    param_id = param.get("param_id")
+    required_fields = BUILTIN_SERVICE_SCHEMAS.get(param_id)
+    if required_fields is None:
+        return ok
+
+    service_id = param_id
+
+    # 规则1: data_type 必须为 object
+    raw_data_type = param.get("data_type")
+    data_type = str(raw_data_type).lower() if raw_data_type is not None else None
+    if data_type != "object":
+        print(f"错误: [{path}] 内置服务参数[{service_id}]的 data_type 必须为 object，不允许修改")
+        ok = False
+
+    # 规则2: type 必须为 TYPE_SELECT
+    if param.get("type") != "TYPE_SELECT":
+        print(f"错误: [{path}] 内置服务参数[{service_id}]的 type 必须为 TYPE_SELECT，不允许修改")
+        ok = False
+
+    # 规则3 & 4: items 必须精确匹配规定的子字段集合，且每个子字段 data_type 为 string
+    items = param.get("items")
+    if not isinstance(items, list) or len(items) == 0:
+        print(f"错误: [{path}] 内置服务参数[{service_id}]的 items 不能为空，"
+              f"必须包含: {', '.join(required_fields)}")
+        return False
+
+    required_set = set(required_fields)
+
+    # 收集实际 item 的 param_id
+    actual_item_map: Dict[str, Dict[str, Any]] = {}
+    for item in items:
+        if isinstance(item, dict) and item.get("param_id"):
+            actual_item_map[item["param_id"]] = item
+
+    # 检测缺失的必要子字段
+    for required in required_fields:
+        if required not in actual_item_map:
+            print(f"错误: [{path}] 内置服务参数[{service_id}]缺少必需子字段: {required}")
+            ok = False
+
+    # 检测不允许的额外子字段
+    for actual in actual_item_map.keys():
+        if actual not in required_set:
+            print(f"错误: [{path}] 内置服务参数[{service_id}]包含不允许的子字段: {actual}，"
+                  f"允许的子字段为: {', '.join(required_fields)}")
+            ok = False
+
+    # 检测各规定子字段的 data_type 是否为 string
+    for required in required_fields:
+        item = actual_item_map.get(required)
+        if item is not None:
+            item_dt = str(item.get("data_type", "")).lower()
+            if item_dt != "string":
+                print(f"错误: [{path}.items.{required}] 内置服务参数[{service_id}]的子字段"
+                      f"[{required}]的 data_type 必须为 string，不允许修改")
+                ok = False
+
+    return ok
 
 
 # ---------------------------------------------------------------------------
@@ -218,12 +304,11 @@ def check_param(param: Dict[str, Any], context: str, is_input_param: bool = True
                         if errs:
                             ok = False
     else:
-        # 非 TYPES_WITH_OPTIONS 不应携带 options
+        # 非 TYPES_WITH_OPTIONS 有 options 时降级为警告（与 Java 一致）
         options = param.get("options")
         if options:
-            print(f"错误: [{context}] type 为 {param_type} 时不应提供 options，"
-                  f"仅 TYPE_SELECT/TYPE_RADIO/TYPE_CHECKBOX 可以有 options")
-            ok = False
+            print(f"警告: [{context}] type 为 {param_type} 时建议不要提供 options，"
+                  f"仅 TYPE_SELECT/TYPE_RADIO/TYPE_CHECKBOX 通常需要 options")
 
     # --- RL-004: multiple 只有 TYPE_SELECT 可以为 true（仅输入参数）---
     if is_input_param and param.get("multiple") is True and param_type != "TYPE_SELECT":
@@ -239,7 +324,8 @@ def check_param(param: Dict[str, Any], context: str, is_input_param: bool = True
             print(f"错误: [{context}] TYPE_FORM_LIST 类型必须提供 items")
             ok = False
     elif param_type == "TYPE_FORM_OBJECT":
-        if not has_items:
+        # 输出参数允许 items 为空（与 Java 一致）
+        if is_input_param and not has_items:
             print(f"错误: [{context}] TYPE_FORM_OBJECT 类型必须提供 items")
             ok = False
     else:
@@ -267,7 +353,14 @@ def check_param(param: Dict[str, Any], context: str, is_input_param: bool = True
             print(f"错误: [{context}] default_value 应为布尔值，因为 data_type 为 boolean")
             ok = False
 
-    # --- 递归校验 items ---
+    # --- RL-BUILTIN: 内置服务参数结构校验 ---
+    # 当 param_id 命中平台保留服务名称时，强制校验其结构必须符合平台规定，
+    # 不允许用户自定义参数结构。
+    if _is_service_object(param_id):
+        if not _validate_builtin_service(param, context):
+            ok = False
+
+    # --- 递归校验 items（内置服务参数的子字段同样经过标准校验）---
     if has_items:
         for i, item in enumerate(items):
             item_path = f"{context}.items[{i}]"
