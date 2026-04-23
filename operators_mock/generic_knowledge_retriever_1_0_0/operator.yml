@@ -363,7 +363,7 @@ input_params:
         param_name: "向量检索库连接信息"
         desc: "当前索引对应的向量检索库连接信息"
         data_type: "object"
-        type: "TYPE_FORM_OBJECT"
+        type: "TYPE_SELECT"
         default_value: {}
         number_range: {}
         options: []
