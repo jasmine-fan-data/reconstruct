@@ -1,0 +1,111 @@
+[
+  {
+    "name": "positive_truncate_recent_messages",
+    "type": "positive",
+    "desc": "规则截断，保留最近对话",
+    "input": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "你是客服助手"
+        },
+        {
+          "role": "user",
+          "content": "第一轮问题"
+        },
+        {
+          "role": "assistant",
+          "content": "第一轮回答"
+        },
+        {
+          "role": "user",
+          "content": "第二轮问题"
+        }
+      ],
+      "strategy": "truncate",
+      "max_tokens": 20,
+      "reserve_turns": 1
+    }
+  },
+  {
+    "name": "positive_empty_messages",
+    "type": "positive",
+    "desc": "空消息列表，查看空输入处理",
+    "input": {
+      "messages": [],
+      "strategy": "truncate"
+    }
+  },
+  {
+    "name": "positive_string_max_tokens",
+    "type": "positive",
+    "desc": "max_tokens 为数字字符串时的兼容处理",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "你好"
+        }
+      ],
+      "strategy": "truncate",
+      "max_tokens": "10"
+    }
+  },
+  {
+    "name": "negative_invalid_strategy",
+    "type": "negative",
+    "desc": "strategy 不在允许范围",
+    "input": {
+      "messages": [],
+      "strategy": "unknown"
+    }
+  },
+  {
+    "name": "fallback_summarize_without_llm",
+    "type": "fallback",
+    "desc": "摘要策略缺少 LLM 配置时的兜底错误",
+    "input": {
+      "messages": [],
+      "strategy": "summarize"
+    }
+  },
+  {
+    "name": "positive_keep_recent_turns",
+    "type": "positive",
+    "desc": "长历史保留最近轮次",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "问题1"
+        },
+        {
+          "role": "user",
+          "content": "问题2"
+        },
+        {
+          "role": "user",
+          "content": "问题3"
+        },
+        {
+          "role": "user",
+          "content": "问题4"
+        },
+        {
+          "role": "user",
+          "content": "问题5"
+        },
+        {
+          "role": "user",
+          "content": "问题6"
+        },
+        {
+          "role": "user",
+          "content": "问题7"
+        }
+      ],
+      "max_tokens": 20,
+      "strategy": "recent"
+    }
+  }
+]

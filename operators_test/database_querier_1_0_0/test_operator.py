@@ -1,4 +1,4 @@
-"""database_querier automated tests.
+"""database_querier_1_0_0 单元测试。
 
 Run: uv run pytest operators_test/database_querier_1_0_0/test_operator.py -v
 """

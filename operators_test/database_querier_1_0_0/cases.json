@@ -1,0 +1,217 @@
+[
+  {
+    "name": "external_valid_select",
+    "type": "external",
+    "desc": "完整 SELECT 输入，需接入真实数据库后查看查询结果",
+    "input": {
+      "db_config": {
+        "host": "127.0.0.1",
+        "port": 3306,
+        "database": "demo_db",
+        "license": "mock-license",
+        "charset": "utf8mb4"
+      },
+      "sql_text": "SELECT id, name FROM employees WHERE id = :id",
+      "query_params": [
+        {
+          "param_name": "id",
+          "param_type": "integer",
+          "param_value": "1"
+        }
+      ],
+      "query_policy": {
+        "allowed_tables": [
+          {
+            "schema": "demo_db",
+            "table": "employees"
+          }
+        ],
+        "max_rows": 10,
+        "require_where": true
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_missing_db_config",
+    "type": "negative",
+    "desc": "缺少 db_config",
+    "input": {
+      "sql_text": "SELECT 1",
+      "query_policy": {
+        "allowed_tables": [
+          {
+            "schema": "demo_db",
+            "table": "employees"
+          }
+        ],
+        "max_rows": 10,
+        "require_where": true
+      }
+    }
+  },
+  {
+    "name": "negative_non_select_sql",
+    "type": "negative",
+    "desc": "拒绝非 SELECT 语句",
+    "input": {
+      "db_config": {
+        "host": "127.0.0.1",
+        "port": 3306,
+        "database": "demo_db",
+        "license": "mock-license",
+        "charset": "utf8mb4"
+      },
+      "sql_text": "DELETE FROM employees WHERE id = :id",
+      "query_params": [
+        {
+          "param_name": "id",
+          "param_type": "integer",
+          "param_value": "1"
+        }
+      ],
+      "query_policy": {
+        "allowed_tables": [
+          {
+            "schema": "demo_db",
+            "table": "employees"
+          }
+        ],
+        "max_rows": 10,
+        "require_where": true
+      }
+    }
+  },
+  {
+    "name": "negative_unauthorized_table",
+    "type": "negative",
+    "desc": "访问未授权表",
+    "input": {
+      "db_config": {
+        "host": "127.0.0.1",
+        "port": 3306,
+        "database": "demo_db",
+        "license": "mock-license",
+        "charset": "utf8mb4"
+      },
+      "sql_text": "SELECT id FROM salaries WHERE id = :id",
+      "query_params": [
+        {
+          "param_name": "id",
+          "param_type": "integer",
+          "param_value": "1"
+        }
+      ],
+      "query_policy": {
+        "allowed_tables": [
+          {
+            "schema": "demo_db",
+            "table": "employees"
+          }
+        ],
+        "max_rows": 10,
+        "require_where": true
+      }
+    }
+  },
+  {
+    "name": "fallback_missing_where",
+    "type": "fallback",
+    "desc": "策略要求 WHERE 时输入不含 WHERE",
+    "input": {
+      "db_config": {
+        "host": "127.0.0.1",
+        "port": 3306,
+        "database": "demo_db",
+        "license": "mock-license",
+        "charset": "utf8mb4"
+      },
+      "sql_text": "SELECT id FROM employees",
+      "query_policy": {
+        "allowed_tables": [
+          {
+            "schema": "demo_db",
+            "table": "employees"
+          }
+        ],
+        "max_rows": 10,
+        "require_where": true
+      }
+    }
+  },
+  {
+    "name": "positive_limit_without_params",
+    "type": "positive",
+    "desc": "合法 SELECT 且不带查询参数",
+    "input": {
+      "db_config": {
+        "host": "127.0.0.1",
+        "port": 3306,
+        "database": "demo_db",
+        "license": "mock-license",
+        "charset": "utf8mb4"
+      },
+      "sql_text": "SELECT id FROM employees WHERE status = \"active\" LIMIT 5",
+      "query_policy": {
+        "allowed_tables": [
+          {
+            "schema": "demo_db",
+            "table": "employees"
+          }
+        ],
+        "max_rows": 10,
+        "require_where": true
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_missing_sql_text",
+    "type": "negative",
+    "desc": "缺少 sql_text",
+    "input": {
+      "db_config": {
+        "host": "127.0.0.1",
+        "port": 3306,
+        "database": "demo_db",
+        "license": "mock-license",
+        "charset": "utf8mb4"
+      },
+      "query_policy": {
+        "allowed_tables": [
+          {
+            "schema": "demo_db",
+            "table": "employees"
+          }
+        ],
+        "max_rows": 10,
+        "require_where": true
+      }
+    }
+  },
+  {
+    "name": "negative_exceed_max_rows",
+    "type": "negative",
+    "desc": "LIMIT 超过策略最大行数",
+    "input": {
+      "db_config": {
+        "host": "127.0.0.1",
+        "port": 3306,
+        "database": "demo_db",
+        "license": "mock-license",
+        "charset": "utf8mb4"
+      },
+      "sql_text": "SELECT id FROM employees WHERE id > 0 LIMIT 999",
+      "query_policy": {
+        "allowed_tables": [
+          {
+            "schema": "demo_db",
+            "table": "employees"
+          }
+        ],
+        "max_rows": 10,
+        "require_where": true
+      }
+    }
+  }
+]

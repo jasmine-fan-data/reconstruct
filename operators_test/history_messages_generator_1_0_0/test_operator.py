@@ -1,5 +1,4 @@
-# -*- coding: utf-8 -*-
-"""history_messages_generator automated tests.
+"""history_messages_generator_1_0_0 单元测试。
 
 Run: uv run pytest operators_test/history_messages_generator_1_0_0/test_operator.py -v
 """

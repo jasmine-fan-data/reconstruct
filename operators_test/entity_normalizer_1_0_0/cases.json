@@ -10,7 +10,8 @@
       "vector_store": {},
       "embedding_service": {},
       "index_config": []
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "org_vector_fallback",
@@ -39,7 +40,8 @@
           "top_k": 3
         }
       ]
-    }
+    },
+    "type": "fallback"
   },
   {
     "name": "industry_success",
@@ -67,7 +69,8 @@
         }
       ],
       "retrieve_score": 0.3
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "org_not_found",
@@ -80,7 +83,8 @@
       "vector_store": {},
       "embedding_service": {},
       "index_config": []
-    }
+    },
+    "type": "fallback"
   },
   {
     "name": "invalid_entity_type",
@@ -88,7 +92,8 @@
     "input": {
       "entities": "北京分行",
       "entity_type": "bank"
-    }
+    },
+    "type": "negative"
   },
   {
     "name": "industry_missing_vector_store",
@@ -96,6 +101,7 @@
     "input": {
       "entities": "金融业",
       "entity_type": "industry"
-    }
+    },
+    "type": "negative"
   }
 ]

@@ -1,4 +1,7 @@
-# -*- coding: utf-8 -*-
+"""answer_evaluator_1_0_0 单元测试。
+
+Run: uv run pytest operators_test/answer_evaluator_1_0_0/test_operator.py -v
+"""
 
 import json
 import os

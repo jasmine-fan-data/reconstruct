@@ -1,6 +1,5 @@
-"""faq_generator automated tests.
+"""faq_generator_1_0_0 单元测试。
 
-Design doc: docs/第四阶段/operators_design_v4.md 3.4.19
 Run: uv run pytest operators_test/faq_generator_1_0_0/test_operator.py -v
 """
 
@@ -8,9 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 
-from operators_test.utils import assert_response_shape, load_operator_main, operator_dir, output_param_ids
+from operators_test.utils import load_operator_main, operator_dir, output_param_ids
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]

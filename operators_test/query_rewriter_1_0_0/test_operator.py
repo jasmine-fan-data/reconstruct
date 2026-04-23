@@ -1,4 +1,4 @@
-"""query_rewriter_1_0_0 单元测试（Mock LLM，不发起网络请求）。
+"""query_rewriter_1_0_0 单元测试。
 
 Run: uv run pytest operators_test/query_rewriter_1_0_0/test_operator.py -v
 """

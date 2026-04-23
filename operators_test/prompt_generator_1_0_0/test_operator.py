@@ -1,15 +1,6 @@
-# -*- coding: utf-8 -*-
-"""
-Prompt Generator 算子自动化测试
+"""prompt_generator_1_0_0 单元测试。
 
-测试覆盖：
-1. 参数校验 - 必填参数、类型、格式验证
-2. 异常处理 - LLM服务调用失败、超时、格式错误等
-3. 核心逻辑 - generate/optimize 两种模式
-4. 边界情况 - 超长文本、空值处理、参数trim
-5. 输出对齐 - 与operator.yml定义的输出参数一致
-
-Run: uv run pytest -s operators_test/prompt_generator_1_0_0/test_operator.py -v
+Run: uv run pytest operators_test/prompt_generator_1_0_0/test_operator.py -v
 """
 
 from __future__ import annotations

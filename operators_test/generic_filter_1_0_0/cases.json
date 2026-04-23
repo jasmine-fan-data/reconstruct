@@ -23,7 +23,8 @@
         ],
         "expression": "c1 AND c2"
       }
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "nested_path_and_not",
@@ -49,7 +50,8 @@
         ],
         "expression": "c1 OR NOT c2"
       }
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "exists_and_array_membership",
@@ -75,7 +77,8 @@
         ],
         "expression": "c1 AND c2"
       }
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "not_exists_and_not_in",
@@ -101,7 +104,8 @@
         ],
         "expression": "c1 OR c2"
       }
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "boolean_and_not_contains",
@@ -127,7 +131,8 @@
         ],
         "expression": "c1 AND c2"
       }
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "empty_input_docs",
@@ -146,7 +151,8 @@
         ],
         "expression": "c1"
       }
-    }
+    },
+    "type": "fallback"
   },
   {
     "name": "invalid_expression_unknown_condition",
@@ -165,6 +171,7 @@
         ],
         "expression": "c1 AND c2"
       }
-    }
+    },
+    "type": "negative"
   }
 ]

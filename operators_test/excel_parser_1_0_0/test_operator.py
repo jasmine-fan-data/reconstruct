@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
-"""excel_parser_1_0_0 单元测试
+"""excel_parser_1_0_0 单元测试。
 
-Run:
-    .venv\\Scripts\\python -m pytest operators_test/excel_parser_1_0_0 -v
+Run: uv run pytest operators_test/excel_parser_1_0_0/test_operator.py -v
 """
 
 from __future__ import annotations

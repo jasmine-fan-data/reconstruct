@@ -1,0 +1,91 @@
+[
+  {
+    "name": "positive_openai_format",
+    "type": "positive",
+    "desc": "OpenAI 标准消息格式",
+    "input": {
+      "raw_messages": "[{\"role\": \"user\", \"content\": \"你好\"}, {\"role\": \"assistant\", \"content\": \"你好！\"}]",
+      "source_format": "openai"
+    }
+  },
+  {
+    "name": "positive_platform_format",
+    "type": "positive",
+    "desc": "平台 query/answer 格式",
+    "input": {
+      "raw_messages": "[{\"query\": \"Q1\", \"answer\": \"A1\"}]",
+      "source_format": "platform"
+    }
+  },
+  {
+    "name": "positive_custom_format",
+    "type": "positive",
+    "desc": "自定义字段映射格式",
+    "input": {
+      "raw_messages": "[{\"sender\": \"customer\", \"text\": \"你好\"}, {\"sender\": \"agent\", \"text\": \"你好！\"}]",
+      "source_format": "custom",
+      "field_mapping": {
+        "role_field": "sender",
+        "content_field": "text",
+        "role_values": [
+          {
+            "before": "customer",
+            "after": "user"
+          },
+          {
+            "before": "agent",
+            "after": "assistant"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "negative_invalid_json",
+    "type": "negative",
+    "desc": "raw_messages 不是合法 JSON",
+    "input": {
+      "raw_messages": "{bad",
+      "source_format": "openai"
+    }
+  },
+  {
+    "name": "fallback_empty_history_with_query",
+    "type": "fallback",
+    "desc": "空历史时追加当前问题",
+    "input": {
+      "raw_messages": "[]",
+      "source_format": "openai",
+      "query": "当前问题"
+    }
+  },
+  {
+    "name": "positive_trim_max_rounds",
+    "type": "positive",
+    "desc": "按最大轮数裁剪历史",
+    "input": {
+      "raw_messages": "[{\"role\":\"user\",\"content\":\"Q1\"},{\"role\":\"assistant\",\"content\":\"A1\"},{\"role\":\"user\",\"content\":\"Q2\"}]",
+      "source_format": "openai",
+      "max_rounds": 1
+    }
+  },
+  {
+    "name": "negative_missing_custom_mapping",
+    "type": "negative",
+    "desc": "custom 格式缺少字段映射",
+    "input": {
+      "raw_messages": "[{\"speaker\":\"u\",\"text\":\"你好\"}]",
+      "source_format": "custom"
+    }
+  },
+  {
+    "name": "fallback_query_only",
+    "type": "fallback",
+    "desc": "无历史时只追加当前问题",
+    "input": {
+      "raw_messages": "",
+      "source_format": "openai",
+      "query": "请总结当前问题"
+    }
+  }
+]

@@ -9,7 +9,8 @@
       "max_corpus_size": 120,
       "max_content_size": 50,
       "deduplicate": true
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "summary_llm",
@@ -23,11 +24,13 @@
       "custom_prompt": "",
       "deduplicate": true,
       "llm_service": {
-        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
         "model_name": "Qwen/Qwen3-14B"
       }
-    }
+    },
+    "type": "positive",
+    "slow": true
   },
   {
     "name": "fact_extract_llm",
@@ -41,10 +44,55 @@
       "custom_prompt": "",
       "deduplicate": true,
       "llm_service": {
-        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
         "model_name": "Qwen/Qwen3-14B"
       }
+    },
+    "type": "positive",
+    "slow": true
+  },
+  {
+    "name": "negative_empty_raw_text",
+    "type": "negative",
+    "desc": "原始文本为空",
+    "input": {
+      "raw_text": "",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "chunk_size": 500
     }
+  },
+  {
+    "name": "negative_invalid_chunk_size",
+    "type": "negative",
+    "desc": "chunk_size 非法",
+    "input": {
+      "raw_text": "测试文本",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "chunk_size": 0
+    }
+  },
+  {
+    "name": "fallback_short_raw_text",
+    "type": "fallback",
+    "desc": "短文本生成知识片段",
+    "input": {
+      "raw_text": "信用卡申请需要身份证。",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "chunk_size": 500
+    },
+    "slow": true
   }
 ]

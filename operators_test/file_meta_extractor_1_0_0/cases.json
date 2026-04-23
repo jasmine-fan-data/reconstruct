@@ -1,0 +1,61 @@
+[
+  {
+    "name": "positive_text_file",
+    "type": "positive",
+    "desc": "提取文本文件元信息",
+    "input": {
+      "file_data": "SGVsbG8gV29ybGQK",
+      "file_name": "hello.txt"
+    }
+  },
+  {
+    "name": "positive_pdf_file",
+    "type": "positive",
+    "desc": "提取 PDF 文件元信息",
+    "input": {
+      "file_data": "JVBERi0xLjcKJcK1wrYKJSBXcml0dGVuIGJ5IE11UERGIDEuMjcuMgoKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFIvSW5mbzw8L1Byb2R1Y2VyKE11UERGIDEuMjcuMik+Pj4+CmVuZG9iagoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0NvdW50IDEvS2lkc1s0IDAgUl0+PgplbmRvYmoKCjMgMCBvYmoKPDwvRm9udDw8L2hlbHYgNSAwIFI+Pj4+CmVuZG9iagoKNCAwIG9iago8PC9UeXBlL1BhZ2UvTWVkaWFCb3hbMCAwIDU5NSA4NDJdL1JvdGF0ZSAwL1Jlc291cmNlcyAzIDAgUi9QYXJlbnQgMiAwIFIvQ29udGVudHNbNiAwIFIgNyAwIFJdPj4KZW5kb2JqCgo1IDAgb2JqCjw8L1R5cGUvRm9udC9TdWJ0eXBlL1R5cGUxL0Jhc2VGb250L0hlbHZldGljYS9FbmNvZGluZy9XaW5BbnNpRW5jb2Rpbmc+PgplbmRvYmoKCjYgMCBvYmoKPDwvTGVuZ3RoIDc2Pj4Kc3RyZWFtCgpxCkJUCjEgMCAwIDEgNzIgNzYyIFRtCi9oZWx2IDE2IFRmIFs8NTA0NDQ2MjA0MzYxNzM2NTIwNTQ2OTc0NmM2NT5dVEoKRVQKUQoKZW5kc3RyZWFtCmVuZG9iagoKNyAwIG9iago8PC9MZW5ndGggOTYvRmlsdGVyL0ZsYXRlRGVjb2RlPj4Kc3RyZWFtCnjaLYgxCoBADAT7vCI/MMnlEgWxEGzshOvE8sRCCxvfbwTZZZhduGEswEgRRpeoYLmgOer5IIfvuPZZrbXOk9BPFsqkqhaejD1ZFvL4XYzNP8ZqpQ5bmWEqsMALsp4WpwplbmRzdHJlYW0KZW5kb2JqCgp4cmVmCjAgOAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwNDIgMDAwMDAgbiAKMDAwMDAwMDEyMCAwMDAwMCBuIAowMDAwMDAwMTcyIDAwMDAwIG4gCjAwMDAwMDAyMTMgMDAwMDAgbiAKMDAwMDAwMDMyNiAwMDAwMCBuIAowMDAwMDAwNDE1IDAwMDAwIG4gCjAwMDAwMDA1NDAgMDAwMDAgbiAKCnRyYWlsZXIKPDwvU2l6ZSA4L1Jvb3QgMSAwIFIvSURbPDQwMkEyQzBCQzM4MkMzQkNDMkFCQzM4OEMzOEM1RUMyPjxENTZCNkEwRkM0NDNFQjE3Q0NBNzNDMEUxNUYzOERGOD5dPj4Kc3RhcnR4cmVmCjcwNAolJUVPRgo=",
+      "file_name": "case.pdf"
+    }
+  },
+  {
+    "name": "positive_png_file",
+    "type": "positive",
+    "desc": "提取图片文件元信息",
+    "input": {
+      "file_data": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP8z4AATEhsPBwAM9EBBzDn4UwAAAAASUVORK5CYII=",
+      "file_name": "case.png"
+    }
+  },
+  {
+    "name": "negative_missing_file_data",
+    "type": "negative",
+    "desc": "缺少 file_data",
+    "input": {}
+  },
+  {
+    "name": "fallback_unknown_binary",
+    "type": "fallback",
+    "desc": "未知二进制内容的兜底识别",
+    "input": {
+      "file_data": "AAECAw==",
+      "file_name": "unknown.bin"
+    }
+  },
+  {
+    "name": "positive_pdf_metadata",
+    "type": "positive",
+    "desc": "提取 pdf 元信息",
+    "input": {
+      "file_content": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0NvdW50IDEvS2lkc1szIDAgUl0+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0vQ29udGVudHMgNCAwIFIvUmVzb3VyY2VzPDwvRm9udDw8L0YxIDUgMCBSPj4+Pj4+ZW5kb2JqCjQgMCBvYmo8PC9MZW5ndGggNDQ+PnN0cmVhbQpCVCAvRjEgMTIgVGYgMjAgMTAwIFRkIChIZWxsbyBQREYpIFRqIEVUCmVuZHN0cmVhbSBlbmRvYmoKNSAwIG9iajw8L1R5cGUvRm9udC9TdWJ0eXBlL1R5cGUxL0Jhc2VGb250L0hlbHZldGljYT4+ZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDIzNCAwMDAwMCBuIAowMDAwMDAwMzI4IDAwMDAwIG4gCnRyYWlsZXI8PC9TaXplIDYvUm9vdCAxIDAgUj4+CnN0YXJ0eHJlZgozOTgKJSVFT0Y=",
+      "file_name": "demo.pdf"
+    }
+  },
+  {
+    "name": "fallback_missing_file_name",
+    "type": "fallback",
+    "desc": "缺少文件名时根据内容兜底识别",
+    "input": {
+      "file_content": "56ys5LiA6KGM5paH5pysCuesrOS6jOihjOaWh+acrA=="
+    }
+  }
+]

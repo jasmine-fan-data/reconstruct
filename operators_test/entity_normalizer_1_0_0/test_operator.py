@@ -1,4 +1,4 @@
-"""entity_normalizer automated tests.
+"""entity_normalizer_1_0_0 单元测试。
 
 Run: uv run pytest operators_test/entity_normalizer_1_0_0/test_operator.py -v
 """

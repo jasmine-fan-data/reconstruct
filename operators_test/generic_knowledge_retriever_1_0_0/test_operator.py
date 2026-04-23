@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
-"""generic_knowledge_retriever automated tests.
+"""generic_knowledge_retriever_1_0_0 单元测试。
 
-Run: uv run pytest operators_test/generic_knowledge_retriever_1_0_0/test_operator.py -q
+Run: uv run pytest operators_test/generic_knowledge_retriever_1_0_0/test_operator.py -v
 """
 
 from __future__ import annotations

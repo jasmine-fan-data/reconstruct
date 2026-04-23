@@ -5,20 +5,47 @@
     "input": {
       "content": "合同编号：A-2026-001。甲方：上海某某公司；乙方：北京某某公司。签署日期：2026-03-01。金额：123456.78 元。",
       "schema": [
-        {"field_name": "contract_no", "field_type": "string", "field_desc": "合同编号", "required": true},
-        {"field_name": "party_a", "field_type": "string", "field_desc": "甲方名称", "required": true},
-        {"field_name": "party_b", "field_type": "string", "field_desc": "乙方名称", "required": true},
-        {"field_name": "sign_date", "field_type": "string", "field_desc": "签署日期", "required": false},
-        {"field_name": "amount", "field_type": "float", "field_desc": "合同金额（数字）", "required": false}
+        {
+          "field_name": "contract_no",
+          "field_type": "string",
+          "field_desc": "合同编号",
+          "required": true
+        },
+        {
+          "field_name": "party_a",
+          "field_type": "string",
+          "field_desc": "甲方名称",
+          "required": true
+        },
+        {
+          "field_name": "party_b",
+          "field_type": "string",
+          "field_desc": "乙方名称",
+          "required": true
+        },
+        {
+          "field_name": "sign_date",
+          "field_type": "string",
+          "field_desc": "签署日期",
+          "required": false
+        },
+        {
+          "field_name": "amount",
+          "field_type": "float",
+          "field_desc": "合同金额（数字）",
+          "required": false
+        }
       ],
       "extraction_mode": "strict",
       "custom_prompt": "",
       "llm_service": {
-        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
         "model_name": "Qwen/Qwen3-14B"
       }
-    }
+    },
+    "type": "positive",
+    "slow": true
   },
   {
     "name": "schema_empty",
@@ -29,11 +56,13 @@
       "extraction_mode": "strict",
       "custom_prompt": "",
       "llm_service": {
-        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-        "api_key": "sk-demo",
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
         "model_name": "Qwen/Qwen3-14B"
       }
-    }
+    },
+    "type": "negative",
+    "slow": true
   },
   {
     "name": "invalid_extraction_mode",
@@ -41,14 +70,97 @@
     "input": {
       "content": "test",
       "schema": [
-        {"field_name": "contract_no", "field_type": "string", "field_desc": "合同编号", "required": true}
+        {
+          "field_name": "contract_no",
+          "field_type": "string",
+          "field_desc": "合同编号",
+          "required": true
+        }
       ],
       "extraction_mode": "bad_mode",
       "custom_prompt": "",
       "llm_service": {
-        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-        "api_key": "sk-demo",
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
         "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "type": "negative",
+    "slow": true
+  },
+  {
+    "name": "positive_loose_mode_with_custom_prompt",
+    "type": "positive",
+    "desc": "宽松模式加自定义提示词",
+    "input": {
+      "content": "联系人：李四，电话：13800000000。",
+      "schema": [
+        {
+          "field_name": "name",
+          "field_type": "string",
+          "field_desc": "姓名",
+          "required": true
+        },
+        {
+          "field_name": "phone",
+          "field_type": "string",
+          "field_desc": "手机号",
+          "required": false
+        }
+      ],
+      "extraction_mode": "loose",
+      "custom_prompt": "只输出 JSON",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_empty_content",
+    "type": "negative",
+    "desc": "待抽取内容为空",
+    "input": {
+      "content": "",
+      "schema": [
+        {
+          "field_name": "name",
+          "field_type": "string",
+          "field_desc": "姓名",
+          "required": true
+        }
+      ],
+      "extraction_mode": "strict",
+      "custom_prompt": "",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    }
+  },
+  {
+    "name": "negative_invalid_field_type",
+    "type": "negative",
+    "desc": "schema 字段类型非法",
+    "input": {
+      "content": "姓名：李四",
+      "schema": [
+        {
+          "field_name": "name",
+          "field_type": "unknown",
+          "field_desc": "姓名",
+          "required": true
+        }
+      ],
+      "extraction_mode": "strict",
+      "custom_prompt": "",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
       }
     }
   }

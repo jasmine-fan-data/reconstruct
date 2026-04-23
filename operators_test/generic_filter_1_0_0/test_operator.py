@@ -1,6 +1,6 @@
-"""generic_filter automated tests.
+"""generic_filter_1_0_0 单元测试。
 
-Run: ./.venv/bin/pytest -s operators_test/generic_filter_1_0_0/test_operator.py
+Run: uv run pytest operators_test/generic_filter_1_0_0/test_operator.py -v
 """
 
 from __future__ import annotations

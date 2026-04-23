@@ -1,0 +1,89 @@
+[
+  {
+    "name": "external_generate_prompt",
+    "type": "external",
+    "desc": "generate 模式示例，需替换为可用 LLM 服务",
+    "input": {
+      "input_prompt": "写一个理财产品推荐提示词",
+      "generate_type": "generate",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_optimize_prompt",
+    "type": "external",
+    "desc": "optimize 模式示例，需替换为可用 LLM 服务",
+    "input": {
+      "input_prompt": "帮我写提示词",
+      "generate_type": "optimize",
+      "exta_info": "要求结构清晰",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_empty_input_prompt",
+    "type": "negative",
+    "desc": "input_prompt 为空",
+    "input": {
+      "input_prompt": "",
+      "generate_type": "generate",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_invalid_generate_type",
+    "type": "negative",
+    "desc": "generate_type 非法",
+    "input": {
+      "input_prompt": "测试",
+      "generate_type": "invalid_type",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "fallback_missing_base_url",
+    "type": "fallback",
+    "desc": "LLM 配置缺少 base_url",
+    "input": {
+      "input_prompt": "测试",
+      "generate_type": "generate",
+      "llm_service": {
+        "api_key": "test-api-key",
+        "model_name": "m"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_with_variables",
+    "type": "positive",
+    "desc": "模板变量完整替换",
+    "input": {
+      "template": "请根据{topic}生成{count}个问题",
+      "variables": {
+        "topic": "报销制度",
+        "count": "3"
+      }
+    }
+  }
+]

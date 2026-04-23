@@ -1,0 +1,108 @@
+[
+  {
+    "name": "positive_high_score_doc",
+    "type": "positive",
+    "desc": "单篇高分文档允许继续",
+    "input": {
+      "question": "信用卡怎么提额？",
+      "candidate_docs": [
+        {
+          "content": "提额需要良好记录",
+          "score": 0.85
+        }
+      ],
+      "min_docs": 1
+    }
+  },
+  {
+    "name": "positive_clear_quality_head",
+    "type": "positive",
+    "desc": "多篇文档高质量头部明显",
+    "input": {
+      "question": "测试",
+      "candidate_docs": [
+        {
+          "content": "A",
+          "score": 0.95
+        },
+        {
+          "content": "B",
+          "score": 0.92
+        },
+        {
+          "content": "C",
+          "score": 0.4
+        }
+      ],
+      "min_docs": 1
+    }
+  },
+  {
+    "name": "negative_missing_question",
+    "type": "negative",
+    "desc": "缺少 question",
+    "input": {
+      "candidate_docs": []
+    }
+  },
+  {
+    "name": "fallback_empty_docs",
+    "type": "fallback",
+    "desc": "无召回结果时 fallback",
+    "input": {
+      "question": "测试",
+      "candidate_docs": []
+    }
+  },
+  {
+    "name": "fallback_low_score_docs",
+    "type": "fallback",
+    "desc": "低分文档建议重试",
+    "input": {
+      "question": "信用卡怎么提额？",
+      "candidate_docs": [
+        {
+          "content": "无关内容",
+          "score": 0.05
+        }
+      ],
+      "min_docs": 1,
+      "min_top_score": 0.3
+    }
+  },
+  {
+    "name": "positive_enough_docs_mid_score",
+    "type": "positive",
+    "desc": "文档数量满足但分数中等",
+    "input": {
+      "question": "贷款材料",
+      "candidate_docs": [
+        {
+          "content": "贷款需要身份证",
+          "score": 0.45
+        },
+        {
+          "content": "还需要收入证明",
+          "score": 0.42
+        }
+      ],
+      "min_docs": 2,
+      "min_top_score": 0.4
+    }
+  },
+  {
+    "name": "negative_invalid_doc_score",
+    "type": "negative",
+    "desc": "候选文档分数字段类型异常",
+    "input": {
+      "question": "贷款材料",
+      "candidate_docs": [
+        {
+          "content": "贷款需要身份证",
+          "score": "high"
+        }
+      ],
+      "min_docs": 1
+    }
+  }
+]

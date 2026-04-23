@@ -1,0 +1,69 @@
+[
+  {
+    "name": "positive_base64_text",
+    "type": "positive",
+    "desc": "base64 文本文件转标准输出",
+    "input": {
+      "file_data": "SGVsbG8gV29ybGQK",
+      "input_format": "base64",
+      "file_name": "hello.txt"
+    }
+  },
+  {
+    "name": "positive_base64_without_name",
+    "type": "positive",
+    "desc": "未提供文件名时查看默认信息",
+    "input": {
+      "file_data": "SGVsbG8gV29ybGQK",
+      "input_format": "base64"
+    }
+  },
+  {
+    "name": "negative_missing_file_data",
+    "type": "negative",
+    "desc": "缺少 file_data",
+    "input": {
+      "input_format": "base64"
+    }
+  },
+  {
+    "name": "negative_invalid_base64",
+    "type": "negative",
+    "desc": "非法 base64 内容",
+    "input": {
+      "file_data": "not-valid-base64!!",
+      "input_format": "base64"
+    }
+  },
+  {
+    "name": "fallback_private_url_blocked",
+    "type": "fallback",
+    "desc": "URL 指向受限地址时被拒绝",
+    "input": {
+      "file_data": "http://127.0.0.1/a.txt",
+      "input_format": "url"
+    }
+  },
+  {
+    "name": "positive_txt_to_markdown",
+    "type": "positive",
+    "desc": "txt 转 markdown",
+    "input": {
+      "file_content": "56ys5LiA6KGM5paH5pysCuesrOS6jOihjOaWh+acrA==",
+      "source_format": "txt",
+      "target_format": "md",
+      "file_name": "demo.txt"
+    }
+  },
+  {
+    "name": "negative_unsupported_target_format",
+    "type": "negative",
+    "desc": "不支持的目标格式",
+    "input": {
+      "file_content": "56ys5LiA6KGM5paH5pysCuesrOS6jOihjOaWh+acrA==",
+      "source_format": "txt",
+      "target_format": "exe",
+      "file_name": "demo.txt"
+    }
+  }
+]

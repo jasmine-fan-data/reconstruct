@@ -26,7 +26,8 @@
       ],
       "citation_format": "bracket_number",
       "similarity_threshold": 0.55
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "single_doc_multiple_sentences",
@@ -46,7 +47,8 @@
       ],
       "citation_format": "bracket_number",
       "similarity_threshold": 0.55
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "no_match_due_to_high_threshold",
@@ -66,6 +68,60 @@
       ],
       "citation_format": "bracket_number",
       "similarity_threshold": 0.99
+    },
+    "type": "fallback"
+  },
+  {
+    "name": "negative_empty_answer",
+    "type": "negative",
+    "desc": "answer 为空",
+    "input": {
+      "answer": "",
+      "candidate_docs": [
+        {
+          "content_no": "cn-1",
+          "content": "员工每年享有5天带薪年假。",
+          "score": 0.8,
+          "metadata": {
+            "doc_id": "doc_001",
+            "name": "测试文档.pdf"
+          }
+        }
+      ],
+      "citation_format": "bracket_number",
+      "similarity_threshold": 0.55
+    }
+  },
+  {
+    "name": "fallback_empty_candidate_docs",
+    "type": "fallback",
+    "desc": "没有候选文档时保留原答案",
+    "input": {
+      "answer": "员工每年享有5天带薪年假。",
+      "candidate_docs": [],
+      "citation_format": "bracket_number",
+      "similarity_threshold": 0.55
+    }
+  },
+  {
+    "name": "positive_parentheses_format",
+    "type": "positive",
+    "desc": "使用括号编号格式生成引用",
+    "input": {
+      "answer": "贷款审批需要收入证明。",
+      "candidate_docs": [
+        {
+          "content_no": "cn-2",
+          "content": "贷款审批需要提交收入证明和身份证。",
+          "score": 0.91,
+          "metadata": {
+            "doc_id": "doc_loan",
+            "name": "贷款流程.pdf"
+          }
+        }
+      ],
+      "citation_format": "parentheses_number",
+      "similarity_threshold": 0.5
     }
   }
 ]

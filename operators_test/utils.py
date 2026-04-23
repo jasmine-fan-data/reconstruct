@@ -105,6 +105,16 @@ def load_cases(cases_path: Path) -> list[dict[str, Any]]:
         return json.load(fh)
 
 
+def print_case_result(operator_name: str, case: dict[str, Any], result: dict[str, Any]) -> None:
+    """按统一格式打印用例输入和算子输出，便于人工验收。"""
+
+    print(f"\n[{operator_name}] {case['name']}: {case.get('desc', '')}")
+    print("输入：")
+    print(json.dumps(case["input"], ensure_ascii=False, indent=2))
+    print("输出：")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
 def load_operator_yml(operator_dir: Path) -> dict[str, Any]:
     with (Path(operator_dir) / "operator.yml").open("r", encoding="utf-8") as fh:
         return yaml.safe_load(fh)

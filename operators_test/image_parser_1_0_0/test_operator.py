@@ -1,4 +1,7 @@
-"""image_parser_1_0_0 单元测试。"""
+"""image_parser_1_0_0 单元测试。
+
+Run: uv run pytest operators_test/image_parser_1_0_0/test_operator.py -v
+"""
 
 from __future__ import annotations
 

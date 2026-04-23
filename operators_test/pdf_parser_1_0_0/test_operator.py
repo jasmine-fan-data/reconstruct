@@ -1,7 +1,6 @@
-r"""pdf_parser automated tests.
+"""pdf_parser_1_0_0 单元测试。
 
-Run:
-uv run --python .\.venv\Scripts\python.exe -m pytest operators_test/pdf_parser_1_0_0 -v
+Run: uv run pytest operators_test/pdf_parser_1_0_0/test_operator.py -v
 """
 
 from __future__ import annotations

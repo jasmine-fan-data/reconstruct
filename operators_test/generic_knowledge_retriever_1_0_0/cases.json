@@ -1,0 +1,168 @@
+[
+  {
+    "name": "external_vector_retrieve",
+    "type": "external",
+    "desc": "完整向量检索配置，需接入真实检索环境后查看召回结果",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "信用卡被冻结怎么办？"
+        }
+      ],
+      "embedding_service": {
+        "ModelSDKUrl": "mock-sdk",
+        "SourceSysId": "mock-source",
+        "ConsumerId": "mock-consumer",
+        "ServiceAdr": "mock-service",
+        "ServiceAction": "mock-action",
+        "ApiName": "mock-api"
+      },
+      "index_config": [
+        {
+          "index_name": "knowledge_base_1",
+          "top_k": 3,
+          "threshold": 0.7,
+          "retrieval_mode": "vector",
+          "vector_field": "feature",
+          "text_field": "content",
+          "id_field": "content_no",
+          "remove_vector_field": true,
+          "vector_store": {
+            "TRS_DATABASE_HOSTS": "mock-host",
+            "TRS_DATABASE_DB": "mock-db",
+            "TRS_DATABASE_LICENSE": "mock-license"
+          }
+        }
+      ]
+    },
+    "slow": true
+  },
+  {
+    "name": "external_with_rewritten_query",
+    "type": "external",
+    "desc": "带 rewritten_query 的检索输入",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "卡冻了咋办"
+        }
+      ],
+      "rewritten_query": "信用卡被冻结如何处理",
+      "embedding_service": {
+        "ModelSDKUrl": "mock-sdk",
+        "SourceSysId": "mock-source",
+        "ConsumerId": "mock-consumer",
+        "ServiceAdr": "mock-service",
+        "ServiceAction": "mock-action",
+        "ApiName": "mock-api"
+      },
+      "index_config": [
+        {
+          "index_name": "knowledge_base_1",
+          "top_k": 1,
+          "vector_store": {
+            "TRS_DATABASE_HOSTS": "mock-host",
+            "TRS_DATABASE_DB": "mock-db",
+            "TRS_DATABASE_LICENSE": "mock-license"
+          }
+        }
+      ]
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_missing_embedding_service",
+    "type": "negative",
+    "desc": "缺少 embedding_service",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ],
+      "index_config": []
+    }
+  },
+  {
+    "name": "negative_index_missing_vector_store",
+    "type": "negative",
+    "desc": "index_config 缺少 vector_store",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ],
+      "embedding_service": {
+        "ModelSDKUrl": "mock-sdk",
+        "SourceSysId": "mock-source",
+        "ConsumerId": "mock-consumer",
+        "ServiceAdr": "mock-service",
+        "ServiceAction": "mock-action",
+        "ApiName": "mock-api"
+      },
+      "index_config": [
+        {
+          "index_name": "knowledge_base_1",
+          "top_k": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "fallback_empty_messages",
+    "type": "fallback",
+    "desc": "空 messages 的参数兜底",
+    "input": {
+      "messages": [],
+      "embedding_service": {
+        "ModelSDKUrl": "mock-sdk",
+        "SourceSysId": "mock-source",
+        "ConsumerId": "mock-consumer",
+        "ServiceAdr": "mock-service",
+        "ServiceAction": "mock-action",
+        "ApiName": "mock-api"
+      },
+      "index_config": []
+    }
+  },
+  {
+    "name": "positive_keyword_only",
+    "type": "positive",
+    "desc": "仅关键词检索配置",
+    "input": {
+      "query": "信用卡申请",
+      "retrieval_mode": "keyword",
+      "top_k": 3,
+      "vector_store": {
+        "type": "trs",
+        "host": "127.0.0.1",
+        "port": 5555,
+        "username": "test-user",
+        "password": "test-password",
+        "database": "demo_db",
+        "collection": "demo_collection",
+        "license": "mock-license"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_missing_vector_store",
+    "type": "negative",
+    "desc": "缺少检索服务配置",
+    "input": {
+      "query": "信用卡申请",
+      "retrieval_mode": "vector",
+      "embedding_service": {
+        "base_url": "http://127.0.0.1:1/v1/embeddings",
+        "api_key": "test-api-key",
+        "model_name": "test-embedding-model"
+      }
+    }
+  }
+]

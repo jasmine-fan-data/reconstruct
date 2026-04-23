@@ -4,18 +4,24 @@
     "desc": "真实 LLM 生成 FAQ，使用 main.py 示例语料与默认提示词",
     "input": {
       "corpus_list": [
-        {"corpus": "太保保利盈A两全保险产品说明书|四、保险金额及保障责任|4.2 保险责任|在合同保险期间内，且合同有效的前提下，本公司按以下约定承担保险责任。4.2.1 身故保险金或全残保险金 若被保险人因遭受意外伤害导致身故或全残，本公司按投保人根据合同约定已支付的保险费总额给付身故保险金或全残保险金，合同终止。"},
-        {"corpus": "太保保利盈A两全保险产品说明书|五、重要提示与说明|5.1 释义与说明|在合同条款中，保险期间指自合同生效之日起至保险期间届满之日24时止。到达年龄指被保险人在身故或确定全残时的周岁年龄。"}
+        {
+          "corpus": "太保保利盈A两全保险产品说明书|四、保险金额及保障责任|4.2 保险责任|在合同保险期间内，且合同有效的前提下，本公司按以下约定承担保险责任。4.2.1 身故保险金或全残保险金 若被保险人因遭受意外伤害导致身故或全残，本公司按投保人根据合同约定已支付的保险费总额给付身故保险金或全残保险金，合同终止。"
+        },
+        {
+          "corpus": "太保保利盈A两全保险产品说明书|五、重要提示与说明|5.1 释义与说明|在合同条款中，保险期间指自合同生效之日起至保险期间届满之日24时止。到达年龄指被保险人在身故或确定全残时的周岁年龄。"
+        }
       ],
       "sys_prompt": "",
       "usr_prompt": "",
       "words_per_qa": 500,
       "llm_service": {
-        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
         "model_name": "Qwen/Qwen3-14B"
       }
-    }
+    },
+    "type": "positive",
+    "slow": true
   },
   {
     "name": "corpus_list_empty",
@@ -27,24 +33,79 @@
       "words_per_qa": 500,
       "llm_service": {
         "base_url": "https://example.com",
-        "api_key": "sk",
+        "api_key": "test-api-key",
         "model_name": "demo"
       }
-    }
+    },
+    "type": "negative",
+    "slow": true
   },
   {
     "name": "usr_prompt_missing_placeholder",
     "desc": "usr_prompt 缺少 {{content}} 触发参数校验",
     "input": {
-      "corpus_list": [{"corpus": "一段测试语料"}],
+      "corpus_list": [
+        {
+          "corpus": "一段测试语料"
+        }
+      ],
       "sys_prompt": "",
       "usr_prompt": "无占位符的提示词",
       "words_per_qa": 500,
       "llm_service": {
         "base_url": "https://example.com",
-        "api_key": "sk",
+        "api_key": "test-api-key",
         "model_name": "demo"
       }
+    },
+    "type": "negative",
+    "slow": true
+  },
+  {
+    "name": "negative_empty_corpus_list",
+    "type": "negative",
+    "desc": "语料列表为空",
+    "input": {
+      "corpus_list": [],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "words_per_qa": 30
     }
+  },
+  {
+    "name": "negative_invalid_words_per_qa",
+    "type": "negative",
+    "desc": "每条问答字数非法",
+    "input": {
+      "corpus_list": [
+        "信用卡申请需要身份证。"
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "words_per_qa": 0
+    }
+  },
+  {
+    "name": "fallback_short_corpus",
+    "type": "fallback",
+    "desc": "极短语料时仍能给出兜底结果",
+    "input": {
+      "corpus_list": [
+        "请带身份证。"
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "words_per_qa": 20
+    },
+    "slow": true
   }
 ]

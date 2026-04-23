@@ -1,4 +1,7 @@
-"""file_meta_extractor_1_0_0 单元测试。"""
+"""file_meta_extractor_1_0_0 单元测试。
+
+Run: uv run pytest operators_test/file_meta_extractor_1_0_0/test_operator.py -v
+"""
 
 from __future__ import annotations
 

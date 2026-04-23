@@ -1,5 +1,4 @@
-# -*- coding: utf-8 -*-
-"""context_compressor automated tests.
+"""context_compressor_1_0_0 单元测试。
 
 Run: uv run pytest operators_test/context_compressor_1_0_0/test_operator.py -v
 """

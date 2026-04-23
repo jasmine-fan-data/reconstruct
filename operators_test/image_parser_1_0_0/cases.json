@@ -1,0 +1,104 @@
+[
+  {
+    "name": "external_png_base64",
+    "type": "external",
+    "desc": "base64 图片解析，需替换为可用视觉模型服务",
+    "input": {
+      "file_data": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP8z4AATEhsPBwAM9EBBzDn4UwAAAAASUVORK5CYII=",
+      "input_format": "base64",
+      "file_name": "case.png",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_force_document_mode",
+    "type": "external",
+    "desc": "强制文档模式解析图片",
+    "input": {
+      "file_data": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP8z4AATEhsPBwAM9EBBzDn4UwAAAAASUVORK5CYII=",
+      "input_format": "base64",
+      "image_mode": "document",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_missing_llm_service",
+    "type": "negative",
+    "desc": "缺少 llm_service",
+    "input": {
+      "file_data": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP8z4AATEhsPBwAM9EBBzDn4UwAAAAASUVORK5CYII=",
+      "input_format": "base64"
+    }
+  },
+  {
+    "name": "negative_invalid_input_format",
+    "type": "negative",
+    "desc": "非法 input_format",
+    "input": {
+      "file_data": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP8z4AATEhsPBwAM9EBBzDn4UwAAAAASUVORK5CYII=",
+      "input_format": "ftp",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "fallback_private_url_blocked",
+    "type": "fallback",
+    "desc": "URL 图片指向受限地址",
+    "input": {
+      "file_data": "http://127.0.0.1/a.png",
+      "input_format": "url",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_png_with_llm",
+    "type": "positive",
+    "desc": "图片 OCR/视觉解析输入",
+    "input": {
+      "file_content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/l2H+GQAAAABJRU5ErkJggg==",
+      "file_name": "demo.png",
+      "parse_mode": "vision",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_unsupported_file_type",
+    "type": "negative",
+    "desc": "不支持的图片文件类型",
+    "input": {
+      "file_content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/l2H+GQAAAABJRU5ErkJggg==",
+      "file_name": "demo.bmp",
+      "parse_mode": "vision",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    }
+  }
+]

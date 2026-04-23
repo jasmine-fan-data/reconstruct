@@ -6,7 +6,8 @@
       "input_data": "{\"a\":1,\"b\":\"中文\"}",
       "transform_type": "str_to_json",
       "transform_config": "{\"indent\": 2, \"ensure_ascii\": false}"
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "json_to_str",
@@ -15,7 +16,8 @@
       "input_data": "{\"name\":\"张三\",\"age\":20}",
       "transform_type": "json_to_str",
       "transform_config": "{\"indent\": 2, \"ensure_ascii\": false}"
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "json_to_xml",
@@ -24,7 +26,8 @@
       "input_data": "{\"root\":{\"item\":\"value\"}}",
       "transform_type": "json_to_xml",
       "transform_config": "{}"
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "llm_transform",
@@ -35,11 +38,13 @@
       "custom_prompt": "将输入整理成三条编号要点，每条一句话，表达简洁正式。",
       "transform_config": "{\"llm_timeout_seconds\": 30}",
       "llm_service": {
-        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
         "model_name": "Qwen/Qwen3-14B"
       }
-    }
+    },
+    "type": "positive",
+    "slow": true
   },
   {
     "name": "input_data_missing",
@@ -47,6 +52,21 @@
     "input": {
       "transform_type": "str_to_json",
       "transform_config": "{}"
+    },
+    "type": "negative"
+  },
+  {
+    "name": "negative_invalid_transform_type",
+    "type": "negative",
+    "desc": "转换类型非法",
+    "input": {
+      "raw_text": "姓名,金额\n张三,100",
+      "transform_type": "bad_type",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
     }
   }
 ]

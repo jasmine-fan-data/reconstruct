@@ -1,4 +1,4 @@
-"""text_style_transfer_1_0_0 单元测试（Mock LLM，不发起网络请求）。
+"""text_style_transfer_1_0_0 单元测试。
 
 Run: uv run pytest operators_test/text_style_transfer_1_0_0/test_operator.py -v
 """
@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 
 from operators_test.utils import (
-    assert_response_shape,
     load_operator_main,
     operator_dir,
     output_param_ids,

@@ -1,0 +1,104 @@
+[
+  {
+    "name": "positive_markdown_cwfx",
+    "type": "positive",
+    "desc": "财务分析场景输出 Markdown 表格",
+    "input": {
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "cwfx_index",
+          "data": "[{\"kpi_name\":\"资产收益率\",\"industry_name\":\"零售业\",\"cust_scale_name\":\"大型\",\"kpi_value\":\"12.5%\",\"statis_dt\":\"2023-12-31\",\"rank\":1}]"
+        }
+      ],
+      "output_format": "markdown"
+    }
+  },
+  {
+    "name": "positive_html_legacy_fields",
+    "type": "positive",
+    "desc": "旧字段格式输出 HTML",
+    "input": {
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "cwfx_index",
+          "data": "[{\"idx_name\":\"资产收益率\",\"idy_name\":\"零售业\",\"COCAZ00010013BA1001M\":12.5,\"idx_dt\":\"2023-12-31\",\"RANK\":1}]"
+        }
+      ],
+      "output_format": "html"
+    }
+  },
+  {
+    "name": "positive_empty_result",
+    "type": "positive",
+    "desc": "空查询结果",
+    "input": {
+      "query_result": [],
+      "output_format": "markdown"
+    }
+  },
+  {
+    "name": "negative_invalid_query_result",
+    "type": "negative",
+    "desc": "query_result 类型错误",
+    "input": {
+      "query_result": "bad",
+      "output_format": "markdown"
+    }
+  },
+  {
+    "name": "fallback_invalid_data_json",
+    "type": "fallback",
+    "desc": "data 不是合法 JSON 时查看兜底处理",
+    "input": {
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "cwfx_index",
+          "data": "{bad json"
+        }
+      ],
+      "output_format": "markdown"
+    }
+  },
+  {
+    "name": "positive_nested_metadata_columns",
+    "type": "positive",
+    "desc": "格式化含 metadata 的结果表",
+    "input": {
+      "rows": [
+        {
+          "content": "A",
+          "score": 0.9,
+          "metadata": {
+            "doc_id": "d1",
+            "name": "A.pdf"
+          }
+        }
+      ],
+      "columns": [
+        "content",
+        "score",
+        "metadata.doc_id"
+      ],
+      "output_format": "markdown"
+    }
+  },
+  {
+    "name": "negative_invalid_output_format",
+    "type": "negative",
+    "desc": "输出格式非法",
+    "input": {
+      "rows": [
+        {
+          "content": "A"
+        }
+      ],
+      "columns": [
+        "content"
+      ],
+      "output_format": "bad_format"
+    }
+  }
+]

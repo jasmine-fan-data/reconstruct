@@ -6,7 +6,8 @@
       "index_value": "123456789",
       "meter": "无",
       "meter_type": "元"
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "yuan_fixed_wanyuan",
@@ -15,7 +16,8 @@
       "index_value": "12345678.9",
       "meter": "万元",
       "meter_type": "元"
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "percentage_type",
@@ -24,7 +26,8 @@
       "index_value": "0.853",
       "meter": "无",
       "meter_type": "百分比"
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "household_type",
@@ -33,7 +36,8 @@
       "index_value": "1200",
       "meter": "无",
       "meter_type": "户数"
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "plain_number",
@@ -42,7 +46,8 @@
       "index_value": "1234.567",
       "meter": "无",
       "meter_type": "无"
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "index_value_empty",
@@ -51,6 +56,7 @@
       "index_value": "",
       "meter": "无",
       "meter_type": "元"
-    }
+    },
+    "type": "negative"
   }
 ]

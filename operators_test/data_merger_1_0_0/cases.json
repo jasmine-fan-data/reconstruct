@@ -45,7 +45,8 @@
       "sort_by": "score",
       "sort_order": "desc",
       "max_results": 10
-    }
+    },
+    "type": "positive"
   },
   {
     "name": "union_dedup_by_metadata_doc_id",
@@ -77,10 +78,61 @@
       ],
       "merge_strategy": "union",
       "dedup_rules": [
-        {"field_name": "metadata.doc_id"}
+        {
+          "field_name": "metadata.doc_id"
+        }
       ],
       "dedup_keep": "highest_score",
       "score_field": "score"
+    },
+    "type": "positive"
+  },
+  {
+    "name": "fallback_empty_retrieval_results",
+    "type": "fallback",
+    "desc": "检索结果为空时返回空合并结果",
+    "input": {
+      "retrieval_results": [],
+      "merge_strategy": "concat",
+      "max_results": 10
+    }
+  },
+  {
+    "name": "negative_invalid_merge_strategy",
+    "type": "negative",
+    "desc": "merge_strategy 非法",
+    "input": {
+      "retrieval_results": [],
+      "merge_strategy": "bad_strategy"
+    }
+  },
+  {
+    "name": "positive_sort_ascending_score",
+    "type": "positive",
+    "desc": "按分数升序合并结果",
+    "input": {
+      "retrieval_results": [
+        {
+          "index_name": "idx",
+          "raw_results": [
+            {
+              "id": "a",
+              "relevance": 0.2,
+              "raw": "{\"content_no\":\"a\",\"content\":\"A\",\"doc_id\":\"d1\",\"name\":\"A.pdf\",\"corpus\":\"A\"}"
+            },
+            {
+              "id": "b",
+              "relevance": 0.8,
+              "raw": "{\"content_no\":\"b\",\"content\":\"B\",\"doc_id\":\"d2\",\"name\":\"B.pdf\",\"corpus\":\"B\"}"
+            }
+          ],
+          "error": {}
+        }
+      ],
+      "merge_strategy": "concat",
+      "sort_by": "score",
+      "sort_order": "asc",
+      "max_results": 5
     }
   }
 ]

@@ -1,4 +1,4 @@
-"""text_corrector_1_0_0 单元测试（Mock LLM，不发起网络请求）。
+"""text_corrector_1_0_0 单元测试。
 
 Run: uv run pytest operators_test/text_corrector_1_0_0/test_operator.py -v
 """

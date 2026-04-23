@@ -1,0 +1,78 @@
+[
+  {
+    "name": "external_get_example",
+    "type": "external",
+    "desc": "GET 请求示例，需联网时人工查看响应",
+    "input": {
+      "url": "https://example.com",
+      "method": "GET",
+      "timeout_seconds": 3
+    },
+    "slow": true
+  },
+  {
+    "name": "external_post_json",
+    "type": "external",
+    "desc": "POST JSON 请求示例，需替换为可用接口",
+    "input": {
+      "url": "https://example.com/api",
+      "method": "POST",
+      "body_type": "json",
+      "body": "{\"hello\":\"world\"}",
+      "timeout_seconds": 3
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_invalid_url",
+    "type": "negative",
+    "desc": "非法 URL",
+    "input": {
+      "url": "not-a-url",
+      "method": "GET"
+    }
+  },
+  {
+    "name": "negative_private_url_blocked",
+    "type": "negative",
+    "desc": "受限内网地址",
+    "input": {
+      "url": "http://127.0.0.1:8000/api",
+      "method": "GET"
+    }
+  },
+  {
+    "name": "fallback_invalid_json_body",
+    "type": "fallback",
+    "desc": "JSON 请求体格式错误",
+    "input": {
+      "url": "https://example.com/api",
+      "method": "POST",
+      "body_type": "json",
+      "body": "{bad json"
+    }
+  },
+  {
+    "name": "positive_get_with_headers",
+    "type": "positive",
+    "desc": "GET 请求携带请求头",
+    "input": {
+      "url": "https://example.com",
+      "method": "GET",
+      "headers": {
+        "Accept": "application/json"
+      },
+      "timeout_seconds": 3
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_invalid_method",
+    "type": "negative",
+    "desc": "HTTP method 非法",
+    "input": {
+      "url": "https://example.com",
+      "method": "TRACE"
+    }
+  }
+]

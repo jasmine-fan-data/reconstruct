@@ -1,0 +1,102 @@
+[
+  {
+    "name": "external_complete_basic",
+    "type": "external",
+    "desc": "基础补全文本示例，需替换为可用 LLM 服务",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请补全这段客户经理话术：尊敬的客户，"
+        }
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_with_prompt",
+    "type": "external",
+    "desc": "自定义补全提示词",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "我们建议您"
+        }
+      ],
+      "complete_prompt": "补全为一句正式客户服务话术",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_empty_messages",
+    "type": "negative",
+    "desc": "messages 为空",
+    "input": {
+      "messages": [],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_empty_api_key",
+    "type": "negative",
+    "desc": "api_key 为空",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1",
+        "api_key": "test-api-key",
+        "model_name": "m"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "fallback_missing_llm_service",
+    "type": "fallback",
+    "desc": "缺少 llm_service",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ]
+    }
+  },
+  {
+    "name": "positive_with_context",
+    "type": "positive",
+    "desc": "基于上下文补全文本",
+    "input": {
+      "text": "根据合同约定，付款时间为",
+      "context": "合同规定付款时间为验收后30日内。",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  }
+]

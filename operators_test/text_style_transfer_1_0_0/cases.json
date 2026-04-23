@@ -1,0 +1,113 @@
+[
+  {
+    "name": "external_formal_style",
+    "type": "external",
+    "desc": "正式风格转换示例，需替换为可用 LLM 服务",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "这个方案挺不错。"
+        }
+      ],
+      "style_config": "formal",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_other_style",
+    "type": "external",
+    "desc": "自定义风格转换示例",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "收益还行。"
+        }
+      ],
+      "style_config": "other",
+      "extra_prompt": "转换为专业投顾风格",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_empty_messages",
+    "type": "negative",
+    "desc": "messages 为空",
+    "input": {
+      "messages": [],
+      "style_config": "formal",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_invalid_style",
+    "type": "negative",
+    "desc": "非法 style_config",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ],
+      "style_config": "invalid_style",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "fallback_other_without_extra_prompt",
+    "type": "fallback",
+    "desc": "other 风格缺少 extra_prompt",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ],
+      "style_config": "other",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_customer_service_style",
+    "type": "positive",
+    "desc": "转为客服话术风格",
+    "input": {
+      "text": "不能办理。",
+      "target_style": "customer_service",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  }
+]

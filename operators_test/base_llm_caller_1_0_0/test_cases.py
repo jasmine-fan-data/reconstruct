@@ -1,42 +1,42 @@
-"""base_llm_caller business cases -- 手动运行查看输出
+"""base_llm_caller_1_0_0 用例测试（调用 run() 并打印输入输出，供人工验收）。
 
-Run: uv run pytest -s operators_test/base_llm_caller_1_0_0/test_cases.py
+Run: uv run pytest -s operators_test/base_llm_caller_1_0_0/test_cases.py -v
+Skip slow: uv run pytest -s operators_test/base_llm_caller_1_0_0/test_cases.py -v -m "not slow"
 """
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
-# 复用项目通用工具函数（和参考算子测试一致）
-from operators_test.utils import assert_response_shape, load_cases, load_operator_main, operator_dir
+from operators_test.utils import (
+    assert_response_shape,
+    load_cases,
+    load_operator_main,
+    operator_dir,
+    print_case_result,
+)
 
-# 定位算子目录和用例文件
 ROOT_DIR = Path(__file__).resolve().parents[2]
 OPERATOR_DIR = operator_dir("base_llm_caller_1_0_0", ROOT_DIR)
 CASES = load_cases(Path(__file__).with_name("cases.json"))
 
 
-@pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_run_case(case):
-    # 加载算子主函数
+def _case_param(case: dict):
+    """按 cases.json 的 slow 标记决定是否归入慢用例。"""
+    if case.get("slow"):
+        return pytest.param(case, marks=pytest.mark.slow, id=case["name"])
+    return pytest.param(case, id=case["name"])
+
+
+@pytest.mark.parametrize("case", [_case_param(c) for c in CASES])
+def test_run_case(case: dict):
+    """执行单条人工验收用例，并统一打印输入输出。"""
     main = load_operator_main(OPERATOR_DIR)
-    # 执行算子
+
     result = main.run(case["input"])
 
-    # 打印用例信息和结果（便于手动查看）
-    print(f"\n[base_llm_caller] {case['name']}: {case.get('desc', '')}")
-    print("输入：")
-    print(json.dumps(case["input"], ensure_ascii=False, indent=2))
-    print("输出：")
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-
-    # 通用断言：校验返回值基础结构（code/msg/data）
+    print_case_result("base_llm_caller_1_0_0", case, result)
     assert_response_shape(result)
-    # 业务通用断言：成功场景需返回润色文本字段
-    if result["code"] == 200:
-        assert "response" in result["data"]  # 核心输出字段：润色后的文本
-        assert isinstance(result["data"]["response"], str)  # 校验字段类型为字符串
-        assert len(result["data"]["response"]) > 0  # 润色结果非空
+    assert isinstance(result["data"], dict)

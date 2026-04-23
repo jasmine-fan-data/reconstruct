@@ -1,13 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-text_polisher_1_0_0 单元测试（Mock LLM，不发起网络请求）
-
-测试覆盖：
-1. 参数校验 - messages、llm_service、polish_prompt 参数验证
-2. 核心业务逻辑 - 不同消息场景、提示词处理
-3. 异常处理 - LLM 服务异常、返回格式错误
-4. 边界情况 - 空值处理、参数 trim
-5. 输出对齐 - 与 operator.yml 定义一致
+"""text_polisher_1_0_0 单元测试。
 
 Run: uv run pytest operators_test/text_polisher_1_0_0/test_operator.py -v
 """

@@ -1,0 +1,125 @@
+[
+  {
+    "name": "external_broaden_queries",
+    "type": "external",
+    "desc": "broaden 扩展方向示例，需替换为可用 LLM 服务",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "expand_type": "broaden",
+      "expand_size": 3
+    },
+    "slow": true
+  },
+  {
+    "name": "external_with_extra_context",
+    "type": "external",
+    "desc": "带额外上下文的扩展示例",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "养老金理财怎么买？"
+        }
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "expand_type": "deepen",
+      "extra_context": "用户偏好低风险"
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_empty_messages",
+    "type": "negative",
+    "desc": "messages 为空",
+    "input": {
+      "messages": [],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_invalid_expand_size",
+    "type": "negative",
+    "desc": "expand_size 超出范围",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "expand_size": 20
+    },
+    "slow": true
+  },
+  {
+    "name": "fallback_missing_llm_service",
+    "type": "fallback",
+    "desc": "缺少 llm_service",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ]
+    }
+  },
+  {
+    "name": "positive_domain_terms",
+    "type": "positive",
+    "desc": "结合领域词扩展查询",
+    "input": {
+      "query": "信用卡提额",
+      "expand_num": 5,
+      "domain_terms": [
+        "授信额度",
+        "征信",
+        "消费记录"
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_invalid_expand_num",
+    "type": "negative",
+    "desc": "扩展数量非法",
+    "input": {
+      "query": "信用卡提额",
+      "expand_num": 0,
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    }
+  }
+]

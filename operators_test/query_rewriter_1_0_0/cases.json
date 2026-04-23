@@ -1,0 +1,133 @@
+[
+  {
+    "name": "external_rewrite_basic",
+    "type": "external",
+    "desc": "基础查询重写示例，需替换为可用 LLM 服务",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "卡冻了咋办"
+        }
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_with_synonyms",
+    "type": "external",
+    "desc": "启用同义词标准化",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "北分贷款余额"
+        }
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "enable_synonym": true,
+      "custom_synonyms": [
+        {
+          "default_term": "北京分行",
+          "synonym_term": "北分"
+        }
+      ]
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_empty_messages",
+    "type": "negative",
+    "desc": "messages 为空",
+    "input": {
+      "messages": [],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_rewrite_rounds_too_large",
+    "type": "negative",
+    "desc": "rewrite_rounds 超出范围",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "rewrite_rounds": 11
+    },
+    "slow": true
+  },
+  {
+    "name": "fallback_missing_llm_service",
+    "type": "fallback",
+    "desc": "缺少 llm_service",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ]
+    }
+  },
+  {
+    "name": "positive_with_history",
+    "type": "positive",
+    "desc": "结合历史消息改写省略问法",
+    "input": {
+      "query": "那怎么申请？",
+      "history_messages": [
+        {
+          "role": "user",
+          "content": "我想办信用卡"
+        },
+        {
+          "role": "assistant",
+          "content": "可以线上申请"
+        }
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "fallback_short_query",
+    "type": "fallback",
+    "desc": "极短 query 兜底改写",
+    "input": {
+      "query": "额度？",
+      "history_messages": [],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  }
+]

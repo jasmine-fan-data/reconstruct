@@ -1,0 +1,99 @@
+[
+  {
+    "name": "external_polish_basic",
+    "type": "external",
+    "desc": "基础润色示例，需替换为可用 LLM 服务",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "这个理财还可以，风险不大。"
+        }
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_with_prompt",
+    "type": "external",
+    "desc": "自定义润色风格",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "我们产品挺好。"
+        }
+      ],
+      "polish_prompt": "润色为正式、稳健的客户沟通语言",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_empty_messages",
+    "type": "positive",
+    "desc": "messages 为空数组时的处理",
+    "input": {
+      "messages": [],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_invalid_message_item",
+    "type": "negative",
+    "desc": "messages 项不是对象",
+    "input": {
+      "messages": [
+        "bad"
+      ],
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "fallback_missing_llm_service",
+    "type": "fallback",
+    "desc": "缺少 llm_service",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请介绍一下低风险理财产品。"
+        }
+      ]
+    }
+  },
+  {
+    "name": "positive_formal_tone",
+    "type": "positive",
+    "desc": "按正式语气润色",
+    "input": {
+      "text": "这个方案还行，可以试试。",
+      "style": "formal",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  }
+]

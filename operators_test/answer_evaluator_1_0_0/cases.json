@@ -1,0 +1,117 @@
+[
+  {
+    "name": "external_eval_with_docs",
+    "type": "external",
+    "desc": "完整输入，需替换为可用 LLM 服务后人工查看评分结果",
+    "input": {
+      "question": "信用卡怎么提升额度？",
+      "answer": "保持良好用卡记录并按期还款。",
+      "candidate_docs": "[{\"content\": \"提额通常要求良好还款记录和稳定收入。\"}]",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "score_threshold": 3.5
+    },
+    "slow": true
+  },
+  {
+    "name": "external_eval_without_docs",
+    "type": "external",
+    "desc": "无候选文档输入，查看算子兜底评估输出",
+    "input": {
+      "question": "银行卡被冻结怎么办？",
+      "answer": "建议联系开户行核实冻结原因。",
+      "candidate_docs": "[]",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_missing_question",
+    "type": "negative",
+    "desc": "缺少 question 参数",
+    "input": {
+      "answer": "答案",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_missing_llm_service",
+    "type": "negative",
+    "desc": "缺少 llm_service 参数",
+    "input": {
+      "question": "问题",
+      "answer": "答案"
+    }
+  },
+  {
+    "name": "negative_invalid_score_threshold",
+    "type": "negative",
+    "desc": "score_threshold 超出合法范围",
+    "input": {
+      "question": "问题",
+      "answer": "答案",
+      "llm_service": {
+        "base_url": "http://127.0.0.1:1/v1/chat/completions",
+        "api_key": "test-api-key",
+        "model_name": "test-model"
+      },
+      "score_threshold": 8
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_multi_reference_docs",
+    "type": "positive",
+    "desc": "答案与多篇参考资料一致",
+    "input": {
+      "question": "报销需要哪些材料？",
+      "answer": "报销需要发票和审批单。",
+      "reference_answer": "报销需提交发票、审批单。",
+      "candidate_docs": [
+        {
+          "content_no": "r1",
+          "content": "报销需提交发票、审批单。",
+          "score": 0.9,
+          "metadata": {
+            "doc_id": "doc_001",
+            "name": "测试文档.pdf"
+          }
+        }
+      ],
+      "threshold": 0.6
+    }
+  },
+  {
+    "name": "fallback_no_reference_answer",
+    "type": "fallback",
+    "desc": "没有标准答案，仅依赖候选文档评估",
+    "input": {
+      "question": "年假规则是什么？",
+      "answer": "年假不可跨年累计。",
+      "candidate_docs": [
+        {
+          "content_no": "r2",
+          "content": "年假不可跨年度累计。",
+          "score": 0.88,
+          "metadata": {
+            "doc_id": "doc_001",
+            "name": "测试文档.pdf"
+          }
+        }
+      ],
+      "threshold": 0.6
+    }
+  }
+]
