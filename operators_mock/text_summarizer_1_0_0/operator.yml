@@ -67,57 +67,57 @@ input_params:
         items: []
 
   - param_id: "llm_service"
-    param_name: "LLM服务配置"
-    desc: "LLM 服务的连接配置"
+    param_name: "LLM调用配置"
+    desc: "LLM 调用配置，用于生成最终答案"
     data_type: "object"
-    type: "TYPE_FORM_OBJECT"
+    type: "TYPE_SELECT"
     default_value: {}
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请配置LLM服务"
+    placeholder: "LLM调用配置"
     required: true
     disabled: false
     preview: true
     items:
       - param_id: "base_url"
         param_name: "服务地址"
-        desc: "LLM API 服务地址"
+        desc: "LLM 服务地址"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
+        default_value: "https://api.xxx.com/v1"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "如：https://api.xxx.com/v1/chat/completions"
+        placeholder: "LLM服务地址"
         required: true
         disabled: false
         preview: true
         items: []
       - param_id: "api_key"
         param_name: "API密钥"
-        desc: "服务访问密钥"
+        desc: "LLM 调用密钥"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "请输入API密钥"
+        placeholder: "API密钥"
         required: true
         disabled: false
         preview: true
         items: []
       - param_id: "model_name"
         param_name: "模型名称"
-        desc: "使用的 LLM 模型"
+        desc: "模型名称"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
+        default_value: "qwen2.5-7b"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "如：qwen2.5-7b"
+        placeholder: "模型名称"
         required: true
         disabled: false
         preview: true

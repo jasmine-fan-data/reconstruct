@@ -123,34 +123,6 @@ input_params:
         disabled: false
         preview: true
         items: []
-      - param_id: "TRS_DATABASE_USER"
-        param_name: "用户名"
-        desc: "数据库用户名"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: "root"
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "数据库用户名"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-      - param_id: "TRS_DATABASE_PD"
-        param_name: "密码"
-        desc: "数据库密码"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "数据库密码"
-        required: true
-        disabled: false
-        preview: true
-        items: []
       - param_id: "TRS_DATABASE_DB"
         param_name: "向量库名"
         desc: "向量数据库名称"

@@ -140,62 +140,62 @@ input_params:
         items: []
 
   - param_id: "llm_service"
-    param_name: "多模态模型服务配置"
-    desc: "视觉模型服务连接信息，image_parser 始终必填"
+    param_name: "LLM调用配置"
+    desc: "LLM 调用配置，用于生成最终答案"
     data_type: "object"
-    type: "TYPE_FORM_OBJECT"
+    type: "TYPE_SELECT"
     default_value: {}
     number_range: {}
     options: []
     multiple: false
-    placeholder: "请配置模型服务信息"
+    placeholder: "LLM调用配置"
     required: true
     disabled: false
     preview: true
     items:
       - param_id: "base_url"
         param_name: "服务地址"
-        desc: "多模态模型服务接口地址"
+        desc: "LLM 服务地址"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: ""
+        default_value: "https://api.xxx.com/v1"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "https://api.xxx.com/v1/chat/completions"
+        placeholder: "LLM服务地址"
         required: true
         disabled: false
         preview: true
         items: []
       - param_id: "api_key"
         param_name: "API密钥"
-        desc: "模型调用的API密钥"
+        desc: "LLM 调用密钥"
         data_type: "string"
         type: "TYPE_INPUT"
         default_value: ""
         number_range: {}
         options: []
         multiple: false
-        placeholder: "sk-xxxx"
+        placeholder: "API密钥"
         required: true
         disabled: false
         preview: true
         items: []
       - param_id: "model_name"
         param_name: "模型名称"
-        desc: "调用的多模态模型名称"
+        desc: "模型名称"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: "Qwen-VL"
+        default_value: "qwen2.5-7b"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "Qwen-VL / qwen2.5-vl-32b-instruct"
+        placeholder: "模型名称"
         required: true
         disabled: false
         preview: true
         items: []
-
+        
   - param_id: "image_mode"
     param_name: "解析模式"
     desc: "图片解析模式：auto自动判断实际模式并回填 detected_mode，document文档型侧重结构化提取，general通用图片侧重内容理解"
