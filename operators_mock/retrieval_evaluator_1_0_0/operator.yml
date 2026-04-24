@@ -1,0 +1,222 @@
+operator_name: "检索质量评估算子"
+operator_code: "retrieval_evaluator"
+operator_desc: "评估检索结果是否充分足以回答用户问题，在答案生成前拦截低质量检索"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "question"
+    param_name: "用户问题"
+    desc: "用户原始问题。无 score 字段时用于估算文本相似度"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户问题"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "candidate_docs"
+    param_name: "候选文档列表"
+    desc: "候选文档列表，结构与上游检索、合并、重排算子保持一致"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入候选文档列表"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "content"
+        param_name: "文档内容"
+        desc: "文档片段内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入文档内容"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "score"
+        param_name: "相关度分数"
+        desc: "文档相关度分数"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0.0
+        number_range:
+          min: 0.0
+          max: 1.0
+        options: []
+        multiple: false
+        placeholder: "请输入相关度分数"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "文档元数据信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入元数据"
+        required: false
+        disabled: false
+        preview: false
+        items:
+          - param_id: "doc_id"
+            param_name: "文档ID"
+            desc: "文档唯一标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "请输入文档ID"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+
+  - param_id: "min_docs"
+    param_name: "最少召回文档数"
+    desc: "低于此值判定为 retry"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 1
+    number_range:
+      min: 0
+      max: 100
+    options: []
+    multiple: false
+    placeholder: "请输入最少召回文档数"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "min_top_score"
+    param_name: "最低最高分"
+    desc: "候选文档最高分低于此值时判定为 retry"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    default_value: 0.3
+    number_range:
+      min: 0.0
+      max: 1.0
+    options: []
+    multiple: false
+    placeholder: "请输入最低最高分"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "doc_score_field"
+    param_name: "分数字段名"
+    desc: "候选文档中分数字段名，不存在时退化为文本相似度估算"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: "score"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入分数字段名"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "doc_chunk_field"
+    param_name: "文本字段名"
+    desc: "候选文档中文本字段名，无 score 时用于 SequenceMatcher 相似度估算"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: "content"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入文本字段名"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+output_params:
+  - param_id: "is_sufficient"
+    param_name: "是否充分"
+    desc: "检索结果是否充分"
+    data_type: "boolean"
+    type: "TYPE_SWITCH"
+    options: []
+    items: []
+
+  - param_id: "action"
+    param_name: "建议动作"
+    desc: "proceed（继续）/ retry（换策略重试）/ fallback（走兜底）"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "reason"
+    param_name: "判定理由"
+    desc: "判定理由，人类可读"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
+  - param_id: "doc_count"
+    param_name: "召回文档数"
+    desc: "召回文档总数"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "quality_doc_count"
+    param_name: "高质量文档数"
+    desc: "判定为高质量（头部）的文档数"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "max_score"
+    param_name: "最高分数"
+    desc: "最高分数"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "avg_score"
+    param_name: "平均分数"
+    desc: "平均分数"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "score_gap_ratio"
+    param_name: "断崖比率"
+    desc: "最大断崖 / 分布范围（0-1，调试参考）"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
