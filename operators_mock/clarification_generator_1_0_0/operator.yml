@@ -1,0 +1,210 @@
+operator_name: "查询澄清算子"
+operator_code: "clarification_generator"
+operator_desc: "当用户问题模糊或缺少关键参数时，生成澄清追问问题，引导用户补充必要信息"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "question"
+    param_name: "用户问题"
+    desc: "用户当前输入的问题"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户问题"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "messages"
+    param_name: "对话历史"
+    desc: "多轮对话消息历史，用于结合上下文判断"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息角色"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "user 或 assistant"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入消息内容"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "LLM 调用配置"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM调用配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 服务完整接口地址，需包含 chat/completions 路径"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://api.xxx.com/v1/chat/completions"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入完整接口地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM 调用密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "clarification_rules"
+    param_name: "自定义澄清规则"
+    desc: "自定义澄清规则列表，覆盖或扩展默认规则"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "type"
+        param_name: "缺失类型"
+        desc: "缺失信息类型标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如 missing_time_range"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "template"
+        param_name: "追问模板"
+        desc: "该类型的追问模板文本"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入追问模板"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "enable_fallback_generation"
+    param_name: "启用兜底生成"
+    desc: "未匹配模板时是否使用LLM首次输出作为兜底追问"
+    data_type: "boolean"
+    type: "TYPE_SWITCH"
+    default_value: true
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "need_clarify"
+    param_name: "是否需要澄清"
+    desc: "是否需要澄清追问"
+    data_type: "boolean"
+    type: "TYPE_SWITCH"
+    options: []
+    items: []
+
+  - param_id: "question"
+    param_name: "追问问题"
+    desc: "合并后的单条追问问题"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
+  - param_id: "missing_types"
+    param_name: "缺失类型列表"
+    desc: "识别出的缺失信息类型列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "type"
+        param_name: "缺失类型"
+        desc: "缺失信息类型标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []

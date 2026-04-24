@@ -1,0 +1,184 @@
+[
+  {
+    "name": "need_clarify_metric_and_time",
+    "type": "positive",
+    "desc": "缺指标名+时间，合并追问",
+    "input": {
+      "question": "那个指标是多少？",
+      "messages": [],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "need_clarify_account_type",
+    "type": "positive",
+    "desc": "开户场景，缺账户类型",
+    "input": {
+      "question": "我想开个户",
+      "messages": [],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "need_clarify_transfer_channel",
+    "type": "positive",
+    "desc": "转账场景，缺转账渠道",
+    "input": {
+      "question": "怎么转账？",
+      "messages": [],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "no_clarify_clear_question",
+    "type": "positive",
+    "desc": "问题清晰，无需澄清",
+    "input": {
+      "question": "2024年营收是多少？",
+      "messages": [],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "no_clarify_user_answered",
+    "type": "positive",
+    "desc": "用户在回答之前的追问，无需再次澄清",
+    "input": {
+      "question": "2024年的",
+      "messages": [
+        {"role": "user", "content": "营收是多少？"},
+        {"role": "assistant", "content": "请问您想查询哪个时间段的数据？"},
+        {"role": "user", "content": "2024年的"}
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "no_clarify_user_impatient",
+    "type": "positive",
+    "desc": "用户表达不耐烦，直接回答",
+    "input": {
+      "question": "直接告诉我吧，别问了",
+      "messages": [],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "no_clarify_duplicate_type",
+    "type": "positive",
+    "desc": "历史已追问过相同类型，不再重复",
+    "input": {
+      "question": "那利润呢？",
+      "messages": [
+        {"role": "user", "content": "那个指标是多少？"},
+        {"role": "assistant", "content": "您指的是哪个具体指标？"},
+        {"role": "user", "content": "营收"},
+        {"role": "assistant", "content": "2024年营收为1200亿元。"},
+        {"role": "user", "content": "那利润呢？"}
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "custom_rule_override",
+    "type": "positive",
+    "desc": "自定义规则覆盖默认规则",
+    "input": {
+      "question": "那个指标是多少？",
+      "messages": [],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      },
+      "clarification_rules": [
+        {"type": "missing_time_range", "template": "Custom: what time?"}
+      ]
+    },
+    "slow": true
+  },
+  {
+    "name": "fallback_custom_type",
+    "type": "positive",
+    "desc": "未命中规则，LLM兜底生成追问",
+    "input": {
+      "question": "那个东西怎么办？",
+      "messages": [],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_missing_question",
+    "type": "negative",
+    "desc": "缺少 question 参数",
+    "input": {
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    }
+  },
+  {
+    "name": "negative_missing_llm",
+    "type": "negative",
+    "desc": "缺少 llm_service 参数",
+    "input": {
+      "question": "测试问题"
+    }
+  },
+  {
+    "name": "negative_llm_failure",
+    "type": "fallback",
+    "desc": "LLM 服务不可用",
+    "input": {
+      "question": "测试问题",
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  }
+]
