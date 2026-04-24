@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 
+import json
 import os
 import sys
+
+import pytest
 
 sys.path.insert(
     0,
@@ -11,6 +14,7 @@ sys.path.insert(
 from core import extract_placeholders, render_template
 from main import run
 from response import ResponseCode
+from scripts.check_operators_spec import validate_operator_package
 
 
 class TestExtractPlaceholders:
@@ -78,12 +82,11 @@ class TestRenderTemplate:
         }
 
     def test_missing_field_fail(self):
-        """Return error response when strategy is fail and field is missing."""
+        """Raise a plain error when strategy is fail and field is missing."""
         template = "Hello {{name}}"
         data = {}
-        result = render_template(template, data, "fail")
-        assert result["code"] == ResponseCode.PARAM_FAIL
-        assert "name" in result["msg"]
+        with pytest.raises(ValueError, match="name"):
+            render_template(template, data, "fail")
 
     def test_no_placeholders(self):
         """Template without placeholders returns original text."""
@@ -122,6 +125,27 @@ class TestRun:
         assert result["code"] == ResponseCode.SUCCESS
         assert result["data"]["rendered_text"] == "Hello Alice, welcome to Beijing!"
 
+    def test_run_accepts_template_data_json_string(self):
+        """Run accepts platform-friendly JSON string template_data."""
+        inputs = {
+            "template_text": "Hello {{name}}, score {{score}}, active {{active}}",
+            "template_data": json.dumps({"name": "Alice", "score": 98, "active": True}, ensure_ascii=False),
+            "missing_field_strategy": "keep_placeholder",
+        }
+        result = run(inputs)
+        assert result["code"] == ResponseCode.SUCCESS
+        assert result["data"]["rendered_text"] == "Hello Alice, score 98, active True"
+
+    def test_run_preserves_template_text_boundary_whitespace(self):
+        """Template leading and trailing whitespace belongs to rendered text."""
+        inputs = {
+            "template_text": "\n  Hello {{name}}  \n",
+            "template_data": {"name": "Alice"},
+        }
+        result = run(inputs)
+        assert result["code"] == ResponseCode.SUCCESS
+        assert result["data"]["rendered_text"] == "\n  Hello Alice  \n"
+
     def test_run_missing_template_text(self):
         """Run with empty template_text returns PARAM_FAIL."""
         inputs = {
@@ -131,11 +155,34 @@ class TestRun:
         result = run(inputs)
         assert result["code"] == ResponseCode.PARAM_FAIL
 
+    def test_run_invalid_inputs_type(self):
+        """Run with non-object inputs returns PARAM_FAIL instead of BUSINESS_FAIL."""
+        result = run("not a dict")
+        assert result["code"] == ResponseCode.PARAM_FAIL
+
     def test_run_invalid_template_data_type(self):
         """Run with non-dict template_data returns PARAM_FAIL."""
         inputs = {
             "template_text": "Hello {{name}}",
             "template_data": "not a dict",
+        }
+        result = run(inputs)
+        assert result["code"] == ResponseCode.PARAM_FAIL
+
+    def test_run_invalid_template_data_json(self):
+        """Run with invalid template_data JSON returns PARAM_FAIL."""
+        inputs = {
+            "template_text": "Hello {{name}}",
+            "template_data": "{bad json",
+        }
+        result = run(inputs)
+        assert result["code"] == ResponseCode.PARAM_FAIL
+
+    def test_run_template_data_json_array_rejected(self):
+        """Run requires JSON template_data to be an object."""
+        inputs = {
+            "template_text": "Hello {{name}}",
+            "template_data": '["name"]',
         }
         result = run(inputs)
         assert result["code"] == ResponseCode.PARAM_FAIL
@@ -160,3 +207,18 @@ class TestRun:
         result = run(inputs)
         assert result["code"] == ResponseCode.PARAM_FAIL
         assert "name" in result["msg"]
+
+
+class TestOperatorSpec:
+    """Tests for operator.yml compatibility with repository rules."""
+
+    def test_operator_yml_passes_spec_validation(self):
+        """operator.yml follows the repository operator specification."""
+        operator_dir = os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "..",
+            "operators_mock",
+            "template_renderer_1_0_0",
+        )
+        assert validate_operator_package(operator_dir)

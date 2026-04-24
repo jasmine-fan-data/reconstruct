@@ -1,0 +1,61 @@
+[
+  {
+    "name": "positive_full_render",
+    "type": "positive",
+    "desc": "所有占位符匹配，正常渲染",
+    "input": {
+      "template_text": "Hello {{name}}, welcome to {{city}}!",
+      "template_data": {"name": "Alice", "city": "Beijing"},
+      "missing_field_strategy": "keep_placeholder"
+    }
+  },
+  {
+    "name": "positive_json_string_data",
+    "type": "positive",
+    "desc": "template_data 为 JSON 字符串，正常解析并渲染",
+    "input": {
+      "template_text": "Score: {{score}}, Active: {{active}}",
+      "template_data": "{\"score\": 98, \"active\": true}",
+      "missing_field_strategy": "keep_placeholder"
+    }
+  },
+  {
+    "name": "fallback_missing_keep_placeholder",
+    "type": "fallback",
+    "desc": "缺失字段，keep_placeholder 策略保留占位符",
+    "input": {
+      "template_text": "Hello {{name}}, from {{city}}",
+      "template_data": {"name": "Alice"},
+      "missing_field_strategy": "keep_placeholder"
+    }
+  },
+  {
+    "name": "fallback_missing_empty_string",
+    "type": "fallback",
+    "desc": "缺失字段，empty_string 策略替换为空字符串",
+    "input": {
+      "template_text": "Hello {{name}}, from {{city}}",
+      "template_data": {"name": "Alice"},
+      "missing_field_strategy": "empty_string"
+    }
+  },
+  {
+    "name": "negative_missing_template_text",
+    "type": "negative",
+    "desc": "缺少 template_text 参数",
+    "input": {
+      "template_data": {"name": "Alice"},
+      "missing_field_strategy": "keep_placeholder"
+    }
+  },
+  {
+    "name": "negative_invalid_strategy",
+    "type": "negative",
+    "desc": "missing_field_strategy 不在合法取值范围",
+    "input": {
+      "template_text": "Hello {{name}}",
+      "template_data": {"name": "Alice"},
+      "missing_field_strategy": "invalid_strategy"
+    }
+  }
+]
