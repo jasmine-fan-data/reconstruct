@@ -76,6 +76,10 @@
     {
       "name": "faq_generator_1_0_0",
       "enabled": true
+    },
+    {
+      "name": "question_decomposer_1_0_0",
+      "enabled": true
     }
   ]
 }

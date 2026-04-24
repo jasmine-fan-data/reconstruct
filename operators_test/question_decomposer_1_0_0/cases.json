@@ -1,0 +1,63 @@
+[
+  {
+    "name": "single_question_no_decompose",
+    "desc": "单一问题，应该保持单问题输出",
+    "input": {
+      "question": "信用卡可以提现吗？",
+      "llm_service": {
+        "base_url": "http://fake/v1/chat/completions",
+        "api_key": "sk-test",
+        "model_name": "test-model"
+      }
+    }
+  },
+  {
+    "name": "dual_intent_decompose",
+    "desc": "一个问题中同时包含两个独立诉求",
+    "input": {
+      "question": "白金信用卡年费怎么减免，和普通信用卡有什么区别？",
+      "llm_service": {
+        "base_url": "http://fake/v1/chat/completions",
+        "api_key": "sk-test",
+        "model_name": "test-model"
+      }
+    }
+  },
+  {
+    "name": "multi_object_decompose",
+    "desc": "多对象并列查询，可拆分",
+    "input": {
+      "question": "招行信用卡年费是多少，工行信用卡年费是多少？",
+      "llm_service": {
+        "base_url": "http://fake/v1/chat/completions",
+        "api_key": "sk-test",
+        "model_name": "test-model"
+      }
+    }
+  },
+  {
+    "name": "comparison_judgement_no_decompose",
+    "desc": "关系判断型比较问题，不应拆分",
+    "input": {
+      "question": "白金卡和普卡哪个更适合我？",
+      "llm_service": {
+        "base_url": "http://fake/v1/chat/completions",
+        "api_key": "sk-test",
+        "model_name": "test-model"
+      }
+    }
+  },
+  {
+    "name": "invalid_allowed_types",
+    "desc": "非法 allowed_types 应返回 400",
+    "input": {
+      "question": "测试问题",
+      "llm_service": {
+        "base_url": "http://fake/v1/chat/completions",
+        "api_key": "sk-test",
+        "model_name": "test-model"
+      },
+      "allowed_types": ["knowledge_base", "invalid_type"]
+    }
+  }
+]
