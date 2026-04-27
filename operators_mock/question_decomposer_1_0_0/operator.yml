@@ -1,6 +1,6 @@
 operator_name: "问题分解算子"
 operator_code: "question_decomposer"
-operator_desc: "将复杂问题拆解为多个可独立处理的子问题，并输出粗标签"
+operator_desc: "将复杂问题拆解为多个可独立处理的子问题"
 operator_version: "1.0.0"
 
 input_params:
@@ -93,38 +93,6 @@ input_params:
     preview: true
     items: []
 
-  - param_id: "allowed_types"
-    param_name: "允许输出的类型"
-    desc: "子问题可输出的粗标签集合，留空时由后端使用默认三类"
-    data_type: "array"
-    type: "TYPE_FORM_LIST"
-    default_value:
-      - "knowledge_base"
-      - "index_base"
-      - "open_domain"
-    number_range: {}
-    options: []
-    multiple: false
-    placeholder: "请输入允许输出的类型"
-    required: false
-    disabled: false
-    preview: true
-    items:
-      - param_id: "value"
-        param_name: "类型值"
-        desc: "可选值：knowledge_base / index_base / open_domain"
-        data_type: "string"
-        type: "TYPE_INPUT"
-        default_value: ""
-        number_range: {}
-        options: []
-        multiple: false
-        placeholder: "请输入类型值"
-        required: true
-        disabled: false
-        preview: true
-        items: []
-
 output_params:
   - param_id: "need_decompose"
     param_name: "是否需要拆分"
@@ -153,12 +121,5 @@ output_params:
         desc: "可独立理解的完整子问题"
         data_type: "string"
         type: "TYPE_TEXTAREA"
-        options: []
-        items: []
-      - param_id: "question_type"
-        param_name: "子问题类型"
-        desc: "粗标签，仅供下游初步路由参考"
-        data_type: "string"
-        type: "TYPE_INPUT"
         options: []
         items: []

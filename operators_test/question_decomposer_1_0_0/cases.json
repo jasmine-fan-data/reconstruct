@@ -46,18 +46,5 @@
         "model_name": "test-model"
       }
     }
-  },
-  {
-    "name": "invalid_allowed_types",
-    "desc": "非法 allowed_types 应返回 400",
-    "input": {
-      "question": "测试问题",
-      "llm_service": {
-        "base_url": "http://fake/v1/chat/completions",
-        "api_key": "sk-test",
-        "model_name": "test-model"
-      },
-      "allowed_types": ["knowledge_base", "invalid_type"]
-    }
   }
 ]

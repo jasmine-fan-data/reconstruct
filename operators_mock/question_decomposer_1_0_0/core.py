@@ -14,7 +14,6 @@ DEFAULT_SINGLE_RESULT = {
         {
             "id": "q1",
             "question": "",
-            "question_type": "open_domain",
         }
     ],
 }
@@ -22,7 +21,7 @@ _REFERENCE_PATTERN = re.compile(r"(这个|那个|它|上述|该)(?![\u4e00-\u9ff
 _CODE_BLOCK_PATTERN = re.compile(r"```(?:json)?\s*(\{.*\})\s*```", re.DOTALL)
 
 
-def build_decompose_messages(question: str, max_sub_questions: int, allowed_types: List[str]) -> List[Dict[str, str]]:
+def build_decompose_messages(question: str, max_sub_questions: int) -> List[Dict[str, str]]:
     """构造问题拆分所需的 messages。"""
 
     system_prompt = (
@@ -39,12 +38,11 @@ def build_decompose_messages(question: str, max_sub_questions: int, allowed_type
         "请分析以下问题是否需要拆分。\n\n"
         f"用户问题：\n{question}\n\n"
         f"最多输出子问题数量：\n{max_sub_questions}\n\n"
-        f"允许输出的类型：\n{', '.join(allowed_types)}\n\n"
         "请严格按照以下 JSON 格式输出，不要添加任何其他内容：\n"
         "{"
         '"need_decompose": true|false, '
         '"sub_questions": ['
-        '{"id": "q1", "question": "完整子问题", "question_type": "knowledge_base|index_base|open_domain"}'
+        '{"id": "q1", "question": "完整子问题"}'
         "]"
         "}"
     )
@@ -128,16 +126,13 @@ def _normalize_sub_question(item: Dict[str, Any]) -> Dict[str, str]:
     return {
         "id": str(item.get("id", "")).strip(),
         "question": str(item.get("question", "")).strip(),
-        "question_type": str(item.get("question_type", "")).strip(),
     }
 
 
-def _validate_sub_question(item: Dict[str, str], allowed_types: List[str]) -> bool:
+def _validate_sub_question(item: Dict[str, str]) -> bool:
     """校验单个子问题是否满足输出约束。"""
 
-    if not item["id"] or not item["question"] or not item["question_type"]:
-        return False
-    if item["question_type"] not in allowed_types:
+    if not item["id"] or not item["question"]:
         return False
     if _contains_unresolved_reference(item["question"]):
         return False
@@ -148,11 +143,10 @@ def decompose_question(
     question: str,
     llm_service: Dict[str, Any],
     max_sub_questions: int,
-    allowed_types: List[str],
 ) -> Dict[str, Any]:
     """执行问题拆分主流程。"""
 
-    raw_text = call_llm(llm_service, build_decompose_messages(question, max_sub_questions, allowed_types))
+    raw_text = call_llm(llm_service, build_decompose_messages(question, max_sub_questions))
     parsed = parse_llm_response(raw_text)
     if parsed is None:
         logger.error("question_decomposer 响应解析失败: %s", raw_text[:200])
@@ -171,7 +165,7 @@ def decompose_question(
         if not isinstance(item, dict):
             continue
         normalized = _normalize_sub_question(item)
-        if not _validate_sub_question(normalized, allowed_types):
+        if not _validate_sub_question(normalized):
             continue
         if normalized["question"] in seen_questions:
             continue

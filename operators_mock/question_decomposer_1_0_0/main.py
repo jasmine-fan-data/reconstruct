@@ -1,17 +1,16 @@
 # -*- coding: utf-8 -*-
 
 import json
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 from core import decompose_question
 from log import logger
 from response import ResMsg, ResponseCode, ResponseMessage
 
-_DEFAULT_ALLOWED_TYPES = ["knowledge_base", "index_base", "open_domain"]
 _DEFAULT_ERROR_DATA = {"need_decompose": False, "sub_questions": []}
 
 
-def _validate(inputs: Dict[str, Any]) -> tuple[bool, str]:
+def _validate_inputs(inputs: Dict[str, Any]) -> tuple[bool, str]:
     """校验输入参数。"""
 
     question = inputs.get("question")
@@ -42,14 +41,6 @@ def _validate(inputs: Dict[str, Any]) -> tuple[bool, str]:
     if max_sub_questions < 1 or max_sub_questions > 5:
         return False, "max_sub_questions must be between 1 and 5"
 
-    allowed_types = inputs.get("allowed_types")
-    if allowed_types is None:
-        return True, ""
-    if not isinstance(allowed_types, list) or not allowed_types:
-        return False, "allowed_types must be a non-empty array"
-    for item in allowed_types:
-        if not isinstance(item, str) or item not in _DEFAULT_ALLOWED_TYPES:
-            return False, "allowed_types contains invalid values"
     return True, ""
 
 
@@ -58,7 +49,7 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
 
     resp = ResMsg()
     try:
-        valid, err_msg = _validate(inputs)
+        valid, err_msg = _validate_inputs(inputs)
         if not valid:
             resp.update(
                 code=ResponseCode.PARAM_FAIL,
@@ -71,17 +62,11 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
         llm_service = dict(inputs.get("llm_service", {}))
         llm_service["model_name"] = str(llm_service.get("model_name") or llm_service.get("model")).strip()
         max_sub_questions = int(inputs.get("max_sub_questions", 3))
-        raw_allowed_types: List[str] = inputs.get("allowed_types") or _DEFAULT_ALLOWED_TYPES
-        allowed_types: List[str] = []
-        for item in raw_allowed_types:
-            if item not in allowed_types:
-                allowed_types.append(item)
 
         result = decompose_question(
             question=question,
             llm_service=llm_service,
             max_sub_questions=max_sub_questions,
-            allowed_types=allowed_types,
         )
         resp.update(code=ResponseCode.SUCCESS, msg=ResponseMessage.SUCCESS, data=result)
         return resp.data
@@ -104,6 +89,5 @@ if __name__ == "__main__":
             "model_name": "Qwen/Qwen3-14B",
         },
         "max_sub_questions": 3,
-        "allowed_types": ["knowledge_base", "index_base", "open_domain"],
     }
     print(json.dumps(run(demo_input), ensure_ascii=False, indent=2))

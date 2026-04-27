@@ -22,27 +22,27 @@ def _fake_model_output(case_name: str) -> dict:
         "single_question_no_decompose": {
             "need_decompose": False,
             "sub_questions": [
-                {"id": "q1", "question": "信用卡可以提现吗？", "question_type": "open_domain"},
+                {"id": "q1", "question": "信用卡可以提现吗？"},
             ],
         },
         "dual_intent_decompose": {
             "need_decompose": True,
             "sub_questions": [
-                {"id": "q1", "question": "白金信用卡年费如何减免？", "question_type": "knowledge_base"},
-                {"id": "q2", "question": "白金信用卡和普通信用卡有哪些区别？", "question_type": "open_domain"},
+                {"id": "q1", "question": "白金信用卡年费如何减免？"},
+                {"id": "q2", "question": "白金信用卡和普通信用卡有哪些区别？"},
             ],
         },
         "multi_object_decompose": {
             "need_decompose": True,
             "sub_questions": [
-                {"id": "q1", "question": "招商银行信用卡年费是多少？", "question_type": "knowledge_base"},
-                {"id": "q2", "question": "中国工商银行信用卡年费是多少？", "question_type": "knowledge_base"},
+                {"id": "q1", "question": "招商银行信用卡年费是多少？"},
+                {"id": "q2", "question": "中国工商银行信用卡年费是多少？"},
             ],
         },
         "comparison_judgement_no_decompose": {
             "need_decompose": False,
             "sub_questions": [
-                {"id": "q1", "question": "白金卡和普卡哪个更适合我？", "question_type": "open_domain"},
+                {"id": "q1", "question": "白金卡和普卡哪个更适合我？"},
             ],
         },
     }
@@ -53,12 +53,11 @@ def _fake_model_output(case_name: str) -> dict:
 def test_run_case(case: dict):
     main = load_operator_main(OPERATOR_DIR)
 
-    if case["name"] == "invalid_allowed_types":
+    with patch.object(main, "decompose_question", return_value=_fake_model_output(case["name"])):
         result = main.run(case["input"])
-    else:
-        with patch.object(main, "decompose_question", return_value=_fake_model_output(case["name"])):
-            result = main.run(case["input"])
 
     print_case_result("question_decomposer_1_0_0", case, result)
     assert_response_shape(result)
     assert isinstance(result["data"], dict)
+    if result["code"] == 200:
+        assert all("question_type" not in item for item in result["data"].get("sub_questions", []))

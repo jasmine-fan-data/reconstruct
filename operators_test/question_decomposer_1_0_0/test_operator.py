@@ -15,8 +15,8 @@ sys.path.insert(
     os.path.join(os.path.dirname(__file__), "..", "..", "operators_mock", "question_decomposer_1_0_0"),
 )
 
+import main as operator_main
 from core import build_decompose_messages, build_single_question_result, decompose_question, parse_llm_response
-from main import _validate, run
 
 
 def _llm_service():
@@ -34,21 +34,20 @@ def _mock_llm_response(payload):
     return mock_resp
 
 
-def test_build_decompose_messages_contains_question_and_allowed_types():
+def test_build_decompose_messages_contains_question_and_question_schema():
     messages = build_decompose_messages(
         question="信用卡年费怎么减免，白金卡和普卡有什么区别？",
         max_sub_questions=3,
-        allowed_types=["knowledge_base", "index_base", "open_domain"],
     )
     assert messages[0]["role"] == "system"
-    assert "knowledge_base" in messages[1]["content"]
+    assert "question_type" not in messages[1]["content"]
     assert "白金卡和普卡" in messages[1]["content"]
 
 
 def test_parse_llm_response_accepts_code_block():
     raw = (
         "```json\n"
-        '{"need_decompose": true, "sub_questions": [{"id": "q1", "question": "白金信用卡年费如何减免？", "question_type": "knowledge_base"}]}'
+        '{"need_decompose": true, "sub_questions": [{"id": "q1", "question": "白金信用卡年费如何减免？"}]}'
         "\n```"
     )
     parsed = parse_llm_response(raw)
@@ -61,7 +60,7 @@ def test_parse_llm_response_rejects_invalid_json():
     assert parse_llm_response('{"need_decompose": true}') is None
 
 
-def test_build_single_question_result_uses_open_domain():
+def test_build_single_question_result_contains_only_id_and_question():
     result = build_single_question_result("白金卡和普卡哪个更适合我？")
     assert result == {
         "need_decompose": False,
@@ -69,7 +68,6 @@ def test_build_single_question_result_uses_open_domain():
             {
                 "id": "q1",
                 "question": "白金卡和普卡哪个更适合我？",
-                "question_type": "open_domain",
             }
         ],
     }
@@ -85,12 +83,10 @@ def test_decompose_question_returns_structured_result():
                     {
                         "id": "q1",
                         "question": "白金信用卡年费如何减免？",
-                        "question_type": "knowledge_base",
                     },
                     {
                         "id": "q2",
                         "question": "白金信用卡和普通信用卡有哪些区别？",
-                        "question_type": "open_domain",
                     },
                 ],
             }
@@ -100,10 +96,10 @@ def test_decompose_question_returns_structured_result():
             question="白金信用卡年费怎么减免，和普通信用卡有什么区别？",
             llm_service=_llm_service(),
             max_sub_questions=3,
-            allowed_types=["knowledge_base", "index_base", "open_domain"],
         )
     assert result["need_decompose"] is True
     assert len(result["sub_questions"]) == 2
+    assert all("question_type" not in item for item in result["sub_questions"])
 
 
 def test_decompose_question_falls_back_when_result_invalid():
@@ -116,7 +112,6 @@ def test_decompose_question_falls_back_when_result_invalid():
                     {
                         "id": "q1",
                         "question": "这个怎么办？",
-                        "question_type": "knowledge_base",
                     }
                 ],
             }
@@ -126,7 +121,6 @@ def test_decompose_question_falls_back_when_result_invalid():
             question="信用卡年费怎么减免？",
             llm_service=_llm_service(),
             max_sub_questions=3,
-            allowed_types=["knowledge_base", "index_base", "open_domain"],
         )
     assert result["need_decompose"] is False
     assert result["sub_questions"][0]["question"] == "信用卡年费怎么减免？"
@@ -142,17 +136,15 @@ def test_decompose_question_raises_on_http_failure():
                 question="测试问题",
                 llm_service=_llm_service(),
                 max_sub_questions=3,
-                allowed_types=["knowledge_base", "index_base", "open_domain"],
             )
 
 
 def test_validate_accepts_valid_input():
-    ok, msg = _validate(
+    ok, msg = operator_main._validate_inputs(
         {
             "question": "信用卡年费怎么减免？",
             "llm_service": _llm_service(),
             "max_sub_questions": 3,
-            "allowed_types": ["knowledge_base", "index_base", "open_domain"],
         }
     )
     assert ok is True
@@ -168,14 +160,14 @@ def test_validate_accepts_valid_input():
     ],
 )
 def test_validate_rejects_required_fields(payload):
-    ok, msg = _validate(payload)
+    ok, msg = operator_main._validate_inputs(payload)
     assert ok is False
     assert msg
 
 
 @pytest.mark.parametrize("value", [0, 6, "bad", True])
 def test_validate_rejects_invalid_max_sub_questions(value):
-    ok, msg = _validate(
+    ok, msg = operator_main._validate_inputs(
         {
             "question": "测试",
             "llm_service": _llm_service(),
@@ -186,63 +178,46 @@ def test_validate_rejects_invalid_max_sub_questions(value):
     assert "max_sub_questions" in msg
 
 
-@pytest.mark.parametrize(
-    "allowed_types",
-    [
-        [],
-        ["knowledge_base", "bad_type"],
-        "knowledge_base",
-    ],
-)
-def test_validate_rejects_invalid_allowed_types(allowed_types):
-    ok, msg = _validate(
-        {
-            "question": "测试",
-            "llm_service": _llm_service(),
-            "allowed_types": allowed_types,
-        }
-    )
-    assert ok is False
-    assert "allowed_types" in msg
-
-
 def test_run_returns_success_with_decomposed_result():
-    with patch(
-        "main.decompose_question",
+    with patch.object(
+        operator_main,
+        "decompose_question",
         return_value={
             "need_decompose": True,
             "sub_questions": [
-                {"id": "q1", "question": "白金信用卡年费如何减免？", "question_type": "knowledge_base"},
-                {"id": "q2", "question": "白金信用卡和普通信用卡有哪些区别？", "question_type": "open_domain"},
+                {"id": "q1", "question": "白金信用卡年费如何减免？"},
+                {"id": "q2", "question": "白金信用卡和普通信用卡有哪些区别？"},
             ],
         },
     ):
-        result = run({"question": "测试问题", "llm_service": _llm_service()})
+        result = operator_main.run({"question": "测试问题", "llm_service": _llm_service()})
     assert result["code"] == 200
     assert result["data"]["need_decompose"] is True
+    assert all("question_type" not in item for item in result["data"]["sub_questions"])
 
 
 def test_run_returns_success_with_single_question_fallback():
-    with patch(
-        "main.decompose_question",
+    with patch.object(
+        operator_main,
+        "decompose_question",
         return_value=build_single_question_result("白金卡和普卡哪个更适合我？"),
     ):
-        result = run({"question": "白金卡和普卡哪个更适合我？", "llm_service": _llm_service()})
+        result = operator_main.run({"question": "白金卡和普卡哪个更适合我？", "llm_service": _llm_service()})
     assert result["code"] == 200
     assert result["data"]["need_decompose"] is False
 
 
 def test_run_returns_param_fail_without_calling_core():
-    with patch("main.decompose_question") as mock_decompose:
-        result = run({"question": "", "llm_service": _llm_service()})
+    with patch.object(operator_main, "decompose_question") as mock_decompose:
+        result = operator_main.run({"question": "", "llm_service": _llm_service()})
     assert result["code"] == 400
     assert result["data"] == {}
     mock_decompose.assert_not_called()
 
 
 def test_run_returns_business_fail_when_core_raises():
-    with patch("main.decompose_question", side_effect=RuntimeError("LLM服务调用失败")):
-        result = run({"question": "测试问题", "llm_service": _llm_service()})
+    with patch.object(operator_main, "decompose_question", side_effect=RuntimeError("LLM服务调用失败")):
+        result = operator_main.run({"question": "测试问题", "llm_service": _llm_service()})
     assert result["code"] == 500
     assert result["data"] == {"need_decompose": False, "sub_questions": []}
     assert "LLM服务调用失败" in result["msg"]
