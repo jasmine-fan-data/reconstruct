@@ -515,7 +515,6 @@ if __name__ == "__main__":
         f"{BASE_DIR}/doc_reranker_1_0_0",
         f"{BASE_DIR}/data_filter_1_0_0",
         f"{BASE_DIR}/answer_aggregator_1_0_0",
-        f"{BASE_DIR}/answer_evaluator_1_0_0",
         # 指标问答
         f"{BASE_DIR}/index_query_caller_1_0_0",
         f"{BASE_DIR}/entity_extractor_1_0_0",
@@ -556,6 +555,12 @@ if __name__ == "__main__":
         f"{BASE_DIR}/data_merger_1_0_0",
         f"{BASE_DIR}/history_messages_generator_1_0_0",
         f"{BASE_DIR}/context_compressor_1_0_0",
+        f"{BASE_DIR}/clarification_generator_1_0_0",
+        f"{BASE_DIR}/question_decomposer_1_0_0",
+        f"{BASE_DIR}/answer_evaluator_1_0_0",
+        f"{BASE_DIR}/retrieval_evaluator_1_0_0",
+        f"{BASE_DIR}/citation_generator_1_0_0",
+        f"{BASE_DIR}/template_renderer_1_0_0",
         # 文件解析与操作类别
         f"{BASE_DIR}/image_parser_1_0_0",
         f"{BASE_DIR}/pdf_parser_1_0_0",
@@ -563,8 +568,6 @@ if __name__ == "__main__":
         f"{BASE_DIR}/excel_parser_1_0_0",
         f"{BASE_DIR}/file_converter_1_0_0",
         f"{BASE_DIR}/file_meta_extractor_1_0_0"
-        f"{BASE_DIR}/citation_generator_1_0_0",
-        f"{BASE_DIR}/report_generator_1_0_0"
     ]
 
     if not operator_packages:

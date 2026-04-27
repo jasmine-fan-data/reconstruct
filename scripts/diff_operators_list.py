@@ -72,15 +72,19 @@ if __name__ == "__main__":
         "data_merger_1_0_0",
         "history_messages_generator_1_0_0",
         "context_compressor_1_0_0",
+        "clarification_generator_1_0_0",
+        "question_decomposer_1_0_0",
+        "answer_evaluator_1_0_0",
+        "retrieval_evaluator_1_0_0",
+        "citation_generator_1_0_0",
+        "template_renderer_1_0_0",
         # 文件解析与操作类别
         "image_parser_1_0_0",
         "pdf_parser_1_0_0",
         "word_parser_1_0_0",
         "excel_parser_1_0_0",
         "file_converter_1_0_0",
-        "file_meta_extractor_1_0_0",
-        "citation_generator_1_0_0",
-        "report_generator_1_0_0"
+        "file_meta_extractor_1_0_0"
     ]
     dirs_in_list = set(directories_to_zip)
 
