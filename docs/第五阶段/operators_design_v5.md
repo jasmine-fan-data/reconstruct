@@ -33,7 +33,6 @@
     - [3.1.5 重排序算子](#315-重排序算子)
     - [3.1.6 筛选过滤算子](#316-筛选过滤算子)
     - [3.1.7 答案聚合算子](#317-答案聚合算子)
-    - [3.1.8 答案质量评估算子](#318-答案质量评估算子)
   - [3.2 指标问答算子](#32-指标问答算子)
     - [3.2.1 实体抽取算子](#321-实体抽取算子)
     - [3.2.2 指标映射算子](#322-指标映射算子)
@@ -76,6 +75,11 @@
     - [3.4.21 历史对话生成算子](#3421-历史对话生成算子)
     - [3.4.22 上下文压缩算子](#3422-上下文压缩算子)
     - [3.4.23 引用溯源算子](#3423-引用溯源算子)
+    - [3.4.24 答案质量评估算子](#3424-答案质量评估算子)
+    - [3.4.25 检索质量评估算子](#3425-检索质量评估算子)
+    - [3.4.26 查询澄清算子](#3426-查询澄清算子)
+    - [3.4.27 问题分解算子](#3427-问题分解算子)
+    - [3.4.28 答案模板渲染算子](#3428-答案模板渲染算子)
   - [3.5 文件解析与操作算子](#35-文件解析与操作算子)
     - [3.5.1 图片解析算子](#351-图片解析算子)
     - [3.5.2 PDF解析算子](#352-pdf解析算子)
@@ -104,7 +108,6 @@
 | 5    | 重排序算子   | `doc_reranker`      | 重排序               | 一期     |          |
 | 6    | 筛选过滤算子 | `data_filter`       | 相关性判断、合规筛查 | 一期     |          |
 | 7    | 答案聚合算子 | `answer_aggregator` | 答案聚合             | 一期     |          |
-| 8    | 答案质量评估算子 | `answer_evaluator` | 答案质量评估         | 五期     | 新增     |
 
 #### 1.1.2 指标问答类别
 
@@ -159,6 +162,11 @@
 | 21 | 历史对话生成算子 | `history_messages_generator` | 多格式对话记录转标准 messages | 五期 | 新增 |
 | 22 | 上下文压缩算子 | `context_compressor` | 多轮对话上下文长度压缩 | 五期 | 新增 |
 | 23 | 引用溯源算子 | `citation_generator` | 答案引用标注与来源溯源 | 五期 | 新增 |
+| 24 | 答案质量评估算子 | `answer_evaluator` | 答案质量评估 | 五期 | 新增 |
+| 25 | 检索质量评估算子 | `retrieval_evaluator` | 检索结果质量评估与拦截 | 五期 | 新增 |
+| 26 | 查询澄清算子 | `clarification_generator` | 模糊问题澄清追问生成 | 五期 | 新增 |
+| 27 | 问题分解算子 | `question_decomposer` | 复杂问题拆解为子问题 | 五期 | 新增 |
+| 28 | 答案模板渲染算子 | `template_renderer` | 结构化数据模板填充渲染 | 五期 | 新增 |
 
 #### 1.1.5 文件解析与操作类别
 
@@ -1434,72 +1442,6 @@ index_config示例：
     "completion_tokens": 128,
     "total_tokens": 970
   }
-}
-```
-
-#### 3.1.8 答案质量评估算子
-
-**算子名称：**`answer_evaluator`
-
-**功能说明**：对生成的答案进行多维度质量评估。通过一次 LLM 调用，从相关性、事实一致性、完整性三个维度对答案打分（1-5 分），并计算综合总分。低于阈值的答案会被标记为未通过，为编排流程提供质量信号。
-
-该算子为纯评估算子，不触发任何重试或重新生成动作。下游流程由编排模板的条件路由节点根据 `is_passed` 结果控制。
-
-**输入参数：**
-
-| 参数名            | 类型   | 是否必填 | 默认值  | 取值范围 | 说明                                                         | 来源     |
-| ----------------- | ------ | -------- | ------- | -------- | ------------------------------------------------------------ | -------- |
-| `question`        | string | 是       | 无      | -        | 用户原始问题                                                 | 本轮配置 |
-| `answer`          | string | 是       | 无      | -        | 待评估的答案文本                                             | 本轮配置 |
-| `candidate_docs`  | string | 否       | 无      | -        | 参考文档列表（JSON 字符串），用于事实一致性评估；为空时跳过事实一致性评估 | 本轮配置 |
-| `llm_service`     | json   | 是       | 无      | -        | LLM 调用配置                                                 | 本轮配置 |
-| `score_threshold` | float  | 否       | 3.0     | 1.0 ~ 5.0 | 总分阈值，低于此值判定为未通过                               | 本轮配置 |
-| `doc_chunk_field` | string | 否       | content | -        | 候选文档中切片文本的字段名，如 content、chunk、text          | 本轮配置 |
-
-`candidate_docs` 标准传入格式为 JSON 字符串：`'[{"content": "文档内容", ...}]'`。文档元素的字段不固定，通过 `doc_chunk_field` 参数指定实际字段名，算子从该字段提取参考文本。
-
-**输入示例：**
-
-```json
-{
-  "question": "信用卡怎么提升额度？",
-  "answer": "提升信用卡额度需要保持良好的用卡记录、按时还款，并可通过手机银行或拨打客服热线申请提额。",
-  "candidate_docs": "[{\"retriever_from\":\"emb_res\",\"content_no\":\"doc_001\",\"content\":\"信用卡提额需要良好的用卡记录和按时还款记录，可通过手机银行或客服热线申请。\",\"score\":0.92,\"metadata\":{\"doc_id\":\"d001\",\"name\":\"信用卡使用指南.pdf\"}}]",
-  "llm_service": {
-    "base_url": "https://api.xxx.com/v1/chat/completions",
-    "api_key": "sk-xxxx",
-    "model_name": "qwen2.5-7b"
-  },
-  "score_threshold": 3.0,
-  "doc_chunk_field": "content"
-}
-```
-
-**输出参数：**
-
-| 参数名                       | 类型    | 说明                                                |
-| ---------------------------- | ------- | --------------------------------------------------- |
-| `relevance_score`            | integer | 相关性评分（1-5 分）                                |
-| `relevance_reason`           | string  | 相关性评分理由                                      |
-| `factual_consistency_score`  | integer | 事实一致性评分（0-5 分，0 表示无参考文档无法评估）  |
-| `factual_consistency_reason` | string  | 事实一致性评分理由                                  |
-| `completeness_score`         | integer | 完整性评分（1-5 分）                                |
-| `completeness_reason`        | string  | 完整性评分理由                                      |
-| `overall_score`              | float   | 总分（三维度等权平均，保留一位小数）                |
-| `is_passed`                  | boolean | 总分是否达到阈值                                    |
-
-**输出示例：**
-
-```json
-{
-  "relevance_score": 4,
-  "relevance_reason": "答案直接回应了用户关于信用卡提额的问题",
-  "factual_consistency_score": 5,
-  "factual_consistency_reason": "答案中的所有事实均可在参考文档中找到依据",
-  "completeness_score": 4,
-  "completeness_reason": "答案较为完整地回答了提额方式和条件",
-  "overall_score": 4.3,
-  "is_passed": true
 }
 ```
 
@@ -6079,7 +6021,7 @@ c1 AND (c2 OR NOT c3)
 
 | 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
 | ------ | ---- | -------- | ------ | -------- | ---- | ---- |
-| `messages` | array | 是 | 无 | - | OpenAI 标准格式消息列表，每项包含 `role` 和 `content` | 上游传入 |
+| `messages` | array | 是 | 无 | - | OpenAI 标准格式消息列表，每项包含 `role` 和 `content` | 本轮配置 |
 | `strategy` | string | 是 | 无 | `truncate` / `summarize` / `extract_key` | 压缩策略 | 本轮配置 |
 | `max_tokens` | integer | 否 | `4000` | `1`-`100000` | 压缩后的最大目标 token 数（按字符估算） | 本轮配置 |
 | `llm_service` | json | 否 | 无 | - | LLM 服务连接配置；`summarize` 和 `extract_key` 策略必填 | 本轮配置 |
@@ -6332,6 +6274,372 @@ c1 AND (c2 OR NOT c3)
 - `candidate_docs` 为空时直接透传原答案，不生成任何引用
 - 兼容上游只传 `reference` 字段的情况（等价于 `candidate_docs`）
 - 相似度计算使用 SequenceMatcher，先判断完全包含关系，再综合整体相似度和子句最大匹配得分
+
+#### 3.4.24 答案质量评估算子
+
+**算子名称：**`answer_evaluator`
+
+**功能说明**：对生成的答案进行多维度质量评估。通过一次 LLM 调用，从相关性、事实一致性、完整性三个维度对答案打分（1-5 分），并计算综合总分。低于阈值的答案会被标记为未通过，为编排流程提供质量信号。
+
+该算子为纯评估算子，不触发任何重试或重新生成动作。下游流程由编排模板的条件路由节点根据 `is_passed` 结果控制。
+
+**输入参数：**
+
+| 参数名            | 类型   | 是否必填 | 默认值  | 取值范围 | 说明                                                         | 来源     |
+| ----------------- | ------ | -------- | ------- | -------- | ------------------------------------------------------------ | -------- |
+| `question`        | string | 是       | 无      | -        | 用户原始问题                                                 | 本轮配置 |
+| `answer`          | string | 是       | 无      | -        | 待评估的答案文本                                             | 本轮配置 |
+| `candidate_docs`  | string | 否       | 无      | -        | 参考文档列表（JSON 字符串），用于事实一致性评估；为空时跳过事实一致性评估 | 本轮配置 |
+| `llm_service`     | json   | 是       | 无      | -        | LLM 调用配置                                                 | 本轮配置 |
+| `score_threshold` | float  | 否       | 3.0     | 1.0 ~ 5.0 | 总分阈值，低于此值判定为未通过                               | 本轮配置 |
+| `doc_chunk_field` | string | 否       | content | -        | 候选文档中切片文本的字段名，如 content、chunk、text          | 本轮配置 |
+
+`candidate_docs` 标准传入格式为 JSON 字符串：`'[{"content": "文档内容", ...}]'`。文档元素的字段不固定，通过 `doc_chunk_field` 参数指定实际字段名，算子从该字段提取参考文本。
+
+**输入示例：**
+
+```json
+{
+  "question": "信用卡怎么提升额度？",
+  "answer": "提升信用卡额度需要保持良好的用卡记录、按时还款，并可通过手机银行或拨打客服热线申请提额。",
+  "candidate_docs": "[{\"retriever_from\":\"emb_res\",\"content_no\":\"doc_001\",\"content\":\"信用卡提额需要良好的用卡记录和按时还款记录，可通过手机银行或客服热线申请。\",\"score\":0.92,\"metadata\":{\"doc_id\":\"d001\",\"name\":\"信用卡使用指南.pdf\"}}]",
+  "llm_service": {
+    "base_url": "https://api.xxx.com/v1/chat/completions",
+    "api_key": "sk-xxxx",
+    "model_name": "qwen2.5-7b"
+  },
+  "score_threshold": 3.0,
+  "doc_chunk_field": "content"
+}
+```
+
+**输出参数：**
+
+| 参数名                       | 类型    | 说明                                                |
+| ---------------------------- | ------- | --------------------------------------------------- |
+| `relevance_score`            | integer | 相关性评分（1-5 分）                                |
+| `relevance_reason`           | string  | 相关性评分理由                                      |
+| `factual_consistency_score`  | integer | 事实一致性评分（0-5 分，0 表示无参考文档无法评估）  |
+| `factual_consistency_reason` | string  | 事实一致性评分理由                                  |
+| `completeness_score`         | integer | 完整性评分（1-5 分）                                |
+| `completeness_reason`        | string  | 完整性评分理由                                      |
+| `overall_score`              | float   | 总分（三维度等权平均，保留一位小数）                |
+| `is_passed`                  | boolean | 总分是否达到阈值                                    |
+
+**输出示例：**
+
+```json
+{
+  "relevance_score": 4,
+  "relevance_reason": "答案直接回应了用户关于信用卡提额的问题",
+  "factual_consistency_score": 5,
+  "factual_consistency_reason": "答案中的所有事实均可在参考文档中找到依据",
+  "completeness_score": 4,
+  "completeness_reason": "答案较为完整地回答了提额方式和条件",
+  "overall_score": 4.3,
+  "is_passed": true
+}
+```
+
+#### 3.4.25 检索质量评估算子
+
+**算子名称：** `retrieval_evaluator`
+
+**功能说明：** 评估检索结果是否充分足以回答用户问题。在答案生成之前，拦截明显失败的检索场景（无召回、分数极低、无质量分层），避免浪费下游 LLM 调用和答案质量评估的 tokens。
+
+该算子为纯评估算子，不触发任何重试或重新检索动作。下游编排模板的条件路由节点根据 `action` 字段值（`proceed`/`retry`/`fallback`）决定流程走向。
+
+与 `answer_evaluator` 的职责分层：
+
+| 层级 | 算子 | 职责 | 评估方式 |
+|------|------|------|----------|
+| 检索后 | `retrieval_evaluator` | 拦截硬失败：无召回、分数极低、无质量分层 | 纯规则/统计，无 LLM 依赖 |
+| 生成后 | `answer_evaluator` | 深度评估答案质量：语义相关、事实一致、完整 | LLM 驱动 |
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `question` | string | 是 | 无 | - | 用户原始问题。无 score 字段时用于估算文本相似度 | 本轮配置 |
+| `candidate_docs` | array | 是 | 无 | - | 候选文档列表，结构与上游检索、合并、重排算子保持一致 | 本轮配置 |
+| `min_docs` | integer | 否 | `1` | >= 0 | 最少召回文档数阈值。低于此值判定为 `retry` | 本轮配置 |
+| `min_top_score` | float | 否 | `0.3` | 0.0 ~ 1.0 | 候选文档最高分最低阈值。低于此值判定为 `retry` | 本轮配置 |
+| `doc_score_field` | string | 否 | `"score"` | - | 候选文档中分数字段名，不存在时退化为文本相似度估算 | 本轮配置 |
+| `doc_chunk_field` | string | 否 | `"content"` | - | 候选文档中文本字段名，无 score 时用于 SequenceMatcher 相似度估算 | 本轮配置 |
+
+`candidate_docs` 标准格式：
+
+```json
+[
+  {
+    "content": "信用卡提额需要良好的用卡记录和按时还款记录，可通过手机银行或客服热线申请。",
+    "score": 0.92,
+    "metadata": {"doc_id": "d001", "name": "信用卡使用指南.pdf"}
+  }
+]
+```
+
+**输入示例：**
+
+```json
+{
+  "question": "信用卡怎么提升额度？",
+  "candidate_docs": [
+    {
+      "content": "信用卡提额需要良好的用卡记录和按时还款记录，可通过手机银行或客服热线申请。",
+      "score": 0.92,
+      "metadata": {"doc_id": "d001"}
+    },
+    {
+      "content": "信用卡被冻结通常是由于风险监控触发，可致电客服解冻。",
+      "score": 0.45,
+      "metadata": {"doc_id": "d002"}
+    }
+  ],
+  "min_docs": 1,
+  "min_top_score": 0.3,
+  "doc_score_field": "score",
+  "doc_chunk_field": "content"
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `is_sufficient` | boolean | 检索结果是否充分 |
+| `action` | string | 建议动作：`proceed`（继续）/ `retry`（换策略重试）/ `fallback`（走兜底） |
+| `reason` | string | 判定理由，人类可读 |
+| `doc_count` | integer | 召回文档总数 |
+| `quality_doc_count` | integer | 判定为高质量（头部）的文档数 |
+| `max_score` | float | 最高分数 |
+| `avg_score` | float | 平均分数 |
+| `score_gap_ratio` | float | 最大断崖 / 分布范围（0-1，调试参考） |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "is_sufficient": true,
+    "action": "proceed",
+    "reason": "检测到 1 篇头部高质量文档",
+    "doc_count": 2,
+    "quality_doc_count": 1,
+    "max_score": 0.92,
+    "avg_score": 0.69,
+    "score_gap_ratio": 0.47
+  }
+}
+```
+
+**补充说明：**
+
+- 该算子无 LLM 依赖，纯规则/统计驱动，执行速度快
+- 判定规则采用自适应质量分层：基于分数分布的断崖分析，找出"高质量头部"与"低质量尾部"的分界点
+- 最低最高分阈值（默认 0.3）：候选文档最高分低于该值时视为整体质量不足
+- 断崖深度阈值（0.25）：max_gap / score_range 低于此值视为无明显分层
+- 头部占比阈值（0.3）：头部高质量文档占比不低于 30%
+- 单文档场景默认通过，深度质量评估由下游 `answer_evaluator` 兜底
+- 无 score 字段时自动退化为 SequenceMatcher 文本相似度估算
+- 该算子不触发任何重试或重新检索动作，仅提供质量信号
+
+#### 3.4.26 查询澄清算子
+
+**算子名称：** `clarification_generator`
+
+**功能说明：** 当用户问题模糊或缺少关键参数时，生成澄清追问问题，引导用户补充必要信息。
+
+采用"LLM 结构化识别 + 代码模板匹配 + LLM 首次输出兜底"的混合架构，结合对话上下文自主判断是否需要澄清，避免重复追问和用户不耐烦场景。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `question` | string | 是 | 无 | - | 用户当前问题 | 本轮配置 |
+| `messages` | array | 否 | `[]` | - | 对话历史 `[{"role":"user","content":"..."}]`，用于结合上下文判断 | 本轮配置 |
+| `llm_service` | object | 是 | 无 | - | LLM 调用配置（base_url/api_key/model_name） | 本轮配置 |
+| `clarification_rules` | array | 否 | `[]` | - | 自定义澄清规则列表，覆盖或扩展默认规则 | 本轮配置 |
+| `enable_fallback_generation` | boolean | 否 | `true` | - | 未匹配模板时是否使用 LLM 首次输出作为兜底追问 | 本轮配置 |
+
+`clarification_rules` 子结构：
+
+| 字段名 | 类型 | 是否必填 | 说明 |
+|--------|------|----------|------|
+| `type` | string | 是 | 缺失信息类型标识 |
+| `template` | string | 是 | 该类型的追问模板文本 |
+
+**输入示例：**
+
+```json
+{
+  "question": "那个指标是多少？",
+  "messages": [],
+  "llm_service": {
+    "base_url": "https://api.xxx.com/v1/chat/completions",
+    "api_key": "sk-xxx",
+    "model_name": "qwen2.5-7b"
+  },
+  "clarification_rules": [],
+  "enable_fallback_generation": true
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `need_clarify` | boolean | 是否需要澄清 |
+| `question` | string | 合并后的单条追问问题 |
+| `missing_types` | array | 缺失类型列表，每项含 `type` 字段 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "need_clarify": true,
+    "question": "请问您想查询的是哪个指标？可以补充一下具体的指标名称吗？",
+    "missing_types": [
+      {"type": "missing_indicator_name"}
+    ]
+  }
+}
+```
+
+**补充说明：**
+
+- 内置 11 种常见缺失类型规则（含开户/转账业务场景）
+- 支持通过 `clarification_rules` 自定义规则覆盖或扩展
+- 防重复追问通过 LLM 分析对话上下文自主判断
+- 单条追问输出，多个缺失项合并为一个问题
+- 参数校验失败时返回 `code=400`
+- 算子运行异常时返回 `code=500`
+
+#### 3.4.27 问题分解算子
+
+**算子名称：** `question_decomposer`
+
+**功能说明：** 将复杂问题拆解为多个可独立处理的子问题，供后续编排继续判断和分流。该算子只负责判断问题是否需要拆分，以及输出可独立理解的子问题。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `question` | string | 是 | 无 | - | 待拆分的问题文本 | 本轮配置 |
+| `llm_service` | object | 是 | 无 | - | LLM 调用配置（base_url/api_key/model_name） | 本轮配置 |
+| `max_sub_questions` | integer | 否 | `3` | 1 ~ 5 | 最大子问题数量 | 本轮配置 |
+
+**输入示例：**
+
+```json
+{
+  "question": "白金信用卡年费怎么减免，和普通信用卡有什么区别？",
+  "llm_service": {
+    "base_url": "https://api.xxx.com/v1/chat/completions",
+    "api_key": "sk-xxx",
+    "model_name": "qwen2.5-7b"
+  },
+  "max_sub_questions": 3
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `need_decompose` | boolean | 是否需要拆分 |
+| `sub_questions` | array | 子问题列表，每项包含 `id`（子问题标识）、`question`（子问题文本） |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "need_decompose": true,
+    "sub_questions": [
+      {"id": "q1", "question": "白金信用卡年费如何减免？"},
+      {"id": "q2", "question": "白金信用卡和普通信用卡有哪些区别？"}
+    ]
+  }
+}
+```
+
+**补充说明：**
+
+- 当模型输出不稳定、结构不合法、子问题包含悬空指代、或拆分后信息明显丢失时，算子会回退为单问题成功输出（`need_decompose: false`，`sub_questions` 仅含原问题）
+- 回退输出示例：`{"need_decompose": false, "sub_questions": [{"id": "q1", "question": "白金卡和普卡哪个更适合我？"}]}`
+- 参数校验失败时返回 `code=400`
+- 算子运行异常时返回 `code=500`
+
+#### 3.4.28 答案模板渲染算子
+
+**算子名称：** `template_renderer`
+
+**功能说明：** 将结构化数据填入预设模板，生成格式化的最终文本输出。模板使用 `{{field_name}}` 单层占位符语法，通过正则替换实现，无 LLM 依赖。
+
+该算子适用于追问引导、指标播报、状态通知等固定文案场景。支持三种缺失字段处理策略：保留占位符、替换为空字符串、返回失败。
+
+**输入参数：**
+
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
+|--------|------|----------|--------|----------|------|------|
+| `template_text` | string | 是 | 无 | - | 包含 `{{field_name}}` 占位符的模板文本 | 本轮配置 |
+| `template_data` | string | 否 | `{}` | - | 用于填充模板的 JSON 对象字符串，key 对应模板中的占位符名。值建议为 string/number/boolean | 本轮配置 |
+| `missing_field_strategy` | string | 否 | `keep_placeholder` | `keep_placeholder` / `empty_string` / `fail` | 模板中有占位符但 `template_data` 中无对应值时的处理方式 | 本轮配置 |
+
+`missing_field_strategy` 取值说明：
+
+- `keep_placeholder`：保留占位符原样不变
+- `empty_string`：将占位符替换为空字符串
+- `fail`：返回 `code: 400` 参数失败响应
+
+**输入示例：**
+
+```json
+{
+  "template_text": "您好 {{name}}，您关注的 {{indicator}} 当前值为 {{value}}，较上月 {{trend}}。",
+  "template_data": "{\"name\":\"张三\",\"indicator\":\"信用卡逾期率\",\"value\":\"1.2%\",\"trend\":\"下降 0.3%\"}",
+  "missing_field_strategy": "keep_placeholder"
+}
+```
+
+**输出参数：**
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| `rendered_text` | string | 渲染后的最终文本 |
+| `matched_fields` | array | 成功匹配并替换的字段名列表 |
+| `missing_fields` | array | 模板中存在但 `template_data` JSON 中未提供的字段名列表 |
+
+**输出示例：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "rendered_text": "您好 张三，您关注的 信用卡逾期率 当前值为 1.2%，较上月 下降 0.3%。",
+    "matched_fields": ["name", "indicator", "value", "trend"],
+    "missing_fields": []
+  }
+}
+```
+
+**补充说明：**
+
+- 该算子为纯文本替换，无 LLM 依赖，执行速度快
+- 仅支持 `{{field_name}}` 单层占位符，不支持嵌套引用、条件判断、循环遍历等高级语法
+- 占位符名称规则：以字母或下划线开头，后续可跟字母、数字、下划线
+- 模板中无占位符时，原样返回文本，`matched_fields` 和 `missing_fields` 均为空列表
+- 参数校验失败时返回 `code=400`
+- 算子运行异常时返回 `code=500`
 
 ### 3.5 文件解析与操作算子
 
