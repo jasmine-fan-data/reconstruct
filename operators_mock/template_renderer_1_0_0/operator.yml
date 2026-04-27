@@ -52,7 +52,7 @@ input_params:
     placeholder: "请选择缺失字段处理策略"
     required: false
     disabled: false
-    preview: false
+    preview: true
     items: []
 
 output_params:
