@@ -1,120 +1,224 @@
 # -*- coding: utf-8 -*-
-
+from __future__ import annotations
 import json
+from typing import Any
 from log import logger
 from core import map_kpi_to_index
-from response import ResponseCode, ResponseMessage
+from response import ResMsg, ResponseCode, ResponseMessage
+
+# --- 向量库校验依赖（实际环境启用） ---
+# import base64
+# from Crypto.Cipher import AES
+# from Crypto.Util.Padding import unpad
+
+# ---------------------------------------------------------------------------
+
+def _default_data() -> dict[str, list]:
+    """返回空映射结果结构。"""
+    return {"mapped_indices": []}
 
 
-def run(inputs):
+def _validate(inputs: dict) -> tuple[dict | None, str | None]:
+    """校验入口参数，返回 (归一化结果, None) 或 (None, 错误信息)。"""
+
+    # --- kpi_name: 必填, 非空 array[dict | str] ---
+    kpi_name_raw = inputs.get("kpi_name")
+    if not isinstance(kpi_name_raw, list) or not kpi_name_raw:
+        return None, "kpi_name 必须为非空数组"
+
+    kpi_texts: list[str] = []
+    for i, item in enumerate(kpi_name_raw):
+        if isinstance(item, dict):
+            text = item.get("item", "")
+        else:
+            text = str(item) if item is not None else ""
+        text = text.strip()
+        if not text:
+            logger.warning(f"kpi_name[{i}] 为空，已跳过")
+            continue
+        kpi_texts.append(text)
+
+    if not kpi_texts:
+        return None, "kpi_name 中无有效指标名称"
+
+    # --- emp_id: 必填, 非空 string ---
+    emp_id = inputs.get("emp_id")
+    if not isinstance(emp_id, str) or not emp_id.strip():
+        return None, "emp_id 必须为非空字符串"
+    emp_id = emp_id.strip()
+
+    # --- vector_store: 必填, 非空 object ---
+    vector_store = inputs.get("vector_store")
+    if not isinstance(vector_store, dict) or not vector_store:
+        return None, "vector_store 必须为非空对象"
+
+    # --- vector_store 必填子字段校验 + LICENSE 解密（实际环境启用） ---
+    # _VS_REQUIRED = ("TRS_DATABASE_HOSTS", "TRS_DATABASE_DB", "TRS_DATABASE_LICENSE")
+    # for _field in _VS_REQUIRED:
+    #     if not vector_store.get(_field):
+    #         return None, f"vector_store.{_field} 必须为非空字符串"
+    #
+    # try:
+    #     _license_b64 = vector_store["TRS_DATABASE_LICENSE"]
+    #     _encrypted = base64.b64decode(_license_b64)
+    #     _aes_key = base64.b64decode("xxxxxx")  # TODO: 替换为实际固定密钥
+    #     _cipher = AES.new(_aes_key, AES.MODE_ECB)
+    #     _decrypted = unpad(_cipher.decrypt(_encrypted), AES.block_size, style="pkcs7")
+    #     _decoded = base64.b64decode(_decrypted).decode("utf-8")
+    #     _cred = json.loads(_decoded)
+    #     _db_username = _cred.get("hybaseUsername")
+    #     _db_password = _cred.get("hybasePasswd")
+    #     logger.info(f"向量库凭据解密成功，用户: {_db_username}")
+    # except Exception as e:
+    #     return None, f"TRS_DATABASE_LICENSE 解密失败: {e}"
+
+    # --- embedding_service: 必填, 非空 object ---
+    embedding_service = inputs.get("embedding_service")
+    if not isinstance(embedding_service, dict) or not embedding_service:
+        return None, "embedding_service 必须为非空对象"
+
+    # --- rerank_service: 必填, 非空 object ---
+    rerank_service = inputs.get("rerank_service")
+    if not isinstance(rerank_service, dict) or not rerank_service:
+        return None, "rerank_service 必须为非空对象"
+
+    # --- index_config: 必填, 非空 array[object] ---
+    index_config_raw = inputs.get("index_config")
+    if not isinstance(index_config_raw, list) or not index_config_raw:
+        return None, "index_config 必须为非空数组"
+
+    index_config: list[dict[str, Any]] = []
+    for i, cfg in enumerate(index_config_raw):
+        if not isinstance(cfg, dict):
+            return None, f"index_config[{i}] 必须为对象"
+        idx_name = cfg.get("index_name")
+        if not isinstance(idx_name, str) or not idx_name.strip():
+            return None, f"index_config[{i}].index_name 必须为非空字符串"
+        top_k = cfg.get("top_k", 5)
+        try:
+            top_k = int(top_k)
+        except (TypeError, ValueError):
+            return None, f"index_config[{i}].top_k 必须为整数"
+        if top_k < 1 or top_k > 100:
+            return None, f"index_config[{i}].top_k 必须在 1~100 之间"
+        index_config.append({"index_name": idx_name.strip(), "top_k": top_k})
+
+    # --- rerank_num: 可选, 默认 5, 范围 1~50 ---
+    rerank_num = inputs.get("rerank_num", 5)
+    try:
+        rerank_num = int(rerank_num)
+    except (TypeError, ValueError):
+        return None, "rerank_num 必须为整数"
+    if rerank_num < 1 or rerank_num > 50:
+        return None, "rerank_num 必须在 1~50 之间"
+
+    # --- retrieval_score: 可选, 默认 0.7, 范围 0~1 ---
+    retrieval_score = inputs.get("retrieval_score", 0.7)
+    try:
+        retrieval_score = float(retrieval_score)
+    except (TypeError, ValueError):
+        return None, "retrieval_score 必须为数值"
+    if retrieval_score < 0.0 or retrieval_score > 1.0:
+        return None, "retrieval_score 必须在 0.0~1.0 之间"
+
+    return {
+        "kpi_texts": kpi_texts,
+        "emp_id": emp_id,
+        "vector_store": vector_store,
+        "embedding_service": embedding_service,
+        "rerank_service": rerank_service,
+        "index_config": index_config,
+        "rerank_num": rerank_num,
+        "retrieval_score": retrieval_score,
+    }, None
+
+
+# ---------------------------------------------------------------------------
+# Entry
+# ---------------------------------------------------------------------------
+
+def run(inputs: dict) -> dict:
     """
     指标映射算子入口函数
 
-    功能：将用户提到的指标名称映射到标准指标ID，支持向量召回+Rerank精排
-
-    参数:
-        inputs: 输入参数字典
-            - kpi_name: 指标名称列表 (必填)
-            - emp_id: 员工ID (必填)
-            - vector_store: 向量检索库配置 (必填)
-            - embedding_service: Embedding服务配置 (必填)
-            - rerank_service: Rerank服务配置 (必填)
-            - index_config: 索引配置列表 (必填)，格式: [{"index_name": "index1", "top_k": 5}, ...]
-            - rerank_num: Rerank后取前N条 (可选，默认5)
-            - retrieval_score: 召回相似度阈值 (可选，默认0.7)
-
-    返回:
-        {
-            "code": 200,
-            "msg": "请求成功",
-            "data": {
-                "mapped_indices": [...]
-            }
-        }
+    将用户提到的指标名称映射到标准指标ID，支持向量召回 + Rerank 精排。
     """
+    resp = ResMsg(data=_default_data())
+
     try:
-        # 获取输入参数
-        kpi_name = inputs.get("kpi_name") or []
-        emp_id = inputs.get("emp_id") or ""
-        vector_store = inputs.get("vector_store") or {}
-        embedding_service = inputs.get("embedding_service") or {}
-        rerank_service = inputs.get("rerank_service") or {}
-        index_config = inputs.get("index_config") or []
-        rerank_num = inputs.get("rerank_num", 5)
-        retrieval_score = inputs.get("retrieval_score", 0.7)
-
-        # 参数校验
-        if not kpi_name:
-            logger.warning("kpi_name为空")
-            return {"code": ResponseCode.PARAM_FAIL, "msg": "指标名称列表不能为空", "data": {"mapped_indices": []}}
-
-        if not emp_id:
-            logger.warning("emp_id为空")
-            return {"code": ResponseCode.PARAM_FAIL, "msg": "员工ID不能为空", "data": {"mapped_indices": []}}
-
-        if not vector_store or not embedding_service or not rerank_service:
-            logger.warning("服务配置不完整")
-            return {"code": ResponseCode.PARAM_FAIL, "msg": "向量库或服务配置不完整", "data": {"mapped_indices": []}}
-
-        if not index_config:
-            logger.warning("index_config为空")
-            return {"code": ResponseCode.PARAM_FAIL, "msg": "索引配置列表不能为空", "data": {"mapped_indices": []}}
-
-        logger.info(f"开始指标映射，输入指标数量: {len(kpi_name)}, 索引数量: {len(index_config)}")
-
-        # 对每个指标进行映射
-        all_mapped_indices = []
-
-        for kpi_name_item in kpi_name:
-            if isinstance(kpi_name_item, dict):
-                kpi_text = kpi_name_item.get("item", "")
-            else:
-                kpi_text = str(kpi_name_item)
-
-            if not kpi_text or not kpi_text.strip():
-                logger.warning(f"跳过空指标名称")
-                continue
-
-            # 调用核心映射函数
-            mapped_results = map_kpi_to_index(
-                kpi_name=kpi_text.strip(),
-                emp_id=emp_id,
-                vector_store=vector_store,
-                embedding_service=embedding_service,
-                rerank_service=rerank_service,
-                index_config=index_config,
-                rerank_num=rerank_num,
-                retrieval_score=retrieval_score,
+        # 1. 参数校验
+        validated, err = _validate(inputs)
+        if err:
+            resp.update(
+                code=ResponseCode.PARAM_FAIL,
+                msg=f"{ResponseMessage.PARAM_FAIL}: {err}",
             )
+            return resp.data
 
-            # 添加映射结果（core.py中已限制为rerank_num条）
-            if mapped_results:
-                all_mapped_indices.extend(mapped_results)
+        kpi_texts: list[str] = validated["kpi_texts"]
+        logger.info(
+            f"开始指标映射，有效指标数量: {len(kpi_texts)}, "
+            f"索引数量: {len(validated['index_config'])}"
+        )
 
-        logger.info(f"指标映射完成，成功映射 {len(all_mapped_indices)} 个指标")
+        # # 构建服务参数（生产环境启用后在循环内按 index_config 逐个构建）
+        # embedding_params = {
+        #     **validated["embedding_service"],
+        #     "ModelType": "embedding_service",
+        #     "BranchId": "9901",
+        # }
+        # rerank_params = {
+        #     **validated["rerank_service"],
+        #     "ModelType": "rerank_service",
+        # }
+        # # vector_params 需在遍历 index_config 时按每个索引构建：
+        # # for cfg in validated["index_config"]:
+        # #     vector_params = {
+        # #         **validated["vector_store"],
+        # #         "index": cfg["index_name"],
+        # #         "top_k": cfg.get("top_k", 5),
+        # #     }
 
-        return {
-            "code": ResponseCode.SUCCESS,
-            "msg": ResponseMessage.SUCCESS,
-            "data": {"mapped_indices": all_mapped_indices},
-        }
+        # 2. 逐个指标映射
+        all_mapped: list[dict] = []
+        for kpi_text in kpi_texts:
+            mapped = map_kpi_to_index(
+                kpi_name=kpi_text,
+                emp_id=validated["emp_id"],
+                vector_store=validated["vector_store"],
+                embedding_service=validated["embedding_service"],
+                rerank_service=validated["rerank_service"],
+                index_config=validated["index_config"],
+                rerank_num=validated["rerank_num"],
+                retrieval_score=validated["retrieval_score"],
+            )
+            if mapped:
+                all_mapped.extend(mapped)
+
+        logger.info(f"指标映射完成，成功映射 {len(all_mapped)} 个指标")
+
+        # 3. 成功响应
+        resp.update(
+            code=ResponseCode.SUCCESS,
+            msg=ResponseMessage.SUCCESS,
+            data={"mapped_indices": all_mapped},
+        )
 
     except Exception:
-        logger.exception("index_mapper执行异常")
+        logger.exception("index_mapper 执行异常")
+        resp.update(
+            code=ResponseCode.BUSINESS_FAIL,
+            msg=ResponseMessage.BUSINESS_FAIL,
+        )
 
-        return {
-            "code": ResponseCode.BUSINESS_FAIL,
-            "msg": ResponseMessage.BUSINESS_FAIL,
-            "data": {"mapped_indices": []},
-        }
+    return resp.data
 
+
+# ---------------------------------------------------------------------------
+# Quick smoke test
+# ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    # 简单测试用例
-    print("=" * 60)
-    print("Index Mapper 算子 - 快速测试")
-    print("=" * 60)
-
     demo_input = {
         "kpi_name": [{"item": "流动资产周转率客群均值"}],
         "emp_id": "12056243",
@@ -144,18 +248,21 @@ if __name__ == "__main__":
         "retrieval_score": 0.7,
     }
 
+    print("=" * 60)
+    print("Index Mapper 算子 - 快速测试")
+    print("=" * 60)
     print("\n输入指标:", demo_input["kpi_name"])
+
     result = run(demo_input)
     print("\n输出结果:")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
     print("\n" + "=" * 60)
     if result["code"] == 200:
-        print(f"[OK] 测试成功！映射了 {len(result['data']['mapped_indices'])} 个指标")
-        for idx, item in enumerate(result["data"]["mapped_indices"], 1):
+        mapped = result["data"]["mapped_indices"]
+        print(f"[OK] 测试成功！映射了 {len(mapped)} 个指标")
+        for idx, item in enumerate(mapped, 1):
             print(f"  {idx}. {item['kpi_name']} ({item['scene_name']}) - score: {item['score']:.2f}")
     else:
         print(f"[FAIL] 测试失败: {result['msg']}")
     print("=" * 60)
-
-    print("\n[提示] 运行 'python test_cases.py' 查看完整测试套件")
