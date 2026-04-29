@@ -13,6 +13,7 @@ docker build -t ${IMAGE_NAME} .
 docker run -d \
   --name ${CONTAINER_NAME} \
   -p 8000:8000 \
+  -p 8005:8005 \
   -v $(pwd)/operators:/app/operators \
   -v $(pwd)/logs:/app/logs \
   ${IMAGE_NAME}:latest
