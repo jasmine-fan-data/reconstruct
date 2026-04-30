@@ -1,0 +1,381 @@
+[
+  {
+    "name": "external_single_cwfx_index",
+    "type": "external",
+    "desc": "单场景 cwfx_index — 上市公司标准值口径，验证英文列名转中文 + 排名/数据日期",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "2023年零售业的资产收益率是多少？"}
+      ],
+      "rewritten_query": "2023年零售业的资产收益率",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "cwfx_index",
+          "data": "[{\"idx_name\":\"资产收益率\",\"idx_cd\":\"CWFX001\",\"idy_name\":\"零售业\",\"idy_cd\":\"HY001\",\"COCAZ00010013BA1001M\":12.5,\"idx_dt\":\"2023-12-31\",\"RANK\":1}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_single_cwfxkq_index",
+    "type": "external",
+    "desc": "单场景 cwfxkq_index — 行内客户标准值口径，含客群规模字段",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "2023年零售业小型企业的流动资产周转率客群均值"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "cwfxkq_index",
+          "data": "[{\"index_name\":\"流动资产周转率客群均值\",\"index_id\":\"COCAZ00010856BA1001D\",\"indus_type_name\":\"零售业\",\"indus_type\":\"HY001\",\"cust_scale_name\":\"小型\",\"COCAZ00010856BA1001D\":3.21,\"index_dt\":\"2023-12-31\",\"RANK\":2}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_single_jg_index_value_scale",
+    "type": "external",
+    "desc": "单场景 jg_index — 监管指标，验证 kpi_value × 10000 千分位格式化",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "浦发银行2023年的资本充足率"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "jg_index",
+          "data": "[{\"BRANCH\":\"浦发银行\",\"DATE_DT\":\"2023-12-31\",\"kpi_id\":\"资本充足率\",\"kpi_value\":0.00158}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_single_ncma_index_percent",
+    "type": "external",
+    "desc": "单场景 ncma_index — 内部经营指标，验证 increase/rate_increase 百分比格式化",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "我行上月的AUM以及环比增长率"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "ggxx",
+          "scene": "ncma_index",
+          "data": "[{\"kpi_value\":1234567.89,\"subtract\":50000,\"increase\":0.0421,\"rate_increase\":0.035,\"org_id\":\"001\",\"org_name\":\"浦发银行\",\"statis_dt\":\"2024-09-30\",\"area_name\":\"长三角\",\"rank\":1}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_single_tj_ty_index",
+    "type": "external",
+    "desc": "单场景 tj_ty_index — 同业指标口径，验证多维度（机构/区域/省份/分行）字段映射",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "去年江苏省苏州分行的存贷款规模"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "tj_ty_index",
+          "data": "[{\"ORG\":\"工商银行\",\"AREA\":\"长三角\",\"PROVINCE\":\"江苏\",\"BRANCH\":\"苏州分行\",\"DATE_DT\":\"2023-12-31\",\"RANK\":3,\"kpi_id\":\"存贷款规模\",\"kpi_value\":888888.88}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_multi_scene_cwfx_jg",
+    "type": "external",
+    "desc": "多场景 cwfx_index + jg_index — 同一问题命中两个口径，应分别说明来源",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "2023年零售业的资产收益率，以及浦发银行的资本充足率"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "cwfx_index",
+          "data": "[{\"idx_name\":\"资产收益率\",\"idx_cd\":\"CWFX001\",\"idy_name\":\"零售业\",\"idy_cd\":\"HY001\",\"COCAZ00010013BA1001M\":12.5,\"idx_dt\":\"2023-12-31\",\"RANK\":1}]"
+        },
+        {
+          "request_type": "mdi",
+          "scene": "jg_index",
+          "data": "[{\"BRANCH\":\"浦发银行\",\"DATE_DT\":\"2023-12-31\",\"kpi_id\":\"资本充足率\",\"kpi_value\":0.00158}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_multi_scene_three_kinds",
+    "type": "external",
+    "desc": "三场景混合 — ncma + cwfxkq + tj_ty，验证多段表格拼接顺序",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "对比浦发银行内部、行内客群和同业的资产规模"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "ggxx",
+          "scene": "ncma_index",
+          "data": "[{\"kpi_value\":12345.67,\"org_name\":\"浦发银行\",\"statis_dt\":\"2024-09-30\",\"rank\":1}]"
+        },
+        {
+          "request_type": "mdi",
+          "scene": "cwfxkq_index",
+          "data": "[{\"index_name\":\"资产规模\",\"indus_type_name\":\"零售业\",\"cust_scale_name\":\"中型\",\"COCAZ00010856BA1001D\":2200.5,\"index_dt\":\"2024-09-30\",\"RANK\":2}]"
+        },
+        {
+          "request_type": "mdi",
+          "scene": "tj_ty_index",
+          "data": "[{\"ORG\":\"招商银行\",\"BRANCH\":\"上海分行\",\"DATE_DT\":\"2024-09-30\",\"kpi_id\":\"资产规模\",\"kpi_value\":3300.5,\"RANK\":3}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_data_with_msg_no_permission",
+    "type": "external",
+    "desc": "data 含 msg 字段（无权限提示） — 应基于 msg 回答，不应将提示行渲染进答案表格",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "查询香港分行的资产规模"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "jg_index",
+          "data": "[{\"msg\":\"完全无权限\"}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_data_with_msg_partial_no_data",
+    "type": "external",
+    "desc": "data 部分有数据部分含 msg 提示行 — 完整表格保留 msg 行，答案区过滤掉",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "2023年和2022年的资产收益率"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "cwfx_index",
+          "data": "[{\"idx_name\":\"资产收益率\",\"idy_name\":\"零售业\",\"COCAZ00010013BA1001M\":12.5,\"idx_dt\":\"2023-12-31\",\"RANK\":1},{\"msg\":\"该日期暂无数据\"}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_date_truncation_long_format",
+    "type": "external",
+    "desc": "日期字段含时分秒 — 应截断为 YYYY-MM-DD",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "浦发银行2023年12月31日的资本充足率"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "jg_index",
+          "data": "[{\"BRANCH\":\"浦发银行\",\"DATE_DT\":\"2023-12-31 23:59:59\",\"kpi_id\":\"资本充足率\",\"kpi_value\":0.00158}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_empty_cust_scale_displays_slash",
+    "type": "external",
+    "desc": "cwfxkq_index 客群规模为空字符串 — 应显示为 \"/\"",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "零售业整体的流动资产周转率"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "cwfxkq_index",
+          "data": "[{\"index_name\":\"流动资产周转率客群均值\",\"indus_type_name\":\"零售业\",\"cust_scale_name\":\"\",\"COCAZ00010856BA1001D\":2.85,\"index_dt\":\"2023-12-31\",\"RANK\":1}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_multi_turn_dialogue",
+    "type": "external",
+    "desc": "多轮对话 — messages 含历史 user/assistant，应基于最新 user 问题回答",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "浦发银行上月的AUM是多少"},
+        {"role": "assistant", "content": "浦发银行上月AUM约为 1,234 亿元"},
+        {"role": "user", "content": "那同业平均水平呢？"}
+      ],
+      "rewritten_query": "上月同业平均AUM",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "tj_ty_index",
+          "data": "[{\"ORG\":\"同业平均\",\"DATE_DT\":\"2024-09-30\",\"kpi_id\":\"AUM\",\"kpi_value\":1500.0,\"RANK\":1}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_unknown_scene_passthrough",
+    "type": "external",
+    "desc": "未知 scene — 应渲染为 \"未知场景(xxx)\" 标题，原始英文 key 直通",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "查询自定义场景数据"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "custom_unknown_scene",
+          "data": "[{\"name\":\"自定义指标\",\"value\":99.9,\"date\":\"2024-09-30\"}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_data_as_list_not_string",
+    "type": "external",
+    "desc": "data 已经是 list 而非 JSON 字符串 — 应直接消费，不再 json.loads",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "浦发银行的资本充足率"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "jg_index",
+          "data": [
+            {"BRANCH": "浦发银行", "DATE_DT": "2023-12-31", "kpi_id": "资本充足率", "kpi_value": 0.00158}
+          ]
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  },
+  {
+    "name": "external_multi_row_ranking",
+    "type": "external",
+    "desc": "单场景多行 — 同一指标多机构按 RANK 排序，验证多行表格渲染",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "2023年各分行资本充足率排名"}
+      ],
+      "rewritten_query": "",
+      "query_result": [
+        {
+          "request_type": "mdi",
+          "scene": "jg_index",
+          "data": "[{\"BRANCH\":\"上海分行\",\"DATE_DT\":\"2023-12-31\",\"kpi_id\":\"资本充足率\",\"kpi_value\":0.00158},{\"BRANCH\":\"北京分行\",\"DATE_DT\":\"2023-12-31\",\"kpi_id\":\"资本充足率\",\"kpi_value\":0.00142},{\"BRANCH\":\"深圳分行\",\"DATE_DT\":\"2023-12-31\",\"kpi_id\":\"资本充足率\",\"kpi_value\":0.00135}]"
+        }
+      ],
+      "llm_service": {
+        "base_url": "https://api.siliconflow.cn/v1/chat/completions",
+        "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
+        "model_name": "Qwen/Qwen3-14B"
+      }
+    },
+    "slow": true
+  }
+]

@@ -1,0 +1,225 @@
+[
+  {
+    "name": "positive_cwfx_single",
+    "type": "positive",
+    "desc": "cwfx 单指标 — 营业利润行业均值 (最基础场景)",
+    "input": {
+      "messages": [{"role": "user", "content": "今年零售业的营业利润"}],
+      "mapped_indices": [{"kpi_name": "营业利润行业均值", "kpi_id": "COCAZ00010013BA1001M_001", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业利润行业均值", "knowledge_id": "COCAZ00010013BA1001M_001", "label_1_id": "cwfx_index", "backup_field1": "万元"}}],
+      "rewritten_query": "2023年零售业的营业利润怎么样？",
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_cwfx_dual",
+    "type": "positive",
+    "desc": "cwfx 双指标 — 营业利润 + 营业收入",
+    "input": {
+      "messages": [{"role": "user", "content": "今年零售业的营业利润和通用设备制造业的营业收入"}],
+      "mapped_indices": [
+        {"kpi_name": "营业利润行业均值", "kpi_id": "COCAZ00010013BA1001M_001", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业利润行业均值", "knowledge_id": "COCAZ00010013BA1001M_001", "label_1_id": "cwfx_index", "backup_field1": "万元"}},
+        {"kpi_name": "营业收入行业均值", "kpi_id": "COCAZ00010013BA1001M_002", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业收入行业均值", "knowledge_id": "COCAZ00010013BA1001M_002", "label_1_id": "cwfx_index", "backup_field1": "万元"}}
+      ],
+      "rewritten_query": "2023年零售业的营业利润和通用设备制造业的营业收入怎么样？",
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_cwfx_triple",
+    "type": "positive",
+    "desc": "cwfx 三指标 — 营业利润 + 营业收入 + 总资产",
+    "input": {
+      "messages": [{"role": "user", "content": "零售业的营业利润、营业收入和总资产"}],
+      "mapped_indices": [
+        {"kpi_name": "营业利润行业均值", "kpi_id": "COCAZ00010013BA1001M_001", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业利润行业均值", "knowledge_id": "COCAZ00010013BA1001M_001", "label_1_id": "cwfx_index", "backup_field1": "万元"}},
+        {"kpi_name": "营业收入行业均值", "kpi_id": "COCAZ00010013BA1001M_002", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业收入行业均值", "knowledge_id": "COCAZ00010013BA1001M_002", "label_1_id": "cwfx_index", "backup_field1": "万元"}},
+        {"kpi_name": "总资产行业均值", "kpi_id": "COCAZ00010013BA1001M_003", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "总资产行业均值", "knowledge_id": "COCAZ00010013BA1001M_003", "label_1_id": "cwfx_index", "backup_field1": "万元"}}
+      ],
+      "rewritten_query": "2023年零售业的营业利润、营业收入和总资产怎么样？",
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_cwfxkq_scene",
+    "type": "positive",
+    "desc": "cwfxkq 客群场景 — 营业收入行业均值（行内客户）",
+    "input": {
+      "messages": [{"role": "user", "content": "行内客户中零售业的营业收入行业均值"}],
+      "mapped_indices": [{"kpi_name": "营业收入行业均值（行内客户）", "kpi_id": "COCAZ00010013BA2001M_001", "scene": "cwfxkq_index", "scene_name": "行内客户标准值口径", "metadata": {"knowledge_content": "营业收入行业均值（行内客户）", "knowledge_id": "COCAZ00010013BA2001M_001", "label_1_id": "cwfxkq_index", "backup_field1": "万元"}}],
+      "rewritten_query": "行内客户中零售业的营业收入行业均值是多少？",
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_tj_ty_scene",
+    "type": "positive",
+    "desc": "tj_ty 同业场景 — 存贷款规模",
+    "input": {
+      "messages": [{"role": "user", "content": "同业存贷款规模"}],
+      "mapped_indices": [{"kpi_name": "存贷款规模", "kpi_id": "TJ_TY_001", "scene": "tj_ty_index", "scene_name": "同业指标口径", "metadata": {"knowledge_content": "存贷款规模", "knowledge_id": "TJ_TY_001", "label_1_id": "tj_ty_index", "backup_field1": "亿元"}}],
+      "rewritten_query": "同业的存贷款规模是多少？",
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_ncma_scene",
+    "type": "positive",
+    "desc": "ncma 管会场景 — 内部经营营业收入",
+    "input": {
+      "messages": [{"role": "user", "content": "内部经营的营业收入情况"}],
+      "mapped_indices": [{"kpi_name": "营业收入", "kpi_id": "NCMA_001", "scene": "ncma_index", "scene_name": "内部经营指标口径", "metadata": {"knowledge_content": "营业收入", "knowledge_id": "NCMA_001", "label_1_id": "ncma_index", "backup_field1": "万元"}}],
+      "rewritten_query": "内部经营的营业收入情况怎么样？",
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_jg_scene",
+    "type": "positive",
+    "desc": "jg 监管场景 — 资本充足率",
+    "input": {
+      "messages": [{"role": "user", "content": "资本充足率是多少"}],
+      "mapped_indices": [{"kpi_name": "资本充足率", "kpi_id": "JG_001", "scene": "jg_index", "scene_name": "监管指标口径", "metadata": {"knowledge_content": "资本充足率", "knowledge_id": "JG_001", "label_1_id": "jg_index", "backup_field1": "%"}}],
+      "rewritten_query": "目前的资本充足率是多少？",
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_dual_scene_cwfx_jg",
+    "type": "positive",
+    "desc": "双场景 — cwfx + jg 同时查财务指标和监管指标",
+    "input": {
+      "messages": [{"role": "user", "content": "零售业营业利润和资本充足率"}],
+      "mapped_indices": [
+        {"kpi_name": "营业利润行业均值", "kpi_id": "COCAZ00010013BA1001M_001", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业利润行业均值", "knowledge_id": "COCAZ00010013BA1001M_001", "label_1_id": "cwfx_index", "backup_field1": "万元"}},
+        {"kpi_name": "资本充足率", "kpi_id": "JG_001", "scene": "jg_index", "scene_name": "监管指标口径", "metadata": {"knowledge_content": "资本充足率", "knowledge_id": "JG_001", "label_1_id": "jg_index", "backup_field1": "%"}}
+      ],
+      "rewritten_query": "2023年零售业营业利润和资本充足率分别是多少？",
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_triple_scene_cwfx_tj_jg",
+    "type": "positive",
+    "desc": "三场景 — cwfx + tj_ty + jg 跨三个场景",
+    "input": {
+      "messages": [{"role": "user", "content": "营业利润、存贷款规模和资本充足率"}],
+      "mapped_indices": [
+        {"kpi_name": "营业利润行业均值", "kpi_id": "COCAZ00010013BA1001M_001", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业利润行业均值", "knowledge_id": "COCAZ00010013BA1001M_001", "label_1_id": "cwfx_index", "backup_field1": "万元"}},
+        {"kpi_name": "存贷款规模", "kpi_id": "TJ_TY_001", "scene": "tj_ty_index", "scene_name": "同业指标口径", "metadata": {"knowledge_content": "存贷款规模", "knowledge_id": "TJ_TY_001", "label_1_id": "tj_ty_index", "backup_field1": "亿元"}},
+        {"kpi_name": "资本充足率", "kpi_id": "JG_001", "scene": "jg_index", "scene_name": "监管指标口径", "metadata": {"knowledge_content": "资本充足率", "knowledge_id": "JG_001", "label_1_id": "jg_index", "backup_field1": "%"}}
+      ],
+      "rewritten_query": "2023年营业利润行业均值、同业存贷款规模和资本充足率分别是多少？",
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_sense_list_partial",
+    "type": "positive",
+    "desc": "sense_list 部分放行 — 只允许 cwfx",
+    "input": {
+      "messages": [{"role": "user", "content": "营业利润、存贷款规模和资本充足率"}],
+      "mapped_indices": [
+        {"kpi_name": "营业利润行业均值", "kpi_id": "COCAZ00010013BA1001M_001", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业利润行业均值", "knowledge_id": "COCAZ00010013BA1001M_001", "label_1_id": "cwfx_index", "backup_field1": "万元"}},
+        {"kpi_name": "存贷款规模", "kpi_id": "TJ_TY_001", "scene": "tj_ty_index", "scene_name": "同业指标口径", "metadata": {"knowledge_content": "存贷款规模", "knowledge_id": "TJ_TY_001", "label_1_id": "tj_ty_index", "backup_field1": "亿元"}},
+        {"kpi_name": "资本充足率", "kpi_id": "JG_001", "scene": "jg_index", "scene_name": "监管指标口径", "metadata": {"knowledge_content": "资本充足率", "knowledge_id": "JG_001", "label_1_id": "jg_index", "backup_field1": "%"}}
+      ],
+      "rewritten_query": "2023年营业利润行业均值、同业存贷款规模和资本充足率分别是多少？",
+      "emp_id": "12056243",
+      "sense_list": [{"sense": "cwfx_index"}],
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "fallback_sense_list_filters_all",
+    "type": "fallback",
+    "desc": "sense_list 全过滤 — 只允许 ncma 但输入全是 cwfx → 无有效场景",
+    "input": {
+      "messages": [{"role": "user", "content": "零售业的营业利润和营业收入"}],
+      "mapped_indices": [
+        {"kpi_name": "营业利润行业均值", "kpi_id": "COCAZ00010013BA1001M_001", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业利润行业均值", "knowledge_id": "COCAZ00010013BA1001M_001", "label_1_id": "cwfx_index", "backup_field1": "万元"}},
+        {"kpi_name": "营业收入行业均值", "kpi_id": "COCAZ00010013BA1001M_002", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业收入行业均值", "knowledge_id": "COCAZ00010013BA1001M_002", "label_1_id": "cwfx_index", "backup_field1": "万元"}}
+      ],
+      "rewritten_query": "2023年零售业的营业利润和营业收入怎么样？",
+      "emp_id": "12056243",
+      "sense_list": [{"sense": "ncma_index"}],
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    }
+  },
+  {
+    "name": "positive_messages_fallback_query",
+    "type": "positive",
+    "desc": "无 rewritten_query — 回退到 messages 中最后一条 user 消息",
+    "input": {
+      "messages": [
+        {"role": "user", "content": "你好"},
+        {"role": "assistant", "content": "你好，有什么可以帮您？"},
+        {"role": "user", "content": "零售业的营业利润行业均值是多少"}
+      ],
+      "mapped_indices": [{"kpi_name": "营业利润行业均值", "kpi_id": "COCAZ00010013BA1001M_001", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业利润行业均值", "knowledge_id": "COCAZ00010013BA1001M_001", "label_1_id": "cwfx_index", "backup_field1": "万元"}}],
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "positive_custom_scene",
+    "type": "positive",
+    "desc": "custom_scenes 自定义场景 — 注册并调用新场景",
+    "input": {
+      "messages": [{"role": "user", "content": "查询自定义场景的数据"}],
+      "mapped_indices": [{"kpi_name": "自定义指标A", "kpi_id": "CUSTOM_001", "scene": "my_custom_scene", "scene_name": "自定义场景", "metadata": {"knowledge_content": "自定义指标A", "knowledge_id": "CUSTOM_001", "label_1_id": "my_custom_scene"}}],
+      "rewritten_query": "查询自定义场景的自定义指标A数据",
+      "emp_id": "12056243",
+      "custom_scenes": [{
+        "scene_id": "my_custom_scene",
+        "scene_name": "自定义测试场景",
+        "functions": "{\"get_custom_data\": {\"type\": \"function\", \"function\": {\"name\": \"get_custom_data\", \"description\": \"查询自定义数据\", \"parameters\": {\"type\": \"object\", \"properties\": {\"kpi_name\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"指标名称列表\"}, \"date\": {\"type\": \"string\", \"description\": \"查询日期\"}}, \"required\": [\"kpi_name\"]}}}}",
+        "few_shots": "{\"get_custom_data\": [{\"用户问题\": \"查询自定义指标A\", \"参考指标\": [\"自定义指标A\"], \"回答\": {\"function\": \"get_custom_data\", \"parameters\": {\"kpi_name\": [\"自定义指标A\"], \"date\": \"20231231\"}}}]}",
+        "system_prompt": "你是一个自定义场景专家。\n\n## 函数列表:\n{function_list}\n\n## 样例:\n{few_shots}"
+      }],
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    },
+    "slow": true
+  },
+  {
+    "name": "negative_empty_messages",
+    "type": "negative",
+    "desc": "messages 为空 — 应返回 code=400",
+    "input": {
+      "messages": [],
+      "mapped_indices": [{"kpi_name": "营业利润行业均值", "kpi_id": "COCAZ00010013BA1001M_001", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业利润行业均值", "knowledge_id": "COCAZ00010013BA1001M_001", "label_1_id": "cwfx_index", "backup_field1": "万元"}}],
+      "emp_id": "12056243",
+      "llm_service": {"base_url": "https://api.siliconflow.cn/v1", "api_key": "sk-test", "model_name": "Qwen/Qwen2.5-7B-Instruct"}
+    }
+  },
+  {
+    "name": "negative_empty_llm_service",
+    "type": "negative",
+    "desc": "llm_service 为空 — 应返回 code=400",
+    "input": {
+      "messages": [{"role": "user", "content": "零售业的营业利润"}],
+      "mapped_indices": [{"kpi_name": "营业利润行业均值", "kpi_id": "COCAZ00010013BA1001M_001", "scene": "cwfx_index", "scene_name": "上市公司标准值口径", "metadata": {"knowledge_content": "营业利润行业均值", "knowledge_id": "COCAZ00010013BA1001M_001", "label_1_id": "cwfx_index", "backup_field1": "万元"}}],
+      "emp_id": "12056243",
+      "llm_service": {}
+    }
+  }
+]

@@ -1,0 +1,214 @@
+[
+  {
+    "name": "positive_cwfxkq_readme",
+    "type": "positive",
+    "desc": "cwfxkq_index 财务分析客群（README 示例）— kpi+hy+客群+日期",
+    "input": {
+      "function_params": [{"function": "get_index_cwfxkq", "scene": "cwfxkq_index", "arguments": "{\"kpi_name\": [\"流动资产周转率客群均值\"], \"hy_name\": [\"通用设备制造业\"], \"cust_scale_name\": [\"中型\", \"小型\"], \"statis_dt\": \"20231231\", \"index_value_n\": \"\", \"orderBy\": \"\", \"limit\": \"\", \"meter\": \"无\"}"}],
+      "mapped_indices": [{"kpi_name": "流动资产周转率客群均值", "kpi_id": "gd3c1762d0", "scene": "cwfxkq_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"statis_dt": "20250711", "knowledge_type": "INDEX", "doc_id": "MOCK_DOC_ID", "doc_name": "Mock 元数据", "is_valid": "1", "label_1_name": "Mock 场景", "label_1_id": "mock_scene", "label_2_name": "Mock 类别", "label_2_id": "MOCK", "label_3_name": "None", "label_3_id": "None", "label_4_name": "None", "label_4_id": "None", "knowledge_id": "mock_kid", "knowledge_content": "mock content", "knowledge_sup": "mock sup", "knowledge_scope": "None", "search_method": "MDI", "data_source": "财报分析", "dep_name": "总行数管", "backup_field1": "元", "backup_field2": "None", "backup_field3": "None", "backup_field4": "None", "backup_field5": "None"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://10.11.133.1:8088;http://10.11.133.2:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://21.64.210.175/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://esb.spdbbiz.com:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"}
+    }
+  },
+  {
+    "name": "positive_cwfx_multi",
+    "type": "positive",
+    "desc": "cwfx_index 财务分析行业 — 多指标多行业",
+    "input": {
+      "function_params": [{"function": "get_index_cwfx", "scene": "cwfx_index", "arguments": "{\"kpi_name\": [\"营业利润\", \"营业收入\"], \"hy_name\": [\"通用设备制造业\", \"汽车制造业\"], \"statis_dt\": \"20231231\", \"orderBy\": \"\", \"limit\": \"\"}"}],
+      "mapped_indices": [
+        {"kpi_name": "营业利润", "kpi_id": "kpi_yyyl_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "万元", "label_1_id": "cwfx_index"}},
+        {"kpi_name": "营业收入", "kpi_id": "kpi_yysr_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "万元", "label_1_id": "cwfx_index"}}
+      ],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://10.11.133.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "positive_tj_ty_multi_bank",
+    "type": "positive",
+    "desc": "tj_ty_index 同业银行 — 多银行 + 分行",
+    "input": {
+      "function_params": [{"function": "get_index_tj_ty", "scene": "tj_ty_index", "arguments": "{\"kpi_name\": [\"存贷款规模\"], \"bank_name\": [\"工商银行\", \"建设银行\", \"农业银行\"], \"branch_name\": [\"上海分行\"], \"statis_dt\": \"20240331\", \"orderBy\": \"\", \"limit\": \"10\"}"}],
+      "mapped_indices": [{"kpi_name": "存贷款规模", "kpi_id": "kpi_cdkgm_001", "scene": "tj_ty_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "亿元", "label_1_id": "tj_ty_index"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "positive_ncma_ggxx",
+    "type": "positive",
+    "desc": "ncma_index 内部经营 — 走 ggxx 接口",
+    "input": {
+      "function_params": [{"function": "get_index_ncma", "scene": "ncma_index", "arguments": "{\"kpi_name\": [\"营业收入\"], \"branch_name\": [\"浦东支行\"], \"department\": [\"公司金融部\"], \"statis_dt\": \"20240630\", \"limit\": \"50\"}"}],
+      "mapped_indices": [{"kpi_name": "营业收入", "kpi_id": "kpi_yysr_002", "scene": "ncma_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "万元", "label_1_id": "ncma_index"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "positive_jg_with_report_type",
+    "type": "positive",
+    "desc": "jg_index 监管报送 — 含 report_type",
+    "input": {
+      "function_params": [{"function": "get_index_jg", "scene": "jg_index", "arguments": "{\"kpi_name\": [\"资本充足率\"], \"report_type\": \"monthly\", \"statis_dt\": \"20240131\"}"}],
+      "mapped_indices": [{"kpi_name": "资本充足率", "kpi_id": "kpi_zbczl_001", "scene": "jg_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "%", "label_1_id": "jg_index"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "positive_multi_scene_batch",
+    "type": "positive",
+    "desc": "多场景批量混合 — cwfx+cwfxkq+tj_ty 同时调用",
+    "input": {
+      "function_params": [
+        {"function": "get_index_cwfx", "scene": "cwfx_index", "arguments": "{\"kpi_name\": [\"净利润\"], \"hy_name\": [\"医药制造业\"], \"statis_dt\": \"20231231\"}"},
+        {"function": "get_index_cwfxkq", "scene": "cwfxkq_index", "arguments": "{\"kpi_name\": [\"流动资产周转率客群均值\"], \"cust_scale_name\": [\"大型\"], \"statis_dt\": \"20231231\"}"},
+        {"function": "get_index_tj_ty", "scene": "tj_ty_index", "arguments": "{\"kpi_name\": [\"存贷款规模\"], \"bank_name\": [\"招商银行\"], \"statis_dt\": \"20231231\"}"}
+      ],
+      "mapped_indices": [
+        {"kpi_name": "净利润", "kpi_id": "kpi_jlr_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfx_index"}},
+        {"kpi_name": "流动资产周转率客群均值", "kpi_id": "gd3c1762d0", "scene": "cwfxkq_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfxkq_index"}},
+        {"kpi_name": "存贷款规模", "kpi_id": "kpi_cdkgm_001", "scene": "tj_ty_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "tj_ty_index"}}
+      ],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "positive_same_scene_multi_call",
+    "type": "positive",
+    "desc": "同场景多函数 — cwfx_index 多次调用拼装",
+    "input": {
+      "function_params": [
+        {"function": "get_index_cwfx", "scene": "cwfx_index", "arguments": "{\"kpi_name\": [\"营业利润行业均值\"], \"hy_name\": [\"通用设备制造业\"], \"statis_dt\": \"20221231\"}"},
+        {"function": "get_index_cwfx", "scene": "cwfx_index", "arguments": "{\"kpi_name\": [\"营业利润行业均值\"], \"hy_name\": [\"汽车制造业\"], \"statis_dt\": \"20231231\"}"}
+      ],
+      "mapped_indices": [{"kpi_name": "营业利润行业均值", "kpi_id": "kpi_yylyhy_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfx_index"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "positive_comma_separated_args",
+    "type": "positive",
+    "desc": "arguments 兼容性 — kpi_name/hy_name 使用逗号分隔字符串",
+    "input": {
+      "function_params": [{"function": "get_index_cwfx", "scene": "cwfx_index", "arguments": "{\"kpi_name\": \"营业利润,营业收入\", \"hy_name\": \"通用设备制造业,医药制造业\", \"statis_dt\": \"20231231\"}"}],
+      "mapped_indices": [
+        {"kpi_name": "营业利润", "kpi_id": "kpi_yyyl_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfx_index"}},
+        {"kpi_name": "营业收入", "kpi_id": "kpi_yysr_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfx_index"}}
+      ],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "fallback_uncovered_kpi",
+    "type": "fallback",
+    "desc": "fallback 路径 — mapped_indices 未覆盖触发 Mock ID 生成",
+    "input": {
+      "function_params": [{"function": "get_index_cwfxkq", "scene": "cwfxkq_index", "arguments": "{\"kpi_name\": [\"不良贷款率\"], \"cust_scale_name\": [\"小微\"], \"statis_dt\": \"20240630\"}"}],
+      "mapped_indices": [{"kpi_name": "某占位指标", "kpi_id": "kpi_placeholder_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfx_index"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "fallback_invalid_date_corrected",
+    "type": "fallback",
+    "desc": "日期非法修正 — 9月31日 → 9月30日",
+    "input": {
+      "function_params": [{"function": "get_index_cwfx", "scene": "cwfx_index", "arguments": "{\"kpi_name\": [\"营业利润\"], \"hy_name\": [\"通用设备制造业\"], \"statis_dt\": \"20230931\"}"}],
+      "mapped_indices": [{"kpi_name": "营业利润", "kpi_id": "kpi_yyyl_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfx_index"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "fallback_empty_date_uses_last_month_end",
+    "type": "fallback",
+    "desc": "日期为空 — 自动回退上月末",
+    "input": {
+      "function_params": [{"function": "get_index_cwfx", "scene": "cwfx_index", "arguments": "{\"kpi_name\": [\"净利润\"], \"hy_name\": [\"医药制造业\"], \"statis_dt\": \"\"}"}],
+      "mapped_indices": [{"kpi_name": "净利润", "kpi_id": "kpi_jlr_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfx_index"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "fallback_multi_date_with_invalid",
+    "type": "fallback",
+    "desc": "日期含逗号多日期 — 剔除非法 13 月，保留合法日期",
+    "input": {
+      "function_params": [{"function": "get_index_cwfxkq", "scene": "cwfxkq_index", "arguments": "{\"kpi_name\": [\"流动资产周转率客群均值\"], \"cust_scale_name\": [\"中型\"], \"statis_dt\": \"20231231,20231301\"}"}],
+      "mapped_indices": [{"kpi_name": "流动资产周转率客群均值", "kpi_id": "gd3c1762d0", "scene": "cwfxkq_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfxkq_index"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "negative_empty_function_params",
+    "type": "negative",
+    "desc": "function_params 为空 — 触发 PARAM_FAIL",
+    "input": {
+      "function_params": [],
+      "mapped_indices": [{"kpi_name": "营业利润", "kpi_id": "kpi_yyyl_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfx_index"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "negative_empty_emp_id",
+    "type": "negative",
+    "desc": "emp_id 为空 — 触发 PARAM_FAIL",
+    "input": {
+      "function_params": [{"function": "get_index_cwfx", "scene": "cwfx_index", "arguments": "{\"kpi_name\": [\"营业利润\"], \"hy_name\": [\"通用设备制造业\"], \"statis_dt\": \"20231231\"}"}],
+      "mapped_indices": [{"kpi_name": "营业利润", "kpi_id": "kpi_yyyl_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfx_index"}}],
+      "emp_id": "",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  },
+  {
+    "name": "fallback_invalid_arguments_json",
+    "type": "fallback",
+    "desc": "arguments 非法 JSON — 容错回落为空 args",
+    "input": {
+      "function_params": [{"function": "get_index_cwfx", "scene": "cwfx_index", "arguments": "{not a valid json"}],
+      "mapped_indices": [{"kpi_name": "营业利润", "kpi_id": "kpi_yyyl_001", "scene": "cwfx_index", "scene_name": "Mock 口径", "score": 0.95, "metadata": {"backup_field1": "元", "label_1_id": "cwfx_index"}}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://x", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "index_config": [{"index_name": "entity_mapping", "top_k": 5}],
+      "embedding_service": {"ModelSDKUrl": "http://x", "ApiName": "bge-m3"}
+    }
+  }
+]
