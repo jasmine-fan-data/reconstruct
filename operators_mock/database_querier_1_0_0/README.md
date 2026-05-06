@@ -1,78 +1,76 @@
-#### 数据库查询算子
+## 1. 基本信息
 
-**算子名称：** `database_querier`
+算子名称：数据库查询算子
 
-**功能说明：** 轻量通用的数据库查询算子，用于在编排流程中受控地访问外部 `mysql`、`goldendb` 数据源，执行常见的只读查询并返回结构化结果。
+算子编号：database_querier
 
-**能力边界：**
+## 2. 功能概述
 
-- 支持：单次同步查询、单条 `SELECT`、单条 `WITH ... SELECT`、参数化查询、结果裁剪。
-- 不支持：写操作、DDL、DCL、事务、存储过程、临时表、变量赋值、多语句、文件导入导出、流式返回、多结果集。
+受控执行 MySQL/GoldenDB 只读查询，返回结构化结果。SQL 使用 `:param_name` 占位符进行参数化查询，算子内部自动转换，可防止 SQL 注入攻击。
 
-**输入参数：**
+## 3. 参数说明
 
-| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 | 来源 |
-| ------ | ---- | -------- | ------ | -------- | ---- | ---- |
-| `db_config` | object | 是 | 无 | - | 数据库连接配置 | 本轮配置 |
-| `sql_text` | string | 是 | 无 | 单条 `SELECT` / `WITH ... SELECT` | 待执行的 SQL 语句 | 本轮配置 |
-| `query_params` | array | 否 | `[]` | 固定结构对象数组 | SQL 参数绑定列表 | 本轮配置 |
-| `query_policy` | object | 是 | 无 | - | 查询约束策略 | 本轮配置 |
+### 3.1 输入参数
 
-**db_config 结构说明：**
+| 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| `db_config` | object | 是 | 无 | - | 数据库连接配置 |
+| `sql_text` | string | 是 | 无 | - | 单条只读 SQL 语句，仅支持 SELECT / WITH...SELECT |
+| `query_params` | array | 否 | `[]` | - | 参数化查询绑定列表 |
+| `query_policy` | object | 是 | 无 | - | 查询安全与结果控制策略 |
 
-| 字段名 | 类型 | 是否必填 | 默认值 | 说明 |
-| ------ | ---- | -------- | ------ | ---- |
-| `host` | string | 是 | 无 | 数据库主机地址 |
-| `port` | int | 是 | 无 | 数据库端口 |
-| `database` | string | 是 | 无 | 数据库名称 |
-| `license` | string | 是 | 无 | 数据库访问许可证，用于解码真实凭据 |
-| `charset` | string | 否 | `utf8mb4` | 连接字符集 |
+`db_config` 子结构如下：
 
-**query_policy 结构说明：**
+| 参数名 | 类型 | 是否必填 | 说明 |
+| --- | --- | --- | --- |
+| `host` | string | 是 | 数据库主机地址 |
+| `port` | integer | 是 | 数据库端口，范围 1～65535 |
+| `database` | string | 是 | 数据库名称 |
+| `license` | string | 是 | 数据库访问许可证（AES 加密），解码后载荷必须包含 `db_user` 和 `db_password` 字段 |
+| `charset` | string | 否 | `utf8mb4` | 数据库连接字符集 |
 
-| 字段名 | 类型 | 是否必填 | 默认值 | 说明 |
-| ------ | ---- | -------- | ------ | ---- |
-| `allowed_tables` | array | 是 | 无 | 表白名单，元素结构为 `{ "schema": "...", "table": "..." }` |
-| `max_rows` | int | 否 | `200` | 最大返回行数，允许范围 `1-1000` |
-| `timeout_seconds` | int | 否 | `30` | 查询超时时间 |
-| `max_field_length` | int | 否 | `2000` | 单字段最大返回长度，允许范围 `1-10000` |
+`query_params` 中每项的结构如下：
 
-**license 解码说明：**
+| 参数名 | 类型 | 是否必填 | 说明 |
+| --- | --- | --- | --- |
+| `param_name` | string | 是 | SQL 绑定参数名称 |
+| `param_type` | string | 是 | 参数类型：`string` / `integer` / `float` / `boolean` / `null` / `json` |
+| `param_value` | string | 是 | 参数值，统一使用字符串传入 |
 
-- 不暴露 `user/password` 入参，统一通过 `license` 解码。
-- `decrypt_license()` 解码流程：`Base64 -> AES-ECB -> Base64 -> JSON`。
-- 解码后的字典**必须**包含 `db_user` 和 `db_password` 两个字段（固定字段名约定）。
+`query_policy` 子结构如下：
 
-**输入示例：**
+| 参数名 | 类型 | 是否必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `allowed_tables` | array | 是 | 无 | 允许访问的表白名单 |
+| `max_rows` | integer | 否 | `200` | 最大返回行数，范围 1～1000 |
+| `timeout_seconds` | integer | 否 | `30` | 查询超时时间（秒），范围 1～120 |
+| `max_field_length` | integer | 否 | `2000` | 单字段最大返回长度，范围 1～10000 |
+
+`allowed_tables` 中每项的结构如下：
+
+| 参数名 | 类型 | 是否必填 | 说明 |
+| --- | --- | --- | --- |
+| `schema` | string | 否 | schema 名称，可为空 |
+| `table` | string | 是 | 允许访问的表名 |
+
+输入参数示例：
 
 ```json
 {
   "db_config": {
-    "host": "21.36.14.105",
-    "port": 8888,
-    "database": "applet_backend",
-    "license": "jdlas3wb5WXDQMtK5AdCt2JaeKlcmG4c4R8EYmmBpvpCylQ7xtLFtOmP+Zyc8272"
+    "host": "172.18.132.71",
+    "port": 3306,
+    "database": "znwd",
+    "license": "U2++FjvUHFX5SVUPTjXsMNWBRu7T1/YuoQ//pRiorNV2k7kv4FGLltg5ZNP/nTl8J6weWrZBkUICOzTMyopnllWhheU783nuZs60rv8mWyE=",
+    "charset": "utf8mb4"
   },
-  "sql_text": "SELECT id, name, salary FROM employees WHERE department = :department AND salary > :min_salary",
+  "sql_text": "select id, name from znwd.qa_eval_task where status = :status and start_time > :start_time limit 3",
   "query_params": [
-    {
-      "param_name": "department",
-      "param_type": "string",
-      "param_value": "Engineering"
-    },
-    {
-      "param_name": "min_salary",
-      "param_type": "integer",
-      "param_value": "80000"
-    }
+    {"param_name": "status", "param_type": "string", "param_value": "COMPLETED"},
+    {"param_name": "start_time", "param_type": "string", "param_value": "2026-01-15 00:00:00"}
   ],
   "query_policy": {
-    "allowed_tables": [
-      {
-        "schema": "applet_backend",
-        "table": "employees"
-      }
-    ],
+    "allowed_tables": [{"schema": "znwd", "table": "qa_eval_task"}],
     "max_rows": 200,
     "timeout_seconds": 30,
     "max_field_length": 2000
@@ -80,19 +78,43 @@
 }
 ```
 
-**输出参数：**
+### 3.2 输出参数
 
 | 参数名 | 类型 | 说明 |
-| ------ | ---- | ---- |
-| `rows` | array | 查询结果行数组，元素结构为 `{ "row_index": 0, "cells": [...] }` |
-| `columns` | array | 列信息，元素结构为 `{ "column_name": "...", "column_type": "...", "column_index": 0 }` |
-| `row_count` | integer | 实际返回的行数 |
-| `truncated` | boolean | 是否发生截断 |
-| `execution_time_ms` | integer | 执行耗时，单位毫秒 |
+| --- | --- | --- |
+| `rows` | array | 查询返回的结果行数组 |
+| `columns` | array | 返回列信息 |
+| `row_count` | integer | 查询返回的行数 |
+| `truncated` | boolean | 结果是否发生截断 |
+| `execution_time_ms` | integer | 查询执行耗时（毫秒） |
 | `database` | string | 实际查询的数据库名称 |
-| `tables` | array | 实际访问到的表列表 |
+| `tables` | array | SQL 实际访问到的表列表 |
 
-**输出示例：**
+`rows` 中每项的结构如下：
+
+| 参数名 | 类型 | 说明 |
+| --- | --- | --- |
+| `row_index` | integer | 结果行序号 |
+| `cells` | array | 结果行单元格数组 |
+
+`cells` 中每项的结构如下：
+
+| 参数名 | 类型 | 说明 |
+| --- | --- | --- |
+| `column_name` | string | 列名 |
+| `column_index` | integer | 列序号 |
+| `value` | string | 单元格值，统一输出为字符串 |
+| `is_null` | boolean | 原始数据库值是否为 null |
+
+`columns` 中每项的结构如下：
+
+| 参数名 | 类型 | 说明 |
+| --- | --- | --- |
+| `column_name` | string | 列名 |
+| `column_type` | string | 数据库返回的列类型 |
+| `column_index` | integer | 列序号 |
+
+输出参数示例：
 
 ```json
 {
@@ -103,65 +125,123 @@
       {
         "row_index": 0,
         "cells": [
-          {
-            "column_name": "id",
-            "column_index": 0,
-            "value": "101",
-            "is_null": false
-          },
-          {
-            "column_name": "name",
-            "column_index": 1,
-            "value": "Alice",
-            "is_null": false
-          },
-          {
-            "column_name": "salary",
-            "column_index": 2,
-            "value": "95000",
-            "is_null": false
-          }
+          {"column_name": "id", "column_index": 0, "value": "1001", "is_null": false},
+          {"column_name": "name", "column_index": 1, "value": "张三", "is_null": false}
         ]
       }
     ],
     "columns": [
-      {
-        "column_name": "id",
-        "column_type": "LONG",
-        "column_index": 0
-      },
-      {
-        "column_name": "name",
-        "column_type": "VARCHAR",
-        "column_index": 1
-      },
-      {
-        "column_name": "salary",
-        "column_type": "LONG",
-        "column_index": 2
-      }
+      {"column_name": "id", "column_type": 3, "column_index": 0},
+      {"column_name": "name", "column_type": 253, "column_index": 1}
     ],
     "row_count": 1,
     "truncated": false,
-    "execution_time_ms": 18,
-    "database": "applet_backend",
-    "tables": [
-      {
-        "schema": "applet_backend",
-        "table": "employees"
-      }
-    ]
+    "execution_time_ms": 45,
+    "database": "znwd",
+    "tables": [{"schema": "znwd", "table": "qa_eval_task"}]
   }
 }
 ```
 
-**说明：**
+## 4. 使用示例
 
-- 只允许单条只读查询。
-- 强制表白名单校验。
-- 强制参数化执行，SQL 使用 `:param_name` 占位符，算子内部自动转换后执行，禁止直接拼接用户输入。
-- 算子会校验 SQL 中的占位符与 `query_params` 的一致性，缺少参数或存在字符串字面量时会拒绝执行。
-- `query_params` 采用固定字段数组，避免输入对象的动态 key。
-- `rows` 采用 `row_index + cells` 固定结构，避免输出对象字段随 SQL 变化。
-- `max_rows` 与 `max_field_length` 都有算子内置上限，不允许无限放大。
-- 日志不得输出 `license` 或解码后的凭据。
+可使用 Python 代码节点，参考此方式进行调用。
+
+```python
+# -*- coding: utf-8 -*-
+
+import json
+from database_querier_1_0_0.main import run
+
+
+if __name__ == "__main__":
+    demo_input = {
+        "db_config": {
+            "host": "172.18.132.71",
+            "port": 3306,
+            "database": "znwd",
+            "license": "U2++FjvUHFX5SVUPTjXsMNWBRu7T1/YuoQ//pRiorNV2k7kv4FGLltg5ZNP/nTl8J6weWrZBkUICOzTMyopnllWhheU783nuZs60rv8mWyE=",
+            "charset": "utf8mb4"
+        },
+        "sql_text": "select id, name from znwd.qa_eval_task where status = :status limit 3",
+        "query_params": [
+            {"param_name": "status", "param_type": "string", "param_value": "COMPLETED"}
+        ],
+        "query_policy": {
+            "allowed_tables": [{"schema": "znwd", "table": "qa_eval_task"}],
+            "max_rows": 200,
+            "timeout_seconds": 30,
+            "max_field_length": 2000
+        }
+    }
+
+    out = run(demo_input)
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+```
+
+## 5. 算子说明
+
+算子目录结构：
+
+```
+.
+├── README.md
+├── core.py
+├── main.py
+├── operator.yml
+└── response.py
+```
+
+**公共服务说明**：
+
+本算子不适用 `llm_service` 等公共服务字段，使用自定义的 `db_config` 数据库连接配置。
+
+**安全特性**：
+
+1. **参数化查询**：强制使用 `:param_name` 占位符，WHERE 子句中禁止直接写死字符串/数值字面量
+2. **表白名单**：`query_policy.allowed_tables` 限制 SQL 只能访问指定的表
+3. **只读限制**：仅允许 SELECT 和 WITH...SELECT 语句，禁止 INSERT/UPDATE/DELETE 等操作
+4. **SQL 关键字过滤**：自动拦截危险关键字和注释符号，防止 SQL 注入
+5. **结果截断**：超过 `max_rows` 的结果自动截断，并标记 `truncated=true`
+
+**License 解码说明**：
+
+- 不暴露 `user/password` 入参，统一通过 `license` 解码
+- 解码流程：`Base64 -> AES-ECB -> Base64 -> JSON`
+- 解码后的字典必须包含 `db_user` 和 `db_password` 两个字段
+
+**异常处理说明**：
+
+| 异常类型 | 状态码 | 说明 |
+| --- | --- | --- |
+| `ValueError` (ParamValidationError) | 400 | 参数校验失败，如缺少必填项、license 解码失败 |
+| `ValueError` (SqlValidationError) | 400 | SQL 安全校验失败，如访问未授权表、WHERE 子句含字面量 |
+| `ValueError` (LicenseDecodeError) | 400 | license 解码失败 |
+| `RuntimeError` | 500 | 数据库连接或执行失败 |
+| 其他 `Exception` | 500 | 业务处理失败，记录异常堆栈 |
+
+**状态码说明**：
+
+| 状态码 | 说明 | 使用场景 |
+| --- | --- | --- |
+| 200 | 请求成功 | 算子执行成功，返回完整的预期结果 |
+| 206 | 请求部分成功 | 查询执行成功但结果被截断 |
+| 400 | 参数校验失败 | 输入参数缺失、格式错误或 SQL 安全校验失败 |
+| 500 | 业务处理失败 | 数据库连接失败或执行异常 |
+
+**处理逻辑说明**：
+
+1. 校验 `db_config`、`sql_text`、`query_policy` 必填项
+2. 解码 license 获取数据库用户名和密码
+3. 校验 SQL 语法和安全性（只允许 SELECT/WITH SELECT、表白名单校验、禁止字面量）
+4. 校验命名占位符与 `query_params` 的一致性
+5. 建立数据库连接，执行参数化查询
+6. 按 `max_rows` 截断结果，按 `max_field_length` 截断字段
+7. 组装结构化返回结果
+
+**依赖说明**：
+
+| 库名 | 说明 |
+| --- | --- |
+| pymysql | MySQL 数据库驱动 |
+| pycryptodome | License AES 解码依赖 |
