@@ -477,7 +477,7 @@ def test_llm_service_whitespace_base_url_returns_400(main_mod):
 # ---------------------------------------------------------------------------
 
 
-def test_llm_returns_empty_string(main_mod, monkeypatch):
+def test_llm_returns_empty_string_falls_back_to_latest_user_message(main_mod, monkeypatch):
     def fake_call(_llm, _messages):
         return ""
 
@@ -486,7 +486,7 @@ def test_llm_returns_empty_string(main_mod, monkeypatch):
     inp["expand_size"] = 0
     r = main_mod.run(inp)
     assert r["code"] == 200
-    assert r["data"]["rewritten_query"] == ""
+    assert r["data"]["rewritten_query"] == "那这个呢？"
 
 
 def test_expanded_queries_non_string_items_filtered(main_mod, monkeypatch):
@@ -517,7 +517,7 @@ def test_expanded_queries_truncated_to_expand_size(main_mod, monkeypatch):
     assert len(r["data"]["expanded_queries"]) == 2
 
 
-def test_rewritten_query_non_string_in_json_defaults_empty(main_mod, monkeypatch):
+def test_rewritten_query_non_string_in_json_falls_back_to_latest_user_message(main_mod, monkeypatch):
     payload = '{"rewritten_query": null, "expanded_queries": ["a"]}'
 
     def fake_call(_llm, _messages):
@@ -528,7 +528,22 @@ def test_rewritten_query_non_string_in_json_defaults_empty(main_mod, monkeypatch
     inp["expand_size"] = 3
     r = main_mod.run(inp)
     assert r["code"] == 200
-    assert r["data"]["rewritten_query"] == ""
+    assert r["data"]["rewritten_query"] == "那这个呢？"
+
+
+def test_empty_rewritten_query_falls_back_to_latest_user_message(main_mod, monkeypatch):
+    payload = '{"rewritten_query": "   ", "expanded_queries": []}'
+
+    def fake_call(_llm, _messages):
+        return payload
+
+    monkeypatch.setattr(main_mod, "call_llm_messages", fake_call)
+    inp = _base_inputs()
+    inp["messages"] = [{"role": "user", "content": "你好"}]
+    inp["expand_size"] = 0
+    r = main_mod.run(inp)
+    assert r["code"] == 200
+    assert r["data"]["rewritten_query"] == "你好"
 
 
 def test_single_user_message(main_mod, monkeypatch):

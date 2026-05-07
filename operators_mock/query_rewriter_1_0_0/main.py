@@ -125,6 +125,15 @@ def _validate(inputs: dict) -> tuple[dict | None, str | None]:
     }, None
 
 
+def _get_latest_user_message(messages: list[dict[str, str]]) -> str:
+    """提取最后一轮用户原文，供改写结果为空时兜底使用。"""
+
+    for message in reversed(messages):
+        if message["role"] == "user":
+            return message["content"].strip()
+    return ""
+
+
 def _parse_expand_output(raw: str, expand_size: int) -> tuple[str, list[dict[str, str]]]:
     """改写+扩展分支：解析 LLM 的 JSON 输出，提取主查询和扩展查询列表。
 
@@ -208,6 +217,8 @@ def run(inputs: dict) -> dict:
         raw = call_llm_messages(llm_service, api_messages)
 
         rewritten_query, expanded_queries = _parse_expand_output(raw, expand_size)
+        if not rewritten_query:
+            rewritten_query = _get_latest_user_message(history_msgs)
 
         if enable_synonym:
             rewritten_query = query_std(rewritten_query, custom_synonyms)
