@@ -80,6 +80,30 @@
     {
       "name": "question_decomposer_1_0_0",
       "enabled": true
+    },
+    {
+      "name": "index_query_caller_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "entity_extractor_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "index_mapper_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "function_caller_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "parameter_normalizer_1_0_0",
+      "enabled": true
+    },
+    {
+      "name": "result_formatter_1_0_0",
+      "enabled": true
     }
   ]
 }

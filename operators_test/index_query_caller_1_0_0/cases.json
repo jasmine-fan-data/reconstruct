@@ -1,0 +1,529 @@
+[
+  {
+    "name": "positive_cwfx_mdi",
+    "type": "positive",
+    "desc": "cwfx 财务分析行业（README 示例） — MDI 接口",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index_cwfxkq",
+          "request_type": "mdi",
+          "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"selectWD\": \"idx_name,idx_cd,idy_name,idy_cd,cust_scale_name,idx_dt\", \"selectDL\": \"000\", \"whereParam\": {\"idx_cd\": [\"COCAZ00010013BA1001M_001\"], \"idy_cd\": [\"HY001\"], \"cust_scale_name\": [\"小型\"], \"idx_dt\": [\"2023-12-31\"]}, \"orderBy\": \"\", \"limit\": \"\"}",
+          "scene": "cwfx"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "positive_cwfxkq_mdi",
+    "type": "positive",
+    "desc": "cwfxkq 财务分析客群 — MDI 接口",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index_cwfxkq",
+          "request_type": "mdi",
+          "api_params": "{\"mdiId\": \"COCAZ00010856BA1001D\", \"selectWD\": \"index_name,index_id,indus_type_name,cust_scale_name,idx_dt\", \"selectDL\": \"000\", \"whereParam\": {\"index_id\": [\"COCAZ00010856BA1001D\"], \"cust_scale_name\": [\"小型\"], \"idx_dt\": [\"2023-12-31\"]}, \"orderBy\": \"\", \"limit\": \"\"}",
+          "scene": "cwfxkq"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "positive_ncma_ggxx",
+    "type": "positive",
+    "desc": "ncma 管会指标 — GGXX 接口",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index",
+          "request_type": "ggxx",
+          "api_params": "{\"indexId\": \"NCMA_001\", \"selectFields\": \"kpi_id,kpi_value,org_name,statis_dt\", \"queryConditions\": {\"kpi_id\": \"NCMA_001\", \"statis_dt\": \"2023-12-31\"}, \"orderBy\": \"\", \"limit\": 100}",
+          "scene": "ncma"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "positive_tj_ggxx",
+    "type": "positive",
+    "desc": "tj 统计同业 — GGXX 接口",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index",
+          "request_type": "ggxx",
+          "api_params": "{\"indexId\": \"TJ_KPI_001\", \"selectFields\": \"kpi_id,kpi_value,ORG,DATE_DT\", \"queryConditions\": {\"kpi_id\": \"TJ_KPI_001\", \"DATE_DT\": \"2023-12-31\"}, \"orderBy\": \"\", \"limit\": 50}",
+          "scene": "tj"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "positive_jg_ggxx",
+    "type": "positive",
+    "desc": "jg 监管报送 — GGXX 接口",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index",
+          "request_type": "ggxx",
+          "api_params": "{\"indexId\": \"JG_KPI_001\", \"selectFields\": \"kpi_id,kpi_value,DATE_DT\", \"queryConditions\": {\"kpi_id\": \"JG_KPI_001\", \"DATE_DT\": \"2023-12-31\"}, \"orderBy\": \"\", \"limit\": 100}",
+          "scene": "jg"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "positive_multi_scene_batch",
+    "type": "positive",
+    "desc": "多场景批量混合 — cwfx+cwfxkq+ncma+jg",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index_cwfxkq",
+          "request_type": "mdi",
+          "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"whereParam\": {\"idx_cd\": [\"COCAZ00010013BA1001M_001\"], \"idx_dt\": [\"2023-12-31\"]}}",
+          "scene": "cwfx"
+        },
+        {
+          "function": "get_index_cwfxkq",
+          "request_type": "mdi",
+          "api_params": "{\"mdiId\": \"COCAZ00010856BA1001D\", \"whereParam\": {\"index_id\": [\"COCAZ00010856BA1001D\"], \"idx_dt\": [\"2023-12-31\"]}}",
+          "scene": "cwfxkq"
+        },
+        {
+          "function": "get_index",
+          "request_type": "ggxx",
+          "api_params": "{\"indexId\": \"NCMA_001\", \"queryConditions\": {\"kpi_id\": \"NCMA_001\", \"statis_dt\": \"2023-12-31\"}}",
+          "scene": "ncma"
+        },
+        {
+          "function": "get_index",
+          "request_type": "ggxx",
+          "api_params": "{\"indexId\": \"JG_KPI_001\", \"queryConditions\": {\"kpi_id\": \"JG_KPI_001\", \"DATE_DT\": \"2023-12-31\"}}",
+          "scene": "jg"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "positive_same_scene_multi_year",
+    "type": "positive",
+    "desc": "同场景多请求 — cwfx 跨年聚合（同 scene 自动 group_and_serialize）",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index_cwfxkq",
+          "request_type": "mdi",
+          "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"whereParam\": {\"idx_cd\": [\"COCAZ00010013BA1001M_001\"], \"idx_dt\": [\"2022-12-31\"]}}",
+          "scene": "cwfx"
+        },
+        {
+          "function": "get_index_cwfxkq",
+          "request_type": "mdi",
+          "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"whereParam\": {\"idx_cd\": [\"COCAZ00010013BA1001M_001\"], \"idx_dt\": [\"2023-12-31\"]}}",
+          "scene": "cwfx"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "fallback_missing_entities_mapping",
+    "type": "fallback",
+    "desc": "不传 entities_mapping — ncma 反查降级，kpi_name 缺失记录被过滤",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index",
+          "request_type": "ggxx",
+          "api_params": "{\"indexId\": \"NCMA_001\", \"queryConditions\": {\"kpi_id\": \"NCMA_001\", \"statis_dt\": \"2023-12-31\"}}",
+          "scene": "ncma"
+        }
+      ],
+      "entities_mapping": "",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "fallback_disabled",
+    "type": "fallback",
+    "desc": "enable_fallback=False — 关闭日期回退降级",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index_cwfxkq",
+          "request_type": "mdi",
+          "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"whereParam\": {\"idx_cd\": [\"COCAZ00010013BA1001M_001\"], \"idx_dt\": [\"2024-12-31\"]}}",
+          "scene": "cwfx"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": false
+    }
+  },
+  {
+    "name": "positive_min_max_retry",
+    "type": "positive",
+    "desc": "max_retry=1 — 最小重试次数",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index",
+          "request_type": "ggxx",
+          "api_params": "{\"indexId\": \"NCMA_001\", \"queryConditions\": {\"kpi_id\": \"NCMA_001\", \"statis_dt\": \"2023-12-31\"}}",
+          "scene": "ncma"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 1,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "fallback_unknown_scene",
+    "type": "fallback",
+    "desc": "未知场景 — 走 _process_generic 通用处理",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index",
+          "request_type": "ggxx",
+          "api_params": "{\"indexId\": \"X_001\", \"queryConditions\": {\"kpi_id\": \"X_001\", \"statis_dt\": \"2023-12-31\"}}",
+          "scene": "unknown_scene"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "negative_empty_api_requests",
+    "type": "negative",
+    "desc": "api_requests 为空 — 触发 PARAM_EMPTY (400)",
+    "input": {
+      "api_requests": [],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "negative_empty_emp_id",
+    "type": "negative",
+    "desc": "emp_id 为空 — 触发 PARAM_EMPTY (400)",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index_cwfxkq",
+          "request_type": "mdi",
+          "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"whereParam\": {\"idx_cd\": [\"COCAZ00010013BA1001M_001\"], \"idx_dt\": [\"2023-12-31\"]}}",
+          "scene": "cwfx"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "negative_max_retry_out_of_range",
+    "type": "negative",
+    "desc": "max_retry 超出 1-5 范围 — 触发 PARAM_FORMAT_ERROR (402)",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index_cwfxkq",
+          "request_type": "mdi",
+          "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"whereParam\": {\"idx_cd\": [\"COCAZ00010013BA1001M_001\"], \"idx_dt\": [\"2023-12-31\"]}}",
+          "scene": "cwfx"
+        }
+      ],
+      "entities_mapping": "{\"kpi\": {\"COCAZ00010013BA1001M_001\": \"流动资产周转率客群均值\", \"NCMA_001\": \"某管会指标\", \"TJ_KPI_001\": \"存贷款规模\", \"JG_KPI_001\": \"资本充足率\"}}",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 10,
+      "enable_fallback": true
+    }
+  },
+  {
+    "name": "negative_invalid_entities_mapping_json",
+    "type": "negative",
+    "desc": "entities_mapping 非法 JSON — 触发 JSON_PARSE_ERROR (403)",
+    "input": {
+      "api_requests": [
+        {
+          "function": "get_index_cwfxkq",
+          "request_type": "mdi",
+          "api_params": "{\"mdiId\": \"COCAZ00010013BA1001M\", \"whereParam\": {\"idx_cd\": [\"COCAZ00010013BA1001M_001\"], \"idx_dt\": [\"2023-12-31\"]}}",
+          "scene": "cwfx"
+        }
+      ],
+      "entities_mapping": "{not a valid json",
+      "emp_id": "12056243",
+      "mdi_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021484",
+        "source_sys_id": "03650004",
+        "consumer_id": "05600004",
+        "rule_name": "get_mdi_index",
+        "token": "mdi_token_xxxx"
+      },
+      "ggxx_service": {
+        "api_url": "http://esb.spdbbiz.com:7603/services/S120021485",
+        "source_sys_id": "03650005",
+        "consumer_id": "05600005",
+        "rule_name": "get_ggxx_index",
+        "token": "ggxx_token_yyyy"
+      },
+      "call_esf_url": "http://localhost:8080",
+      "max_retry": 3,
+      "enable_fallback": true
+    }
+  }
+]

@@ -27,11 +27,12 @@ COPY --from=builder /usr/local/bin/ /usr/local/bin/
 COPY . .
 
 # 设置适当的权限
-RUN chmod -R 755 /app/operators /app/logs
+RUN chmod -R 755 /app/operators /app/logs && \
+    chmod +x /app/start.sh
 
 ENV PYTHONPATH=/app:/app/scheduler
 
-EXPOSE 8000
+EXPOSE 8000 8005
 
-# 使用多worker进程
-CMD ["uvicorn", "scheduler.server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "8"]
+# 启动项目
+CMD ["/app/start.sh"]

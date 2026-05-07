@@ -69,6 +69,7 @@ if __name__ == "__main__":
         "base_llm_caller_1_0_0",
         "faq_generator_1_0_0",
         "knowledge_generator_1_0_0",
+        "report_generator_1_0_0",
         "data_merger_1_0_0",
         "history_messages_generator_1_0_0",
         "context_compressor_1_0_0",
@@ -84,7 +85,7 @@ if __name__ == "__main__":
         "word_parser_1_0_0",
         "excel_parser_1_0_0",
         "file_converter_1_0_0",
-        "file_meta_extractor_1_0_0"
+        "file_meta_extractor_1_0_0",
     ]
     dirs_in_list = set(directories_to_zip)
 

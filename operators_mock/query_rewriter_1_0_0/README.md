@@ -79,7 +79,7 @@
 
 ## 4. 使用示例
 
-在创设平台，可参考此方式进行调用
+可使用 Python 代码节点，参考此方式进行调用。
 
 ```python
 # -*- coding: utf-8 -*-
@@ -129,7 +129,7 @@ if __name__ == "__main__":
 算子 `data/` 目录内包含两份可直接使用的示例词典文件：
 
 - `data/jieba_user_dict.txt`：`jieba` 自定义词典，格式为“词 频次”，每行一个词
-- `data/synonym_dict.csv`：同义词词典，当前实际使用 `default_term` 与 `synonym_term` 两列；其余列可作为补充元数据保留
+- `data/synonym_dict.csv`：同义词词典，使用 `default_term` 与 `synonym_term` 两列；其余列可作为补充元数据保留
 
 CSV 示例：
 

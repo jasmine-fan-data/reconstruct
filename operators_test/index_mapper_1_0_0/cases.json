@@ -1,0 +1,200 @@
+[
+  {
+    "name": "positive_single_kpi_industry_avg",
+    "type": "positive",
+    "desc": "单指标精确匹配 — 营业利润行业均值 (cwfx_index)",
+    "input": {
+      "kpi_name": [{"item": "营业利润行业均值"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  },
+  {
+    "name": "positive_dual_kpi_batch",
+    "type": "positive",
+    "desc": "双指标批量映射 — 营业利润 + 营业收入",
+    "input": {
+      "kpi_name": [{"item": "营业利润"}, {"item": "营业收入"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  },
+  {
+    "name": "positive_profit_kpi",
+    "type": "positive",
+    "desc": "利润类指标 — 净利润",
+    "input": {
+      "kpi_name": [{"item": "净利润"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  },
+  {
+    "name": "positive_asset_kpi",
+    "type": "positive",
+    "desc": "资产类指标 — 总资产",
+    "input": {
+      "kpi_name": [{"item": "总资产"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  },
+  {
+    "name": "positive_jg_scene",
+    "type": "positive",
+    "desc": "监管指标场景 — 资本充足率 (jg_index)",
+    "input": {
+      "kpi_name": [{"item": "资本充足率"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  },
+  {
+    "name": "positive_tj_ty_scene",
+    "type": "positive",
+    "desc": "同业指标场景 — 存贷款规模 (tj_ty_index)",
+    "input": {
+      "kpi_name": [{"item": "存贷款规模"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  },
+  {
+    "name": "positive_ncma_index_only",
+    "type": "positive",
+    "desc": "指定单索引 — 营业收入 (ncma_index)",
+    "input": {
+      "kpi_name": [{"item": "营业收入"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "ncma_index", "top_k": 3}]
+    }
+  },
+  {
+    "name": "positive_multi_kpi_cross_scene",
+    "type": "positive",
+    "desc": "多指标跨场景 — 净利润+资本充足率+存贷款规模",
+    "input": {
+      "kpi_name": [{"item": "净利润"}, {"item": "资本充足率"}, {"item": "存贷款规模"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  },
+  {
+    "name": "fallback_undefined_kpi",
+    "type": "fallback",
+    "desc": "未预定义指标 — 不良贷款率 (动态生成 mock)",
+    "input": {
+      "kpi_name": [{"item": "不良贷款率"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  },
+  {
+    "name": "positive_cwfxkq_kpi",
+    "type": "positive",
+    "desc": "客群指标精确匹配 — 营业收入行业均值（行内客户）",
+    "input": {
+      "kpi_name": [{"item": "营业收入行业均值（行内客户）"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  },
+  {
+    "name": "positive_low_retrieval_score",
+    "type": "positive",
+    "desc": "低阈值 retrieval_score=0.3 — 更多结果通过",
+    "input": {
+      "kpi_name": [{"item": "流动资产周转率"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}],
+      "retrieval_score": 0.3
+    }
+  },
+  {
+    "name": "fallback_high_retrieval_score",
+    "type": "fallback",
+    "desc": "高阈值 retrieval_score=0.99 — 可能无结果",
+    "input": {
+      "kpi_name": [{"item": "流动资产周转率"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}],
+      "retrieval_score": 0.99
+    }
+  },
+  {
+    "name": "positive_rerank_top1",
+    "type": "positive",
+    "desc": "rerank_num=1 — 每个指标只取 top1",
+    "input": {
+      "kpi_name": [{"item": "营业利润"}, {"item": "营业收入"}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}],
+      "rerank_num": 1
+    }
+  },
+  {
+    "name": "positive_string_kpi_format",
+    "type": "positive",
+    "desc": "纯字符串 kpi_name — 兼容非 dict 格式",
+    "input": {
+      "kpi_name": ["营业利润行业均值", "总资产"],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  },
+  {
+    "name": "fallback_skip_empty_kpi_items",
+    "type": "fallback",
+    "desc": "混入空字符串 — 跳过无效项仅处理有效指标",
+    "input": {
+      "kpi_name": [{"item": "营业利润行业均值"}, {"item": ""}, {"item": "  "}],
+      "emp_id": "12056243",
+      "vector_store": {"TRS_DATABASE_HOSTS": "http://127.0.0.1:8088", "TRS_DATABASE_DB": "index_qa_db", "TRS_DATABASE_LICENSE": "mock_license"},
+      "embedding_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-m3-fengxian-new"},
+      "rerank_service": {"ModelSDKUrl": "http://127.0.0.1/api/esf/gateway", "SourceSysId": "05600004", "ConsumerId": "10890001", "ServiceAdr": "http://127.0.0.1:7603/services/S120021484", "ServiceAction": "AIIfcCptyGtwStmSvc", "ApiName": "bge-rerank-fengxian-new"},
+      "index_config": [{"index_name": "index1", "top_k": 5}, {"index_name": "index2", "top_k": 10}]
+    }
+  }
+]
