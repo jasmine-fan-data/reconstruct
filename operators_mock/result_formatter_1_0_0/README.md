@@ -1,90 +1,72 @@
 ## 1. 基本信息
 
-算子名称：命名实体识别算子 
+算子名称：结果格式化算子
 
-算子编号：ner_extractor
+算子编号：result_formatter
 
 ## 2. 功能概述
 
-从文本中抽取可被检索、关联、统计的关键实体信息。支持通用实体类型（人名、机构名、地点、时间、金额、编号）以及自定义业务实体（资产、系统名、项目名等）。支持实体位置标注和出现频次统计，结果可直接作为检索增强信号或 Function Call 参数来源。
-
-**与 entity_extractor 算子的关系：**
-- `entity_extractor`：专用于指标问答场景，提取指标名、时间、行业、机构等金融业务实体，输出结构固定
-- `ner_extractor`：通用命名实体识别，支持更广泛的实体类型，输出结构灵活，可配置
+将指标查询结果转换为表格格式，支持 Markdown 和 HTML 两种输出格式。每个场景的查询结果独立生成一个表格，并自动添加场景中文描述。同时生成原始文本输出（raw_output），可直接传递给下游算子（如 answer_aggregator）用于 LLM 生成自然语言回答。系统会自动将英文字段名转换为中文，处理日期格式、百分比格式化、金额换算等数据格式转换。
 
 ## 3. 参数说明
 
 ### 3.1 输入参数
 
-<style>
-table { width: 100%; }
-th:nth-child(1) { width: 15%; }  /* 参数名 */
-th:nth-child(2) { width: 8%; }   /* 类型 */
-th:nth-child(3) { width: 8%; }   /* 是否必填 */
-th:nth-child(4) { width: 12%; }  /* 默认值 */
-th:nth-child(5) { width: 20%; }  /* 取值范围 */
-th:nth-child(6) { width: 37%; }  /* 说明 */
-</style>
-
 | 参数名 | 类型 | 是否必填 | 默认值 | 取值范围 | 说明 |
 |--------|------|----------|--------|----------|------|
-| `text` | string | 是 | 无 | - | 待抽取的文本内容 |
-| `entity_types` | array | 否 | ["PER","ORG","LOC","TIME","MONEY"] | PER / ORG / LOC / TIME / MONEY / NUM / PRODUCT / EVENT / KPI | 需要识别的实体类型列表 |
-| `custom_entities` | array | 否 | [] | - | 自定义业务实体配置 |
-| `return_positions` | boolean | 否 | true | - | 是否返回实体位置信息（start_offset, end_offset） |
-| `return_frequency` | boolean | 否 | true | - | 是否返回出现频次 |
-| `return_context` | boolean | 否 | false | - | 是否返回实体上下文 |
-| `context_window` | int | 否 | 20 | 5-50 | 上下文窗口大小（字符数） |
-| `llm_service` | json | 是 | 无 | - | LLM服务连接信息 |
+| `query_result` | array | 是 | 无 | - | 指标查询结果列表，来自上游查询算子 |
+| `output_format` | string | 是 | markdown | markdown / html | 表格输出格式 |
 
-**entity_types 预定义类型：**
+**query_result 数组元素结构：**
 
-| 类型标识 | 类型名称 | 说明 |
-|----------|----------|------|
-| `PER` | 人名 | 人物姓名，如：张三、李四 |
-| `ORG` | 机构名 | 组织机构名称，如：浦发银行、阿里巴巴 |
-| `LOC` | 地点 | 地理位置名称，如：上海市、长三角地区 |
-| `TIME` | 时间 | 时间表达式，如：2024年、上个月、第三季度 |
-| `MONEY` | 金额 | 金额数值，如：100万元、5000美元 |
-| `NUM` | 编号 | 各类编号，如：身份证号、合同编号、订单号 |
-| `PRODUCT` | 产品 | 产品名称，如：信用卡、理财产品 |
-| `EVENT` | 事件 | 事件名称，如：年度报告、股东大会 |
-| `KPI` | 指标 | 指标名称，如：营业收入、净利润 |
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `request_type` | string | 接口类型（mdi / ggxx） |
+| `scene` | string | 场景标识（见下方场景说明） |
+| `data` | string | 标准化后的数据（JSON 字符串格式） |
 
-**custom_entities 结构：**
-```json
-[
-  {
-    "type_id": "ASSET",
-    "type_name": "资产类型",
-    "examples": [{"item": "固定资产"}, {"item": "流动资产"}, {"item": "无形资产"}],
-    "description": "企业资产分类"
-  }
-]
-```
+**场景标识说明：**
 
-**输入示例：**
+| scene 值 | 场景名称 |
+|----------|----------|
+| `ncma_index` | 内部经营指标口径，来源于管理会计系统 |
+| `cwfx_index` | 上市公司标准值口径，来源于财务分析组件 |
+| `cwfxkq_index` | 行内客户标准值口径，来源于财务分析组件 |
+| `jg_index` | 监管指标口径，来源于金融监管统计报送系统 |
+| `tj_ty_index` | 同业指标口径，来源于金融监管统计报送系统 |
+
+**输入示例（Markdown格式）：**
+
 ```json
 {
-  "text": "2024年第三季度，浦发银行上海分行的张经理负责处理了一笔500万元的企业贷款申请，涉及固定资产抵押。该笔贷款已于2024年10月15日完成审批。",
-  "entity_types": ["PER", "ORG", "LOC", "TIME", "MONEY"],
-  "custom_entities": [
+  "query_result": [
     {
-      "type_id": "ASSET",
-      "type_name": "资产类型",
-      "examples": [{"item": "固定资产"}, {"item": "流动资产"}, {"item": "无形资产"}],
-      "description": "企业资产分类"
+      "request_type": "mdi",
+      "scene": "cwfx_index",
+      "data": "[{\"idx_name\":\"资产收益率\",\"idy_name\":\"零售业\",\"COCAZ00010013BA1001M\":12.5,\"idx_dt\":\"2023-12-31\",\"RANK\":1}]"
+    },
+    {
+      "request_type": "mdi",
+      "scene": "ncma_index",
+      "data": "[{\"kpi_id\":\"营业收入\",\"org_name\":\"上海分行\",\"kpi_value\":1000000.0,\"statis_dt\":\"2023-12-31\",\"rank\":1}]"
     }
   ],
-  "return_positions": true,
-  "return_frequency": true,
-  "return_context": true,
-  "context_window": 20,
-  "llm_service": {
-    "base_url": "https://api.xxx.com/v1/chat/completions",
-    "api_key": "sk-xxxx",
-    "model_name": "qwen2.5-7b"
-  }
+  "output_format": "markdown"
+}
+```
+
+**输入示例（HTML格式）：**
+
+```json
+{
+  "query_result": [
+    {
+      "request_type": "mdi",
+      "scene": "jg_index",
+      "data": "[{\"BRANCH\":\"浦发银行\",\"DATE_DT\":\"2023-12-31\",\"kpi_id\":\"资本充足率\",\"kpi_value\":0.00158}]"
+    }
+  ],
+  "output_format": "html"
 }
 ```
 
@@ -92,102 +74,69 @@ th:nth-child(6) { width: 37%; }  /* 说明 */
 
 | 参数名 | 类型 | 说明 |
 |--------|------|------|
-| `entities` | array | 识别出的实体列表 |
-| `entity_summary` | object | 实体统计摘要（按类型分组计数） |
+| `formatted_output` | object | 结构化的表格输出 |
+| `raw_output` | string | 各场景原始文本拼接，可直接用于 LLM 生成回答 |
 
-**entities 数组元素结构：**
+**formatted_output 结构：**
+
 | 字段名 | 类型 | 说明 |
 |--------|------|------|
-| `text` | string | 实体文本 |
-| `type` | string | 实体类型标识 |
-| `type_name` | string | 实体类型名称 |
-| `start_offset` | int | 起始位置（字符偏移，return_positions=true时） |
-| `end_offset` | int | 结束位置（字符偏移，return_positions=true时） |
-| `frequency` | int | 出现频次（return_frequency=true时） |
-| `context` | string | 实体上下文（return_context=true时） |
-| `confidence` | float | 置信度（0-1） |
+| `tables` | array | 各场景表格内容列表 |
+| `format` | string | 实际使用的输出格式（markdown / html） |
 
-**输出示例：**
+**tables 数组元素结构：**
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `scene` | string | 场景标识 |
+| `scene_name` | string | 场景的中文描述 |
+| `content` | string | Markdown 或 HTML 格式的表格字符串 |
+
+**输出示例（Markdown格式）：**
+
 ```json
 {
-  "entities": [
-    {
-      "text": "2024年第三季度",
-      "type": "TIME",
-      "type_name": "时间",
-      "start_offset": 0,
-      "end_offset": 9,
-      "frequency": 1,
-      "context": "2024年第三季度，浦发银行上海分行",
-      "confidence": 0.98
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "formatted_output": {
+      "tables": [
+        {
+          "scene": "cwfx_index",
+          "scene_name": "上市公司标准值口径，来源于财务分析组件",
+          "content": "| 指标名 | 行业名 | 指标值 | 数据日期 | 排名 |\n| --- | --- | --- | --- | --- |\n| 资产收益率 | 零售业 | 12.5 | 2023-12-31 | 1 |"
+        },
+        {
+          "scene": "ncma_index",
+          "scene_name": "内部经营指标口径，来源于管理会计系统",
+          "content": "| 指标名 | 机构名 | 指标值 | 数据日期 | 排名 |\n| --- | --- | --- | --- | --- |\n| 营业收入 | 上海分行 | 1000000.0 | 2023-12-31 | 1 |"
+        }
+      ],
+      "format": "markdown"
     },
-    {
-      "text": "浦发银行",
-      "type": "ORG",
-      "type_name": "机构名",
-      "start_offset": 10,
-      "end_offset": 14,
-      "frequency": 1,
-      "context": "季度，浦发银行上海分行的张经理",
-      "confidence": 0.99
+    "raw_output": "**上市公司标准值口径，来源于财务分析组件**\n\n   指标名 行业名  指标值       数据日期  排名\n 资产收益率 零售业  12.5 2023-12-31   1\n\n**内部经营指标口径，来源于管理会计系统**\n\n   指标名    机构名      指标值       数据日期  排名\n 营业收入 上海分行 1000000.0 2023-12-31   1"
+  }
+}
+```
+
+**输出示例（HTML格式）：**
+
+```json
+{
+  "code": 200,
+  "msg": "请求成功",
+  "data": {
+    "formatted_output": {
+      "tables": [
+        {
+          "scene": "jg_index",
+          "scene_name": "监管指标口径，来源于金融监管统计报送系统",
+          "content": "<table border=\"1\" cellpadding=\"5\" cellspacing=\"0\">\n  <thead>\n    <tr>\n      <th>分行</th>\n      <th>统计日期</th>\n      <th>指标名</th>\n      <th>指标值</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>浦发银行</td>\n      <td>2023-12-31</td>\n      <td>资本充足率</td>\n      <td>15.80</td>\n    </tr>\n  </tbody>\n</table>"
+        }
+      ],
+      "format": "html"
     },
-    {
-      "text": "上海分行",
-      "type": "ORG",
-      "type_name": "机构名",
-      "start_offset": 14,
-      "end_offset": 18,
-      "frequency": 1,
-      "context": "浦发银行上海分行的张经理负责",
-      "confidence": 0.97
-    },
-    {
-      "text": "张经理",
-      "type": "PER",
-      "type_name": "人名",
-      "start_offset": 19,
-      "end_offset": 22,
-      "frequency": 1,
-      "context": "上海分行的张经理负责处理了",
-      "confidence": 0.95
-    },
-    {
-      "text": "500万元",
-      "type": "MONEY",
-      "type_name": "金额",
-      "start_offset": 28,
-      "end_offset": 33,
-      "frequency": 1,
-      "context": "处理了一笔500万元的企业贷款",
-      "confidence": 0.99
-    },
-    {
-      "text": "固定资产",
-      "type": "ASSET",
-      "type_name": "资产类型",
-      "start_offset": 42,
-      "end_offset": 46,
-      "frequency": 1,
-      "context": "贷款申请，涉及固定资产抵押。该笔",
-      "confidence": 0.96
-    },
-    {
-      "text": "2024年10月15日",
-      "type": "TIME",
-      "type_name": "时间",
-      "start_offset": 55,
-      "end_offset": 66,
-      "frequency": 1,
-      "context": "该笔贷款已于2024年10月15日完成审批。",
-      "confidence": 0.99
-    }
-  ],
-  "entity_summary": {
-    "TIME": 2,
-    "ORG": 2,
-    "PER": 1,
-    "MONEY": 1,
-    "ASSET": 1
+    "raw_output": "**监管指标口径，来源于金融监管统计报送系统**\n\n    分行       统计日期    指标名    指标值\n 浦发银行 2023-12-31 资本充足率 15.80"
   }
 }
 ```
@@ -197,73 +146,108 @@ th:nth-child(6) { width: 37%; }  /* 说明 */
 ```python
 # -*- coding: utf-8 -*-
 
-import znwd_operators
 import json
 
 
 if __name__ == "__main__":
+    # 机构场景输入示例
     demo_input = {
-        "text": "2024年第三季度，浦发银行上海分行的张经理负责处理了一笔500万元的企业贷款申请，涉及固定资产抵押。该笔贷款已于2024年10月15日完成审批。",
-        "entity_types": ["PER", "ORG", "LOC", "TIME", "MONEY"],
-        "custom_entities": [
+        "query_result": [
             {
-                "type_id": "ASSET",
-                "type_name": "资产类型",
-                "examples": [{"item": "固定资产"}, {"item": "流动资产"}, {"item": "无形资产"}],
-                "description": "企业资产分类"
+                "request_type": "mdi",
+                "scene": "ncma_index",
+                "data": "[{\"kpi_id\":\"营业收入\",\"org_name\":\"上海分行\",\"kpi_value\":1000000.0,\"statis_dt\":\"2023-12-31\",\"rank\":1}]"
+            },
+            {
+                "request_type": "mdi",
+                "scene": "cwfx_index",
+                "data": "[{\"idx_name\":\"资产收益率\",\"idy_name\":\"零售业\",\"COCAZ00010013BA1001M\":12.5,\"idx_dt\":\"2023-12-31\",\"RANK\":1}]"
             }
         ],
-        "return_positions": True,
-        "return_frequency": True,
-        "return_context": True,
-        "context_window": 20,
-        "llm_service": {
-            "base_url": "https://api.siliconflow.cn/v1/chat/completions",
-            "api_key": "sk-xxxx",
-            "model_name": "Qwen/Qwen3-14B"
-        }
+        "output_format": "markdown"
     }
-
-    out = znwd_operators.run("ner_extractor_1_0_0", demo_input)
-    print(json.dumps(out, ensure_ascii=False, indent=2))
+    
+    # 调用算子
+    # out = znwd_operators.run("result_formatter_1_0_0", demo_input)
+    # print(json.dumps(out, ensure_ascii=False, indent=2))
 ```
 
 ## 5. 算子说明
 
 **目录结构：**
+
 ```
 .
-├── README.md
-├── core.py                # 核心逻辑（LLM调用、实体提取与解析、位置计算、频次统计、上下文提取）
-├── log.py                 # 日志配置
-├── main.py                # 算子入口函数（参数校验、错误捕获）
-├── operator.yml           # 算子描述文件
-└── response.py            # 标准响应封装（错误类型定义）
+├── README.md                      # 使用文档
+├── core.py                        # 核心逻辑（字段映射/表格转换/数据格式化）
+├── main.py                        # 算子入口（参数校验/错误捕获）
+├── operator.yml                   # 算子描述文件
+├── log.py                         # 日志配置
+└── response.py                    # 标准响应封装
 ```
 
+**核心文件说明：**
+
+| 文件 | 用途 | 关键功能 |
+|------|------|----------|
+| `core.py` | 核心逻辑实现 | 字段中文映射、Markdown/HTML表格转换、日期/百分比/金额格式化 |
+| `main.py` | 算子入口 | 参数校验、调用核心逻辑、异常处理、标准响应封装 |
+| `operator.yml` | 算子描述 | 定义输入输出参数结构、数据类型、枚举值 |
+| `response.py` | 响应封装 | 定义标准状态码和响应结构 |
+| `log.py` | 日志配置 | 统一日志格式输出 |
+
+**字段映射说明：**
+
+| 场景 | 英文字段 | 中文字段 | 特殊处理 |
+|------|----------|----------|----------|
+| cwfx_index | idx_name/kpi_name | 指标名 | - |
+| cwfx_index | COCAZ00010013BA1001M | 指标值 | - |
+| cwfxkq_index | index_name/kpi_name | 指标名 | - |
+| cwfxkq_index | COCAZ00010856BA1001D | 指标值 | - |
+| cwfxkq_index | cust_scale_name | 客群规模 | 空值显示为 `/` |
+| jg_index | kpi_value | 指标值 | 金额自动 ×10000 并格式化 |
+| jg_index | BRANCH/branch | 分行 | - |
+| tj_ty_index | ORG/org_name | 机构名称 | - |
+| ncma_index | increase/rate_increase | 指标增幅/增长率 | 自动转换为百分比格式 |
+| 通用 | DATE_DT/DATA_DT/statis_dt | 统计日期/数据日期 | 自动截取前10位 |
+| 通用 | RANK/rank | 排名 | - |
+
 **处理逻辑：**
-1. 参数校验：验证text、llm_service必填，验证entity_types、custom_entities、context_window格式
-2. 构建提示词：根据预定义实体类型和自定义实体类型构建NER系统提示词
-3. 调用LLM：向配置的LLM服务发送请求，获取实体识别结果
-4. 解析响应：解析LLM返回的JSON结果，提取实体列表
-5. 丰富实体信息：根据参数设置，为实体添加位置信息、频次统计、上下文片段
-6. 构建统计摘要：按实体类型分组统计数量
-7. 错误处理：所有异常均在算子内部捕获，不向外抛出
+
+1. 参数校验：验证 query_result 为数组类型，output_format 为 markdown 或 html
+2. 数据解析：将每个场景的 data 字段（JSON 字符串）解析为 Python 对象
+3. 字段映射：
+   - 根据场景标识获取对应的字段映射配置
+   - 自动跳过忽略字段（如 idx_cd、idy_cd）
+   - 将英文字段名转换为中文字段名
+4. 数据格式化：
+   - 日期字段：截取前 10 位
+   - 增长率字段：转换为百分比格式（如 0.158 → 15.80%）
+   - 监管指标金额：乘以 10000 并格式化为千分位
+   - 空客群规模：显示为 `/`
+5. 表格生成：
+   - 根据 output_format 生成 Markdown 或 HTML 表格
+   - 同时生成原始文本格式用于 LLM 消费
+6. 结果聚合：将所有场景的表格和原始文本聚合为最终输出
 
 **异常处理规范：**
+
 - `run()` 函数禁止向外抛出异常，使用 `try-except Exception` 包裹整个函数逻辑
 - 使用 `logger.exception()` 记录完整异常堆栈
-- 异常时返回 `ResponseCode.BUSINESS_FAIL`（500）或对应的自定义错误码
+- 异常时返回 `ResponseCode.BUSINESS_FAIL`（500）
 - 在 `msg` 字段中包含具体错误原因，便于问题定位
 
-**自定义错误码：**
+**标准状态码：**
 
-| 错误码 | 说明 |
-|--------|------|
-| 400 | 参数校验失败 |
-| 500 | 业务处理失败 |
+| 状态码 | 说明 | 使用场景 |
+|--------|------|----------|
+| 200 | 请求成功 | 算子执行成功，返回完整的预期结果 |
+| 400 | 参数校验失败 | 输入参数缺失、格式错误或不符合校验规则 |
+| 500 | 业务处理失败 | 算子执行过程中发生异常或业务逻辑处理失败 |
 
 **使用场景：**
-1. 检索增强：提取实体作为检索关键词，提升召回精度
-2. 问题拆解：识别多个实体后分别处理，支持复杂问题分解
-3. Function Call 参数来源：将识别的实体作为下游 API 调用的参数
+
+1. 指标报表展示：将指标查询结果转换为 Markdown 或 HTML 表格，便于前端渲染或文档生成
+2. LLM 增强问答：通过 raw_output 提供结构化上下文，帮助 LLM 生成准确的自然语言回答
+3. 多场景数据聚合：同时处理多个指标查询场景（内部经营指标、监管指标、同业指标等），统一输出格式
+4. 数据格式标准化：统一处理日期格式、百分比、金额单位等，确保数据展示一致性

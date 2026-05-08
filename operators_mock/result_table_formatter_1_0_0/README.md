@@ -1,8 +1,8 @@
 ## 1. 基本信息
 
-算子名称：结果格式化算子
+算子名称：结果表格格式化算子
 
-算子编号：result_formatter
+算子编号：result_table_formatter
 
 ## 2. 功能概述
 
@@ -166,9 +166,9 @@ if __name__ == "__main__":
         ],
         "output_format": "markdown"
     }
-    
+
     # 调用算子
-    # out = znwd_operators.run("result_formatter_1_0_0", demo_input)
+    # out = znwd_operators.run("result_table_formatter_1_0_0", demo_input)
     # print(json.dumps(out, ensure_ascii=False, indent=2))
 ```
 
