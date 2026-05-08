@@ -12,6 +12,7 @@ from ..common.retry_timeout_handler import RetryTimeoutHandler
 from ..operator.operator_cache import OperatorCacheManager
 from ..utils.time_utils import TimeUtils
 from .code_executor import CodeExecutor
+from .llm_stream_executor import LlmStreamExecutor
 
 
 class TemplateRunner:
@@ -137,8 +138,28 @@ class TemplateRunner:
             else:
                 log["inputs"] = resolved
 
-            # 代码节点分支
-            node_type = getattr(node, 'node_type', 'operator')  # 兼容旧版，默认为 operator
+            # 节点路由：优先按 operator_code 识别内置节点（最可靠，与序列化路径无关），
+            # 其次按 node_type 字段。避免上游 manager/前端任意一环丢失 node_type 字段时回退到 operator 加载。
+            raw_node_type = getattr(node, 'node_type', None)
+            raw_operator_code = getattr(node, 'operator_code', None)
+            logger.info(
+                f"节点路由判定 - id={node.id}, node_type={raw_node_type!r}, "
+                f"operator_code={raw_operator_code!r}"
+            )
+
+            BUILTIN_CODES = ("code", "llm_stream")
+            if raw_operator_code in BUILTIN_CODES:
+                node_type = raw_operator_code
+                if raw_node_type and raw_node_type != raw_operator_code:
+                    logger.warning(
+                        f"节点 {node.id}: node_type={raw_node_type!r} 与 operator_code={raw_operator_code!r} "
+                        f"不一致，按 operator_code 路由为内置节点"
+                    )
+            elif raw_node_type in BUILTIN_CODES:
+                node_type = raw_node_type
+            else:
+                node_type = (raw_node_type or 'operator')
+
             if node_type == "code":
                 logger.info(f"检测到代码节点: {node.id}，执行内联代码")
 
@@ -170,6 +191,76 @@ class TemplateRunner:
                     log["output"] = code_result
 
                 # 跳过后面的算子加载与执行流程，直接进入 finally
+                return {"node_id": node.id}
+
+            # 大模型流式输出节点分支（内置，与 operators/ 无关）
+            if node_type == "llm_stream":
+                logger.info(f"检测到大模型流式节点: {node.id}，开始流式调用")
+
+                chunk_index = {"i": 0}
+
+                async def _chunk_cb(delta: str):
+                    if not self.stream_callback:
+                        return
+                    try:
+                        await self.stream_callback({
+                            "type": "llm_chunk",
+                            "node_id": node.id,
+                            "node": node.name,
+                            "delta": delta,
+                            "index": chunk_index["i"],
+                        })
+                    except Exception as cb_err:
+                        logger.error(f"llm_chunk 推送失败: {cb_err}")
+                    chunk_index["i"] += 1
+
+                # 起始事件
+                if self.stream_callback:
+                    try:
+                        await self.stream_callback({
+                            "type": "llm_chunk_start",
+                            "node_id": node.id,
+                            "node": node.name,
+                        })
+                    except Exception as cb_err:
+                        logger.error(f"llm_chunk_start 推送失败: {cb_err}")
+
+                timeout_sec = (timeout_ms_val or 60000) / 1000.0
+
+                try:
+                    llm_result = await LlmStreamExecutor.execute(
+                        inputs=resolved,
+                        chunk_callback=_chunk_cb,
+                        timeout_seconds=timeout_sec,
+                    )
+                finally:
+                    if self.stream_callback:
+                        try:
+                            finish_reason = None
+                            if isinstance(locals().get("llm_result"), dict):
+                                finish_reason = (llm_result.get("data") or {}).get("finish_reason")
+                            await self.stream_callback({
+                                "type": "llm_chunk_end",
+                                "node_id": node.id,
+                                "node": node.name,
+                                "finish_reason": finish_reason,
+                            })
+                        except Exception as cb_err:
+                            logger.error(f"llm_chunk_end 推送失败: {cb_err}")
+
+                logger.info(f"大模型流式节点执行成功: {node.id}")
+
+                self.ctx.set_node_output(node.id, llm_result)
+
+                if hasattr(log, 'status'):
+                    log.status = NodeStatus.SUCCESS
+                    log.error = None
+                    log.output = llm_result
+                else:
+                    log["status"] = NodeStatus.SUCCESS
+                    log["error"] = None
+                    log["output"] = llm_result
+
                 return {"node_id": node.id}
 
             # 异步加载算子目录

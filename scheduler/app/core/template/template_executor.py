@@ -39,7 +39,11 @@ class TemplateExecutor:
         if stream_callback:
             async def _tracking_callback(log_data: dict):
                 node_id = log_data.get('node_id')
-                if node_id:
+                # 仅"经典节点完成日志"才登记 node_id（用于补发跳过事件判定）
+                # llm_chunk / llm_chunk_start / llm_chunk_end 等中间事件不应占位
+                event_type = log_data.get('type')
+                is_node_log = (event_type in (None, 'node_complete')) and ('status' in log_data)
+                if node_id and is_node_log:
                     self._notified_node_ids.add(node_id)
                 await stream_callback(log_data)
 

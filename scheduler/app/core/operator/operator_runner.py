@@ -31,6 +31,13 @@ class OperatorRunner:
             if not node.operator_code:
                 raise RuntimeError(f"节点 {node.id} 缺少 operator_code 字段")
 
+            # 防御性兜底：内置节点（code / llm_stream）不应到达算子加载流程
+            if node.operator_code in ("code", "llm_stream"):
+                raise RuntimeError(
+                    f"节点 {node.id} 是内置节点（operator_code={node.operator_code!r}），"
+                    f"不应进入算子下载流程；请检查 node_type 是否在前端/manager 上送时被丢弃。"
+                )
+
             cache_manager = OperatorCacheManager()
 
             # 从节点中获取 published_path

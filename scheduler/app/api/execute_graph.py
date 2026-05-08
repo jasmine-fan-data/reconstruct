@@ -79,7 +79,12 @@ async def execute_flow(req: ExecuteRequest, request: Request = None):
 
             try:
                 log_data = await asyncio.wait_for(queue.get(), timeout=0.1)
-                yield f"data: {json.dumps({'type': 'node_complete', **log_data}, ensure_ascii=False)}\n\n"
+                # 若事件已自带 type（如 llm_chunk / llm_chunk_start / llm_chunk_end）则原样输出，
+                # 否则保持兼容：把节点完成日志包装为 node_complete
+                if isinstance(log_data, dict) and 'type' in log_data:
+                    yield f"data: {json.dumps(log_data, ensure_ascii=False)}\n\n"
+                else:
+                    yield f"data: {json.dumps({'type': 'node_complete', **log_data}, ensure_ascii=False)}\n\n"
             except asyncio.TimeoutError:
                 continue
 
@@ -101,7 +106,7 @@ async def execute_flow(req: ExecuteRequest, request: Request = None):
         event_generator(),
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-cache, no-transform",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
         }

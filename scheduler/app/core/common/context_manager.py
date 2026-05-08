@@ -1,3 +1,7 @@
+import json
+import re
+
+
 class ContextManager:
     """
     流程上下文管理器，存储全局初始输入和各节点的输出数据，
@@ -53,13 +57,33 @@ class ContextManager:
 
     def render_value(self, params: dict):
         """
-        把形如 "${xxx}" 的字符串转换为真实值。
+        渲染变量：
+        - "${xxx}" 完整变量：转换为真实值（保留 list/dict 类型，如 messages）
+        - "前缀 ${xxx} 后缀 ${yyy}"：替换为字符串，支持一个文本里引用多个变量
         """
         out = {}
+        pattern = re.compile(r"\$\{([^}]+)\}")
+
+        def stringify(value):
+            if value is None:
+                return ""
+            # messages 这类 [{role, content}] 对话数组嵌入到 Prompt 文本里时，
+            # 不要直接 json.dumps 成带大量转义符的 JSON；转成更适合 LLM 理解的对话文本。
+            if isinstance(value, list) and all(isinstance(item, dict) and "role" in item and "content" in item for item in value):
+                return "\n".join(f"{item.get('role')}: {item.get('content', '')}" for item in value)
+            if isinstance(value, (dict, list)):
+                return json.dumps(value, ensure_ascii=False)
+            return str(value)
+
         for k, v in params.items():
-            if isinstance(v, str) and v.startswith("${") and v.endswith("}"):
-                path = v[2:-1]
-                out[k] = self._resolve_path(path)
+            if isinstance(v, str):
+                full_match = pattern.fullmatch(v)
+                if full_match:
+                    out[k] = self._resolve_path(full_match.group(1))
+                elif "${" in v:
+                    out[k] = pattern.sub(lambda m: stringify(self._resolve_path(m.group(1))), v)
+                else:
+                    out[k] = v
             else:
                 out[k] = v
         return out
