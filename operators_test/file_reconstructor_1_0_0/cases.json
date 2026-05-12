@@ -1,0 +1,153 @@
+[
+  {
+    "name": "single_quality_pass",
+    "type": "positive",
+    "desc": "单文件重构成功，质量评估自动通过",
+    "input": {
+      "task_id": "file-reconstructor-case-pass",
+      "raw_uri": "obs://bucket/raw/pass_doc.txt",
+      "parsed_uri": "obs://bucket/parsed/pass_doc.json",
+      "output_uri": "obs://bucket/output/pass_doc_结果.docx",
+      "batch_mode": false,
+      "obs_config": {
+        "endpoint": "http://mock-minio:9000",
+        "access_key": "test-access-key",
+        "secret_key": "test-secret-key",
+        "bucket": "bucket",
+        "keep_temp_on_failure": true,
+        "keep_temp_on_success": true,
+        "ssl_verify": false
+      },
+      "llm_service": {
+        "base_url": "http://mock-llm/v1/chat/completions",
+        "api_key": "test-llm-api-key",
+        "model_name": "test-llm-model"
+      },
+      "vl_service": {
+        "base_url": "http://mock-vl/v1/chat/completions",
+        "api_key": "test-vl-api-key",
+        "model_name": "test-vl-model"
+      }
+    }
+  },
+  {
+    "name": "single_quality_eval_failed",
+    "type": "positive",
+    "desc": "质量评估执行失败但重构接口仍成功返回",
+    "input": {
+      "task_id": "file-reconstructor-case-eval-failed",
+      "raw_uri": "obs://bucket/raw/eval_failed_doc.txt",
+      "parsed_uri": "obs://bucket/parsed/eval_failed_doc.json",
+      "output_uri": "obs://bucket/output/eval_failed_doc_结果.docx",
+      "batch_mode": false,
+      "obs_config": {
+        "endpoint": "http://mock-minio:9000",
+        "access_key": "test-access-key",
+        "secret_key": "test-secret-key",
+        "bucket": "bucket",
+        "keep_temp_on_failure": true,
+        "keep_temp_on_success": true,
+        "ssl_verify": false
+      },
+      "llm_service": {
+        "base_url": "http://mock-llm/v1/chat/completions",
+        "api_key": "test-llm-api-key",
+        "model_name": "test-llm-model"
+      },
+      "vl_service": {
+        "base_url": "http://mock-vl/v1/chat/completions",
+        "api_key": "test-vl-api-key",
+        "model_name": "test-vl-model"
+      }
+    }
+  },
+  {
+    "name": "batch_mixed_quality",
+    "type": "positive",
+    "desc": "批量重构混合质量结果，查看质量统计字段",
+    "input": {
+      "task_id": "file-reconstructor-case-batch",
+      "raw_uri": "obs://bucket/raw/",
+      "parsed_uri": "obs://bucket/parsed/",
+      "output_uri": "obs://bucket/output/",
+      "batch_mode": true,
+      "obs_config": {
+        "endpoint": "http://mock-minio:9000",
+        "access_key": "test-access-key",
+        "secret_key": "test-secret-key",
+        "bucket": "bucket",
+        "keep_temp_on_failure": true,
+        "keep_temp_on_success": true,
+        "ssl_verify": false
+      },
+      "llm_service": {
+        "base_url": "http://mock-llm/v1/chat/completions",
+        "api_key": "test-llm-api-key",
+        "model_name": "test-llm-model"
+      },
+      "vl_service": {
+        "base_url": "http://mock-vl/v1/chat/completions",
+        "api_key": "test-vl-api-key",
+        "model_name": "test-vl-model"
+      }
+    }
+  },
+  {
+    "name": "negative_missing_raw_uri",
+    "type": "negative",
+    "desc": "缺少 raw_uri 参数",
+    "input": {
+      "output_uri": "obs://bucket/output/missing_raw_结果.docx",
+      "batch_mode": false,
+      "obs_config": {
+        "endpoint": "http://mock-minio:9000",
+        "access_key": "test-access-key",
+        "secret_key": "test-secret-key",
+        "bucket": "bucket",
+        "keep_temp_on_failure": true,
+        "keep_temp_on_success": true,
+        "ssl_verify": false
+      },
+      "llm_service": {
+        "base_url": "http://mock-llm/v1/chat/completions",
+        "api_key": "test-llm-api-key",
+        "model_name": "test-llm-model"
+      },
+      "vl_service": {
+        "base_url": "http://mock-vl/v1/chat/completions",
+        "api_key": "test-vl-api-key",
+        "model_name": "test-vl-model"
+      }
+    }
+  },
+  {
+    "name": "negative_unsupported_raw_suffix",
+    "type": "negative",
+    "desc": "原始文件后缀不受支持",
+    "input": {
+      "task_id": "file-reconstructor-case-unsupported",
+      "raw_uri": "obs://bucket/raw/file.exe",
+      "output_uri": "obs://bucket/output/file_结果.docx",
+      "batch_mode": false,
+      "obs_config": {
+        "endpoint": "http://mock-minio:9000",
+        "access_key": "test-access-key",
+        "secret_key": "test-secret-key",
+        "bucket": "bucket",
+        "keep_temp_on_failure": true,
+        "keep_temp_on_success": true,
+        "ssl_verify": false
+      },
+      "llm_service": {
+        "base_url": "http://mock-llm/v1/chat/completions",
+        "api_key": "test-llm-api-key",
+        "model_name": "test-llm-model"
+      },
+      "vl_service": {
+        "base_url": "http://mock-vl/v1/chat/completions",
+        "api_key": "test-vl-api-key",
+        "model_name": "test-vl-model"
+      }
+    }
+  }
+]
