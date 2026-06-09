@@ -81,6 +81,8 @@ project/
 │   │   │   │   ├── hash_utils.py             # 哈希计算工具
 │   │   │   │   └── obs_utils.py              # OBS相关工具
 │   │   │   ├── operator/                     # 算子执行模块
+│   │   │   │   ├── code_executor.py          # 代码内置节点
+│   │   │   │   ├── llm_stream_executor.py    # 流式内置节点
 │   │   │   │   ├── operator_cache.py         # 算子缓存管理
 │   │   │   │   ├── operator_executor.py      # 算子执行器
 │   │   │   │   ├── operator_registry.py      # 算子注册表
