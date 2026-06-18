@@ -40,7 +40,7 @@ def is_vl_page_payload(payload: object) -> bool:
     )
 
 
-def render_pdf_pages(pdf_path: str) -> List[Dict[str, Union[int, str]]]:
+def render_pdf_pages(pdf_path: str, page_numbers: Optional[List[int]] = None) -> List[Dict[str, Union[int, str]]]:
     """把 PDF 每一页渲染成 base64 图片。
 
     主链不会直接把 PDF 发给远端模型，而是先在本地转成页图，
@@ -48,8 +48,17 @@ def render_pdf_pages(pdf_path: str) -> List[Dict[str, Union[int, str]]]:
     """
     pdf_doc = fitz.open(pdf_path)
     pages: List[Dict[str, Union[int, str]]] = []
+    selected_indexes = None
+    if page_numbers is not None:
+        selected_indexes = {
+            int(page_number) - 1
+            for page_number in page_numbers
+            if isinstance(page_number, int) and page_number > 0
+        }
     try:
         for page_index in range(pdf_doc.page_count):
+            if selected_indexes is not None and page_index not in selected_indexes:
+                continue
             page = pdf_doc.load_page(page_index)
             pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
             image_b64 = base64.b64encode(pix.tobytes("png")).decode("utf-8")

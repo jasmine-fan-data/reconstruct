@@ -18,6 +18,91 @@
 - 有稳定标题层级的 `docx`：优先使用 Word 标题样式提取目录结构，并基于原生段落执行重构。
 - 无稳定标题层级的 `docx`、`pdf`、`txt`：走标题候选提取、VL/LLM/规则判级与正文切分链路。
 
+## 重构流程
+
+```mermaid
+flowchart TD
+    A["接收任务并下载文件"] --> B{"文档类型"}
+
+    B -->|"DOC / DOCX"| C{"有稳定原生标题层级?"}
+    C -->|"是"| D["按原生标题重构"]
+    C -->|"否"| E["提取样式候选<br/>必要时转 PDF 使用 VL"]
+
+    B -->|"TXT"| F["文本规则提取标题候选"]
+
+    B -->|"PDF"| G{"有平台 OCR JSON/JSONL?"}
+    G -->|"是"| H["jsonl_layout<br/>解析文字、坐标和结构"]
+    G -->|"否，文本层可用"| I["pdf_layout / PyMuPDF"]
+    G -->|"否，文本层不可用"| J["全量逐页 VL"]
+
+    H --> K{"存在问题页?"}
+    I --> K
+    K -->|"是，最多 5 页"| L["局部 VL 补充或替换"]
+    K -->|"否"| M["标题处理"]
+    L --> M
+    E --> M
+    F --> M
+    J --> M
+
+    M --> N["候选筛选<br/>LLM 判断标题及层级"]
+    N --> O["层级修正与正文切分"]
+    D --> P["生成层级结构"]
+    O --> P
+
+    P --> Q["加入文章总标题"]
+    Q --> R["生成 JSON 和 DOCX"]
+    R --> S{"原文能否提取文本?"}
+
+    S -->|"是"| T["使用原文进行质量评估"]
+    S -->|"否，有 OCR 文本"| U["使用平台 OCR 文本评估"]
+    S -->|"都没有"| V["跳过评估并记录失败"]
+
+    T --> W["输出 chunk_eval.json"]
+    U --> W
+```
+
+## 脚本职责
+
+### 入口与编排
+
+| 脚本 | 作用 |
+| --- | --- |
+| `main.py` | 算子标准入口，接收调用参数、启动重构任务，并统一封装成功或失败响应。 |
+| `gen_annotator.py` | 重构主流程编排器，负责配置处理、文档类型路由、策略调用、结果生成、上传及质量评估调度。 |
+
+### 文档解析
+
+| 脚本 | 作用 |
+| --- | --- |
+| `pdf_layout.py` | 解析 PDF 文本层的文字块、坐标和字体信息，完成分区分栏、阅读顺序、噪声过滤、段落修复及视觉标题识别。 |
+| `jsonl_layout.py` | 统一解析平台 OCR 输出的 JSON/JSONL；有坐标时复用 PDF 版面流水线，无坐标时按 `heading/paragraph` 直接构造文档结构。 |
+| `annotator_rules.py` | 提供标题编号识别、候选召回、规则层级、目录过滤、标题匹配清洗及 DOCX 生成等通用规则。 |
+
+### 标题与视觉增强
+
+| 脚本 | 作用 |
+| --- | --- |
+| `title_pipeline.py` | 负责标题候选评分、去重、LLM 输入窗口筛选、作用域提示、视觉层级归一和弱视觉标题补回。 |
+| `vl_enrichment.py` | 负责选择局部问题页、过滤和合并 VL 标题候选，并使用有效 VL 结果补充或替换对应页面内容。 |
+| `annotator_remote.py` | 负责 PDF 页面渲染、LLM/VL HTTP 请求与重试，以及 VL 页面结果的标准化。 |
+
+### 基础设施与评估
+
+| 脚本 | 作用 |
+| --- | --- |
+| `obs_storage.py` | 负责解析 OBS URI、下载原始及解析文件、上传结果文档和批量枚举对象。 |
+| `reconstruct_quality_eval.py` | 对重构结果执行切片质量评估，计算相似度、覆盖率、顺序和长度超限等指标。 |
+| `gen_cc_chunk_nozd.py` | 已上线的正式切片器，仅由质量评估链路调用，用于生成 `content/corpus` 切片。 |
+| `response.py` | 定义算子响应码、响应消息及统一的成功和失败响应结构。 |
+| `log.py` | 提供控制台及按日期滚动的文件日志初始化能力。 |
+
+### 配置与说明文件
+
+| 文件 | 作用 |
+| --- | --- |
+| `operator.yml` | 定义算子的名称、版本、输入输出参数、LLM/VL 服务配置及平台展示信息，是算子发布和平台调用的接口描述文件。 |
+| `README.md` | 说明算子的功能、重构流程、文件职责、输入输出参数、调用示例和质量评估规则，供开发、部署和排查时参考。 |
+
 ## 输入参数
 
 | 参数名 | 类型 | 是否必填 | 默认值 | 说明 |
@@ -27,9 +112,9 @@
 | `parsed_uri` | string | 否 | 空字符串 | 解析文本地址。单任务时为具体解析文件 URI，批量模式时为解析目录前缀 URI。 |
 | `output_uri` | string | 是 | 无 | 结果文档上传地址。单任务时为具体输出文件 URI，批量模式时为输出目录前缀 URI。 |
 | `batch_mode` | boolean | 否 | 自动识别 | 为 `true` 时强制批量模式；为 `false` 时强制单任务模式；不传时根据 `raw_uri` 自动识别。 |
-| `obs_config` | object | 否 | `{}` | 对象存储连接配置。 |
-| `llm_service` | object | 否 | `{}` | 文本模型服务配置，用于标题筛选和层级判定。 |
-| `vl_service` | object | 否 | `{}` | 视觉模型服务配置，用于 PDF 或页图解析。 |
+| `obs_config` | object | 是 | `{}` | 对象存储连接配置。 |
+| `llm_service` | object | 是 | `{}` | 文本模型服务配置，用于标题筛选和层级判定。 |
+| `vl_service` | object | 是 | `{}` | 视觉模型服务配置，用于 PDF 或页图解析。 |
 
 ### `obs_config` 字段
 
@@ -50,19 +135,30 @@
 
 | 字段名 | 类型 | 是否必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `base_url` | string | 否 | 无 | LLM 接口地址。 |
-| `api_key` | string | 否 | 无 | LLM 服务鉴权信息。 |
-| `model_name` | string | 否 | 无 | LLM 模型名称。 |
+| `base_url` | string | 是 | 无 | LLM 接口地址。 |
+| `api_key` | string | 是 | 无 | LLM 服务鉴权信息。 |
+| `model_name` | string | 是 | 无 | LLM 模型名称。 |
+| `uid` | string | 是 | 无 | 实际调用大模型处理业务的用户工号，通过 `uid` 请求头传递。 |
+| `gid` | string | 是 | 无 | 遵循行内两码一号规范生成的单笔业务全链路唯一编号，通过 `gid` 请求头传递。 |
 
 ### `vl_service` 字段
 
 | 字段名 | 类型 | 是否必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `base_url` | string | 否 | 无 | 视觉模型接口地址。 |
-| `api_key` | string | 否 | 无 | 视觉模型服务鉴权信息。 |
-| `model_name` | string | 否 | 无 | 视觉模型名称。 |
+| `base_url` | string | 是 | 无 | 视觉模型接口地址。 |
+| `api_key` | string | 是 | 无 | 视觉模型服务鉴权信息。 |
+| `model_name` | string | 是 | 无 | 视觉模型名称。 |
+| `uid` | string | 是 | 无 | 实际调用大模型处理业务的用户工号，通过 `uid` 请求头传递。 |
+| `gid` | string | 是 | 无 | 遵循行内两码一号规范生成的单笔业务全链路唯一编号，通过 `gid` 请求头传递。 |
+| `timeout` | string | 否 | `300` | VL 模型请求超时时间，单位秒。PDF 页图解析较慢时可适当调大。 |
 
 说明：
+
+- `llm_service` 是标题筛选和层级判定链路的生产必需配置。
+- `vl_service` 主要用于 PDF fallback，但生产需要稳定支持扫描版 PDF 和文本抽取失败场景，因此按必填配置；`timeout` 可不传，默认 `300` 秒。
+- LLM/VL 请求固定使用 `Content-Type: application/json`，调用方无需传入且不能覆盖。
+- 同一笔重构业务的 LLM/VL 调用应使用相同 `gid`，便于全链路日志串联、问题追溯和耗时统计。
+- `parsed_uri` 仍为非必填，缺失时可通过原始文件、PyMuPDF 文本抽取或 VL 兜底继续处理。
 
 - `raw_uri`、`parsed_uri`、`output_uri` 统一使用 `obs://bucket/key` 形式。
 - prompt 为算子内置策略，不作为平台入参暴露；如需调整 prompt，需要修改算子代码并重新发版。
@@ -94,12 +190,17 @@
   "llm_service": {
     "base_url": "https://llm-endpoint/v1/chat/completions",
     "api_key": "your-llm-api-key",
-    "model_name": "your-llm-model"
+    "model_name": "your-llm-model",
+    "uid": "business-user-001",
+    "gid": "global-flow-001"
   },
   "vl_service": {
     "base_url": "https://vl-endpoint/v1/chat/completions",
     "api_key": "your-vl-api-key",
-    "model_name": "your-vl-model"
+    "model_name": "your-vl-model",
+    "uid": "business-user-001",
+    "gid": "global-flow-001",
+    "timeout": "300"
   }
 }
 ```
@@ -129,13 +230,16 @@
     "base_url": "https://llm-endpoint/v1/chat/completions",
     "api_key": "your-llm-api-key",
     "model_name": "your-llm-model",
-    "timeout": 180
+    "uid": "business-user-001",
+    "gid": "global-flow-001"
   },
   "vl_service": {
     "base_url": "https://vl-endpoint/v1/chat/completions",
     "api_key": "your-vl-api-key",
     "model_name": "your-vl-model",
-    "timeout": 180
+    "uid": "business-user-001",
+    "gid": "global-flow-001",
+    "timeout": "300"
   }
 }
 ```

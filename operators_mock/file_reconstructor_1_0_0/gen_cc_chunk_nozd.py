@@ -984,14 +984,18 @@ def double_index_split_chunk(title,content,spliter):
 def force_chunk(title,content):
     title_lenth = len(title)
     content_length = len(content)
-    avaliable_length = MAX_CONTENT_LEN - title_lenth
-    if avaliable_length <= 1000:
+    available_length = MAX_CONTENT_LEN - title_lenth
+    if available_length <= 0:
         return content
-    else:
-        batch = content_length//avaliable_length if content_length%avaliable_length else (content_length//avaliable_length + 1)
-        result = []
-        for n in range(batch):
-            result += content[avaliable_length*n:min(avaliable_length*(n+1),content_length)]
+    if available_length <= 1000:
+        return content
+    batch = (content_length + available_length - 1) // available_length
+    result = []
+    for n in range(batch):
+        chunk = content[available_length*n:min(available_length*(n+1),content_length)]
+        if chunk:
+            result.append(chunk)
+    return result or content
 
 # # wushang@0813，重构二次切分函数
 # def second_cut(result_list):
@@ -1042,7 +1046,7 @@ def second_cut(result_list):
             for chunk in second_split_content_list:
                 if isinstance(chunk,str):
                     third_split_content_list.append(chunk)
-                else:
+                elif chunk:
                     third_split_content_list+=chunk
             result += [(item["title"]+"|"+content).replace("\n","") for content in third_split_content_list]           
         else:

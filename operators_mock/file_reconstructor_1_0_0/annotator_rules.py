@@ -29,6 +29,14 @@ from docx.shared import Pt
 # - 尽量避免把正文误判成标题；
 # - 宁可少抓一点候选，也尽量不把整段正文错误抬成标题。
 MAX_HEADING_LEVEL = 6
+XML_ILLEGAL_CHAR_PATTERN = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+
+def sanitize_xml_text(text: object) -> str:
+    """清理 Word XML 不允许的控制字符，保留正常换行和制表符。"""
+    if text is None:
+        return ""
+    return XML_ILLEGAL_CHAR_PATTERN.sub("", str(text))
 
 # 显式标题前缀规则。
 # 这组正则主要服务两个场景：
@@ -114,6 +122,7 @@ def split_known_title_prefix(line: str, known_titles: List[str]) -> Tuple[Option
     当前实现是保守策略：
     - 先尝试原文前缀匹配；
     - 再尝试归一化后的前缀匹配；
+    - 最后对短残缺标题做一次唯一尾部匹配；
     - 一旦匹配成功，就把余下部分视为同一行里的正文。
 
     它的局限也很明显：
@@ -123,12 +132,39 @@ def split_known_title_prefix(line: str, known_titles: List[str]) -> Tuple[Option
     """
     raw_line = (line or "").strip().strip("$")
     normalized_line = normalize_title_text(raw_line)
-    for title in sorted(known_titles, key=len, reverse=True):
+    sorted_titles = sorted(
+        known_titles,
+        key=lambda value: len(normalize_title_text(value)),
+        reverse=True,
+    )
+    for title in sorted_titles:
+        title = str(title or "").strip()
+        if not title:
+            continue
+        if raw_line == title:
+            return title, ""
         if raw_line.startswith(title):
-            return title, raw_line[len(title):].strip()
+            trailing = raw_line[len(title):]
+            if not trailing:
+                return title, ""
+            if re.match(r"^[\s:：,，;；。.!?！？、）)]", trailing):
+                return title, trailing.strip()
         normalized_title = normalize_title_text(title)
-        if normalized_title and normalized_line.startswith(normalized_title):
-            return title, normalized_line[len(normalized_title):].strip()
+        if normalized_title and normalized_line == normalized_title:
+            return title, ""
+
+    if 2 <= len(normalized_line) <= 16 and not has_sentence_punctuation(raw_line):
+        suffix_matches: List[str] = []
+        for title in sorted_titles:
+            title = str(title or "").strip()
+            if not re.search(r"[,，、:：]", title):
+                continue
+            suffix = re.split(r"[,，、:：]", title)[-1].strip()
+            normalized_suffix = normalize_title_text(suffix)
+            if normalized_suffix and normalized_suffix == normalized_line:
+                suffix_matches.append(title)
+        if len(set(suffix_matches)) == 1:
+            return suffix_matches[0], ""
     return None, raw_line
 
 
@@ -186,11 +222,20 @@ def remove_title_patterns(text: str, patterns: List[str]) -> str:
     """
     raw = str(text or "").strip().strip("$")
     match = re.match(
-        r"^(?:第[\u4e00-\u9fff0-9]+[章节]|(?:\d+\.){1,5}\d+\.?|\d+[\.\)\uff09]|[A-Za-z][\.\)\uff09]|[\(\uff08][0-9A-Za-z\u4e00-\u9fff]+[\)\uff09]|[\u4e00-\u9fff]+[、,，.]|[\u2460-\u2473])\s*",
+        r"^(?:第[\u4e00-\u9fff0-9]+[章节]|(?:\d+\.){1,5}\d+\.?|\d+[\.\)\uff09]|[A-Za-z][\.\)\uff09]|[\u2460-\u2473])\s*",
         raw,
     )
     if match:
         raw = raw[match.end():]
+    else:
+        chinese_match = re.match(r"^([\u4e00-\u9fff]+)[、,，.]\s*", raw)
+        bracketed_match = re.match(r"^[\(\uff08]([0-9A-Za-z\u4e00-\u9fff]+)[\)\uff09]\s*", raw)
+        if chinese_match and chinese_match.group(1) in LEVEL_ONE_MAP:
+            raw = raw[chinese_match.end():]
+        elif bracketed_match:
+            marker = bracketed_match.group(1)
+            if marker.isdigit() or len(marker) == 1 and marker.isalpha() or marker in LEVEL_ONE_MAP:
+                raw = raw[bracketed_match.end():]
     return raw.lstrip("、,，. )）").strip("$").strip()
 
 
@@ -231,6 +276,109 @@ def titles_match(left: str, right: str) -> bool:
     left_norm = normalize_title_text(left)
     right_norm = normalize_title_text(right)
     return bool(left_norm and right_norm and left_norm == right_norm)
+
+
+def strip_catalog_page_marker(text: str) -> str:
+    """去掉目录页行末常见的点线和页码标记。"""
+    cleaned = str(text or "").strip()
+    cleaned = re.sub(r"(?:\.{2,}|…{2,}|·{2,}|-{2,}|_{2,}|\t)\s*\d+\s*$", "", cleaned).strip()
+    cleaned = re.sub(r"\s+\d+\s*$", "", cleaned).strip()
+    return cleaned
+
+
+def is_catalog_heading_line(text: str) -> bool:
+    """判断一行是否是“目录 / contents”标题。"""
+    normalized = normalize_title_text(text)
+    lowered = str(text or "").strip().lower()
+    return normalized == "目录" or lowered == "contents"
+
+
+def line_matches_toc_title(text: str, toc_titles: List[str]) -> bool:
+    """判断一行文本是否匹配 TOC 中的任一标题。"""
+    cleaned = strip_catalog_page_marker(text)
+    return any(titles_match(cleaned, title) for title in toc_titles if title)
+
+
+def mark_catalog_lines(
+    parsed_text: str,
+    toc_titles: List[str],
+    scan_limit: int = 120,
+) -> Tuple[List[Dict[str, str]], Dict[str, Union[int, str]]]:
+    """识别文档开头目录页，并把目录项标记为 catalog。"""
+    raw_lines = parsed_text.splitlines()
+    structured_lines = [{"text": line.strip().strip("$"), "kind": "body"} for line in raw_lines]
+    meta: Dict[str, Union[int, str]] = {"catalog_count": 0, "start_reason": ""}
+    if not raw_lines or not toc_titles:
+        return structured_lines, meta
+
+    effective_scan_limit = min(len(raw_lines), scan_limit)
+    line_infos: List[Dict[str, Union[str, bool]]] = []
+    for raw_line in raw_lines[:effective_scan_limit]:
+        line = raw_line.strip().strip("$")
+        has_leader = bool(re.search(r"(?:\.{2,}|\u2026{2,}|\u00b7{2,}|-{2,}|_{2,}|\t)\s*\d+\s*$", raw_line))
+        has_trailing_page = bool(re.search(r"\s+\d+\s*$", raw_line))
+        is_heading = is_catalog_heading_line(line)
+        matches_toc = line_matches_toc_title(line, toc_titles)
+        line_infos.append(
+            {
+                "text": line,
+                "is_heading": is_heading,
+                "matches_toc": matches_toc,
+                "has_page_feature": has_leader or (matches_toc and has_trailing_page),
+            }
+        )
+
+    catalog_start: Optional[int] = None
+    catalog_start_reason = ""
+    for index, item in enumerate(line_infos):
+        if bool(item["is_heading"]):
+            catalog_start = index
+            catalog_start_reason = "catalog_heading"
+            break
+        if bool(item["matches_toc"]) and bool(item["has_page_feature"]):
+            catalog_start = index
+            catalog_start_reason = "toc_match_with_page_feature"
+            break
+
+    if catalog_start is None:
+        return structured_lines, meta
+
+    matched_catalog_lines = 0
+    non_catalog_streak = 0
+    catalog_indexes = set()
+    for index in range(catalog_start, len(line_infos)):
+        item = line_infos[index]
+        line = str(item["text"]).strip()
+        if not line:
+            if matched_catalog_lines > 0 and non_catalog_streak == 0:
+                catalog_indexes.add(index)
+            continue
+
+        is_catalog_line = bool(item["is_heading"]) or (
+            bool(item["matches_toc"])
+            and bool(item["has_page_feature"])
+        )
+
+        if is_catalog_line:
+            catalog_indexes.add(index)
+            matched_catalog_lines += 1
+            non_catalog_streak = 0
+            continue
+
+        if matched_catalog_lines == 0:
+            continue
+
+        non_catalog_streak += 1
+        if non_catalog_streak >= 2:
+            break
+
+    for index in catalog_indexes:
+        if index < len(structured_lines):
+            structured_lines[index]["kind"] = "catalog"
+
+    meta["catalog_count"] = len(catalog_indexes)
+    meta["start_reason"] = catalog_start_reason
+    return structured_lines, meta
 
 
 def matches_title_pattern(line: str) -> bool:
@@ -356,7 +504,9 @@ def json_to_docx(data: List[Dict[str, Union[str, int]]], output_path: str) -> No
     """
     doc = Document()
     for record in data:
-        content = record["content"]
+        content = sanitize_xml_text(record["content"])
+        if not content:
+            continue
         level = record["level"]
         if level == "title":
             doc.add_heading(content, level=0)
@@ -439,8 +589,4 @@ def infer_title_level(title: str, prefer_nested_numeric: bool = False) -> int:
         return 2
     if is_likely_body_sentence(title):
         return 0
-    if any(title.endswith(word) for word in TITLE_END_WORDS) and len(title) <= 20:
-        return 1
-    if any(keyword in title for keyword in TITLE_KEYWORDS) and len(title) <= 12 and not has_inline_clause_punctuation(title):
-        return 1
     return 0

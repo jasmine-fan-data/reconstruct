@@ -40,13 +40,25 @@ from annotator_rules import (
     is_likely_body_sentence,
     is_title_line,
     json_to_docx,
+    mark_catalog_lines,
     normalize_title_text,
     remove_title_patterns,
     split_known_title_prefix,
     titles_match,
 )
 from log import init_logger
+import title_pipeline
+import vl_enrichment
+from jsonl_layout import (
+    build_structured_lines_from_jsonl,
+    build_title_candidates_from_jsonl,
+    extract_jsonl_layout_text,
+    extract_text_from_jsonl_items,
+    is_jsonl_element_list,
+    jsonl_items_have_coordinates,
+)
 from obs_storage import ObsStorageClient, build_obs_uri, normalize_obs_key, parse_obs_uri
+from pdf_layout import analyze_pdf_layout, extract_pdf_layout_text
 from reconstruct_quality_eval import run_quality_eval_for_reconstruct
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -56,6 +68,21 @@ CONFIG_ENV_VAR = "FILE_RECONSTRUCT_CONFIG_PATH"
 SUPPORTED_EXTENSIONS = {".doc", ".docx", ".pdf", ".txt"}
 VL_PAGE_PARSE_ATTEMPTS = 2
 VL_RAW_RESPONSE_PREVIEW_LIMIT = 2000
+PDF_TEXT_MIN_CHARS = 500
+PDF_TEXT_VALID_CHAR_RATIO = 0.5
+PDF_TITLE_CANDIDATE_MIN_COUNT = 2
+PDF_VISUAL_HEADING_SCORE_THRESHOLD = 3.0
+PDF_VISUAL_LEVEL_NORMALIZE_SCORE_THRESHOLD = 4.5
+LOCAL_VL_MAX_PAGES = vl_enrichment.LOCAL_VL_MAX_PAGES
+LOCAL_VL_MIN_PROBLEM_SCORE = vl_enrichment.LOCAL_VL_MIN_PROBLEM_SCORE
+LOCAL_VL_SHORT_PAGE_TEXT_LEN = vl_enrichment.LOCAL_VL_SHORT_PAGE_TEXT_LEN
+LOCAL_VL_EMPTY_PAGE_TEXT_LEN = vl_enrichment.LOCAL_VL_EMPTY_PAGE_TEXT_LEN
+LOCAL_VL_BODY_SUPPLEMENT_TEXT_LEN = vl_enrichment.LOCAL_VL_BODY_SUPPLEMENT_TEXT_LEN
+LLM_CANDIDATE_LIMIT = title_pipeline.LLM_CANDIDATE_LIMIT
+LLM_CANDIDATE_FILTER_TRIGGER = title_pipeline.LLM_CANDIDATE_FILTER_TRIGGER
+LLM_RESERVED_JSONL_MAIN_LIMIT = title_pipeline.LLM_RESERVED_JSONL_MAIN_LIMIT
+LLM_CONTEXT_LIMIT = title_pipeline.LLM_CONTEXT_LIMIT
+LLM_STRONG_TITLE_PATTERNS = title_pipeline.LLM_STRONG_TITLE_PATTERNS
 BASE_RUNTIME_CONFIG: Dict[str, Any] = {
     "conversion": {
         "preferred_pdf_backend": "docx2pdf",
@@ -80,54 +107,48 @@ SERVICE_MAPPING = {
     "vl_service": "vl",
 }
 
-DEFAULT_LLM_PROMPT = """你是一个文档标题筛选与层级判定助手。
+DEFAULT_LLM_PROMPT = """
+你是文档标题筛选与层级判定助手。请从候选中保留真标题，并返回合理 level（1-6）。
 
-我会给你一组“标题候选”，每个候选包含：
-- idx：序号
+候选字段：
 - title：候选文本
-- rule_level：规则初判层级
-- context_before：前文
-- context_after：后文
-- source_type：来源
+- rule_level：编号/文本规则初判层级，不能机械照搬
+- layout_level_hint：视觉版面层级参考，不能机械照搬
+- prev_title/next_title：相邻候选标题，仅用于辅助判断并列或父子关系
+- prev_level_hint/next_level_hint：相邻候选的规则初判层级
+- prev_layout_level_hint/next_layout_level_hint：相邻候选的视觉层级参考
+- section_scope_hint：版面作用域参考，可为 main / local / parallel_topic / 空
+- context_before/context_after：截断后的前后文
+- source_type：来源，如 pdf_layout_visual / pdf_layout_weak_visual / pdf_layout_semantic_heading / text
+- font_size_max、visual_heading_score、bold_signal：PDF/JSONL 视觉信号
+- page_number/logical_page/zone_id/local_column_id：PDF/JSONL 版面位置
+- jsonl_type：上游 JSONL 类型。jsonl_level 仅保留在中间文件中排查，不参与本次判级。
 
-你的任务只有两件事：
-1. 判断候选是否是真标题
-2. 对真标题判定层级 level（1 到 6）
-
-请严格遵守以下规则：
-- 只保留你确认是真标题的候选
-- 不要改写 title 文本
-- 不要返回 explanation、reason、confidence 等额外字段
-- 不确定时宁可丢弃，不要把正文误判成标题
-- level 必须是整数，范围 1 到 6
-- 层级应与标题编号形式、上下文位置和相邻候选保持一致
-- 没有充分依据时，不要把标题判成 1 级
-- 不要让层级无依据地大幅跳变
-
-通常可视为标题的候选特征：
-- 有明显编号前缀，如：第一章、第一节、一、（一）、1.、1)、a.、A.、(a)、（a）、1.1、1.1.1
-- 文本较短，结构性强
-- 语义上表示章节、小节或条目标题
-- 相比上下文，更像“这一段讲什么”的标签，而不是完整陈述句
-
-通常不应视为标题的内容：
-- 完整正文句子
-- 强陈述语气的说明句
-- 带句号、分号后仍然完整表达的句子
-- 日期、落款、页眉、页脚
-- 表格正文
-- 仅因包含“风险、投资、产品、信息”等词而显得重要，但本质仍是正文句子
+判定原则：
+- 真标题通常是短语或短句，概括后续内容；可带编号，如 一、（一）、1.、1.1、第一章。
+- 研报、年报、ESG 报告通常包含多个正文主章节；不要只把第一个主标题判为 level=1，然后把后续主章节全部压成 level=2。
+- level=1 应用于正文主章节：视觉上独立、后续覆盖较大篇幅、后面常跟多个子标题或大量正文。
+- level=2/3 应用于主章节下的小节、条目、案例或局部专题。
+- “篇/章/专题页”等短标题如果视觉独立、后续跨多页或覆盖大量内容，应优先视为正文主章节或较高层级标题。
+- rule_level 只表示本地编号/文本规则初判，layout_level_hint 更偏向字号、加粗、位置等视觉结构；二者都只是参考，最终 level 需要结合上下文判断。
+- section_scope_hint=main 倾向正文主章节，可优先考虑 level=1。
+- section_scope_hint=local 倾向同页/局部说明小标题，一般不应判为 level=1，除非它本身有明确章节编号或明显覆盖大篇幅正文。
+- section_scope_hint=parallel_topic 倾向同一父章节下的并列专题，优先考虑 level=2。
+- 同一局部说明区、同一页面或同一视觉区域中的连续短标题，不应仅因视觉信号强就全部升为 level=1。
+- source_type 为 pdf_layout_visual、pdf_layout_weak_visual、pdf_layout_semantic_heading 且文本短、无句号、视觉分较高时，要认真判断为标题，不要轻易丢弃。
+- 不要把大量标题统一判成同一层级；应结合编号形式、视觉信号、上下文和候选顺序形成合理树。
+- 相同编号格式或同一视觉样式的并列标题应保持同级。
+- 连续标题可能来自 PDF/JSONL 版面排序，不要仅因中间无正文就改变层级；如果后一个标题视觉更弱、编号更细、语义明显属于前一个标题下的子主题，则可以判为下级。
+- 完整正文句子、表格项、纯数字、金额、百分比、页眉页脚、日期落款不要作为标题。
 
 输出要求：
-- 只返回合法 JSON 数组
-- 每个元素格式必须为：
-{
-  "title": "原始标题文本",
-  "level": 1
-}
+- 只返回合法 JSON 数组。
+- 每个元素格式为：{"title": "原始标题文本", "level": 1}
+- 不要改写 title，不要返回 reason/confidence/explanation。
 
-下面是候选数据：
+候选数据：
 {candidates_json}"""
+
 
 DEFAULT_VL_PROMPT = """你是一个文档页面结构抽取助手。
 
@@ -182,12 +203,16 @@ content_blocks 规则：
 - 尽量忠实保留原文，不要改写，不要总结
 - 不要把无关文本块合并到一起
 - 如果同一行里既有标题又有正文，尽量按逻辑拆分
-- 表格内容标记为 table_text
+- 表格内容标记为 table_text；如果表格清晰，可在 text 中使用 Markdown 表格，无法识别的单元格留空或写“无法识别”
+- 图片、图表、指标卡有信息价值时，提取关键文字或 1-3 句简短说明，标记为 figure_text
+- 图题、图注、资料来源标记为 figure_caption
+- 指标卡、图文卡片按短列表或短段落输出，不要拼成超长正文
+- 装饰性图片、无信息图标、背景元素标记为 decoration，不要放入正文内容
 - 重复页码、页眉、页脚应标记为 header/footer
 
 content_blocks 中每个元素格式必须为：
 {
-  "kind": "title" | "paragraph" | "list_item" | "table_text" | "header" | "footer",
+  "kind": "title" | "paragraph" | "list_item" | "table_text" | "figure_text" | "figure_caption" | "decoration" | "header" | "footer",
   "text": "原始文本"
 }
 
@@ -290,6 +315,14 @@ def apply_service_override(target: Dict[str, Any], override: Dict[str, Any]) -> 
     raw_headers = override.get("headers")
     if isinstance(raw_headers, dict):
         merged["headers"] = {**headers, **raw_headers}
+        headers = merged["headers"]
+
+    for header_name in ("uid", "gid"):
+        value = str(override.get(header_name) or "").strip()
+        if value:
+            headers[header_name] = value
+    headers["Content-Type"] = "application/json"
+    merged["headers"] = headers
     return merged
 
 
@@ -451,33 +484,58 @@ class FileAssetAnnotator:
         self.sections: List[Dict[str, str]] = []
         self.text_splits: List[Dict[str, str]] = []
         self.candidates: List[Dict[str, Union[str, int, float, None]]] = []
+        self.layout_structured_lines: List[Dict[str, Any]] = []
         self.outline_tree: List[Dict[str, Union[str, int, list]]] = []
+        self.document_title = ""
         self.temp_dir = os.path.abspath(result_dir)
         self.work_dir = os.path.join(self.temp_dir, self.file_name)
         os.makedirs(self.temp_dir, exist_ok=True)
         os.makedirs(self.work_dir, exist_ok=True)
 
-        self.sections_path = os.path.join(self.temp_dir, f"{self.file_name}_fund_sections.json")
         self.candidates_path = os.path.join(self.temp_dir, f"{self.file_name}_title_candidates.json")
         self.llm_response_path = os.path.join(self.temp_dir, f"{self.file_name}_llm_response.txt")
         self.text_split_path = os.path.join(self.temp_dir, f"{self.file_name}_text_splits.json")
         self.useful_response_path = os.path.join(self.temp_dir, f"{self.file_name}_useful_response.json")
         self.annotate_result_path = os.path.join(self.temp_dir, f"{self.file_name}_annotate_result.json")
-        self.outline_tree_path = os.path.join(self.temp_dir, f"{self.file_name}_outline_tree.json")
         self.result_docx_path = os.path.join(self.temp_dir, f"{self.file_name}_结果.docx")
-        self.vl_pages_path = os.path.join(self.work_dir, f"{self.file_name}_vl_pages.json")
         self.vl_diagnostics_path = os.path.join(self.work_dir, f"{self.file_name}_vl_diagnostics.json")
+        self.pdf_layout_blocks_path = os.path.join(self.work_dir, f"{self.file_name}_pdf_layout_blocks.json")
+        self.ocr_jsonl_layout_blocks_path = os.path.join(
+            self.work_dir,
+            f"{self.file_name}_ocr_jsonl_layout_blocks.json",
+        )
         self.working_docx_path = self.original_file_path
 
     @staticmethod
     def parse_payload(parsed_file_str: str) -> Optional[Union[Dict, List]]:
-        """尽量把传入的 parsed 文本解释为 JSON 结构。"""
+        """尽量把传入的 parsed 文本解释为 JSON 结构。
+
+        支持三种格式：
+        - 合法 JSON 对象或数组
+        - 标准 JSONL（每行一个 JSON 对象），解析为 List[Dict]
+        """
         if not isinstance(parsed_file_str, str) or not parsed_file_str.strip():
             return None
+        stripped = parsed_file_str.strip()
         try:
-            return json.loads(parsed_file_str.strip())
+            return json.loads(stripped)
         except json.JSONDecodeError:
-            return None
+            pass
+        # 尝试按标准 JSONL 逐行解析
+        items: list = []
+        for line in stripped.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+                if isinstance(obj, dict):
+                    items.append(obj)
+            except json.JSONDecodeError:
+                continue
+        if items:
+            return items
+        return None
 
     @staticmethod
     def normalize_parsed_file_str(parsed_file_str: str) -> str:
@@ -501,6 +559,12 @@ class FileAssetAnnotator:
                 if isinstance(value, str) and value.strip():
                     return value
         if isinstance(payload, list):
+            # 优先检测 JSONL 元素数组
+            if is_jsonl_element_list(payload):
+                text = extract_text_from_jsonl_items(payload)
+                if text:
+                    return text
+            # 原有 list 处理逻辑
             lines = []
             for item in payload:
                 if isinstance(item, str) and item.strip():
@@ -589,6 +653,48 @@ class FileAssetAnnotator:
         with open(path, "w", encoding="utf-8") as file:
             json.dump(data, file, indent=4, ensure_ascii=False)
 
+    def set_document_title(self, title: object, source: str = "") -> None:
+        """把识别到的文章总标题保存到 self.document_title"""
+        text = str(title or "").strip()
+        if not text or getattr(self, "document_title", ""):
+            return
+        self.document_title = text
+        logger.info(
+            "task-[%s] %s detected document title from %s: %s",
+            self.doc_uuid,
+            self.file_name,
+            source or "unknown",
+            text,
+        )
+
+    @staticmethod
+    def looks_like_document_title(text: str, next_line: str = "") -> bool:
+        """判断某一行文本“像不像文章总标题”"""
+        value = str(text or "").strip()
+        compact = re.sub(r"\s+", "", value)
+        if len(compact) < 6 or len(compact) > 60:
+            return False
+        if re.search(r"[。！？!?；;]$", value):
+            return False
+        if infer_title_level(value) > 0:
+            return False
+        title_keywords = ("报告", "说明书", "白皮书", "公告", "年报", "季报", "半年报", "招股书", "ESG")
+        if not any(keyword in value for keyword in title_keywords):
+            return False
+        next_value = str(next_line or "").strip()
+        return not next_value or len(re.sub(r"\s+", "", next_value)) >= 4
+
+    def detect_document_title_from_text(self, text: str, source: str) -> None:
+        """从一段纯文本里尝试识别文章总标题"""
+        if getattr(self, "document_title", ""):
+            return
+        lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
+        if not lines:
+            return
+        next_line = lines[1] if len(lines) > 1 else ""
+        if self.looks_like_document_title(lines[0], next_line):
+            self.set_document_title(lines[0], source)
+
     def ensure_parsed_text(self) -> str:
         """确保当前实例拥有可切分的正文文本。
 
@@ -616,6 +722,20 @@ class FileAssetAnnotator:
                 self.parsed_file_str = f.read()
         return self.parsed_file_str
 
+    def get_quality_reference_text(self) -> str:
+        """返回可用于质量评估兜底的 parsed 纯文本。"""
+        if is_jsonl_element_list(self.parsed_payload):
+            return extract_text_from_jsonl_items(self.parsed_payload).strip()
+
+        text = str(self.parsed_file_str or "").strip()
+        if not text:
+            return ""
+        if isinstance(self.parsed_payload, (dict, list)):
+            return text
+        if text.startswith(("{", "[")):
+            return ""
+        return text
+
     def load_docx_native_text(self) -> str:
         """直接从 docx 原生段落提取正文文本。
 
@@ -631,6 +751,21 @@ class FileAssetAnnotator:
             for paragraph in doc.paragraphs
             if paragraph.text.strip()
         )
+
+    def extract_docx_document_title(self, docx_path: Optional[str] = None) -> str:
+        """从 Word 原生 Title/标题 样式中提取文章总标题。"""
+        path = docx_path or self.working_docx_path
+        if self.detect_file_type(path) != "docx":
+            return ""
+        doc = Document(path)
+        for paragraph in doc.paragraphs:
+            text = paragraph.text.strip()
+            if not text:
+                continue
+            style_name = (paragraph.style.name or "").strip().lower()
+            if style_name in {"title", "标题", "标题 title"}:
+                return text
+        return ""
 
     def extract_docx_toc(self, docx_path: Optional[str] = None) -> List[Dict[str, Union[str, int]]]:
         """从 docx 的 Heading 样式中直接提取目录树。"""
@@ -661,114 +796,14 @@ class FileAssetAnnotator:
         """判断提取到的 TOC 是否至少有 n 个层级。"""
         return len({item["level"] for item in toc if item.get("level")}) >= n
 
-    @staticmethod
-    def strip_catalog_page_marker(text: str) -> str:
-        """去掉目录页行末常见的点线和页码标记。"""
-        cleaned = str(text or "").strip()
-        cleaned = re.sub(r"(?:\.{2,}|…{2,}|·{2,}|-{2,}|_{2,}|	)\s*\d+\s*$", "", cleaned).strip()
-        cleaned = re.sub(r"\s+\d+\s*$", "", cleaned).strip()
-        return cleaned
-
-    @staticmethod
-    def is_catalog_heading_line(text: str) -> bool:
-        """判断一行是否是“目录 / contents”标题。"""
-        normalized = normalize_title_text(text)
-        lowered = str(text or "").strip().lower()
-        return normalized == "目录" or lowered == "contents"
-
-    def line_matches_toc_title(self, text: str, toc_titles: List[str]) -> bool:
-        """判断一行文本是否匹配 TOC 中的任一标题。"""
-        cleaned = self.strip_catalog_page_marker(text)
-        return any(titles_match(cleaned, title) for title in toc_titles if title)
-
-    def mark_catalog_lines(self, parsed_text: str, toc_titles: List[str]) -> List[Dict[str, str]]:
-        """识别 docx 正文开头的目录页，并把目录项标记为 catalog。"""
-        raw_lines = parsed_text.splitlines()
-        structured_lines = [{"text": line.strip().strip("$"), "kind": "body"} for line in raw_lines]
-        if not raw_lines or not toc_titles:
-            return structured_lines
-
-        scan_limit = min(len(raw_lines), 120)
-        line_infos: List[Dict[str, Union[str, bool]]] = []
-        for raw_line in raw_lines[:scan_limit]:
-            line = raw_line.strip().strip("$")
-            has_leader = bool(re.search(r"(?:\.{2,}|\u2026{2,}|\u00b7{2,}|-{2,}|_{2,}|\t)\s*\d+\s*$", raw_line))
-            has_trailing_page = bool(re.search(r"\s+\d+\s*$", raw_line))
-            is_heading = self.is_catalog_heading_line(line)
-            matches_toc = self.line_matches_toc_title(line, toc_titles)
-            line_infos.append(
-                {
-                    "text": line,
-                    "is_heading": is_heading,
-                    "matches_toc": matches_toc,
-                    "has_page_feature": has_leader or (matches_toc and has_trailing_page),
-                }
-            )
-
-        window_match_counts: List[int] = []
-        for index in range(len(line_infos)):
-            start = max(0, index - 2)
-            end = min(len(line_infos), index + 3)
-            window_match_counts.append(
-                sum(
-                    1
-                    for item in line_infos[start:end]
-                    if bool(item["matches_toc"]) or bool(item["is_heading"])
-                )
-            )
-
-        catalog_start: Optional[int] = None
-        catalog_start_reason: Optional[str] = None
-        for index, item in enumerate(line_infos):
-            if bool(item["is_heading"]):
-                catalog_start = index
-                catalog_start_reason = "catalog_heading"
-                break
-            if bool(item["matches_toc"]) and bool(item["has_page_feature"]):
-                catalog_start = index
-                catalog_start_reason = "toc_match_with_page_feature"
-                break
-
-        if catalog_start is None:
-            return structured_lines
-
-        matched_catalog_lines = 0
-        non_catalog_streak = 0
-        catalog_indexes = set()
-        for index in range(catalog_start, len(line_infos)):
-            item = line_infos[index]
-            line = str(item["text"]).strip()
-            if not line:
-                if matched_catalog_lines > 0 and non_catalog_streak == 0:
-                    catalog_indexes.add(index)
-                continue
-
-            is_catalog_line = bool(item["is_heading"]) or (
-                bool(item["matches_toc"])
-                and bool(item["has_page_feature"])
-            )
-
-            if is_catalog_line:
-                catalog_indexes.add(index)
-                matched_catalog_lines += 1
-                non_catalog_streak = 0
-                continue
-
-            if matched_catalog_lines == 0:
-                continue
-
-            non_catalog_streak += 1
-            if non_catalog_streak >= 2:
-                break
-
-        for index in catalog_indexes:
-            if index < len(structured_lines):
-                structured_lines[index]["kind"] = "catalog"
-
-        if catalog_indexes:
+    def build_catalog_aware_lines(self, known_titles: List[str]) -> List[Dict[str, str]]:
+        """根据已确认标题列表，把文档开头目录页降级为 catalog 行。"""
+        structured_lines, meta = mark_catalog_lines(self.parsed_file_str, known_titles)
+        catalog_count = int(meta.get("catalog_count", 0) or 0)
+        if catalog_count:
             logger.info(
-                f"task-[{self.doc_uuid}] {self.file_name} catalog lines downgraded to para: {len(catalog_indexes)}"
-                f" start_reason={catalog_start_reason or 'unknown'}"
+                f"task-[{self.doc_uuid}] {self.file_name} catalog lines downgraded to para: {catalog_count}"
+                f" start_reason={meta.get('start_reason') or 'unknown'}"
             )
         return structured_lines
 
@@ -843,7 +878,7 @@ class FileAssetAnnotator:
     @staticmethod
     def is_ignored_vl_block(block: Dict[str, object]) -> bool:
         """判断 VL 文本块是否应从正文和候选上下文中忽略。"""
-        return str(block.get("kind", "")).strip().lower() in {"header", "footer"}
+        return str(block.get("kind", "")).strip().lower() in {"header", "footer", "decoration"}
 
     @staticmethod
     def preview_raw_response(raw_response: object, limit: int = VL_RAW_RESPONSE_PREVIEW_LIMIT) -> str:
@@ -872,6 +907,273 @@ class FileAssetAnnotator:
                 exc,
             )
             return ""
+
+    def extract_pdf_text(self, pdf_path: str) -> str:
+        """从 PDF 抽取全文，优先支撑普通文本型 PDF 的轻量重构路径。"""
+        try:
+            import fitz  # type: ignore
+
+            pdf_doc = fitz.open(pdf_path)
+            try:
+                page_texts = []
+                for page_index in range(pdf_doc.page_count):
+                    text = pdf_doc.load_page(page_index).get_text("text").strip()
+                    if text:
+                        page_texts.append(text)
+                return "\n".join(page_texts)
+            finally:
+                pdf_doc.close()
+        except Exception as exc:
+            logger.warning(
+                "task-[%s] %s pdf text extraction failed: error=%s",
+                self.doc_uuid,
+                self.file_name,
+                exc,
+            )
+            return ""
+
+    @staticmethod
+    def is_pdf_text_usable(text: str) -> bool:
+        """判断 PDF 抽取文本是否足以进入文本重构路径。"""
+        compact = re.sub(r"\s+", "", text or "")
+        if len(compact) < PDF_TEXT_MIN_CHARS:
+            return False
+        valid_chars = re.findall(r"[\u4e00-\u9fffA-Za-z0-9]", compact)
+        return (len(valid_chars) / max(len(compact), 1)) >= PDF_TEXT_VALID_CHAR_RATIO
+
+    @staticmethod
+    def page_text_lengths(structured_lines: List[Dict[str, Any]]) -> Dict[int, int]:
+        """按页统计有效文本长度，供局部 VL 判断是否需要补正文。"""
+        return vl_enrichment.page_text_lengths(structured_lines)
+
+    def select_local_vl_pages(
+        self,
+        structured_lines: Optional[List[Dict[str, Any]]],
+        candidates: List[Dict[str, Any]],
+        max_pages: int = LOCAL_VL_MAX_PAGES,
+    ) -> List[int]:
+        """选择少量疑似图文/列表/缺文本问题页，避免全量 VL。"""
+        return vl_enrichment.select_local_vl_pages(structured_lines, candidates, max_pages=max_pages)
+
+    def enrich_with_local_vl(
+        self,
+        candidates: List[Dict[str, Any]],
+        structured_lines: Optional[List[Dict[str, Any]]],
+    ) -> Tuple[List[Dict[str, Any]], Optional[List[Dict[str, Any]]]]:
+        """用少量问题页 VL 结果补充候选；仅极短页补正文。"""
+        if self.detect_file_type(self.original_file_path) != "pdf" or not structured_lines:
+            return candidates, structured_lines
+        selected_pages = self.select_local_vl_pages(structured_lines, candidates)
+        if not selected_pages:
+            return candidates, structured_lines
+
+        logger.info(
+            "task-[%s] %s local vl selected_pages=%s",
+            self.doc_uuid,
+            self.file_name,
+            selected_pages,
+        )
+        try:
+            page_results = self.parse_pages_with_vl(self.original_file_path, page_numbers=selected_pages)
+        except Exception as exc:
+            logger.warning("task-[%s] %s local vl failed: pages=%s error=%s", self.doc_uuid, self.file_name, selected_pages, exc)
+            return candidates, structured_lines
+
+        vl_candidates = self.extract_title_candidates_from_vl_pages(page_results)
+        merged_candidates, added_candidates = vl_enrichment.merge_vl_candidates(candidates, vl_candidates)
+        structured_lines, added_body_pages = vl_enrichment.supplement_short_pages_with_vl(structured_lines, page_results)
+
+        self.candidates = merged_candidates
+        if hasattr(self, "candidates_path"):
+            self.save_json(self.candidates_path, merged_candidates)
+        logger.info(
+            "task-[%s] %s local vl added_candidates=%s added_body_pages=%s",
+            self.doc_uuid,
+            self.file_name,
+            added_candidates,
+            added_body_pages,
+        )
+        return merged_candidates, structured_lines
+
+    def run_pdf_text_strategy(
+        self,
+        text: str,
+        source_label: str,
+        structured_lines: Optional[List[Dict[str, Any]]] = None,
+    ) -> bool:
+        """以文本为主的 PDF 重构路径，复用现有标题候选和重构主链。"""
+        if not self.is_pdf_text_usable(text):
+            logger.info(
+                "task-[%s] %s pdf %s text unavailable, text_len=%s",
+                self.doc_uuid,
+                self.file_name,
+                source_label,
+                len(re.sub(r"\s+", "", text or "")),
+            )
+            return False
+
+        self.parsed_file_str = text
+        self.detect_document_title_from_text(text, f"pdf_{source_label}_first_line")
+        candidates = self.extract_title_candidates_from_text(structured_lines=structured_lines)
+        candidates, structured_lines = self.enrich_with_local_vl(candidates, structured_lines)
+        if not candidates:
+            logger.warning(
+                "task-[%s] %s pdf %s text has no title candidates, fallback to next strategy",
+                self.doc_uuid,
+                self.file_name,
+                source_label,
+            )
+            return False
+        if len(candidates) < PDF_TITLE_CANDIDATE_MIN_COUNT:
+            logger.warning(
+                "task-[%s] %s pdf text title candidates weak, using text strategy with low confidence: source=%s candidates=%s",
+                self.doc_uuid,
+                self.file_name,
+                source_label,
+                len(candidates),
+            )
+        else:
+            logger.info(
+                "task-[%s] %s using pdf %s text strategy: text_len=%s candidates=%s",
+                self.doc_uuid,
+                self.file_name,
+                source_label,
+                len(re.sub(r"\s+", "", text or "")),
+                len(candidates),
+            )
+        return self.run_text_or_candidate_strategy(candidates, structured_lines=structured_lines)
+
+    def is_complex_pdf_layout(self, pdf_path: str) -> bool:
+        """判断 PDF 是否属于复杂版式"""
+        try:
+            diagnostics = analyze_pdf_layout(pdf_path)
+            diagnostics["strategy"] = "pdf_layout_detection"
+            complex_layout = bool(diagnostics.get("complex_layout"))
+            logger.info(
+                "task-[%s] %s pdf layout analysis: complex=%s pages=%s wide_pages=%s blocks=%s",
+                self.doc_uuid,
+                self.file_name,
+                complex_layout,
+                diagnostics.get("page_count"),
+                diagnostics.get("wide_page_count"),
+                diagnostics.get("block_count"),
+            )
+            return complex_layout
+        except Exception as exc:
+            logger.warning(
+                "task-[%s] %s pdf layout analysis failed: %s",
+                self.doc_uuid,
+                self.file_name,
+                exc,
+            )
+            return False
+
+    def run_pdf_layout_strategy(self, pdf_path: str) -> bool:
+        """直接基于原始 PDF 的文本层做版面分析，用 PyMuPDF 从 PDF 中抽取文本块、坐标、字号、字体等信息，
+        适合：有文本层但普通文本顺序容易乱的 PDF，比如研报、ESG 报告、横版 PPT 式 PDF。"""
+        try:
+            layout_result = extract_pdf_layout_text(pdf_path, return_blocks=True, return_structured=True)
+            if len(layout_result) == 4:
+                layout_text, diagnostics, layout_blocks, structured_lines = layout_result
+            else:
+                layout_text, diagnostics, layout_blocks = layout_result
+                structured_lines = [{"text": line.strip(), "kind": "body"} for line in layout_text.splitlines() if line.strip()]
+            self.layout_structured_lines = structured_lines
+            diagnostics["layout_blocks_path"] = self.pdf_layout_blocks_path
+            cover_titles = diagnostics.get("cover_titles") if isinstance(diagnostics, dict) else []
+            if isinstance(cover_titles, list) and cover_titles:
+                self.set_document_title(cover_titles[0], "pdf_cover_title")
+            self.save_json(self.pdf_layout_blocks_path, layout_blocks)
+            logger.info(
+                "task-[%s] %s using pdf layout text strategy: text_len=%s wide_pages=%s zones=%s catalog_pages=%s filtered_header_footer=%s filtered_page_number=%s filtered_vertical=%s",
+                self.doc_uuid,
+                self.file_name,
+                diagnostics.get("output_text_length"),
+                diagnostics.get("wide_page_count"),
+                diagnostics.get("zone_count"),
+                diagnostics.get("catalog_page_numbers"),
+                diagnostics.get("filtered_header_footer_count"),
+                diagnostics.get("filtered_page_number_count"),
+                diagnostics.get("filtered_vertical_decoration_count"),
+            )
+            return self.run_pdf_text_strategy(layout_text, "layout", structured_lines=structured_lines)
+        except Exception as exc:
+            logger.warning(
+                "task-[%s] %s pdf layout strategy failed: %s",
+                self.doc_uuid,
+                self.file_name,
+                exc,
+            )
+            return False
+
+    def has_jsonl_payload(self) -> bool:
+        """检测 parsed_payload 是否为 JSONL 元素数组。"""
+        return is_jsonl_element_list(self.parsed_payload)
+
+    def run_jsonl_layout_strategy(self, reason: str) -> bool:
+        """基于 JSONL 格式的结构化文本重构策略。
+
+        有 coordinates 时走 layout 管线（分栏检测、视觉标题定级）；
+        无 coordinates 时直接构建 structured_lines。
+        """
+        if not is_jsonl_element_list(self.parsed_payload):
+            return False
+        items = self.parsed_payload
+        try:
+            has_coords = jsonl_items_have_coordinates(items)
+            if has_coords:
+                # 有坐标：走 layout 管线，利用排版位置信息
+                layout_result = extract_jsonl_layout_text(
+                    items, return_blocks=True, return_structured=True,
+                )
+                if len(layout_result) == 4:
+                    jsonl_text, diagnostics, layout_blocks, structured_lines = layout_result
+                else:
+                    jsonl_text, diagnostics, layout_blocks = layout_result
+                    structured_lines = [{"text": line.strip(), "kind": "body"} for line in jsonl_text.splitlines() if line.strip()]
+                self.layout_structured_lines = structured_lines
+                diagnostics["layout_blocks_path"] = self.ocr_jsonl_layout_blocks_path
+                diagnostics["strategy_reason"] = reason
+                diagnostics["jsonl_layout_mode"] = "layout_pipeline"
+                cover_titles = diagnostics.get("cover_titles") if isinstance(diagnostics, dict) else []
+                if isinstance(cover_titles, list) and cover_titles:
+                    self.set_document_title(cover_titles[0], "jsonl_cover_title")
+                self.save_json(self.ocr_jsonl_layout_blocks_path, layout_blocks)
+                logger.info(
+                    "task-[%s] %s using platform ocr jsonl layout strategy (layout_pipeline): reason=%s text_len=%s blocks=%s",
+                    self.doc_uuid, self.file_name, reason,
+                    diagnostics.get("output_text_length"),
+                    diagnostics.get("block_count"),
+                )
+                return self.run_pdf_text_strategy(jsonl_text, "jsonl_layout", structured_lines=structured_lines)
+            else:
+                # 无坐标：直接构建 structured_lines 和标题候选
+                structured_lines = build_structured_lines_from_jsonl(items)
+                title_candidates = build_title_candidates_from_jsonl(items)
+                jsonl_text = extract_text_from_jsonl_items(items)
+                self.parsed_file_str = jsonl_text
+                self.layout_structured_lines = structured_lines
+                diagnostics = {
+                    "strategy": "jsonl_direct",
+                    "jsonl_layout_mode": "direct_build",
+                    "jsonl_item_count": len(items),
+                    "heading_count": sum(1 for c in title_candidates if c.get("kind") == "semantic_heading"),
+                    "output_text_length": len(jsonl_text),
+                }
+                logger.info(
+                    "task-[%s] %s using jsonl layout strategy (direct_build): reason=%s items=%s headings=%s",
+                    self.doc_uuid, self.file_name, reason,
+                    len(items), len(title_candidates),
+                )
+                if not title_candidates:
+                    return False
+                return self.run_text_or_candidate_strategy(title_candidates, structured_lines=structured_lines)
+        except Exception as exc:
+            logger.warning(
+                "task-[%s] %s jsonl layout strategy failed: reason=%s error=%s",
+                self.doc_uuid, self.file_name, reason, exc,
+            )
+            return False
 
     @staticmethod
     def build_vl_fallback_page(page_number: int, text: str) -> Dict[str, object]:
@@ -904,7 +1206,7 @@ class FileAssetAnnotator:
                     "messages": self.build_vl_page_messages(str(page["image_url"]), page_number),
                     "temperature": 0,
                     "include_reasoning": False,
-                    "chat_template_kwargs": {"enable_thinking": False},
+                    "chat_template_kwargs": {"enable_thinking": False}
                 }
                 response = post_json_with_retry(endpoint, payload, headers, timeout)
                 try:
@@ -950,23 +1252,37 @@ class FileAssetAnnotator:
         )
         return self.build_vl_fallback_page(page_number, fallback_text)
 
-    def parse_pages_with_vl(self, pdf_path: str) -> List[Dict[str, object]]:
+    def parse_pages_with_vl(
+        self,
+        pdf_path: str,
+        page_numbers: Optional[List[int]] = None,
+    ) -> List[Dict[str, object]]:
         """调用远端 VL 解析 PDF 页面结构。
 
-        若 parsed 输入本身已经是 VL 页面结果，或本地已有缓存文件，则优先直接复用。
+        若 parsed 输入本身已经是 VL 页面结果，则优先直接复用。
         """
         self.validate_runtime_config(require_vl=True)
         if is_vl_page_payload(self.parsed_payload):
-            return self.parsed_payload  # type: ignore[return-value]
-        if os.path.exists(self.vl_pages_path):
-            with open(self.vl_pages_path, "r", encoding="utf-8") as file:
-                return json.load(file)
+            if page_numbers is None:
+                return self.parsed_payload  # type: ignore[return-value]
+            selected_pages = {
+                int(page_number)
+                for page_number in page_numbers
+                if isinstance(page_number, int) and page_number > 0
+            }
+            if not selected_pages:
+                return []
+            return [
+                page
+                for page in self.parsed_payload  # type: ignore[union-attr]
+                if int(page.get("page_number", 0) or 0) in selected_pages
+            ]
 
         endpoint = self.get_config_value("vl", "endpoint")
         headers = self.get_config_value("vl", "headers") or {}
         timeout = self.get_config_int("vl", "timeout") or self.get_config_int("conversion", "timeout")
         model = self.get_config_value("vl", "model")
-        page_images = render_pdf_pages(pdf_path)
+        page_images = render_pdf_pages(pdf_path) if page_numbers is None else render_pdf_pages(pdf_path, page_numbers=page_numbers)
         page_results: List[Dict[str, object]] = []
         diagnostics: List[Dict[str, object]] = []
 
@@ -975,24 +1291,13 @@ class FileAssetAnnotator:
                 self.parse_single_vl_page(pdf_path, page, endpoint, headers, timeout, model, diagnostics)
             )
 
-        self.save_json(self.vl_pages_path, page_results)
         if diagnostics:
             self.save_json(self.vl_diagnostics_path, diagnostics)
         return page_results
 
     def build_text_from_vl_pages(self, page_results: List[Dict[str, object]]) -> str:
         """把 VL 返回的 content_blocks 重组回连续正文文本。"""
-        lines: List[str] = []
-        for page in sorted(page_results, key=lambda item: int(item.get("page_number", 0) or 0)):
-            for block in page.get("content_blocks", []):
-                if not isinstance(block, dict):
-                    continue
-                if self.is_ignored_vl_block(block):
-                    continue
-                text = str(block.get("text", "")).strip()
-                if text:
-                    lines.append(text)
-        return "\n".join(lines)
+        return vl_enrichment.build_text_from_vl_pages(page_results)
 
     def extract_title_candidates_from_vl_pages(self, page_results: List[Dict[str, object]]) -> List[Dict[str, Union[str, int, None]]]:
         """把 VL 页结果压成统一标题候选结构。"""
@@ -1050,11 +1355,12 @@ class FileAssetAnnotator:
                     "bbox": None,
                 })
         self.candidates = candidates
-        self.save_json(self.candidates_path, candidates)
+        if hasattr(self, "candidates_path"):
+            self.save_json(self.candidates_path, candidates)
         logger.info(f"task-[{self.doc_uuid}] {self.file_name} vl page candidates={len(candidates)} filtered_body={filtered_count}")
         return candidates
 
-    def extract_sections(self, structured_lines: Optional[List[Dict[str, str]]] = None) -> List[Dict[str, str]]:
+    def extract_sections(self, structured_lines: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, str]]:
         """按最终确认标题切分正文 section。"""
         if structured_lines is None:
             lines_meta = [{"text": line.strip().strip("$"), "kind": "body"} for line in self.parsed_file_str.split("\n")]
@@ -1081,9 +1387,9 @@ class FileAssetAnnotator:
                 text_splits.append({"text": "", "kind": "body"})
                 continue
 
-            if kind == "catalog":
+            if kind in {"catalog", "cover_title"}:
                 current_content.append(line)
-                text_splits.append({"text": line, "kind": "catalog"})
+                text_splits.append({"text": line, "kind": kind})
                 continue
 
             matched_known_title, trailing_content = split_known_title_prefix(line, known_titles)
@@ -1108,8 +1414,113 @@ class FileAssetAnnotator:
 
         self.sections = sections
         self.text_splits = text_splits
-        self.save_json(self.text_split_path, self.text_splits)
         return sections
+
+    @staticmethod
+    def structured_line_is_title(item: Dict[str, Any], known_titles: set[str]) -> bool:
+        """判断结构化行是否应按已确认标题处理。"""
+        text = str(item.get("text", "")).strip()
+        if not text:
+            return False
+        kind = str(item.get("kind", "body") or "body")
+        if kind == "title":
+            return True
+        return normalize_title_text(text) in known_titles
+
+    @staticmethod
+    def layout_scope_matches(*items: Dict[str, Any]) -> bool:
+        """判断若干结构化行是否处于同一 PDF/JSONL 版面范围。"""
+        if not items:
+            return False
+        first_page = items[0].get("page_number")
+        first_logical = items[0].get("logical_page")
+        if first_page in {None, 0, ""}:
+            return False
+        return all(item.get("page_number") == first_page and item.get("logical_page") == first_logical for item in items[1:])
+
+    @staticmethod
+    def title_body_affinity(title: str, body: str) -> int:
+        """用轻量词面重合判断正文更像属于哪个标题。"""
+        title_norm = normalize_title_text(title)
+        body_norm = normalize_title_text(body)
+        if not title_norm or not body_norm:
+            return 0
+        terms = set(re.findall(r"[A-Za-z]{2,}", title_norm))
+        for chunk in re.findall(r"[\u4e00-\u9fff]{2,}", title_norm):
+            if len(chunk) <= 6:
+                terms.add(chunk)
+            for idx in range(max(0, len(chunk) - 1)):
+                term = chunk[idx:idx + 2]
+                if term not in {"管理", "发展", "工作", "本行", "报告"}:
+                    terms.add(term)
+        return sum(1 for term in terms if term and term in body_norm)
+
+    def repair_consecutive_title_body_order(
+        self,
+        structured_lines: List[Dict[str, Any]],
+        titles: List[Dict[str, Union[str, int]]],
+    ) -> List[Dict[str, Any]]:
+        """修复少量 JSONL/PDF 版面中“标题A、标题B、正文A”的错挂顺序。"""
+        if len(structured_lines) < 3:
+            return structured_lines
+        known_titles = {
+            normalize_title_text(str(item.get("title", "")).strip())
+            for item in titles
+            if str(item.get("title", "")).strip()
+        }
+        if not known_titles:
+            return structured_lines
+
+        repaired: List[Dict[str, Any]] = []
+        moved_count = 0
+        index = 0
+        total = len(structured_lines)
+        while index < total:
+            current = structured_lines[index]
+            next_item = structured_lines[index + 1] if index + 1 < total else None
+            first_body = structured_lines[index + 2] if index + 2 < total else None
+            if (
+                next_item
+                and first_body
+                and self.structured_line_is_title(current, known_titles)
+                and self.structured_line_is_title(next_item, known_titles)
+                and not self.structured_line_is_title(first_body, known_titles)
+                and self.layout_scope_matches(current, next_item, first_body)
+            ):
+                current_title = str(current.get("text", "")).strip()
+                next_title = str(next_item.get("text", "")).strip()
+                current_affinity = self.title_body_affinity(current_title, str(first_body.get("text", "")))
+                next_affinity = self.title_body_affinity(next_title, str(first_body.get("text", "")))
+                if current_affinity > next_affinity:
+                    body_run: List[Dict[str, Any]] = []
+                    cursor = index + 2
+                    while cursor < total:
+                        item = structured_lines[cursor]
+                        if self.structured_line_is_title(item, known_titles) or not self.layout_scope_matches(current, item):
+                            break
+                        body_text = str(item.get("text", ""))
+                        if self.title_body_affinity(current_title, body_text) < self.title_body_affinity(next_title, body_text):
+                            break
+                        body_run.append(item)
+                        cursor += 1
+                    if body_run:
+                        repaired.append(current)
+                        repaired.extend(body_run)
+                        repaired.append(next_item)
+                        moved_count += 1
+                        index = cursor
+                        continue
+            repaired.append(current)
+            index += 1
+
+        if moved_count:
+            logger.info(
+                "task-[%s] %s repaired consecutive layout title/body order: moved=%s",
+                self.doc_uuid,
+                self.file_name,
+                moved_count,
+            )
+        return repaired
 
     def build_candidate_context(self, texts: List[str], index: int) -> Tuple[str, str]:
         """为候选标题构造前后文窗口。"""
@@ -1117,37 +1528,105 @@ class FileAssetAnnotator:
         after = [value for value in texts[index + 1:index + 4] if value.strip()]
         return "\n".join(before[-2:]), "\n".join(after[:3])
 
-    def extract_title_candidates_from_text(self) -> List[Dict[str, Union[str, int, None]]]:
+    def extract_title_candidates_from_text(
+        self,
+        structured_lines: Optional[List[Dict[str, Any]]] = None,
+    ) -> List[Dict[str, Union[str, int, None]]]:
         """从纯文本里直接抽取标题候选。"""
         self.ensure_parsed_text()
-        lines = [line.strip() for line in self.parsed_file_str.splitlines()]
+        if structured_lines is None:
+            line_items = [{"text": line.strip(), "kind": "body", "visual_heading_score": 0.0} for line in self.parsed_file_str.splitlines()]
+        else:
+            line_items = [
+                {
+                    "text": str(item.get("text", "")).strip(),
+                    "kind": str(item.get("kind", "body") or "body"),
+                    "visual_heading_score": float(item.get("visual_heading_score", 0) or 0),
+                    "font_size_max": float(item.get("font_size_max", 0) or 0),
+                    "font_name_main": str(item.get("font_name_main", "") or ""),
+                    "bold_signal": bool(item.get("bold_signal")),
+                    "page_number": item.get("page_number"),
+                    "logical_page": item.get("logical_page"),
+                    "zone_id": item.get("zone_id"),
+                    "local_column_id": item.get("local_column_id"),
+                    "x0": item.get("x0"),
+                    "x1": item.get("x1"),
+                    "y0": item.get("y0"),
+                    "y1": item.get("y1"),
+                    "sort_index": item.get("sort_index"),
+                    "jsonl_type": str(item.get("jsonl_type", "") or ""),
+                    "jsonl_level": item.get("jsonl_level", 0),
+                }
+                for item in structured_lines
+            ]
+        lines = [item["text"] for item in line_items]
         has_primary_markers = any(re.match(r"^[一二三四五六七八九十百]+[、\.]", line) for line in lines if line)
         candidates = []
         filtered_count = 0
+        skipped_catalog_count = 0
+        visual_candidate_count = 0
         for index, line in enumerate(lines):
             if not line:
+                continue
+            line_kind = str(line_items[index].get("kind", "body") or "body")
+            if line_kind in {"catalog", "cover_title"}:
+                skipped_catalog_count += 1
                 continue
             prev_line = lines[index - 1] if index > 0 else ""
             next_line = lines[index + 1] if index + 1 < len(lines) else ""
             rule_level = infer_title_level(line, prefer_nested_numeric=has_primary_markers)
-            if is_likely_body_sentence(line) and rule_level <= 0:
+            visual_score = float(line_items[index].get("visual_heading_score", 0) or 0)
+            jsonl_type = str(line_items[index].get("jsonl_type", "") or "")
+            try:
+                jsonl_level = int(line_items[index].get("jsonl_level", 0) or 0)
+            except (TypeError, ValueError):
+                jsonl_level = 0
+            is_weak_visual_heading = line_kind == "weak_visual_heading"
+            is_semantic_heading = line_kind == "semantic_heading"
+            is_visual_heading = visual_score >= PDF_VISUAL_HEADING_SCORE_THRESHOLD or is_weak_visual_heading or is_semantic_heading
+            if is_likely_body_sentence(line) and rule_level <= 0 and not is_visual_heading:
                 filtered_count += 1
                 continue
-            if rule_level <= 0 and not is_title_line(line, prev_line, next_line):
+            if rule_level <= 0 and not (is_title_line(line, prev_line, next_line) or is_visual_heading):
                 continue
             context_before, context_after = self.build_candidate_context(lines, index)
+            candidate_level = rule_level
+            if is_semantic_heading:
+                source_type = "pdf_layout_semantic_heading"
+            elif is_weak_visual_heading:
+                source_type = "pdf_layout_weak_visual"
+            elif is_visual_heading:
+                source_type = "pdf_layout_visual"
+            else:
+                source_type = "text"
+            if source_type == "pdf_layout_visual":
+                visual_candidate_count += 1
             candidates.append({
                 "title": line,
-                "rule_level": rule_level or 1,
+                "rule_level": candidate_level,
                 "context_before": context_before,
                 "context_after": context_after,
-                "source_type": "text",
-                "page_number": None,
+                "source_type": source_type,
+                "page_number": line_items[index].get("page_number"),
                 "bbox": None,
+                "visual_heading_score": round(visual_score, 3),
+                "font_size_max": line_items[index].get("font_size_max"),
+                "font_name_main": line_items[index].get("font_name_main", ""),
+                "bold_signal": line_items[index].get("bold_signal"),
+                "jsonl_type": jsonl_type,
+                "jsonl_level": jsonl_level,
+                "logical_page": line_items[index].get("logical_page"),
+                "zone_id": line_items[index].get("zone_id"),
+                "local_column_id": line_items[index].get("local_column_id"),
+                "sort_index": line_items[index].get("sort_index"),
             })
         self.candidates = candidates
         self.save_json(self.candidates_path, candidates)
-        logger.info(f"task-[{self.doc_uuid}] {self.file_name} text candidates={len(candidates)} filtered_body={filtered_count}")
+        logger.info(
+            f"task-[{self.doc_uuid}] {self.file_name} text candidates={len(candidates)} "
+            f"filtered_body={filtered_count} skipped_catalog={skipped_catalog_count} "
+            f"visual_candidates={visual_candidate_count}"
+        )
         return candidates
 
     def paragraph_features(self, paragraph) -> Dict[str, Union[str, bool, float, None]]:
@@ -1203,7 +1682,7 @@ class FileAssetAnnotator:
         logger.info(f"task-[{self.doc_uuid}] {self.file_name} native docx candidates={len(candidates)} filtered_body={filtered_count}")
         return candidates
 
-    def should_fallback_docx_to_ocr(self, native_candidates: List[Dict[str, Union[str, int, float, None]]], docx_path: str) -> bool:
+    def should_fallback_docx_to_vl(self, native_candidates: List[Dict[str, Union[str, int, float, None]]], docx_path: str) -> bool:
         """判断无层级 docx 是否需要继续回退到页图 + VL。"""
         doc = Document(docx_path)
         non_empty = [paragraph.text.strip() for paragraph in doc.paragraphs if paragraph.text.strip()]
@@ -1211,23 +1690,113 @@ class FileAssetAnnotator:
             return True
         return len(native_candidates) / max(len(non_empty), 1) < 0.03
 
+    @staticmethod
+    def is_strong_title_candidate(title: str) -> bool:
+        """返回候选对象是否带有明确的结构化标题标记。"""
+        return title_pipeline.is_strong_title_candidate(title)
+
+    @staticmethod
+    def is_jsonl_heading_candidate(candidate: Dict[str, Any]) -> bool:
+        """判断候选是否来自 JSONL heading 元素。"""
+        return title_pipeline.is_jsonl_heading_candidate(candidate)
+
+    @staticmethod
+    def is_strong_jsonl_heading_candidate(candidate: Dict[str, Any]) -> bool:
+        """判断候选是否是版面信号明确的 JSONL 标题。"""
+        return title_pipeline.is_strong_jsonl_heading_candidate(candidate)
+
+    @staticmethod
+    def is_metric_or_table_like_heading(candidate: Dict[str, Any]) -> bool:
+        """过滤指标值、金额、日期等表格型短文本。"""
+        return title_pipeline.is_metric_or_table_like_heading(candidate)
+
+    @staticmethod
+    def is_reserved_jsonl_main_candidate(candidate: Dict[str, Any]) -> bool:
+        """判断 JSONL heading 是否应保底进入 LLM 候选窗口。"""
+        return title_pipeline.is_reserved_jsonl_main_candidate(candidate)
+
+    @staticmethod
+    def title_candidate_score(candidate: Dict[str, Union[str, int, None]], index: int) -> int:
+        """给标题候选打分，用于决定哪些候选优先送给 LLM。"""
+        return title_pipeline.title_candidate_score(candidate, index)
+
+    @staticmethod
+    def truncate_llm_context(value: object, limit: int = LLM_CONTEXT_LIMIT) -> str:
+        """控制候选上下文长度，避免 prompt 过大影响层级判断。"""
+        return title_pipeline.truncate_llm_context(value, limit)
+
+    @staticmethod
+    def refine_candidate_level_hint(candidate: Dict[str, Union[str, int, None]]) -> int:
+        """基于版面信号给 LLM 一个参考层级，不覆盖规则初判。"""
+        return title_pipeline.refine_candidate_level_hint(candidate)
+
+    @staticmethod
+    def is_scope_strong_visual(candidate: Dict[str, Any]) -> bool:
+        """判断候选是否有足够强的 JSONL/PDF 版面标题信号。"""
+        return title_pipeline.is_scope_strong_visual(candidate)
+
+    @staticmethod
+    def is_parallel_topic_title(candidate: Dict[str, Any]) -> bool:
+        """判断候选是否像 A,B 形式的并列专题标题。"""
+        return title_pipeline.is_parallel_topic_title(candidate)
+
+    @staticmethod
+    def safe_int(value: object, fallback: int = 0) -> int:
+        """安全转换整数，用于读取版面排序字段。"""
+        return title_pipeline.safe_int(value, fallback)
+
+    def apply_section_scope_hints(
+        self,
+        candidates: List[Dict[str, Union[str, int, None]]],
+    ) -> List[Dict[str, Union[str, int, None]]]:
+        """给 LLM 候选增加版面作用域提示，不直接改最终层级。"""
+        return title_pipeline.apply_section_scope_hints(candidates, self.doc_uuid, self.file_name)
+
+    def prepare_llm_candidates(
+        self,
+        candidates: List[Dict[str, Union[str, int, None]]],
+    ) -> List[Dict[str, Union[str, int, None]]]:
+        """在进行层级推理前，对存在干扰信息的候选列表执行去重、排序与数量上限限制处理。"""
+        return title_pipeline.prepare_llm_candidates(candidates, self.doc_uuid, self.file_name)
+
     def build_llm_messages(self, candidates: List[Dict[str, Union[str, int, None]]]) -> List[Dict]:
         """把统一候选结构转成远端 LLM 的 messages。"""
         serialized = []
         for index, candidate in enumerate(candidates, 1):
+            prev_candidate = candidates[index - 2] if index > 1 else {}
+            next_candidate = candidates[index] if index < len(candidates) else {}
             serialized.append({
                 "idx": index,
                 "title": candidate["title"],
                 "rule_level": candidate.get("rule_level", 0),
-                "context_before": candidate.get("context_before", ""),
-                "context_after": candidate.get("context_after", ""),
+                "layout_level_hint": candidate.get("layout_level_hint", 0),
+                "section_scope_hint": candidate.get("section_scope_hint", ""),
+                "prev_title": prev_candidate.get("title", ""),
+                "next_title": next_candidate.get("title", ""),
+                "prev_level_hint": prev_candidate.get("rule_level", 0),
+                "next_level_hint": next_candidate.get("rule_level", 0),
+                "prev_layout_level_hint": prev_candidate.get("layout_level_hint", 0),
+                "next_layout_level_hint": next_candidate.get("layout_level_hint", 0),
+                "context_before": self.truncate_llm_context(candidate.get("context_before", "")),
+                "context_after": self.truncate_llm_context(candidate.get("context_after", "")),
                 "source_type": candidate.get("source_type", ""),
+                "font_size_max": candidate.get("font_size_max", 0),
+                "font_name_main": candidate.get("font_name_main", ""),
+                "visual_heading_score": candidate.get("visual_heading_score", 0),
+                "bold_signal": bool(candidate.get("bold_signal", False)),
+                "jsonl_type": candidate.get("jsonl_type", ""),
+                "page_number": candidate.get("page_number"),
+                "logical_page": candidate.get("logical_page"),
+                "zone_id": candidate.get("zone_id"),
+                "local_column_id": candidate.get("local_column_id"),
             })
         candidates_json = json.dumps(serialized, ensure_ascii=False, indent=2)
         prompt, prompt_source = self.get_prompt_text("llm", candidates_json=candidates_json)
         logger.info(f"task-[{self.doc_uuid}] {self.file_name} using {prompt_source}")
         return [
-            {"role": "system", "content": "你只输出合法 JSON。"},
+            {"role": "system", "content": '''你是一个专业的文档结构分析专家。具有卓越的文档篇章层级分析能力。
+             能通过可能是标题的内容及其上下文信息，判断一个候选标题是否为真的标题，并判断出标题的层级。
+             你的任务是对输入的文本列表进行严格的标题层级判定，并能准确的区分真正的标题与仅看起来是标题的正文内容。'''},
             {"role": "user", "content": prompt},
         ]
 
@@ -1244,18 +1813,27 @@ class FileAssetAnnotator:
             "model": self.get_config_value("llm", "model"),
             "messages": self.build_llm_messages(candidates),
             "temperature": 0,
-            # "enable_thinking": False,
-            "include_reasoning": False,
-            "chat_template_kwargs":{"enable_thinking": False}
+            "enable_thinking": False
+            # "include_reasoning": False
+            # "chat_template_kwargs": {"enable_thinking": False}
         }
         try:
             response = post_json_with_retry(endpoint, payload, headers, timeout)
             content = response.json().get("choices", [{}])[0].get("message", {}).get("content", "")
             self.llm_response = content
-            with open(self.llm_response_path, "w", encoding="utf-8") as file:
-                file.write(content)
         except Exception as exc:
-            logger.warning(f"task-[{self.doc_uuid}] llm request failed: {exc}")
+            response = getattr(exc, "response", None)
+            response_preview = ""
+            if response is not None:
+                response_preview = str(getattr(response, "text", "") or "")[:1000]
+            logger.warning(
+                "task-[%s] %s llm request failed: candidates=%s error=%s response_preview=%s",
+                self.doc_uuid,
+                self.file_name,
+                len(candidates),
+                exc,
+                response_preview,
+            )
             return []
 
         cleaned = strip_code_fences(self.llm_response)
@@ -1304,6 +1882,184 @@ class FileAssetAnnotator:
             fallback.append({"title": title, "level": max(1, min(level or 1, MAX_HEADING_LEVEL))})
         return fallback
 
+    @staticmethod
+    def visual_font_group_key(font_size: object, font_name: object = "") -> Optional[Tuple[float, str]]:
+        """把 PDF 视觉标题字号归入稳定分组。"""
+        return title_pipeline.visual_font_group_key(font_size, font_name)
+
+    def normalize_visual_heading_levels(
+        self,
+        titles: List[Dict[str, Union[str, int]]],
+        candidates: List[Dict[str, Any]],
+    ) -> List[Dict[str, Union[str, int]]]:
+        """对同视觉样式的 PDF layout 标题做层级一致性修正。"""
+        return title_pipeline.normalize_visual_heading_levels(titles, candidates, self.doc_uuid, self.file_name)
+
+    def constrain_local_heading_levels(
+        self,
+        titles: List[Dict[str, Union[str, int]]],
+        candidates: List[Dict[str, Any]],
+    ) -> List[Dict[str, Union[str, int]]]:
+        """约束局部标题误升，并保护明确编号的正文一级标题。"""
+        return title_pipeline.constrain_local_heading_levels(titles, candidates, self.doc_uuid, self.file_name)
+
+    @staticmethod
+    def is_preservable_weak_visual_candidate(candidate: Dict[str, Any]) -> bool:
+        """判断弱视觉标题候选是否可在 LLM 丢弃后保守补回。"""
+        return title_pipeline.is_preservable_weak_visual_candidate(candidate)
+
+    @staticmethod
+    def default_preserved_visual_level(candidate: Dict[str, Any]) -> int:
+        """给被模型漏掉的 PDF 视觉标题一个保守默认层级。"""
+        return title_pipeline.default_preserved_visual_level(candidate)
+
+    def preserve_weak_visual_titles(
+        self,
+        titles: List[Dict[str, Union[str, int]]],
+        candidates: List[Dict[str, Any]],
+    ) -> List[Dict[str, Union[str, int]]]:
+        """把被 LLM 丢掉但版式明确的弱视觉短标题补回。"""
+        return title_pipeline.preserve_weak_visual_titles(titles, candidates, self.doc_uuid, self.file_name)
+
+    def title_line_index(
+        self,
+        structured_lines: List[Dict[str, Any]],
+        title: str,
+        start: int = 0,
+    ) -> int:
+        """查找标题在结构化行中的位置。"""
+        target = normalize_title_text(title)
+        if not target:
+            return -1
+        for index in range(max(0, start), len(structured_lines)):
+            text = normalize_title_text(str(structured_lines[index].get("text", "")))
+            if text == target:
+                return index
+        return -1
+
+    def has_body_between_title_lines(
+        self,
+        structured_lines: List[Dict[str, Any]],
+        start: int,
+        end: int,
+        known_titles: set,
+    ) -> bool:
+        """判断两个标题行之间是否已有正文。"""
+        if start < 0 or end <= start:
+            return False
+        for item in structured_lines[start + 1:end]:
+            text = str(item.get("text", "")).strip()
+            if not text:
+                continue
+            if str(item.get("kind", "")) in {"catalog", "cover_title"}:
+                continue
+            if self.structured_line_is_title(item, known_titles):
+                continue
+            return True
+        return False
+
+    @staticmethod
+    def is_layout_heading_candidate(candidate: Optional[Dict[str, Any]]) -> bool:
+        """判断候选是否来自 PDF/JSONL 版面标题。"""
+        return title_pipeline.is_layout_heading_candidate(candidate)
+
+    def repair_layout_heading_levels(
+        self,
+        titles: List[Dict[str, Union[str, int]]],
+        candidates: List[Dict[str, Any]],
+        structured_lines: Optional[List[Dict[str, Any]]],
+    ) -> List[Dict[str, Union[str, int]]]:
+        """基于版面流修复连续标题导致的层级错挂。"""
+        if not titles or not candidates or not structured_lines:
+            return titles
+        candidates_by_title: Dict[str, Dict[str, Any]] = {}
+        for candidate in candidates:
+            normalized = normalize_title_text(str(candidate.get("title", "")))
+            if normalized and normalized not in candidates_by_title:
+                candidates_by_title[normalized] = candidate
+
+        known_titles = {
+            normalize_title_text(str(item.get("title", "")))
+            for item in titles
+            if str(item.get("title", "")).strip()
+        }
+        repaired = [dict(item) for item in titles]
+        title_lines: List[int] = []
+        title_candidates: List[Optional[Dict[str, Any]]] = []
+        search_from = 0
+        for item in repaired:
+            title = str(item.get("title", "")).strip()
+            line_index = self.title_line_index(structured_lines, title, search_from)
+            title_lines.append(line_index)
+            if line_index >= 0:
+                search_from = line_index + 1
+            title_candidates.append(candidates_by_title.get(normalize_title_text(title)))
+
+        nested_count = 0
+        for index in range(len(repaired) - 1):
+            current_candidate = title_candidates[index]
+            next_candidate = title_candidates[index + 1]
+            if not (
+                self.is_layout_heading_candidate(current_candidate)
+                and self.is_layout_heading_candidate(next_candidate)
+            ):
+                continue
+            current_line = title_lines[index]
+            next_line = title_lines[index + 1]
+            if current_line < 0 or next_line < 0:
+                continue
+            if self.has_body_between_title_lines(structured_lines, current_line, next_line, known_titles):
+                continue
+
+            try:
+                current_level = int(repaired[index].get("level", 1))
+            except (TypeError, ValueError):
+                current_level = 1
+            try:
+                next_level = int(repaired[index + 1].get("level", 1))
+            except (TypeError, ValueError):
+                next_level = 1
+            current_level = max(1, min(current_level, MAX_HEADING_LEVEL))
+            next_level = max(1, min(next_level, MAX_HEADING_LEVEL))
+
+            if next_level > current_level and next_level <= current_level + 1:
+                continue
+            if not self.layout_scope_matches(structured_lines[current_line], structured_lines[next_line]):
+                continue
+
+            try:
+                current_score = float(current_candidate.get("visual_heading_score", 0) or 0)
+            except (TypeError, ValueError):
+                current_score = 0
+            try:
+                next_score = float(next_candidate.get("visual_heading_score", 0) or 0)
+            except (TypeError, ValueError):
+                next_score = 0
+
+            current_is_clear_parent = (
+                current_score >= PDF_VISUAL_LEVEL_NORMALIZE_SCORE_THRESHOLD
+                and current_level < MAX_HEADING_LEVEL
+                and (
+                    next_score < current_score
+                    or str(next_candidate.get("source_type", "")) in {
+                        "pdf_layout_weak_visual",
+                        "pdf_layout_semantic_heading",
+                    }
+                )
+            )
+            if current_is_clear_parent and next_level <= current_level:
+                repaired[index + 1]["level"] = current_level + 1
+                nested_count += 1
+
+        if nested_count:
+            logger.info(
+                "task-[%s] %s repaired layout heading levels: nested=%s",
+                self.doc_uuid,
+                self.file_name,
+                nested_count,
+            )
+        return repaired
+
     def build_outline_tree_from_candidates(self, titles: List[Dict[str, Union[str, int]]]) -> List[Dict[str, Union[str, int, list]]]:
         """把确认后的标题序列构造成目录树。"""
         deduped, last_title, last_level = [], None, 0
@@ -1335,8 +2091,26 @@ class FileAssetAnnotator:
         self.useful_llm_response = deduped
         self.outline_tree = outline_tree
         self.save_json(self.useful_response_path, deduped)
-        self.save_json(self.outline_tree_path, outline_tree)
         return outline_tree
+
+    def insert_document_title_record(self) -> None:
+        """在最终结构最前面写入文章总标题，避免参与章节层级重编号。"""
+        title = str(getattr(self, "document_title", "") or "").strip()
+        if not title:
+            return
+        if not self.annotate_result:
+            self.annotate_result = [{"content": title, "level": "title"}]
+            return
+
+        first = self.annotate_result[0]
+        first_content = str(first.get("content", "")).strip()
+        if str(first.get("level")) == "title":
+            return
+        if first_content and normalize_title_text(first_content) == normalize_title_text(title):
+            first["level"] = "title"
+            first["content"] = title
+            return
+        self.annotate_result.insert(0, {"content": title, "level": "title"})
 
     def match_and_rename_section(self) -> None:
         """把确认过的标题映射回切分后的正文。"""
@@ -1360,10 +2134,17 @@ class FileAssetAnnotator:
                 continue
 
             if split_kind == "title" and title_index < len(titles):
-                current_title = titles[title_index]["title"]
-                if titles_match(current_title, current_text):
-                    self.annotate_result.append({"content": current_text, "level": titles[title_index]["level"]})
-                    title_index += 1
+                matched_index = next(
+                    (
+                        index
+                        for index in range(title_index, len(titles))
+                        if titles_match(str(titles[index]["title"]), current_text)
+                    ),
+                    None,
+                )
+                if matched_index is not None:
+                    self.annotate_result.append({"content": titles[matched_index]["title"], "level": titles[matched_index]["level"]})
+                    title_index = matched_index + 1
                     matched_count += 1
                     continue
 
@@ -1401,7 +2182,7 @@ class FileAssetAnnotator:
     def finalize_output(self) -> bool:
         """统一写出中间 JSON 和最终 docx。"""
         logger.info(f"task-[{self.doc_uuid}] {self.file_name} writing output artifacts")
-        self.save_json(self.sections_path, self.sections)
+        self.insert_document_title_record()
         self.save_json(self.annotate_result_path, self.annotate_result)
         json_to_docx(self.annotate_result, self.result_docx_path)
         is_ok = not self.check_empty_doc()
@@ -1427,8 +2208,7 @@ class FileAssetAnnotator:
                     f"task-[{self.doc_uuid}] {self.file_name} native docx text unavailable, fallback to parsed text"
                 )
                 self.ensure_parsed_text()
-            catalog_aware_lines = self.mark_catalog_lines(
-                self.parsed_file_str,
+            catalog_aware_lines = self.build_catalog_aware_lines(
                 [str(item.get("title", "")).strip() for item in self.useful_llm_response],
             )
             self.extract_sections(catalog_aware_lines)
@@ -1440,15 +2220,30 @@ class FileAssetAnnotator:
             logger.exception(f"task-[{self.doc_uuid}] {self.file_name} docx title strategy failed: {exc}")
             return False
 
-    def run_text_or_candidate_strategy(self, candidates: List[Dict[str, Union[str, int, None]]]) -> bool:
+    def run_text_or_candidate_strategy(
+        self,
+        candidates: List[Dict[str, Union[str, int, None]]],
+        structured_lines: Optional[List[Dict[str, Any]]] = None,
+    ) -> bool:
         """fallback 主链：候选 -> 判级 -> 目录树 -> 正文重构。"""
         if not candidates:
             logger.warning(f"task-[{self.doc_uuid}] {self.file_name} no title candidates found")
             return False
         logger.info(f"task-[{self.doc_uuid}] {self.file_name} candidate strategy start: candidates={len(candidates)}")
-        titles = self.request_title_hierarchy_llm(candidates) or self.apply_rule_fallback_levels(candidates)
+        hierarchy_candidates = self.prepare_llm_candidates(candidates)
+        titles = self.request_title_hierarchy_llm(hierarchy_candidates) or self.apply_rule_fallback_levels(hierarchy_candidates)
+        titles = self.preserve_weak_visual_titles(titles, hierarchy_candidates)
+        titles = self.normalize_visual_heading_levels(titles, hierarchy_candidates)
+        titles = self.constrain_local_heading_levels(titles, hierarchy_candidates)
+        if structured_lines is None:
+            catalog_aware_lines = self.build_catalog_aware_lines(
+                [str(item.get("title", "")).strip() for item in titles],
+            )
+        else:
+            catalog_aware_lines = self.repair_consecutive_title_body_order(structured_lines, titles)
+            titles = self.repair_layout_heading_levels(titles, hierarchy_candidates, catalog_aware_lines)
         self.build_outline_tree_from_candidates(titles)
-        self.extract_sections()
+        self.extract_sections(catalog_aware_lines)
         self.match_and_rename_section()
         self.rename_titles()
         return self.finalize_output()
@@ -1460,6 +2255,25 @@ class FileAssetAnnotator:
         if source_type == "txt":
             return self.run_text_or_candidate_strategy(self.extract_title_candidates_from_text())
         if source_type == "pdf":
+            complex_pdf = self.is_complex_pdf_layout(self.original_file_path)
+            has_jsonl = self.has_jsonl_payload()
+            if not complex_pdf:
+                if has_jsonl and self.run_jsonl_layout_strategy("parsed_jsonl"):
+                    return True
+                if self.run_pdf_text_strategy(self.parsed_file_str, "parsed"):
+                    return True
+                pdf_text = self.extract_pdf_text(self.original_file_path)
+                if self.run_pdf_text_strategy(pdf_text, "pymupdf"):
+                    return True
+            else:
+                if has_jsonl and self.run_jsonl_layout_strategy("complex_pdf_jsonl"):
+                    return True
+                if self.run_pdf_layout_strategy(self.original_file_path):
+                    return True
+            pdf_text = self.extract_pdf_text(self.original_file_path)
+            if self.run_pdf_text_strategy(pdf_text, "pymupdf"):
+                return True
+            logger.info(f"task-[{self.doc_uuid}] {self.file_name} pdf text unavailable, fallback to vl")
             page_results = self.parse_pages_with_vl(self.original_file_path)
             self.parsed_payload = page_results
             self.parsed_file_str = self.build_text_from_vl_pages(page_results)
@@ -1467,7 +2281,10 @@ class FileAssetAnnotator:
         if source_type == "docx":
             self.ensure_parsed_text()
             native_candidates = self.parse_native_docx_candidates(self.working_docx_path)
-            if native_candidates and not self.should_fallback_docx_to_ocr(native_candidates, self.working_docx_path):
+            if native_candidates and not self.should_fallback_docx_to_vl(native_candidates, self.working_docx_path):
+                native_text = self.load_docx_native_text()
+                if native_text:
+                    self.parsed_file_str = native_text
                 return self.run_text_or_candidate_strategy(native_candidates)
             pdf_path = self.convert_docx_to_pdf(self.working_docx_path)
             if pdf_path:
@@ -1477,6 +2294,9 @@ class FileAssetAnnotator:
                 return self.run_text_or_candidate_strategy(self.extract_title_candidates_from_vl_pages(page_results))
             if native_candidates:
                 logger.warning(f"task-[{self.doc_uuid}] {self.file_name} docx->pdf or vl parsing failed, using native candidates")
+                native_text = self.load_docx_native_text()
+                if native_text:
+                    self.parsed_file_str = native_text
                 return self.run_text_or_candidate_strategy(native_candidates)
         return False
 
@@ -1501,6 +2321,7 @@ class FileAssetAnnotator:
         logger.info(f"task-[{self.doc_uuid}] {self.file_name} annotate start: source={self.original_file_path}")
         self.prepare_source_file()
         if self.detect_file_type(self.working_docx_path) == "docx":
+            self.set_document_title(self.extract_docx_document_title(self.working_docx_path), "docx_title_style")
             toc = self.extract_docx_toc(self.working_docx_path)
             if self.has_at_least_n_levels(2, toc):
                 logger.info(f"task-[{self.doc_uuid}] {self.file_name} detected toc levels={len({item['level'] for item in toc})}")
@@ -1549,6 +2370,7 @@ def run_single_task(inputs: Dict[str, Any], config: Optional[Dict[str, Any]] = N
             annotate_result_path=annotator.annotate_result_path,
             raw_file_path=raw_path,
             output_dir=local_paths["output_dir"],
+            fallback_reference_text=annotator.get_quality_reference_text(),
         )
         logger.info("single task finished: task_id=%s uploaded=%s", task_id, output_uri)
         result = {

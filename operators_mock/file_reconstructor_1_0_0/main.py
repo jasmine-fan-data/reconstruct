@@ -27,10 +27,42 @@ def run(inputs: Dict[str, Any]) -> Dict[str, Any]:
 
 if __name__ == "__main__":
     demo_inputs = {
-        "task_id": "file-reconstruct-debug",
-        "raw_uri": "obs://kep/reconstruct_test/raw/",
-        "parsed_uri": "obs://kep/reconstruct_test/parsed/",
-        "output_uri": "obs://kep/reconstructed",
+        # "task_id": "file-reconstruct-debug-0617",
+
+        # 复杂结构的pdf研报
+        # "raw_uri": "obs://kep/reconstruct_test/raw/光大.pdf",
+        # "parsed_uri": "obs://kep/reconstruct_test/parsed/光大.jsonl",
+        # "output_uri": "obs://kep/reconstructed/光大_结果.docx",
+
+        # 有层级结构的docx，层级较少
+        # "raw_uri": "obs://kep/reconstruct_test/raw/互联网保险业务监管办法.docx",
+        # "parsed_uri": "obs://kep/reconstruct_test/parsed/互联网保险业务监管办法.json",
+        # "output_uri": "obs://kep/reconstructed/互联网保险业务监管办法_结果.docx",
+ 
+        # 文本型pdf
+        # "task_id": "file-reconstruct-debug-中国煤炭行业展望2024年1月-快速解析",
+        # "raw_uri": "obs://kep/reconstruct_test/raw/中国煤炭行业展望2024年1月.pdf",
+        # "parsed_uri": "obs://kep/reconstruct_test/parsed/中国煤炭行业展望2024年1月.jsonl", # ocr版本
+        # # "parsed_uri": "obs://kep/reconstruct_test/parsed/中国煤炭行业展望2024年1月_(1).jsonl", #快速解析版本
+        # "output_uri": "obs://kep/reconstructed/中国煤炭行业展望2024年1月_结果.docx",
+
+
+        # 扫描版pdf
+        # "raw_uri": "obs://kep/reconstruct_test/raw/scanned_中国煤炭行业展望2024年1月.pdf",
+        # "parsed_uri": "obs://kep/reconstruct_test/parsed/scanned_中国煤炭行业展望2024年1月.jsonl",
+        # "output_uri": "obs://kep/reconstructed/scanned_中国煤炭行业展望2024年1月_结果.docx",
+
+
+        # 有层级结构的docx
+        # "raw_uri": "obs://kep/reconstruct_test/raw/Waterdrop使用手册.docx",
+        # "parsed_uri": "obs://kep/reconstruct_test/parsed/Waterdrop使用手册.jsonl",
+        # "output_uri": "obs://kep/reconstructed/Waterdrop使用手册_结果.docx",
+
+        # 无层级结构的docx
+        "raw_uri": "obs://kep/reconstruct_test/raw/关于对XX县20XX年度反腐倡廉建设工作情况的考核报告.docx",
+        "parsed_uri": "obs://kep/reconstruct_test/parsed/关于对XX县20XX年度反腐倡廉建设工作情况的考核报告.jsonl",
+        "output_uri": "obs://kep/reconstructed/关于对XX县20XX年度反腐倡廉建设工作情况的考核报告_结果.docx",
+
         "obs_config": {
             "endpoint": "http://172.18.132.71:9000",
             "access_key": "minioadmin",
@@ -44,12 +76,19 @@ if __name__ == "__main__":
         "llm_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "Bearer sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "Qwen/Qwen3-14B"
+            "model_name": "Qwen/Qwen3-32B",
+            # "timeout":300,
+            "uid":111,
+            "gid":222
+
         },
         "vl_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "Bearer sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
-            "model_name": "Qwen/Qwen3-VL-32B-Instruct"
+            "model_name": "Qwen/Qwen3-VL-32B-Instruct",
+            "timeout":300,
+            "uid":111,
+            "gid":222
         },
     }
     print(json.dumps(run(demo_inputs), ensure_ascii=False, indent=2))

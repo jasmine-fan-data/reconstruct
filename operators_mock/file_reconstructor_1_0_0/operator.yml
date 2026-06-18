@@ -93,7 +93,7 @@ input_params:
     options: []
     multiple: false
     placeholder: "对象存储连接配置"
-    required: false
+    required: true
     disabled: false
     preview: true
     items:
@@ -107,7 +107,7 @@ input_params:
         options: []
         multiple: false
         placeholder: "http://host:9000"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []
@@ -121,7 +121,7 @@ input_params:
         options: []
         multiple: false
         placeholder: "请输入 Access Key"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []
@@ -135,7 +135,7 @@ input_params:
         options: []
         multiple: false
         placeholder: "请输入 Secret Key"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []
@@ -260,7 +260,7 @@ input_params:
     options: []
     multiple: false
     placeholder: "LLM 服务配置"
-    required: false
+    required: true
     disabled: false
     preview: true
     items:
@@ -274,7 +274,7 @@ input_params:
         options: []
         multiple: false
         placeholder: "https://host/v1/chat/completions"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []
@@ -288,7 +288,7 @@ input_params:
         options: []
         multiple: false
         placeholder: "请输入 API Key"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []
@@ -302,7 +302,35 @@ input_params:
         options: []
         multiple: false
         placeholder: "模型名称"
-        required: false
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "uid"
+        param_name: "业务用户工号"
+        desc: "实际调用大模型处理业务的用户工号，将通过 uid 请求头传递。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入业务用户工号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "gid"
+        param_name: "全局流水号"
+        desc: "严格遵循行内两码一号规范生成的单笔业务全链路唯一编号，将通过 gid 请求头传递。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入全局流水号"
+        required: true
         disabled: false
         preview: true
         items: []
@@ -318,7 +346,7 @@ input_params:
     options: []
     multiple: false
     placeholder: "视觉模型服务配置"
-    required: false
+    required: true
     disabled: false
     preview: true
     items:
@@ -332,7 +360,7 @@ input_params:
         options: []
         multiple: false
         placeholder: "https://host/v1/chat/completions"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []
@@ -346,7 +374,7 @@ input_params:
         options: []
         multiple: false
         placeholder: "请输入 API Key"
-        required: false
+        required: true
         disabled: false
         preview: true
         items: []
@@ -360,6 +388,48 @@ input_params:
         options: []
         multiple: false
         placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "uid"
+        param_name: "业务用户工号"
+        desc: "实际调用大模型处理业务的用户工号，将通过 uid 请求头传递。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入业务用户工号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "gid"
+        param_name: "全局流水号"
+        desc: "严格遵循行内两码一号规范生成的单笔业务全链路唯一编号，将通过 gid 请求头传递。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入全局流水号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "timeout"
+        param_name: "请求超时时间"
+        desc: "VL 模型请求超时时间，单位秒。PDF 页图解析较慢时可适当调大。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "300"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "300"
         required: false
         disabled: false
         preview: true

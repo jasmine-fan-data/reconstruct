@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import difflib
 import json
+import logging
 import re
 import sys
 import time
@@ -19,6 +20,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 SUPPORTED_RAW_SUFFIXES = {".pdf", ".docx", ".txt"}
 DEFAULT_COVERAGE_SEGMENT_LEN = 80
 DEFAULT_SHORT_CONTENT_LIMIT = 20
+EXCEL_ILLEGAL_CHAR_PATTERN = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 RECONSTRUCT_QUALITY_EVAL_DEFAULTS: Dict[str, Any] = {
     "content_limit": 384,
@@ -62,6 +64,13 @@ def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def sanitize_excel_text(text: object) -> str:
+    """清洗 Excel 单元格不支持的 XML 控制字符。"""
+    if text is None:
+        return ""
+    return EXCEL_ILLEGAL_CHAR_PATTERN.sub("", str(text))
+
+
 def annotate_result_to_text(annotate_result_path: Path) -> str:
     """从标注结果 JSON 中提取 content 字段，拼成重构后的纯文本。"""
     data = load_json(annotate_result_path)
@@ -79,6 +88,22 @@ def annotate_result_to_text(annotate_result_path: Path) -> str:
     if not lines:
         raise ValueError(f"annotate result contains no content: {annotate_result_path}")
     return "\n".join(lines)
+
+
+def load_annotate_contents(annotate_result_path: Path) -> List[str]:
+    """读取 annotate_result.json 中的 content 列表，用于超限切片定位。"""
+    data = load_json(annotate_result_path)
+    if not isinstance(data, list):
+        return []
+
+    contents: List[str] = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        content = str(item.get("content", "") or "").strip()
+        if content:
+            contents.append(content)
+    return contents
 
 
 def read_txt(path: Path) -> str:
@@ -134,6 +159,57 @@ def normalize_for_similarity(text: str) -> str:
     """将文本转为适合相似度比较的形式，去除空白和全角空格差异。"""
     text = str(text or "").replace("\u3000", " ")
     return re.sub(r"\s+", "", text)
+
+
+def preview_text(text: object, limit: int) -> str:
+    """生成报告中使用的短文本预览。"""
+    value = re.sub(r"\s+", " ", str(text or "")).strip()
+    return value[:limit]
+
+
+def find_annotate_index(chunk: Dict[str, str], annotate_contents: List[str]) -> int:
+    """在重构结果段落中定位 chunk 来源，找不到返回 -1。"""
+    candidates = [chunk.get("content", ""), extract_corpus_body(chunk.get("corpus", ""))]
+    normalized_contents = [normalize_for_similarity(content) for content in annotate_contents]
+    for candidate in candidates:
+        normalized = normalize_for_similarity(candidate)
+        if not normalized:
+            continue
+        for index, content in enumerate(normalized_contents):
+            if normalized in content or content in normalized:
+                return index
+    return -1
+
+
+def find_normalized_char_pos(text: str, snippet: str, min_len: int = 20) -> int:
+    """在归一化文本中搜索片段位置，找不到返回 -1。"""
+    normalized_chars: List[str] = []
+    raw_offsets: List[int] = []
+    for index, char in enumerate(str(text or "")):
+        if re.match(r"\s", char) or char == "\u3000":
+            continue
+        normalized_chars.append(char)
+        raw_offsets.append(index)
+    normalized_text = "".join(normalized_chars)
+    normalized_snippet = normalize_for_similarity(snippet)
+    if len(normalized_snippet) < min_len:
+        return -1
+    for size in (120, 80, 50):
+        probe = normalized_snippet[:size]
+        if len(probe) >= min_len:
+            pos = normalized_text.find(probe)
+            if pos >= 0:
+                return raw_offsets[pos] if pos < len(raw_offsets) else -1
+    return -1
+
+
+def find_raw_char_pos(chunk: Dict[str, str], raw_text: str) -> int:
+    """在原文抽取文本中定位 chunk，找不到返回 -1。"""
+    for candidate in (chunk.get("content", ""), extract_corpus_body(chunk.get("corpus", ""))):
+        pos = find_normalized_char_pos(raw_text, candidate)
+        if pos >= 0:
+            return pos
+    return -1
 
 
 def import_chunker():
@@ -213,9 +289,17 @@ def write_chunks_excel(
 
     hard_fill = PatternFill("solid", fgColor="FCE4D6")
     warning_fill = PatternFill("solid", fgColor="FFF2CC")
+    sanitized_cell_count = 0
     for index, chunk in enumerate(chunks):
         content = chunk["content"]
         corpus = chunk["corpus"]
+        content_no = chunk.get("content_no", "")
+        excel_content = sanitize_excel_text(content)
+        excel_corpus = sanitize_excel_text(corpus)
+        excel_content_no = sanitize_excel_text(content_no)
+        sanitized_cell_count += int(excel_content != content)
+        sanitized_cell_count += int(excel_corpus != corpus)
+        sanitized_cell_count += int(excel_content_no != str(content_no))
         content_len = len(content)
         corpus_len = len(corpus)
         content_warning = content_len >= content_warning_limit
@@ -224,14 +308,14 @@ def write_chunks_excel(
         sheet.append(
             [
                 index,
-                chunk.get("content_no", ""),
+                excel_content_no,
                 content_len,
                 corpus_len,
                 content_warning,
                 content_over_limit,
                 corpus_over_limit,
-                content,
-                corpus,
+                excel_content,
+                excel_corpus,
             ]
         )
         if content_over_limit or corpus_over_limit:
@@ -255,6 +339,8 @@ def write_chunks_excel(
             alignment.vertical = "top"
             cell.alignment = alignment
 
+    if sanitized_cell_count:
+        logger.warning("sanitized %s Excel cells with illegal XML chars before writing %s", sanitized_cell_count, path)
     workbook.save(path)
 
 
@@ -376,9 +462,12 @@ def build_oversized_chunks(
     corpus_limit: int,
     extreme_content_limit: int,
     extreme_corpus_limit: int,
+    annotate_contents: Optional[List[str]] = None,
+    raw_text: str = "",
 ) -> List[Dict[str, Any]]:
     """收集 content 或 corpus 超过普通/极端长度阈值的切片信息。"""
     oversized: List[Dict[str, Any]] = []
+    annotate_contents = annotate_contents or []
     for index, chunk in enumerate(chunks):
         content_len = len(chunk["content"])
         corpus_len = len(chunk["corpus"])
@@ -393,6 +482,10 @@ def build_oversized_chunks(
                     "corpus_over_limit": corpus_len >= corpus_limit,
                     "extreme_content_over_limit": content_len >= extreme_content_limit,
                     "extreme_corpus_over_limit": corpus_len >= extreme_corpus_limit,
+                    "content_preview": preview_text(chunk.get("content", ""), 120),
+                    "corpus_preview": preview_text(chunk.get("corpus", ""), 200),
+                    "matched_annotate_index": find_annotate_index(chunk, annotate_contents),
+                    "matched_raw_char_pos": find_raw_char_pos(chunk, raw_text),
                 }
             )
     return oversized
@@ -615,33 +708,34 @@ def evaluate_reconstruct_quality(
     raw_file_path: Path,
     output_dir: Path,
     config: Dict[str, Any],
+    fallback_reference_text: str = "",
 ) -> Dict[str, Any]:
     """执行完整质量评估，生成切片、相似度指标、诊断结果和评估报告。"""
     reconstructed_text = annotate_result_to_text(annotate_result_path)
+    annotate_contents = load_annotate_contents(annotate_result_path)
     raw_text = extract_raw_text(raw_file_path)
+    reference_source = "raw_file"
     if not raw_text.strip():
-        raise ValueError(f"raw file extracted text is empty: {raw_file_path}")
+        raw_text = str(fallback_reference_text or "").strip()
+        reference_source = "parsed_text"
+    if not raw_text:
+        raise ValueError(
+            f"raw file and parsed reference text are both empty: {raw_file_path}"
+        )
+    logger.info(
+        "quality evaluation reference selected: source=%s text_len=%s raw_file=%s",
+        reference_source,
+        len(raw_text),
+        raw_file_path,
+    )
 
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = annotate_result_path.stem
-    reconstructed_text_path = output_dir / f"{stem}_reconstructed.txt"
-    chunks_path = output_dir / f"{stem}_chunks.json"
-    chunks_excel_path = output_dir / f"{stem}_chunks.xlsx"
     report_path = output_dir / f"{stem}_chunk_eval.json"
-
-    reconstructed_text_path.write_text(reconstructed_text, encoding="utf-8")
 
     gen_chunk_with_list = import_chunker()
     raw_chunks = gen_chunk_with_list(reconstructed_text.splitlines(), raw_file_path.name)
     chunks = normalize_chunks(raw_chunks)
-    write_json(chunks_path, chunks)
-    write_chunks_excel(
-        chunks_excel_path,
-        chunks,
-        int(config["content_limit"]),
-        int(config["corpus_limit"]),
-        int(config["content_warning_limit"]),
-    )
 
     chunk_content_text = "\n".join(chunk["content"] for chunk in chunks if chunk["content"])
     normalized_chunk_text = normalize_for_similarity(chunk_content_text)
@@ -671,6 +765,8 @@ def evaluate_reconstruct_quality(
         int(config["corpus_limit"]),
         int(config["extreme_content_limit"]),
         int(config["extreme_corpus_limit"]),
+        annotate_contents=annotate_contents,
+        raw_text=raw_text,
     )
     coverage_and_order = calculate_coverage_and_order(normalized_raw_text, normalized_chunk_text)
     diagnostics = build_chunk_diagnostics(
@@ -696,6 +792,8 @@ def evaluate_reconstruct_quality(
         "decision_level": decision["decision_level"],
         "grade": grade_report(decision["structural_hard_fail"], chunk_content_similarity),
         "length_pass": decision["length_pass"],
+        "reference_source": reference_source,
+        "reference_text_length": len(raw_text),
         "chunk_count": len(chunks),
         "max_content_len": max((len(chunk["content"]) for chunk in chunks), default=0),
         "max_corpus_len": max((len(chunk["corpus"]) for chunk in chunks), default=0),
@@ -715,9 +813,9 @@ def evaluate_reconstruct_quality(
         "paths": {
             "annotate_result": str(annotate_result_path),
             "raw_file": str(raw_file_path),
-            "reconstructed_text": str(reconstructed_text_path),
-            "chunks": str(chunks_path),
-            "chunks_excel": str(chunks_excel_path) if chunks_excel_path.exists() else "",
+            "reconstructed_text": "",
+            "chunks": "",
+            "chunks_excel": "",
             "report": str(report_path),
         },
     }
@@ -760,6 +858,7 @@ def run_quality_eval_for_reconstruct(
     raw_file_path: Union[str, Path],
     output_dir: Union[str, Path],
     overrides: Optional[Dict[str, Any]] = None,
+    fallback_reference_text: str = "",
 ) -> Dict[str, Any]:
     """质量评估对外入口，合并默认配置并返回摘要或异常失败信息。"""
     try:
@@ -771,6 +870,7 @@ def run_quality_eval_for_reconstruct(
             raw_file_path=Path(raw_file_path),
             output_dir=Path(output_dir),
             config=config,
+            fallback_reference_text=fallback_reference_text,
         )
         return summarize_quality_report(report)
     except Exception as exc:
