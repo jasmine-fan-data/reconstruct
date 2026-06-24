@@ -6,7 +6,7 @@ operator_version: "1.0.0"
 input_params:
   - param_id: "task_id"
     param_name: "任务标识"
-    desc: "本次重构任务标识。不传时将根据 raw_uri 自动生成。"
+    desc: "本次重构任务标识。不传时将根据 raw_uri 自动生成；显式传入时仅允许字母、数字、中文、下划线和短横线。"
     data_type: "string"
     type: "TYPE_INPUT"
     default_value: ""
@@ -422,14 +422,42 @@ input_params:
         items: []
       - param_id: "timeout"
         param_name: "请求超时时间"
-        desc: "VL 模型请求超时时间，单位秒。PDF 页图解析较慢时可适当调大。"
+        desc: "VL 单次 HTTP 请求超时时间，单位秒，默认 120；单页最多请求两次。"
         data_type: "string"
         type: "TYPE_INPUT"
-        default_value: "300"
+        default_value: "120"
         number_range: {}
         options: []
         multiple: false
-        placeholder: "300"
+        placeholder: "120"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "max_concurrency"
+        param_name: "VL 最大并发页数"
+        desc: "PDF 页图 VL 解析的最大并发页数，默认 3，允许范围 1-5。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "3"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "3"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "full_pdf_timeout"
+        param_name: "全量 VL 总预算"
+        desc: "全量 PDF 转页图 VL 兜底的总时间预算，单位秒，默认 1800。局部 VL 不受此预算限制。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "1800"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "1800"
         required: false
         disabled: false
         preview: true

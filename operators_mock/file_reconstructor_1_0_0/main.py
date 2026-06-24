@@ -30,9 +30,9 @@ if __name__ == "__main__":
         # "task_id": "file-reconstruct-debug-0617",
 
         # 复杂结构的pdf研报
-        # "raw_uri": "obs://kep/reconstruct_test/raw/光大.pdf",
-        # "parsed_uri": "obs://kep/reconstruct_test/parsed/光大.jsonl",
-        # "output_uri": "obs://kep/reconstructed/光大_结果.docx",
+        "raw_uri": "obs://kep/reconstruct_test/raw/光大.pdf",
+        "parsed_uri": "obs://kep/reconstruct_test/parsed/光大.jsonl",
+        "output_uri": "obs://kep/reconstructed/光大_结果.docx",
 
         # 有层级结构的docx，层级较少
         # "raw_uri": "obs://kep/reconstruct_test/raw/互联网保险业务监管办法.docx",
@@ -59,9 +59,9 @@ if __name__ == "__main__":
         # "output_uri": "obs://kep/reconstructed/Waterdrop使用手册_结果.docx",
 
         # 无层级结构的docx
-        "raw_uri": "obs://kep/reconstruct_test/raw/关于对XX县20XX年度反腐倡廉建设工作情况的考核报告.docx",
-        "parsed_uri": "obs://kep/reconstruct_test/parsed/关于对XX县20XX年度反腐倡廉建设工作情况的考核报告.jsonl",
-        "output_uri": "obs://kep/reconstructed/关于对XX县20XX年度反腐倡廉建设工作情况的考核报告_结果.docx",
+        # "raw_uri": "obs://kep/reconstruct_test/raw/关于对XX县20XX年度反腐倡廉建设工作情况的考核报告.docx",
+        # "parsed_uri": "obs://kep/reconstruct_test/parsed/关于对XX县20XX年度反腐倡廉建设工作情况的考核报告.jsonl",
+        # "output_uri": "obs://kep/reconstructed/关于对XX县20XX年度反腐倡廉建设工作情况的考核报告_结果.docx",
 
         "obs_config": {
             "endpoint": "http://172.18.132.71:9000",
@@ -70,7 +70,7 @@ if __name__ == "__main__":
             "bucket": "kep",
             "temp_root": "temp",
             "keep_temp_on_failure": True,
-            "keep_temp_on_success": True,
+            "keep_temp_on_success": False,
             "ssl_verify": False,
         },
         "llm_service": {
@@ -78,17 +78,19 @@ if __name__ == "__main__":
             "api_key": "Bearer sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
             "model_name": "Qwen/Qwen3-32B",
             # "timeout":300,
-            "uid":111,
-            "gid":222
+            # "uid":111,
+            # "gid":222
 
         },
         "vl_service": {
             "base_url": "https://api.siliconflow.cn/v1/chat/completions",
             "api_key": "Bearer sk-piejpyvjrgkgqvfyggniqrfvdgicejhubzqxqhfezopbdyxm",
             "model_name": "Qwen/Qwen3-VL-32B-Instruct",
-            "timeout":300,
-            "uid":111,
-            "gid":222
+            "timeout":120,
+            # "uid":111,
+            # "gid":222
+            "max_concurrency": "3",
+            "full_pdf_timeout": "1800"
         },
     }
     print(json.dumps(run(demo_inputs), ensure_ascii=False, indent=2))

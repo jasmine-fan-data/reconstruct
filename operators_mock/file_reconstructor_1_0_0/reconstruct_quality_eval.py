@@ -859,6 +859,7 @@ def run_quality_eval_for_reconstruct(
     output_dir: Union[str, Path],
     overrides: Optional[Dict[str, Any]] = None,
     fallback_reference_text: str = "",
+    manual_check_reason: str = "",
 ) -> Dict[str, Any]:
     """质量评估对外入口，合并默认配置并返回摘要或异常失败信息。"""
     try:
@@ -872,6 +873,20 @@ def run_quality_eval_for_reconstruct(
             config=config,
             fallback_reference_text=fallback_reference_text,
         )
+        reason = str(manual_check_reason or "").strip()
+        if reason and report.get("decision_level") != "fail" and not report.get("hard_fail_reasons"):
+            reasons = list(report.get("manual_check_reasons") or [])
+            if reason not in reasons:
+                reasons.append(reason)
+            report["pass"] = False
+            report["manual_check"] = True
+            report["decision_level"] = "manual_check"
+            report["manual_check_reasons"] = reasons
+            report["decision_reason"] = "人工复核：" + "；".join(reasons) + "。"
+            paths = report.get("paths") if isinstance(report.get("paths"), dict) else {}
+            report_path = str(paths.get("report") or "")
+            if report_path:
+                write_json(Path(report_path), report)
         return summarize_quality_report(report)
     except Exception as exc:
         logger.exception("reconstruct quality evaluation failed")

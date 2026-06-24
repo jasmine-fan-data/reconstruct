@@ -11,11 +11,12 @@
 """
 
 import copy
+import hashlib
 import json
 import os
 import re
 import shutil
-import subprocess
+import time
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
@@ -26,10 +27,14 @@ from docx import Document
 
 from annotator_remote import (
     build_vl_page_messages,
+    get_pdf_page_count,
+    is_retryable_request_error,
     is_vl_page_payload,
     normalize_vl_page_result,
+    post_json_once,
     post_json_with_retry,
     render_pdf_pages,
+    run_page_batch,
     strip_code_fences,
 )
 from annotator_rules import (
@@ -47,6 +52,7 @@ from annotator_rules import (
     titles_match,
 )
 from log import init_logger
+import docx_pipeline
 import title_pipeline
 import vl_enrichment
 from jsonl_layout import (
@@ -65,7 +71,14 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_ENV_VAR = "FILE_RECONSTRUCT_CONFIG_PATH"
-SUPPORTED_EXTENSIONS = {".doc", ".docx", ".pdf", ".txt"}
+SUPPORTED_EXTENSIONS = {".docx", ".pdf", ".txt"}
+TASK_ID_PATTERN = re.compile(r"^[\w-]+$", re.UNICODE)
+TASK_MARKER_FILENAME = ".file_reconstructor_task"
+TASK_SANDBOX_PREFIX_LENGTH = 24
+TASK_SANDBOX_HASH_LENGTH = 8
+TASK_SANDBOX_RUN_ID_LENGTH = 16
+WINDOWS_PATH_LIMIT = 259
+MINIO_TEMP_SUFFIX_RESERVE = 44
 VL_PAGE_PARSE_ATTEMPTS = 2
 VL_RAW_RESPONSE_PREVIEW_LIMIT = 2000
 PDF_TEXT_MIN_CHARS = 500
@@ -79,16 +92,18 @@ LOCAL_VL_SHORT_PAGE_TEXT_LEN = vl_enrichment.LOCAL_VL_SHORT_PAGE_TEXT_LEN
 LOCAL_VL_EMPTY_PAGE_TEXT_LEN = vl_enrichment.LOCAL_VL_EMPTY_PAGE_TEXT_LEN
 LOCAL_VL_BODY_SUPPLEMENT_TEXT_LEN = vl_enrichment.LOCAL_VL_BODY_SUPPLEMENT_TEXT_LEN
 LLM_CANDIDATE_LIMIT = title_pipeline.LLM_CANDIDATE_LIMIT
-LLM_CANDIDATE_FILTER_TRIGGER = title_pipeline.LLM_CANDIDATE_FILTER_TRIGGER
 LLM_RESERVED_JSONL_MAIN_LIMIT = title_pipeline.LLM_RESERVED_JSONL_MAIN_LIMIT
 LLM_CONTEXT_LIMIT = title_pipeline.LLM_CONTEXT_LIMIT
 LLM_STRONG_TITLE_PATTERNS = title_pipeline.LLM_STRONG_TITLE_PATTERNS
 BASE_RUNTIME_CONFIG: Dict[str, Any] = {
-    "conversion": {
-        "preferred_pdf_backend": "docx2pdf",
-        "libreoffice_cmd": "soffice",
+    "llm": {
         "timeout": 180,
-    }
+    },
+    "vl": {
+        "timeout": 120,
+        "max_concurrency": 3,
+        "full_pdf_timeout": 1800,
+    },
 }
 OBS_CONFIG_KEYS = {
     "endpoint",
@@ -114,9 +129,6 @@ DEFAULT_LLM_PROMPT = """
 - title：候选文本
 - rule_level：编号/文本规则初判层级，不能机械照搬
 - layout_level_hint：视觉版面层级参考，不能机械照搬
-- prev_title/next_title：相邻候选标题，仅用于辅助判断并列或父子关系
-- prev_level_hint/next_level_hint：相邻候选的规则初判层级
-- prev_layout_level_hint/next_layout_level_hint：相邻候选的视觉层级参考
 - section_scope_hint：版面作用域参考，可为 main / local / parallel_topic / 空
 - context_before/context_after：截断后的前后文
 - source_type：来源，如 pdf_layout_visual / pdf_layout_weak_visual / pdf_layout_semantic_heading / text
@@ -139,6 +151,7 @@ DEFAULT_LLM_PROMPT = """
 - 不要把大量标题统一判成同一层级；应结合编号形式、视觉信号、上下文和候选顺序形成合理树。
 - 相同编号格式或同一视觉样式的并列标题应保持同级。
 - 连续标题可能来自 PDF/JSONL 版面排序，不要仅因中间无正文就改变层级；如果后一个标题视觉更弱、编号更细、语义明显属于前一个标题下的子主题，则可以判为下级。
+- 候选数组已按文档阅读顺序排列，可根据相邻数组元素判断并列或父子关系。
 - 完整正文句子、表格项、纯数字、金额、百分比、页眉页脚、日期落款不要作为标题。
 
 输出要求：
@@ -247,30 +260,135 @@ def load_config() -> Dict[str, Any]:
 def build_task_id(raw_uri: str, task_id: Optional[str] = None) -> str:
     """为单任务构造稳定的任务标识。"""
     if task_id:
-        return str(task_id)
+        explicit_task_id = str(task_id)
+        if not TASK_ID_PATTERN.fullmatch(explicit_task_id):
+            raise ValueError(
+                "invalid task_id: only letters, numbers, Chinese characters, underscores and hyphens are allowed"
+            )
+        return explicit_task_id
     stem = Path(str(raw_uri or "")).stem or "task"
     safe_stem = "".join(ch if ch.isalnum() else "_" for ch in stem).strip("_") or "task"
     suffix = uuid.uuid5(uuid.NAMESPACE_URL, str(raw_uri or uuid.uuid4().hex)).hex[:12]
     return f"file_reconstruct_{safe_stem}_{suffix}"
 
 
-def build_local_paths(temp_root: str, task_id: str, raw_uri: str) -> Dict[str, str]:
+def build_sandbox_name(task_id: str, run_id: str) -> str:
+    """为本地任务沙箱生成固定上限且可追踪的目录名。"""
+    prefix = task_id[:TASK_SANDBOX_PREFIX_LENGTH]
+    task_hash = hashlib.sha256(task_id.encode("utf-8")).hexdigest()[:TASK_SANDBOX_HASH_LENGTH]
+    short_run_id = run_id[:TASK_SANDBOX_RUN_ID_LENGTH]
+    return f"{prefix}_{task_hash}_{short_run_id}"
+
+
+def validate_minio_download_path(local_path: str, path_limit: Optional[int] = None) -> None:
+    """为 MinIO 下载临时后缀预留空间，避免 Windows 长路径报错。"""
+    effective_limit = WINDOWS_PATH_LIMIT if path_limit is None and os.name == "nt" else path_limit
+    if effective_limit is None:
+        return
+    estimated_length = len(os.path.abspath(local_path)) + MINIO_TEMP_SUFFIX_RESERVE
+    if estimated_length > effective_limit:
+        raise ValueError(
+            "local download path is too long for Windows/MinIO "
+            f"(estimated={estimated_length}, limit={effective_limit}); "
+            "shorten temp_root or source file name"
+        )
+
+
+def build_local_paths(
+    temp_root: str,
+    task_id: str,
+    raw_uri: str,
+    parsed_uri: str = "",
+) -> Dict[str, str]:
     """构造单任务使用的本地临时目录结构。"""
+    if not TASK_ID_PATTERN.fullmatch(str(task_id or "")):
+        raise ValueError(f"invalid task_id: {task_id!r}")
     raw_name = Path(raw_uri).name
+    parsed_name = ""
+    if parsed_uri:
+        _, parsed_key = parse_obs_uri(parsed_uri)
+        parsed_name = Path(parsed_key).name or f"{Path(raw_name).stem}.json"
+        if not Path(parsed_name).suffix:
+            parsed_name = f"{parsed_name}.json"
+        if parsed_name.lower() == raw_name.lower():
+            parsed_name = f"parsed_{parsed_name}"
     root = Path(temp_root)
     if not root.is_absolute():
         root = Path(CURRENT_DIR) / root
-    task_root = root / task_id
+    root = root.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    run_id = uuid.uuid4().hex
+    sandbox_name = build_sandbox_name(task_id, run_id)
+    task_root = root / sandbox_name
     input_dir = task_root / "input"
     output_dir = task_root / "output"
-    input_dir.mkdir(parents=True, exist_ok=True)
+    raw_path = input_dir / raw_name
+    parsed_path = input_dir / parsed_name if parsed_name else None
+    validate_minio_download_path(str(raw_path))
+    if parsed_path:
+        validate_minio_download_path(str(parsed_path))
+    input_dir.mkdir(parents=True, exist_ok=False)
     output_dir.mkdir(parents=True, exist_ok=True)
+    marker = {
+        "task_id": task_id,
+        "run_id": run_id,
+        "sandbox_name": sandbox_name,
+    }
+    (task_root / TASK_MARKER_FILENAME).write_text(
+        json.dumps(marker, ensure_ascii=False),
+        encoding="utf-8",
+    )
     return {
+        "temp_root": str(root),
         "task_root": str(task_root),
+        "task_id": task_id,
+        "run_id": run_id,
+        "sandbox_name": sandbox_name,
         "input_dir": str(input_dir),
         "output_dir": str(output_dir),
-        "raw_path": str(input_dir / raw_name),
+        "raw_path": str(raw_path),
+        "parsed_path": str(parsed_path) if parsed_path else "",
     }
+
+
+def cleanup_task_directory(local_paths: Dict[str, str]) -> bool:
+    """仅删除当前算子创建且位于临时根目录中的任务沙箱。"""
+    try:
+        temp_root = Path(local_paths["temp_root"]).resolve()
+        task_root = Path(local_paths["task_root"]).resolve()
+        task_id = str(local_paths["task_id"])
+        run_id = str(local_paths["run_id"])
+        sandbox_name = str(local_paths["sandbox_name"])
+        expected_name = build_sandbox_name(task_id, run_id)
+        marker_path = task_root / TASK_MARKER_FILENAME
+        marker = json.loads(marker_path.read_text(encoding="utf-8"))
+
+        relative_path = task_root.relative_to(temp_root)
+        if (
+            task_root == temp_root
+            or task_root == Path(task_root.anchor)
+            or len(relative_path.parts) != 1
+            or sandbox_name != expected_name
+            or task_root.name != expected_name
+            or not TASK_ID_PATTERN.fullmatch(task_id)
+            or not marker_path.is_file()
+            or marker != {
+                "task_id": task_id,
+                "run_id": run_id,
+                "sandbox_name": sandbox_name,
+            }
+        ):
+            raise ValueError("task directory ownership validation failed")
+    except (KeyError, OSError, ValueError) as exc:
+        logger.error("refused unsafe task directory cleanup: paths=%s error=%s", local_paths, exc)
+        return False
+
+    try:
+        shutil.rmtree(task_root)
+        return True
+    except OSError as exc:
+        logger.warning("task directory cleanup failed: path=%s error=%s", task_root, exc)
+        return False
 
 
 def merge_obs_config(base_config: Dict[str, Any], inputs: Dict[str, Any]) -> Dict[str, Any]:
@@ -307,6 +425,8 @@ def apply_service_override(target: Dict[str, Any], override: Dict[str, Any]) -> 
         "model_name": "model",
         "model": "model",
         "timeout": "timeout",
+        "max_concurrency": "max_concurrency",
+        "full_pdf_timeout": "full_pdf_timeout",
     }.items():
         value = override.get(src_key)
         if value not in (None, ""):
@@ -446,12 +566,18 @@ def build_batch_child_inputs(
     return child_inputs
 
 
-def try_read_parsed_text(storage: ObsStorageClient, parsed_uri: str) -> Dict[str, Any]:
-    """读取 parsed 文本，不存在时回退为空字符串。"""
+def try_read_parsed_text(
+    storage: ObsStorageClient,
+    parsed_uri: str,
+    parsed_path: str,
+) -> Dict[str, Any]:
+    """下载并读取 parsed 文件，不存在时回退为空字符串。"""
     if not parsed_uri:
         return {"parsed_raw": "", "used_fallback_parsed": True}
     try:
-        return {"parsed_raw": storage.read_text(parsed_uri), "used_fallback_parsed": False}
+        local_path = storage.download_file(parsed_uri, parsed_path)
+        parsed_raw = Path(local_path).read_text(encoding="utf-8")
+        return {"parsed_raw": parsed_raw, "used_fallback_parsed": False}
     except Exception as exc:
         if getattr(exc, "code", "") == "NoSuchKey":
             logger.warning("parsed object missing, fallback to empty text: uri=%s", parsed_uri)
@@ -485,8 +611,10 @@ class FileAssetAnnotator:
         self.text_splits: List[Dict[str, str]] = []
         self.candidates: List[Dict[str, Union[str, int, float, None]]] = []
         self.layout_structured_lines: List[Dict[str, Any]] = []
+        self.docx_paragraphs: List[Dict[str, Any]] = []
         self.outline_tree: List[Dict[str, Union[str, int, list]]] = []
         self.document_title = ""
+        self.quality_manual_check_reason = ""
         self.temp_dir = os.path.abspath(result_dir)
         self.work_dir = os.path.join(self.temp_dir, self.file_name)
         os.makedirs(self.temp_dir, exist_ok=True)
@@ -615,7 +743,6 @@ class FileAssetAnnotator:
         *,
         require_vl: bool = False,
         require_llm: bool = False,
-        require_conversion: bool = False,
     ) -> bool:
         """对运行所需配置做前置校验。
 
@@ -624,8 +751,6 @@ class FileAssetAnnotator:
         """
         if require_vl and not self.get_config_value("vl", "endpoint"):
             raise RuntimeError("missing required config: vl.endpoint")
-        if require_conversion and not self.get_config_value("conversion", "libreoffice_cmd"):
-            raise RuntimeError("missing required config: conversion.libreoffice_cmd")
         if require_llm and not self.get_config_value("llm", "endpoint"):
             logger.info(f"task-[{self.doc_uuid}] llm.endpoint missing, using rule fallback")
             return False
@@ -637,7 +762,7 @@ class FileAssetAnnotator:
         if not os.path.exists(path):
             raise FileNotFoundError(f"文件不存在: {path}")
         ext = Path(path).suffix.lower()
-        return ext.lstrip(".") if ext in {".doc", ".docx", ".pdf", ".txt"} else "unknown"
+        return ext.lstrip(".") if ext in SUPPORTED_EXTENSIONS else "unknown"
 
     def resolve_sidecar_path(self, source_path: Optional[str] = None) -> Optional[str]:
         """查找与源文件同名的 sidecar 文本或 JSON。"""
@@ -745,11 +870,11 @@ class FileAssetAnnotator:
         """
         if self.detect_file_type(self.working_docx_path) != "docx":
             return ""
-        doc = Document(self.working_docx_path)
+        paragraphs = getattr(self, "docx_paragraphs", None) or docx_pipeline.extract_docx_paragraphs(self.working_docx_path)
         return "\n".join(
-            paragraph.text.strip()
-            for paragraph in doc.paragraphs
-            if paragraph.text.strip()
+            str(paragraph.get("text", "")).strip()
+            for paragraph in paragraphs
+            if str(paragraph.get("text", "")).strip()
         )
 
     def extract_docx_document_title(self, docx_path: Optional[str] = None) -> str:
@@ -757,39 +882,14 @@ class FileAssetAnnotator:
         path = docx_path or self.working_docx_path
         if self.detect_file_type(path) != "docx":
             return ""
-        doc = Document(path)
-        for paragraph in doc.paragraphs:
-            text = paragraph.text.strip()
-            if not text:
-                continue
-            style_name = (paragraph.style.name or "").strip().lower()
-            if style_name in {"title", "标题", "标题 title"}:
-                return text
-        return ""
+        paragraphs = getattr(self, "docx_paragraphs", None) or docx_pipeline.extract_docx_paragraphs(path)
+        return docx_pipeline.extract_document_title(paragraphs)
 
     def extract_docx_toc(self, docx_path: Optional[str] = None) -> List[Dict[str, Union[str, int]]]:
         """从 docx 的 Heading 样式中直接提取目录树。"""
         path = docx_path or self.working_docx_path
-        doc = Document(path)
-        heading_patterns = [
-            (r"(heading|标题)[ _]1", 1),
-            (r"(heading|标题)[ _]2", 2),
-            (r"(heading|标题)[ _]3", 3),
-            (r"(heading|标题)[ _]4", 4),
-            (r"(heading|标题)[ _]5", 5),
-            (r"(heading|标题)[ _]6", 6),
-        ]
-        toc = []
-        for paragraph in doc.paragraphs:
-            text = paragraph.text.strip()
-            if not text or re.search(r".*	.*\d+$", text) or re.fullmatch(r"\d+", text):
-                continue
-            style_name = (paragraph.style.name or "").lower()
-            for pattern, level in heading_patterns:
-                if re.search(pattern, style_name):
-                    toc.append({"title": text, "level": level})
-                    break
-        return toc
+        paragraphs = getattr(self, "docx_paragraphs", None) or docx_pipeline.extract_docx_paragraphs(path)
+        return docx_pipeline.extract_heading_toc(paragraphs)
 
     @staticmethod
     def has_at_least_n_levels(n: int, toc: List[Dict[str, Union[str, int]]]) -> bool:
@@ -806,68 +906,6 @@ class FileAssetAnnotator:
                 f" start_reason={meta.get('start_reason') or 'unknown'}"
             )
         return structured_lines
-
-    def convert_doc_to_docx(self, source_path: str) -> str:
-        """将老式 doc 转成 docx，统一后续处理入口。"""
-        self.validate_runtime_config(require_conversion=True)
-        libreoffice_cmd = self.get_config_value("conversion", "libreoffice_cmd")
-        timeout = self.get_config_int("conversion", "timeout")
-        command = [libreoffice_cmd, "--headless", "--convert-to", "docx", "--outdir", self.work_dir, source_path]
-        subprocess.run(command, check=True, capture_output=True, text=True, timeout=timeout)
-        converted_path = os.path.join(self.work_dir, f"{Path(source_path).stem}.docx")
-        if not os.path.exists(converted_path):
-            raise RuntimeError(f"converted docx not found: {converted_path}")
-        return converted_path
-
-    def try_docx2pdf_backend(self, source_path: str, output_path: str) -> bool:
-        """优先尝试使用 docx2pdf 进行转换。"""
-        try:
-            from docx2pdf import convert  # type: ignore
-        except ImportError:
-            return False
-        try:
-            convert(source_path, output_path)
-        except Exception as exc:
-            logger.warning(f"task-[{self.doc_uuid}] docx2pdf failed: {exc}")
-            return False
-        return os.path.exists(output_path)
-
-    def try_libreoffice_pdf_backend(self, source_path: str, output_path: str) -> bool:
-        """当 docx2pdf 不可用或失败时，回退到 LibreOffice。"""
-        self.validate_runtime_config(require_conversion=True)
-        libreoffice_cmd = self.get_config_value("conversion", "libreoffice_cmd")
-        timeout = self.get_config_int("conversion", "timeout")
-        command = [libreoffice_cmd, "--headless", "--convert-to", "pdf", "--outdir", self.work_dir, source_path]
-        try:
-            subprocess.run(command, check=True, capture_output=True, text=True, timeout=timeout)
-        except Exception as exc:
-            logger.warning(f"task-[{self.doc_uuid}] libreoffice pdf failed: {exc}")
-            return False
-        return os.path.exists(output_path)
-
-    def convert_docx_to_pdf(self, source_path: str) -> Optional[str]:
-        """把无层级 docx 转成 pdf，供页图 + VL fallback 使用。"""
-        output_path = os.path.join(self.work_dir, f"{Path(source_path).stem}.pdf")
-        preferred = str(self.get_config_value("conversion", "preferred_pdf_backend") or "").strip().lower()
-        if preferred == "libreoffice":
-            backends = ["libreoffice", "docx2pdf"]
-        elif preferred == "docx2pdf":
-            backends = ["docx2pdf", "libreoffice"]
-        else:
-            logger.warning(
-                f"task-[{self.doc_uuid}] conversion.preferred_pdf_backend missing or invalid, trying both backends"
-            )
-            backends = ["docx2pdf", "libreoffice"]
-        for backend in backends:
-            ok = (
-                self.try_docx2pdf_backend(source_path, output_path)
-                if backend == "docx2pdf"
-                else self.try_libreoffice_pdf_backend(source_path, output_path)
-            )
-            if ok:
-                logger.info(f"task-[{self.doc_uuid}] docx->pdf succeeded via {backend}")
-                return output_path
-        return None
 
     def build_vl_page_messages(self, image_url: str, page_number: int) -> List[Dict]:
         """从配置读取 VL prompt，并组装成标准多模态消息。"""
@@ -1197,9 +1235,12 @@ class FileAssetAnnotator:
     ) -> Dict[str, object]:
         """解析单页 VL 结果；失败后重试，再失败则降级为 PDF 纯文本。"""
         page_number = int(page["page_number"])
+        started_at = time.monotonic()
         last_error = ""
+        raw_response = ""
+        attempts = 0
         for attempt in range(1, VL_PAGE_PARSE_ATTEMPTS + 1):
-            raw_response = ""
+            attempts = attempt
             try:
                 payload = {
                     "model": model,
@@ -1208,24 +1249,29 @@ class FileAssetAnnotator:
                     "include_reasoning": False,
                     "chat_template_kwargs": {"enable_thinking": False}
                 }
-                response = post_json_with_retry(endpoint, payload, headers, timeout)
+                response = post_json_once(endpoint, payload, headers, timeout)
                 try:
                     content = response.json().get("choices", [{}])[0].get("message", {}).get("content", "")
                     raw_response = content
                 except Exception:
                     raw_response = getattr(response, "text", "")
                     raise
-                return normalize_vl_page_result(page_number, content, MAX_HEADING_LEVEL)
-            except Exception as exc:
-                last_error = str(exc)
-                fallback_action = "retry" if attempt < VL_PAGE_PARSE_ATTEMPTS else "pending_fallback"
+                result = normalize_vl_page_result(page_number, content, MAX_HEADING_LEVEL)
                 diagnostics.append({
                     "page_number": page_number,
-                    "attempt": attempt,
-                    "error": last_error,
-                    "raw_response_preview": self.preview_raw_response(raw_response),
-                    "fallback_action": fallback_action,
+                    "timeout": timeout,
+                    "attempts": attempts,
+                    "status": "success",
+                    "elapsed_seconds": round(time.monotonic() - started_at, 3),
+                    "error": "",
+                    "raw_response_preview": "",
+                    "fallback_action": "",
                 })
+                return result
+            except Exception as exc:
+                last_error = str(exc)
+                should_retry = attempt < VL_PAGE_PARSE_ATTEMPTS and is_retryable_request_error(exc)
+                fallback_action = "retry" if should_retry else "pending_fallback"
                 logger.warning(
                     "task-[%s] %s vl page parse failed: page=%s attempt=%s/%s action=%s error=%s",
                     self.doc_uuid,
@@ -1236,11 +1282,21 @@ class FileAssetAnnotator:
                     fallback_action,
                     last_error,
                 )
+                if not should_retry:
+                    break
 
         fallback_text = self.extract_pdf_page_text(pdf_path, page_number)
         fallback_action = "pdf_text_fallback" if fallback_text else "skip_empty_page"
-        if diagnostics:
-            diagnostics[-1]["fallback_action"] = fallback_action
+        diagnostics.append({
+            "page_number": page_number,
+            "timeout": timeout,
+            "attempts": attempts,
+            "status": "fallback" if fallback_text else "failed",
+            "elapsed_seconds": round(time.monotonic() - started_at, 3),
+            "error": last_error,
+            "raw_response_preview": self.preview_raw_response(raw_response),
+            "fallback_action": fallback_action,
+        })
         logger.warning(
             "task-[%s] %s vl page fallback applied: page=%s action=%s text_len=%s last_error=%s",
             self.doc_uuid,
@@ -1280,19 +1336,110 @@ class FileAssetAnnotator:
 
         endpoint = self.get_config_value("vl", "endpoint")
         headers = self.get_config_value("vl", "headers") or {}
-        timeout = self.get_config_int("vl", "timeout") or self.get_config_int("conversion", "timeout")
+        timeout = self.get_config_int("vl", "timeout") or 120
+        max_concurrency = max(1, min(5, self.get_config_int("vl", "max_concurrency") or 3))
+        full_pdf_timeout = max(1, self.get_config_int("vl", "full_pdf_timeout") or 1800)
         model = self.get_config_value("vl", "model")
-        page_images = render_pdf_pages(pdf_path) if page_numbers is None else render_pdf_pages(pdf_path, page_numbers=page_numbers)
+        requested_pages = (
+            list(range(1, get_pdf_page_count(pdf_path) + 1))
+            if page_numbers is None
+            else sorted({
+                int(page_number)
+                for page_number in page_numbers
+                if isinstance(page_number, int) and page_number > 0
+            })
+        )
+        is_full_pdf = page_numbers is None
+        started_at = time.monotonic()
         page_results: List[Dict[str, object]] = []
         diagnostics: List[Dict[str, object]] = []
+        processed_pages: set[int] = set()
 
-        for page in page_images:
-            page_results.append(
-                self.parse_single_vl_page(pdf_path, page, endpoint, headers, timeout, model, diagnostics)
+        def parse_rendered_page(
+            page: Dict[str, Union[int, str]],
+        ) -> Tuple[Dict[str, object], List[Dict[str, object]]]:
+            page_diagnostics: List[Dict[str, object]] = []
+            result = self.parse_single_vl_page(
+                pdf_path, page, endpoint, headers, timeout, model, page_diagnostics,
             )
+            return result, page_diagnostics
+
+        for batch_start in range(0, len(requested_pages), max_concurrency):
+            if is_full_pdf and time.monotonic() - started_at >= full_pdf_timeout:
+                break
+            batch_numbers = requested_pages[batch_start:batch_start + max_concurrency]
+            batch_started_at = time.monotonic()
+            try:
+                page_images = render_pdf_pages(pdf_path, page_numbers=batch_numbers)
+                batch_results, batch_diagnostics = run_page_batch(
+                    page_images,
+                    max_concurrency,
+                    parse_rendered_page,
+                )
+                page_results.extend(batch_results)
+                diagnostics.extend(batch_diagnostics)
+                processed_pages.update(
+                    int(item.get("page_number", 0) or 0)
+                    for item in batch_results
+                )
+            except Exception as exc:
+                logger.warning(
+                    "task-[%s] %s vl batch failed: pages=%s error=%s",
+                    self.doc_uuid,
+                    self.file_name,
+                    batch_numbers,
+                    exc,
+                )
+                for page_number in batch_numbers:
+                    fallback_text = self.extract_pdf_page_text(pdf_path, page_number)
+                    fallback_action = "pdf_text_fallback" if fallback_text else "skip_empty_page"
+                    page_results.append(self.build_vl_fallback_page(page_number, fallback_text))
+                    diagnostics.append({
+                        "page_number": page_number,
+                        "timeout": timeout,
+                        "attempts": 0,
+                        "status": "fallback" if fallback_text else "failed",
+                        "elapsed_seconds": round(time.monotonic() - batch_started_at, 3),
+                        "error": str(exc),
+                        "raw_response_preview": "",
+                        "fallback_action": fallback_action,
+                    })
+                    processed_pages.add(page_number)
+
+        unprocessed_pages = [page for page in requested_pages if page not in processed_pages]
+        budget_elapsed = round(time.monotonic() - started_at, 3)
+        for page_number in unprocessed_pages if is_full_pdf else []:
+            fallback_text = self.extract_pdf_page_text(pdf_path, page_number)
+            fallback_action = "pdf_text_fallback" if fallback_text else "skip_empty_page"
+            page_results.append(self.build_vl_fallback_page(page_number, fallback_text))
+            diagnostics.append({
+                "page_number": page_number,
+                "timeout": timeout,
+                "attempts": 0,
+                "status": "budget_exceeded",
+                "elapsed_seconds": budget_elapsed,
+                "error": "full PDF VL time budget exceeded",
+                "raw_response_preview": "",
+                "fallback_action": "full_pdf_budget_exceeded",
+                "text_fallback_action": fallback_action,
+            })
 
         if diagnostics:
+            diagnostics.sort(key=lambda item: int(item.get("page_number", 0) or 0))
             self.save_json(self.vl_diagnostics_path, diagnostics)
+        page_results.sort(key=lambda item: int(item.get("page_number", 0) or 0))
+        failed_count = sum(1 for item in diagnostics if item.get("status") in {"failed", "budget_exceeded"})
+        fallback_count = sum(1 for item in diagnostics if item.get("status") == "fallback")
+        logger.info(
+            "task-[%s] %s vl pages finished: total=%s completed=%s fallback=%s failed_or_unprocessed=%s elapsed_seconds=%.3f",
+            self.doc_uuid,
+            self.file_name,
+            len(requested_pages),
+            len(requested_pages) - len(unprocessed_pages),
+            fallback_count,
+            failed_count,
+            time.monotonic() - started_at,
+        )
         return page_results
 
     def build_text_from_vl_pages(self, page_results: List[Dict[str, object]]) -> str:
@@ -1629,66 +1776,69 @@ class FileAssetAnnotator:
         )
         return candidates
 
-    def paragraph_features(self, paragraph) -> Dict[str, Union[str, bool, float, None]]:
-        """提取 docx 段落的文本和样式特征。"""
-        runs = [run for run in paragraph.runs if run.text.strip()]
-        font_sizes = [run.font.size.pt for run in runs if run.font.size]
-        return {
-            "text": paragraph.text.strip(),
-            "style_name": paragraph.style.name or "",
-            "bold": any(run.bold for run in runs),
-            "font_size": max(font_sizes) if font_sizes else None,
-        }
-
     def parse_native_docx_candidates(self, docx_path: str) -> List[Dict[str, Union[str, int, float, None]]]:
         """从无层级 docx 原生段落中抽取标题候选。"""
-        doc = Document(docx_path)
-        paragraphs = [self.paragraph_features(paragraph) for paragraph in doc.paragraphs if paragraph.text.strip()]
-        texts = [str(paragraph["text"]) for paragraph in paragraphs]
-        font_sizes = [paragraph["font_size"] for paragraph in paragraphs if paragraph["font_size"]]
-        avg_font_size = sum(font_sizes) / len(font_sizes) if font_sizes else None
-        has_primary_markers = any(re.match(r"^[一二三四五六七八九十百]+[、\.]", text) for text in texts)
-        candidates = []
-        filtered_count = 0
-        for index, paragraph in enumerate(paragraphs):
-            text = str(paragraph["text"]).strip()
-            prev_line = texts[index - 1] if index > 0 else ""
-            next_line = texts[index + 1] if index + 1 < len(texts) else ""
-            rule_level = infer_title_level(text, prefer_nested_numeric=has_primary_markers)
-            style_name = str(paragraph["style_name"]).lower()
-            style_signal = style_name not in {"normal", "正文", ""}
-            size_signal = bool(avg_font_size and paragraph["font_size"] and paragraph["font_size"] >= avg_font_size + 1)
-            if is_likely_body_sentence(text) and not (paragraph["bold"] or style_signal or size_signal):
-                filtered_count += 1
-                continue
-            if rule_level <= 0 and not (is_title_line(text, prev_line, next_line) or paragraph["bold"] or style_signal or size_signal):
-                continue
-            if style_name in {"normal", "正文", ""} and not (paragraph["bold"] or style_signal or size_signal) and rule_level <= 0:
-                filtered_count += 1
-                continue
-            context_before, context_after = self.build_candidate_context(texts, index)
-            candidates.append({
-                "title": text,
-                "rule_level": rule_level or 1,
-                "context_before": context_before,
-                "context_after": context_after,
-                "source_type": "docx_native",
-                "page_number": None,
-                "bbox": None,
-                "style_name": paragraph["style_name"],
-            })
+        paragraphs = docx_pipeline.extract_docx_paragraphs(docx_path)
+        candidates = docx_pipeline.build_native_title_candidates(paragraphs)
+        filtered_count = len(paragraphs) - len(candidates)
         self.candidates = candidates
         self.save_json(self.candidates_path, candidates)
         logger.info(f"task-[{self.doc_uuid}] {self.file_name} native docx candidates={len(candidates)} filtered_body={filtered_count}")
         return candidates
 
-    def should_fallback_docx_to_vl(self, native_candidates: List[Dict[str, Union[str, int, float, None]]], docx_path: str) -> bool:
-        """判断无层级 docx 是否需要继续回退到页图 + VL。"""
-        doc = Document(docx_path)
-        non_empty = [paragraph.text.strip() for paragraph in doc.paragraphs if paragraph.text.strip()]
-        if len(native_candidates) < 2 or not non_empty:
-            return True
-        return len(native_candidates) / max(len(non_empty), 1) < 0.03
+    def run_native_docx_strategy(self) -> bool:
+        """使用 DOCX 原生段落重构，并以平台 JSONL heading 增强标题候选。"""
+        paragraphs = getattr(self, "docx_paragraphs", None) or docx_pipeline.extract_docx_paragraphs(self.working_docx_path)
+        self.docx_paragraphs = paragraphs
+        structured_lines = docx_pipeline.build_docx_structured_lines(paragraphs)
+        native_candidates = docx_pipeline.build_native_title_candidates(paragraphs)
+        jsonl_candidates = (
+            build_title_candidates_from_jsonl(self.parsed_payload)
+            if is_jsonl_element_list(self.parsed_payload)
+            else []
+        )
+        candidates, merge_stats = docx_pipeline.merge_jsonl_heading_candidates(
+            paragraphs,
+            native_candidates,
+            jsonl_candidates,
+        )
+
+        self.parsed_file_str = "\n".join(item["text"] for item in structured_lines)
+        self.layout_structured_lines = structured_lines
+        self.candidates = candidates
+        self.save_json(self.candidates_path, candidates)
+        logger.info(
+            "task-[%s] %s native docx merge: paragraphs=%s native_candidates=%s "
+            "jsonl_headings=%s candidates=%s matched=%s added=%s merged=%s "
+            "unmatched=%s ambiguous=%s",
+            self.doc_uuid,
+            self.file_name,
+            len(paragraphs),
+            len(native_candidates),
+            len(jsonl_candidates),
+            len(candidates),
+            merge_stats["matched"],
+            merge_stats["added"],
+            merge_stats["merged"],
+            merge_stats["unmatched"],
+            merge_stats["ambiguous"],
+        )
+        if candidates:
+            return self.run_text_or_candidate_strategy(candidates, structured_lines=structured_lines)
+
+        self.quality_manual_check_reason = "未识别到可信章节标题"
+        self.useful_llm_response = []
+        self.annotate_result = [
+            {"content": item["text"], "level": "para"}
+            for item in structured_lines
+        ]
+        self.save_json(self.useful_response_path, self.useful_llm_response)
+        logger.warning(
+            "task-[%s] %s no trusted docx headings, preserving native paragraphs",
+            self.doc_uuid,
+            self.file_name,
+        )
+        return self.finalize_output()
 
     @staticmethod
     def is_strong_title_candidate(title: str) -> bool:
@@ -1763,20 +1913,12 @@ class FileAssetAnnotator:
         """把统一候选结构转成远端 LLM 的 messages。"""
         serialized = []
         for index, candidate in enumerate(candidates, 1):
-            prev_candidate = candidates[index - 2] if index > 1 else {}
-            next_candidate = candidates[index] if index < len(candidates) else {}
             serialized.append({
                 "idx": index,
                 "title": candidate["title"],
                 "rule_level": candidate.get("rule_level", 0),
                 "layout_level_hint": candidate.get("layout_level_hint", 0),
                 "section_scope_hint": candidate.get("section_scope_hint", ""),
-                "prev_title": prev_candidate.get("title", ""),
-                "next_title": next_candidate.get("title", ""),
-                "prev_level_hint": prev_candidate.get("rule_level", 0),
-                "next_level_hint": next_candidate.get("rule_level", 0),
-                "prev_layout_level_hint": prev_candidate.get("layout_level_hint", 0),
-                "next_layout_level_hint": next_candidate.get("layout_level_hint", 0),
                 "context_before": self.truncate_llm_context(candidate.get("context_before", "")),
                 "context_after": self.truncate_llm_context(candidate.get("context_after", "")),
                 "source_type": candidate.get("source_type", ""),
@@ -1808,7 +1950,7 @@ class FileAssetAnnotator:
             return []
         endpoint = self.get_config_value("llm", "endpoint")
         headers = self.get_config_value("llm", "headers") or {}
-        timeout = self.get_config_int("llm", "timeout") or self.get_config_int("conversion", "timeout")
+        timeout = self.get_config_int("llm", "timeout") or 180
         payload = {
             "model": self.get_config_value("llm", "model"),
             "messages": self.build_llm_messages(candidates),
@@ -2279,34 +2421,8 @@ class FileAssetAnnotator:
             self.parsed_file_str = self.build_text_from_vl_pages(page_results)
             return self.run_text_or_candidate_strategy(self.extract_title_candidates_from_vl_pages(page_results))
         if source_type == "docx":
-            self.ensure_parsed_text()
-            native_candidates = self.parse_native_docx_candidates(self.working_docx_path)
-            if native_candidates and not self.should_fallback_docx_to_vl(native_candidates, self.working_docx_path):
-                native_text = self.load_docx_native_text()
-                if native_text:
-                    self.parsed_file_str = native_text
-                return self.run_text_or_candidate_strategy(native_candidates)
-            pdf_path = self.convert_docx_to_pdf(self.working_docx_path)
-            if pdf_path:
-                page_results = self.parse_pages_with_vl(pdf_path)
-                self.parsed_payload = page_results
-                self.parsed_file_str = self.build_text_from_vl_pages(page_results)
-                return self.run_text_or_candidate_strategy(self.extract_title_candidates_from_vl_pages(page_results))
-            if native_candidates:
-                logger.warning(f"task-[{self.doc_uuid}] {self.file_name} docx->pdf or vl parsing failed, using native candidates")
-                native_text = self.load_docx_native_text()
-                if native_text:
-                    self.parsed_file_str = native_text
-                return self.run_text_or_candidate_strategy(native_candidates)
+            return self.run_native_docx_strategy()
         return False
-
-    def prepare_source_file(self) -> None:
-        """根据源文件类型准备实际参与重构的输入文件。"""
-        if self.detect_file_type(self.original_file_path) == "doc":
-            logger.info(f"task-[{self.doc_uuid}] {self.file_name} converting doc to docx")
-            self.working_docx_path = self.convert_doc_to_docx(self.original_file_path)
-        else:
-            self.working_docx_path = self.original_file_path
 
     def check_empty_doc(self) -> bool:
         """检查输出 docx 是否为空文档。"""
@@ -2319,8 +2435,8 @@ class FileAssetAnnotator:
     def annotate(self) -> bool:
         """执行单文档重构主流程。"""
         logger.info(f"task-[{self.doc_uuid}] {self.file_name} annotate start: source={self.original_file_path}")
-        self.prepare_source_file()
         if self.detect_file_type(self.working_docx_path) == "docx":
+            self.docx_paragraphs = docx_pipeline.extract_docx_paragraphs(self.working_docx_path)
             self.set_document_title(self.extract_docx_document_title(self.working_docx_path), "docx_title_style")
             toc = self.extract_docx_toc(self.working_docx_path)
             if self.has_at_least_n_levels(2, toc):
@@ -2347,8 +2463,14 @@ def run_single_task(inputs: Dict[str, Any], config: Optional[Dict[str, Any]] = N
     raw_uri = str(inputs.get("raw_uri") or "").strip()
     parsed_uri = str(inputs.get("parsed_uri") or "").strip()
     output_uri = str(inputs.get("output_uri") or "").strip()
-    task_id = build_task_id(raw_uri, str(inputs.get("task_id") or "").strip() or None)
-    local_paths = build_local_paths(str(obs_config.get("temp_root") or "temp"), task_id, raw_uri)
+    task_id_value = inputs.get("task_id")
+    task_id = build_task_id(raw_uri, None if task_id_value in (None, "") else str(task_id_value))
+    local_paths = build_local_paths(
+        str(obs_config.get("temp_root") or "temp"),
+        task_id,
+        raw_uri,
+        parsed_uri,
+    )
     keep_temp_on_failure = bool(obs_config.get("keep_temp_on_failure", True))
     keep_temp_on_success = bool(obs_config.get("keep_temp_on_success", False))
     runtime_config_path = write_runtime_config(local_paths["task_root"], runtime_config)
@@ -2359,18 +2481,24 @@ def run_single_task(inputs: Dict[str, Any], config: Optional[Dict[str, Any]] = N
         previous_config_path = os.environ.get(CONFIG_ENV_VAR, "")
         os.environ[CONFIG_ENV_VAR] = runtime_config_path
         raw_path = storage.download_file(raw_uri, local_paths["raw_path"])
-        parsed_result = try_read_parsed_text(storage, parsed_uri)
+        parsed_result = try_read_parsed_text(storage, parsed_uri, local_paths["parsed_path"])
         annotator = FileAssetAnnotator(raw_path, parsed_result["parsed_raw"], local_paths["output_dir"])
         if not annotator.annotate():
             raise RuntimeError(f"annotate failed for task {task_id}")
         if not Path(annotator.result_docx_path).exists():
             raise RuntimeError(f"result docx not found: {annotator.result_docx_path}")
         storage.upload_file(annotator.result_docx_path, output_uri)
+        quality_eval_kwargs: Dict[str, Any] = {
+            "annotate_result_path": annotator.annotate_result_path,
+            "raw_file_path": raw_path,
+            "output_dir": local_paths["output_dir"],
+            "fallback_reference_text": annotator.get_quality_reference_text(),
+        }
+        manual_check_reason = str(getattr(annotator, "quality_manual_check_reason", "") or "").strip()
+        if manual_check_reason:
+            quality_eval_kwargs["manual_check_reason"] = manual_check_reason
         quality_eval = run_quality_eval_for_reconstruct(
-            annotate_result_path=annotator.annotate_result_path,
-            raw_file_path=raw_path,
-            output_dir=local_paths["output_dir"],
-            fallback_reference_text=annotator.get_quality_reference_text(),
+            **quality_eval_kwargs,
         )
         logger.info("single task finished: task_id=%s uploaded=%s", task_id, output_uri)
         result = {
@@ -2383,11 +2511,11 @@ def run_single_task(inputs: Dict[str, Any], config: Optional[Dict[str, Any]] = N
         if keep_temp_on_success:
             logger.info("single task temp retained after success: task_id=%s temp_dir=%s", task_id, local_paths["task_root"])
         else:
-            shutil.rmtree(local_paths["task_root"], ignore_errors=True)
+            cleanup_task_directory(local_paths)
         return result
     except Exception:
         if not keep_temp_on_failure:
-            shutil.rmtree(local_paths["task_root"], ignore_errors=True)
+            cleanup_task_directory(local_paths)
         logger.exception("single task failed: task_id=%s", task_id)
         raise
     finally:
@@ -2410,7 +2538,8 @@ def run_batch_tasks(inputs: Dict[str, Any], config: Optional[Dict[str, Any]] = N
     raw_uri = str(inputs.get("raw_uri") or "").strip()
     parsed_uri = str(inputs.get("parsed_uri") or "").strip()
     output_uri = str(inputs.get("output_uri") or "").strip()
-    batch_task_id = build_task_id(raw_uri, str(inputs.get("task_id") or "").strip() or None)
+    task_id_value = inputs.get("task_id")
+    batch_task_id = build_task_id(raw_uri, None if task_id_value in (None, "") else str(task_id_value))
 
     raw_bucket, raw_prefix = split_obs_prefix(raw_uri)
     parsed_bucket, parsed_prefix = split_obs_prefix(parsed_uri) if parsed_uri else (raw_bucket, "")

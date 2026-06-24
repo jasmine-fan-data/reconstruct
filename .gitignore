@@ -16,6 +16,7 @@ operators_mock/reconstruct_archive/
 operators_mock/file_reconstructor_1_0_0/temp/
 .pytest_cache
 API.md
+!operators_mock/file_reconstructor_1_0_0/API.md
 run_model_eval.py
 *.json
 eval_reconstruct_chunks.py

@@ -45,11 +45,11 @@ def sanitize_xml_text(text: object) -> str:
 #
 # 规则覆盖顺序从“结构最强”到“结构较弱”：
 TITLE_PATTERNS = [
-    r"^第[一二三四五六七八九十百0-9]+[章节]", # - 第...章 / 第...节
+    r"^第[一二三四五六七八九十百0-9]+[章节条]", # - 第...章 / 第...节 / 第...条
     r"^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+[\s]*", # - 1.1.1.1 这类多级数字编号
     r"^[0-9]+\.[0-9]+\.[0-9]+[\s]*", # - 1.1.1
     r"^[0-9]+\.[0-9]+[\s]*", # - 1.1 
-    r"^[一二三四五六七八九十百0-9a-zA-Z]+[、,，\.\)）\s]*", # - 一、 / 1. / A) / a. 这类单层编号
+    r"^[一二三四五六七八九十百0-9a-zA-Z]+[、,，\.\)）]\s*", # - 一、 / 1. / A) / a. 这类单层编号
     r"^[（\(][一二三四五六七八九十百0-9a-zA-Z]+[\)）][\s]*", # - （一） / (1) 这类带括号编号
     r"^[\u2460-\u2473]", # - ① ② ③ 这类圈号编号
 ]
@@ -190,7 +190,7 @@ def extract_title_marker(text: str) -> Tuple[str, str]:
     if not raw:
         return "", ""
     patterns = [
-        ("chapter", r"^(第[\u4e00-\u9fff0-9]+[章节])\s*"),
+        ("chapter", r"^(第[\u4e00-\u9fff0-9]+[章节条])\s*"),
         ("nested_numeric", r"^((?:\d+\.){1,5}\d+)\.?\s*"),
         ("numeric", r"^(\d+)[\.\)\uff09]\s*"),
         ("alpha", r"^([A-Za-z])[\.\)\uff09]\s*"),
@@ -222,7 +222,7 @@ def remove_title_patterns(text: str, patterns: List[str]) -> str:
     """
     raw = str(text or "").strip().strip("$")
     match = re.match(
-        r"^(?:第[\u4e00-\u9fff0-9]+[章节]|(?:\d+\.){1,5}\d+\.?|\d+[\.\)\uff09]|[A-Za-z][\.\)\uff09]|[\u2460-\u2473])\s*",
+        r"^(?:第[\u4e00-\u9fff0-9]+[章节条]|(?:\d+\.){1,5}\d+\.?|\d+[\.\)\uff09]|[A-Za-z][\.\)\uff09]|[\u2460-\u2473])\s*",
         raw,
     )
     if match:
@@ -404,18 +404,17 @@ def is_likely_body_sentence(line: str) -> bool:
     - 有句末标点；
     - 有明显分句标点且整体长度不短。
 
-    但如果一行已经显式命中标题前缀规则，就不会在这里被压成正文。
+    编号只作为结构信号。判断正文特征时会先移除编号，避免长条款正文绕过过滤。
     """
     line = (line or "").strip().strip("$")
     if not line:
         return False
-    if matches_title_pattern(line):
+    content = remove_title_patterns(line, TITLE_PATTERNS) if extract_title_marker(line)[0] else line
+    if not content:
         return False
-    if len(line) > 40:
+    if has_sentence_punctuation(content):
         return True
-    if has_sentence_punctuation(line):
-        return True
-    if has_inline_clause_punctuation(line) and len(line) > 12:
+    if has_inline_clause_punctuation(content) and len(content) > 12:
         return True
     return False
 
@@ -439,11 +438,13 @@ def is_title_line(line: str, prev_line: str = "", next_line: str = "") -> bool:
     line = (line or "").strip().strip("$")
     prev_line = (prev_line or "").strip().strip("$")
     next_line = (next_line or "").strip().strip("$")
-    if not line or len(line) > 30:
+    if not line:
+        return False
+    if is_likely_body_sentence(line):
         return False
     if matches_title_pattern(line):
         return True
-    if is_likely_body_sentence(line):
+    if len(line) > 30:
         return False
     if re.search(r"[。，；！？=]", line) or re.search(r".*\t.*\d+$", line) or re.fullmatch(r"\d+", line):
         return False
@@ -574,6 +575,8 @@ def infer_title_level(title: str, prefer_nested_numeric: bool = False) -> int:
     title = title.strip().strip("$")
     if not title:
         return 0
+    if is_likely_body_sentence(title):
+        return 0
     marker_type, marker_value = extract_title_marker(title)
     if marker_type == "chapter":
         return 1
@@ -587,6 +590,4 @@ def infer_title_level(title: str, prefer_nested_numeric: bool = False) -> int:
         return 2
     if marker_type in {"alpha", "circled"}:
         return 2
-    if is_likely_body_sentence(title):
-        return 0
     return 0

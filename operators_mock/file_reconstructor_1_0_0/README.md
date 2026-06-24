@@ -6,7 +6,7 @@
 
 当前支持：
 
-- 输入文件类型：`doc`、`docx`、`pdf`、`txt`
+- 输入文件类型：`docx`、`pdf`、`txt`
 - 单任务模式：一次处理一个原始文件
 - 批量模式：按对象存储目录前缀批量处理多个原始文件
 - `parsed` 缺失时回退为空文本继续重构
@@ -16,7 +16,8 @@
 主要重构策略：
 
 - 有稳定标题层级的 `docx`：优先使用 Word 标题样式提取目录结构，并基于原生段落执行重构。
-- 无稳定标题层级的 `docx`、`pdf`、`txt`：走标题候选提取、VL/LLM/规则判级与正文切分链路。
+- 无稳定标题层级的 `docx`：以原生段落为正文主干，合并可唯一匹配的 JSONL heading，再进入 LLM/规则判级与正文切分。
+- `pdf`、`txt`：走各自的标题候选提取、LLM/规则判级与正文切分链路；VL 仅用于 PDF。
 
 ## 重构流程
 
@@ -24,9 +25,9 @@
 flowchart TD
     A["接收任务并下载文件"] --> B{"文档类型"}
 
-    B -->|"DOC / DOCX"| C{"有稳定原生标题层级?"}
+    B -->|"DOCX"| C{"有稳定原生标题层级?"}
     C -->|"是"| D["按原生标题重构"]
-    C -->|"否"| E["提取样式候选<br/>必要时转 PDF 使用 VL"]
+    C -->|"否"| E["原生段落与格式候选<br/>合并 JSONL heading"]
 
     B -->|"TXT"| F["文本规则提取标题候选"]
 
@@ -76,6 +77,7 @@ flowchart TD
 | --- | --- |
 | `pdf_layout.py` | 解析 PDF 文本层的文字块、坐标和字体信息，完成分区分栏、阅读顺序、噪声过滤、段落修复及视觉标题识别。 |
 | `jsonl_layout.py` | 统一解析平台 OCR 输出的 JSON/JSONL；有坐标时复用 PDF 版面流水线，无坐标时按 `heading/paragraph` 直接构造文档结构。 |
+| `docx_pipeline.py` | 一次提取无层级 DOCX 的原生段落和格式特征，并将可唯一匹配的 JSONL heading 融合为标题候选。 |
 | `annotator_rules.py` | 提供标题编号识别、候选召回、规则层级、目录过滤、标题匹配清洗及 DOCX 生成等通用规则。 |
 
 ### 标题与视觉增强
@@ -94,7 +96,7 @@ flowchart TD
 | `reconstruct_quality_eval.py` | 对重构结果执行切片质量评估，计算相似度、覆盖率、顺序和长度超限等指标。 |
 | `gen_cc_chunk_nozd.py` | 已上线的正式切片器，仅由质量评估链路调用，用于生成 `content/corpus` 切片。 |
 | `response.py` | 定义算子响应码、响应消息及统一的成功和失败响应结构。 |
-| `log.py` | 提供控制台及按日期滚动的文件日志初始化能力。 |
+| `log.py` | 默认将日志输出到 stdout，供容器或平台采集；本地调试时可显式开启按日期滚动的文件日志。 |
 
 ### 配置与说明文件
 
@@ -107,7 +109,7 @@ flowchart TD
 
 | 参数名 | 类型 | 是否必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `task_id` | string | 否 | 自动生成 | 本次任务标识。不传时根据 `raw_uri` 自动生成。 |
+| `task_id` | string | 否 | 自动生成 | 本次任务标识。不传时根据 `raw_uri` 自动生成；显式传入时仅允许字母、数字、中文、下划线和短横线。 |
 | `raw_uri` | string | 是 | 无 | 原始文件地址。单任务时为具体文件 URI，批量模式时为目录前缀 URI。 |
 | `parsed_uri` | string | 否 | 空字符串 | 解析文本地址。单任务时为具体解析文件 URI，批量模式时为解析目录前缀 URI。 |
 | `output_uri` | string | 是 | 无 | 结果文档上传地址。单任务时为具体输出文件 URI，批量模式时为输出目录前缀 URI。 |
@@ -150,12 +152,16 @@ flowchart TD
 | `model_name` | string | 是 | 无 | 视觉模型名称。 |
 | `uid` | string | 是 | 无 | 实际调用大模型处理业务的用户工号，通过 `uid` 请求头传递。 |
 | `gid` | string | 是 | 无 | 遵循行内两码一号规范生成的单笔业务全链路唯一编号，通过 `gid` 请求头传递。 |
-| `timeout` | string | 否 | `300` | VL 模型请求超时时间，单位秒。PDF 页图解析较慢时可适当调大。 |
+| `timeout` | string | 否 | `120` | VL 单次 HTTP 请求超时时间，单位秒；单页最多请求两次。 |
+| `max_concurrency` | string | 否 | `3` | PDF 页图 VL 解析的最大并发页数，代码限制在 `1-5`。 |
+| `full_pdf_timeout` | string | 否 | `1800` | 全量 PDF 转页图 VL 兜底的总时间预算，单位秒；局部 VL 不受该预算限制。 |
 
 说明：
 
 - `llm_service` 是标题筛选和层级判定链路的生产必需配置。
-- `vl_service` 主要用于 PDF fallback，但生产需要稳定支持扫描版 PDF 和文本抽取失败场景，因此按必填配置；`timeout` 可不传，默认 `300` 秒。
+- `vl_service` 主要用于 PDF fallback，但生产需要稳定支持扫描版 PDF 和文本抽取失败场景，因此按必填配置。
+- 全量 VL 按 `max_concurrency` 分批渲染和请求；达到 `full_pdf_timeout` 后停止提交新页面，已完成页面继续参与重构。
+- 单页 VL 失败会回退该页 PDF 文本或跳过空页，不会阻断其他页面。
 - LLM/VL 请求固定使用 `Content-Type: application/json`，调用方无需传入且不能覆盖。
 - 同一笔重构业务的 LLM/VL 调用应使用相同 `gid`，便于全链路日志串联、问题追溯和耗时统计。
 - `parsed_uri` 仍为非必填，缺失时可通过原始文件、PyMuPDF 文本抽取或 VL 兜底继续处理。
@@ -200,7 +206,9 @@ flowchart TD
     "model_name": "your-vl-model",
     "uid": "business-user-001",
     "gid": "global-flow-001",
-    "timeout": "300"
+    "timeout": "120",
+    "max_concurrency": "3",
+    "full_pdf_timeout": "1800"
   }
 }
 ```
@@ -239,7 +247,9 @@ flowchart TD
     "model_name": "your-vl-model",
     "uid": "business-user-001",
     "gid": "global-flow-001",
-    "timeout": "300"
+    "timeout": "120",
+    "max_concurrency": "3",
+    "full_pdf_timeout": "1800"
   }
 }
 ```
@@ -410,10 +420,24 @@ flowchart TD
 
 ## 注意事项
 
-- 默认情况下，任务成功后会清理本地临时目录。
+- 原始文档和 `parsed_uri` 对应的原始 JSON/JSONL 都会先下载到任务的 `input` 目录，再从本地文件参与重构：
+  ```text
+  temp/<task_id前24字符>_<task_id哈希前8位>_<run_id前16位>/
+  ├── input/
+  │   ├── 原始文档.pdf
+  │   └── 原始文档.jsonl
+  └── output/
+      ├── 原始文档_annotate_result.json
+      └── 原始文档/
+          └── 原始文档_ocr_jsonl_layout_blocks.json
+  ```
+- `input` 中的 parsed 文件保留平台原始内容；`ocr_jsonl_layout_blocks.json` 是处理后的版面诊断，两者用途不同。
+- 实际任务目录使用“短任务前缀 + 任务哈希 + 短运行标识”命名，避免 Windows 长路径问题并隔离同一 `task_id` 的并发任务；接口返回仍使用完整 `task_id`。
+- 默认情况下，任务成功后仅清理由当前算子创建且通过归属校验的任务目录。
 - `keep_temp_on_success=true` 时，任务成功后也会保留本地临时目录，便于排查。
 - `keep_temp_on_failure=true` 时，任务失败后会保留本地临时目录，便于排查。
-- `docx2pdf` 可用于文档转 PDF；若不可用，可通过 LibreOffice / `soffice` 作为回退转换方式。
+- 无层级 DOCX 不依赖转 PDF：正文始终使用原生段落，JSONL 仅增强标题；没有可信标题时保留完整正文并将质量结果标记为人工复核。
+- 老式 `.doc` 不受支持，请在调用前转换为 `.docx`。
 - `quality_eval.report_path` 是本地临时文件路径；默认 `keep_temp_on_success=false` 时，该路径对应文件可能随临时目录一起清理，接口消费方应优先使用 `quality_eval` 摘要字段。
 - `quality_eval.success=false` 表示质量评估流程失败，不等同于重构文档一定不可用；常见原因包括扫描版 PDF 原文抽取为空、切片依赖缺失或切片过程异常。
 - `quality_eval.pass=false` 且 `manual_check=true` 表示自动规则建议人工复核，不是重构任务硬失败。

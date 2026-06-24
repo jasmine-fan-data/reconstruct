@@ -21,11 +21,10 @@ from annotator_rules import (
 logger = logging.getLogger("gen_annotate_docs")
 
 PDF_VISUAL_LEVEL_NORMALIZE_SCORE_THRESHOLD = 4.5
-LLM_CANDIDATE_LIMIT = 150
-LLM_CANDIDATE_FILTER_TRIGGER = 300
+LLM_CANDIDATE_LIMIT = 100
 LLM_RESERVED_JSONL_MAIN_LIMIT = 80
 LLM_RESERVED_VL_PAGE_LIMIT = 3
-LLM_CONTEXT_LIMIT = 120
+LLM_CONTEXT_LIMIT = 50
 LLM_STRONG_TITLE_PATTERNS = [
     re.compile(r"^\s*第[一二三四五六七八九十百千万0-9]+[章节篇部卷条款]"),
     re.compile(r"^\s*[一二三四五六七八九十百千万]+[、.]"),
@@ -198,6 +197,8 @@ def refine_candidate_level_hint(candidate: Dict[str, Union[str, int, None]]) -> 
     except (TypeError, ValueError):
         rule_level = 0
     source_type = str(candidate.get("source_type", "") or "")
+    if source_type == "docx_jsonl_heading":
+        return 0
     jsonl_type = str(candidate.get("jsonl_type", "") or "")
     try:
         font_size = float(candidate.get("font_size_max", 0) or 0)
@@ -224,6 +225,8 @@ def refine_candidate_level_hint(candidate: Dict[str, Union[str, int, None]]) -> 
 
 def is_scope_strong_visual(candidate: Dict[str, Any]) -> bool:
     """判断候选是否有足够强的 JSONL/PDF 版面标题信号。"""
+    if str(candidate.get("source_type", "") or "") == "docx_jsonl_heading":
+        return False
     if not is_strong_jsonl_heading_candidate(candidate) or is_metric_or_table_like_heading(candidate):
         return False
     source_type = str(candidate.get("source_type", "") or "")
@@ -290,37 +293,36 @@ def apply_section_scope_hints(
         for group_index in parallel_group:
             enriched[group_index]["section_scope_hint"] = "parallel_topic"
 
-    first_strong_by_logical_page = set()
-    seen_logical_pages = set()
+    first_strong_by_page = set()
+    seen_pages = set()
     for index in strong_indexes:
         candidate = enriched[index]
-        page_key = (candidate.get("page_number"), candidate.get("logical_page"))
-        if page_key in seen_logical_pages:
+        page_key = candidate.get("page_number")
+        if page_key in seen_pages:
             continue
-        seen_logical_pages.add(page_key)
-        first_strong_by_logical_page.add(index)
+        seen_pages.add(page_key)
+        first_strong_by_page.add(index)
     anchor_indexes = [
         index for index in strong_indexes
         if re.search(r"(篇|章|部分|专题)$", normalize_title_text(str(enriched[index].get("title", "") or "")))
     ]
     anchor_indexes.sort(key=lambda idx: safe_int(enriched[idx].get("sort_index"), idx))
-    anchor_ranges = [
-        (safe_int(enriched[start].get("sort_index"), start), safe_int(enriched[end].get("sort_index"), end))
-        for start, end in zip(anchor_indexes, anchor_indexes[1:])
-    ]
-    has_anchor_constraints = bool(anchor_ranges)
+    has_anchor_constraints = bool(anchor_indexes)
     if has_anchor_constraints:
+        first_anchor_sort = safe_int(enriched[anchor_indexes[0]].get("sort_index"), anchor_indexes[0])
+        for index in anchor_indexes:
+            enriched[index]["section_scope_hint"] = "main"
         for index in strong_indexes:
-            if index in anchor_indexes or enriched[index].get("section_scope_hint"):
+            if index in anchor_indexes or enriched[index].get("section_scope_hint") == "parallel_topic":
                 continue
             current_sort = safe_int(enriched[index].get("sort_index"), index)
-            if any(start_sort < current_sort < end_sort for start_sort, end_sort in anchor_ranges):
+            if current_sort > first_anchor_sort:
                 enriched[index]["section_scope_hint"] = "local"
-    for index in first_strong_by_logical_page:
+    for index in first_strong_by_page:
         if not enriched[index].get("section_scope_hint"):
-            if has_anchor_constraints and index not in anchor_indexes:
+            if has_anchor_constraints:
                 current_sort = safe_int(enriched[index].get("sort_index"), index)
-                if any(start_sort < current_sort < end_sort for start_sort, end_sort in anchor_ranges):
+                if current_sort > first_anchor_sort:
                     continue
             enriched[index]["section_scope_hint"] = "main"
 
@@ -350,9 +352,6 @@ def prepare_llm_candidates(
     candidates = [dict(candidate, layout_level_hint=refine_candidate_level_hint(candidate)) for candidate in candidates]
     candidates = apply_section_scope_hints(candidates, doc_uuid=doc_uuid, file_name=file_name)
     total_count = len(candidates)
-    if total_count <= LLM_CANDIDATE_FILTER_TRIGGER:
-        return candidates
-
     deduped: List[Tuple[int, int, Dict[str, Union[str, int, None]]]] = []
     seen_titles = set()
     duplicate_count = 0
@@ -559,6 +558,8 @@ def is_layout_heading_candidate(candidate: Optional[Dict[str, Any]]) -> bool:
     if not candidate:
         return False
     source_type = str(candidate.get("source_type", ""))
+    if source_type == "docx_jsonl_heading":
+        return False
     if source_type.startswith("pdf_layout") or source_type == "jsonl_heading":
         return True
     return str(candidate.get("jsonl_type", "")) == "heading"
@@ -580,11 +581,17 @@ def constrain_local_heading_levels(
             candidates_by_title[normalized] = candidate
 
     constrained: List[Dict[str, Union[str, int]]] = []
-    adjusted_count = 0
-    for item in titles:
+    promoted_main = 0
+    demoted_local = 0
+    demoted_parallel = 0
+    title_candidates = [
+        candidates_by_title.get(normalize_title_text(str(item.get("title", "") or "")))
+        for item in titles
+    ]
+    for index, item in enumerate(titles):
         title = str(item.get("title", "") or "")
         normalized = normalize_title_text(title)
-        candidate = candidates_by_title.get(normalized)
+        candidate = title_candidates[index]
         result = dict(item)
         try:
             level = int(result.get("level", 1))
@@ -600,6 +607,11 @@ def constrain_local_heading_levels(
             rule_level = int(candidate.get("rule_level", 0) or 0) if candidate else 0
         except (TypeError, ValueError):
             rule_level = 0
+        try:
+            layout_level_hint = int(candidate.get("layout_level_hint", 0) or 0) if candidate else 0
+        except (TypeError, ValueError):
+            layout_level_hint = 0
+        scope = str(candidate.get("section_scope_hint", "") or "") if candidate else ""
         if (
             candidate
             and is_layout_heading_candidate(candidate)
@@ -609,21 +621,63 @@ def constrain_local_heading_levels(
         ):
             result["level"] = 1
             level = 1
-            adjusted_count += 1
+            promoted_main += 1
         has_explicit_marker = is_strong_title_candidate(title) or bool(re.match(r"^\s*\d+[\.)）、]\s*", title))
+        has_child_structure = False
+        if scope == "main" and level == 2:
+            for next_index in range(index + 1, len(titles)):
+                next_candidate = title_candidates[next_index]
+                if next_candidate and str(next_candidate.get("section_scope_hint", "") or "") == "main":
+                    break
+                try:
+                    next_level = int(titles[next_index].get("level", 1))
+                except (TypeError, ValueError):
+                    next_level = 1
+                if next_level > level:
+                    has_child_structure = True
+                    break
+        is_structural_anchor = bool(re.search(r"(篇|章|部分|专题)$", normalized))
         if (
             candidate
-            and str(candidate.get("section_scope_hint", "") or "") == "local"
+            and is_layout_heading_candidate(candidate)
+            and scope == "main"
+            and layout_level_hint == 1
+            and rule_level <= 1
+            and level == 2
+            and (index == 0 or is_structural_anchor or has_child_structure)
+        ):
+            result["level"] = 1
+            level = 1
+            promoted_main += 1
+        if (
+            candidate
+            and scope == "local"
             and is_layout_heading_candidate(candidate)
             and not has_explicit_marker
             and level <= 1
         ):
             result["level"] = 2
-            adjusted_count += 1
+            level = 2
+            demoted_local += 1
+        if (
+            candidate
+            and scope == "parallel_topic"
+            and is_layout_heading_candidate(candidate)
+            and level <= 1
+        ):
+            result["level"] = 2
+            demoted_parallel += 1
         constrained.append(result)
 
-    if adjusted_count:
-        logger.info("task-[%s] %s layout heading level constrain: adjusted=%s", doc_uuid, file_name, adjusted_count)
+    if promoted_main or demoted_local or demoted_parallel:
+        logger.info(
+            "task-[%s] %s layout heading level constrain: promoted_main=%s demoted_local=%s demoted_parallel=%s",
+            doc_uuid,
+            file_name,
+            promoted_main,
+            demoted_local,
+            demoted_parallel,
+        )
     return constrained
 
 

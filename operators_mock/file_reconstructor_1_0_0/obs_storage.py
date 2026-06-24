@@ -115,20 +115,6 @@ class ObsStorageClient:
         logger.info("storage download finished: uri=%s local=%s", obs_uri, local_path)
         return local_path
 
-    def read_text(self, obs_uri: str, encoding: str = "utf-8") -> str:
-        """读取对象存储里的文本对象。"""
-        bucket, key = parse_obs_uri(obs_uri)
-        logger.info("storage read text start: uri=%s", obs_uri)
-        response = self._client.get_object(
-            bucket_name=bucket,
-            object_name=key,
-        )
-        try:
-            return response.read().decode(encoding)
-        finally:
-            response.close()
-            response.release_conn()
-
     def upload_file(self, local_path: str, obs_uri: str) -> None:
         """上传本地文件到对象存储。"""
         bucket, key = parse_obs_uri(obs_uri)

@@ -6,10 +6,13 @@ Run: uv run pytest operators_test/file_reconstructor_1_0_0/test_operator.py -v
 from __future__ import annotations
 
 import json
+import logging
 import sys
+import uuid
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 from docx import Document
 
@@ -23,6 +26,94 @@ from operators_test.utils import (
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 OPERATOR_DIR = operator_dir("file_reconstructor_1_0_0", ROOT_DIR)
+
+
+def _close_logger_handlers(logger):
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        handler.close()
+
+
+def test_logger_defaults_to_stdout_without_creating_log_directory(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    log_module = sys.modules["log"]
+    logger = log_module.init_logger(
+        name=f"stdout-only-{uuid.uuid4().hex}",
+        log_dir=tmp_path / "logs",
+    )
+    try:
+        assert not (tmp_path / "logs").exists()
+        assert len(logger.handlers) == 1
+        assert type(logger.handlers[0]) is logging.StreamHandler
+        assert logger.handlers[0].stream is sys.stdout
+        assert logger.propagate is False
+    finally:
+        _close_logger_handlers(logger)
+
+
+def test_logger_repeated_initialization_does_not_duplicate_stdout_handler(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    log_module = sys.modules["log"]
+    name = f"reused-{uuid.uuid4().hex}"
+    logger = log_module.init_logger(name=name, log_dir=tmp_path / "logs")
+    same_logger = log_module.init_logger(name=name, log_dir=tmp_path / "logs")
+    try:
+        assert same_logger is logger
+        assert len(logger.handlers) == 1
+        assert type(logger.handlers[0]) is logging.StreamHandler
+    finally:
+        _close_logger_handlers(logger)
+
+
+def test_logger_can_enable_then_disable_file_logging(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    log_module = sys.modules["log"]
+    name = f"switchable-{uuid.uuid4().hex}"
+    logger = log_module.init_logger(
+        name=name,
+        log_dir=tmp_path / "logs",
+        enable_file=True,
+    )
+    logger.info("written to file")
+    file_handlers = [
+        handler
+        for handler in logger.handlers
+        if isinstance(handler, logging.FileHandler)
+    ]
+    assert len(file_handlers) == 1
+    original_file_handler = file_handlers[0]
+    file_path = Path(original_file_handler.baseFilename)
+    assert file_path.exists()
+    assert "written to file" in file_path.read_text(encoding="utf-8")
+
+    moved_logger = log_module.init_logger(
+        name=name,
+        log_dir=tmp_path / "other-logs",
+        enable_file=True,
+    )
+    moved_file_handlers = [
+        handler
+        for handler in moved_logger.handlers
+        if isinstance(handler, logging.FileHandler)
+    ]
+    assert moved_logger is logger
+    assert len(moved_file_handlers) == 1
+    assert original_file_handler.stream is None
+    assert Path(moved_file_handlers[0].baseFilename).parent == (tmp_path / "other-logs").resolve()
+    moved_file_handler = moved_file_handlers[0]
+
+    same_logger = log_module.init_logger(
+        name=name,
+        log_dir=tmp_path / "logs",
+        enable_file=False,
+    )
+    try:
+        assert same_logger is logger
+        assert not any(isinstance(handler, logging.FileHandler) for handler in logger.handlers)
+        assert moved_file_handler.stream is None
+        assert sum(type(handler) is logging.StreamHandler for handler in logger.handlers) == 1
+    finally:
+        _close_logger_handlers(logger)
 
 
 def _base_inputs(tmp_path: Path, **overrides: Any) -> dict[str, Any]:
@@ -127,11 +218,14 @@ def _install_mock_runtime(monkeypatch, tmp_path: Path, objects: list[dict[str, A
         def download_file(self, obs_uri: str, local_path: str) -> str:
             path = Path(local_path)
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("一、测试\n这是模拟原文内容。", encoding="utf-8")
+            if "/parsed/" in obs_uri:
+                path.write_text(
+                    json.dumps({"text": "parsed text"}, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+            else:
+                path.write_text("一、测试\n这是模拟原文内容。", encoding="utf-8")
             return str(path)
-
-        def read_text(self, obs_uri: str, encoding: str = "utf-8") -> str:
-            return json.dumps({"text": "parsed text"}, ensure_ascii=False)
 
         def upload_file(self, local_path: str, obs_uri: str) -> None:
             self.uploads.append((local_path, obs_uri))
@@ -195,6 +289,13 @@ def test_unsupported_raw_suffix_returns_400(tmp_path):
     assert "raw_uri" in result["msg"]
 
 
+def test_whitespace_task_id_returns_400(tmp_path):
+    main = load_operator_main(OPERATOR_DIR)
+    result = main.run(_base_inputs(tmp_path, task_id="   "))
+    assert result["code"] == 400
+    assert "task_id" in result["msg"]
+
+
 def test_single_success_returns_quality_eval(monkeypatch, tmp_path):
     main = load_operator_main(OPERATOR_DIR)
     _install_mock_runtime(monkeypatch, tmp_path)
@@ -210,6 +311,328 @@ def test_single_success_returns_quality_eval(monkeypatch, tmp_path):
     assert data["quality_eval"]["pass"] is True
     assert data["quality_eval"]["decision_level"] == "direct_pass"
     assert "vl_diagnostics" not in data
+    task_dirs = list((tmp_path / "temp").glob("file-reconstructor-test_*"))
+    assert len(task_dirs) == 1
+    parsed_path = task_dirs[0] / "input" / "pass_doc.json"
+    assert parsed_path.read_text(encoding="utf-8") == json.dumps(
+        {"text": "parsed text"},
+        ensure_ascii=False,
+    )
+
+
+def test_single_success_cleans_task_sandbox_when_not_retained(monkeypatch, tmp_path):
+    main = load_operator_main(OPERATOR_DIR)
+    _install_mock_runtime(monkeypatch, tmp_path)
+    inputs = _base_inputs(tmp_path)
+    inputs["obs_config"]["keep_temp_on_success"] = False
+
+    result = main.run(inputs)
+
+    assert result["code"] == 200
+    assert list((tmp_path / "temp").glob("file-reconstructor-test_*")) == []
+
+
+@pytest.mark.parametrize("keep_temp_on_failure, expected_count", [(True, 1), (False, 0)])
+def test_single_failure_respects_temp_retention(monkeypatch, tmp_path, keep_temp_on_failure, expected_count):
+    main = load_operator_main(OPERATOR_DIR)
+    _install_mock_runtime(monkeypatch, tmp_path)
+    gen_annotator = sys.modules["gen_annotator"]
+
+    class FailingAnnotator:
+        def __init__(self, original_file_path, parsed_file_str, result_dir):
+            self.result_docx_path = str(Path(result_dir) / "unused.docx")
+
+        def annotate(self):
+            return False
+
+    monkeypatch.setattr(gen_annotator, "FileAssetAnnotator", FailingAnnotator)
+    inputs = _base_inputs(tmp_path)
+    inputs["obs_config"]["keep_temp_on_failure"] = keep_temp_on_failure
+
+    result = main.run(inputs)
+
+    assert result["code"] == 500
+    assert len(list((tmp_path / "temp").glob("file-reconstructor-test_*"))) == expected_count
+
+
+@pytest.mark.parametrize(
+    "task_id",
+    [
+        "../outside",
+        r"..\outside",
+        "nested/task",
+        r"nested\task",
+        "/absolute-task",
+        r"C:\absolute-task",
+        "task name",
+    ],
+)
+def test_build_task_id_rejects_unsafe_explicit_value(task_id):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+
+    with pytest.raises(ValueError, match="invalid task_id"):
+        gen_annotator.build_task_id("obs://bucket/raw/report.pdf", task_id)
+
+
+def test_build_local_paths_creates_unique_marked_task_sandboxes(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+
+    first = gen_annotator.build_local_paths(
+        str(tmp_path),
+        "same-task",
+        "obs://bucket/raw/report.pdf",
+    )
+    second = gen_annotator.build_local_paths(
+        str(tmp_path),
+        "same-task",
+        "obs://bucket/raw/report.pdf",
+    )
+
+    assert first["task_root"] != second["task_root"]
+    for paths in (first, second):
+        task_root = Path(paths["task_root"])
+        assert task_root.parent == tmp_path.resolve()
+        assert task_root.name == paths["sandbox_name"]
+        assert len(task_root.name) <= 50
+        marker = json.loads((task_root / ".file_reconstructor_task").read_text(encoding="utf-8"))
+        assert marker == {
+            "task_id": "same-task",
+            "run_id": paths["run_id"],
+            "sandbox_name": paths["sandbox_name"],
+        }
+
+
+def test_sandbox_name_uses_prefix_hash_and_short_run_id():
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    common_prefix = "这是一个超过二十四个字符并且前缀完全相同的任务名称"
+    first_task_id = f"{common_prefix}-甲"
+    second_task_id = f"{common_prefix}-乙"
+    run_id = "1234567890abcdefEXTRA"
+
+    first = gen_annotator.build_sandbox_name(first_task_id, run_id)
+    second = gen_annotator.build_sandbox_name(second_task_id, run_id)
+
+    assert first.startswith(first_task_id[:24] + "_")
+    assert first.endswith("_1234567890abcdef")
+    assert first != second
+    assert len(first) <= 50
+
+
+def test_long_chinese_task_and_file_fit_minio_windows_temp_path(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    task_id = "file_reconstruct_关于对XX县20XX年度反腐倡廉建设工作情况的考核报告_753548a741ce"
+    raw_name = "关于对XX县20XX年度反腐倡廉建设工作情况的考核报告.docx"
+
+    paths = gen_annotator.build_local_paths(
+        str(tmp_path),
+        task_id,
+        f"obs://bucket/raw/{raw_name}",
+    )
+
+    assert gen_annotator.validate_minio_download_path(paths["raw_path"], path_limit=259) is None
+
+
+def test_minio_windows_path_precheck_reports_clear_error(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    oversized_path = tmp_path / ("x" * 120) / ("y" * 120 + ".pdf")
+
+    with pytest.raises(ValueError, match="shorten temp_root or source file name"):
+        gen_annotator.validate_minio_download_path(str(oversized_path), path_limit=259)
+
+
+def test_cleanup_task_directory_removes_only_valid_task_sandbox(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    paths = gen_annotator.build_local_paths(
+        str(tmp_path),
+        "cleanup-task",
+        "obs://bucket/raw/report.pdf",
+    )
+
+    assert gen_annotator.cleanup_task_directory(paths) is True
+    assert not Path(paths["task_root"]).exists()
+
+
+def test_cleanup_task_directory_rejects_root_outside_and_unmarked_paths(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    paths = gen_annotator.build_local_paths(
+        str(tmp_path / "temp"),
+        "cleanup-task",
+        "obs://bucket/raw/report.pdf",
+    )
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    unmarked = tmp_path / "temp" / paths["sandbox_name"]
+    Path(paths["task_root"]).rename(unmarked)
+    (unmarked / ".file_reconstructor_task").unlink()
+
+    invalid_paths = (
+        {**paths, "task_root": paths["temp_root"]},
+        {**paths, "task_root": str(outside)},
+        {**paths, "task_root": str(unmarked)},
+    )
+    for invalid in invalid_paths:
+        assert gen_annotator.cleanup_task_directory(invalid) is False
+
+    assert Path(paths["temp_root"]).exists()
+    assert outside.exists()
+    assert unmarked.exists()
+
+
+def test_cleanup_task_directory_failure_is_non_fatal(monkeypatch, tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    paths = gen_annotator.build_local_paths(
+        str(tmp_path),
+        "cleanup-task",
+        "obs://bucket/raw/report.pdf",
+    )
+
+    def fail_remove(_path):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(gen_annotator.shutil, "rmtree", fail_remove)
+
+    assert gen_annotator.cleanup_task_directory(paths) is False
+    assert Path(paths["task_root"]).exists()
+
+
+def test_cleanup_task_directory_rejects_tampered_marker(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    paths = gen_annotator.build_local_paths(
+        str(tmp_path),
+        "cleanup-task",
+        "obs://bucket/raw/report.pdf",
+    )
+    marker_path = Path(paths["task_root"]) / ".file_reconstructor_task"
+    marker = json.loads(marker_path.read_text(encoding="utf-8"))
+    marker["task_id"] = "another-task"
+    marker_path.write_text(json.dumps(marker), encoding="utf-8")
+
+    assert gen_annotator.cleanup_task_directory(paths) is False
+    assert Path(paths["task_root"]).exists()
+
+
+def test_build_local_paths_keeps_parsed_name_and_avoids_raw_collision(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+
+    jsonl_paths = gen_annotator.build_local_paths(
+        str(tmp_path),
+        "jsonl-task",
+        "obs://bucket/raw/report.pdf",
+        "obs://bucket/parsed/report.jsonl",
+    )
+    collision_paths = gen_annotator.build_local_paths(
+        str(tmp_path),
+        "collision-task",
+        "obs://bucket/raw/report.json",
+        "obs://bucket/parsed/report.json",
+    )
+    extensionless_paths = gen_annotator.build_local_paths(
+        str(tmp_path),
+        "extensionless-task",
+        "obs://bucket/raw/report.pdf",
+        "obs://bucket/parsed/report",
+    )
+    no_parsed_paths = gen_annotator.build_local_paths(
+        str(tmp_path),
+        "no-parsed-task",
+        "obs://bucket/raw/report.pdf",
+    )
+
+    assert Path(jsonl_paths["parsed_path"]).name == "report.jsonl"
+    assert Path(collision_paths["parsed_path"]).name == "parsed_report.json"
+    assert Path(extensionless_paths["parsed_path"]).name == "report.json"
+    assert no_parsed_paths["parsed_path"] == ""
+
+
+def test_parsed_file_is_downloaded_and_read_without_reformatting(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    parsed_raw = '{"type":"heading"}\n{"type":"paragraph","content":"正文"}\n'
+
+    class Storage:
+        def download_file(self, obs_uri, local_path):
+            Path(local_path).write_text(parsed_raw, encoding="utf-8")
+            return local_path
+
+    parsed_path = tmp_path / "input" / "report.jsonl"
+    parsed_path.parent.mkdir()
+    result = gen_annotator.try_read_parsed_text(
+        Storage(),
+        "obs://bucket/parsed/report.jsonl",
+        str(parsed_path),
+    )
+
+    assert result == {"parsed_raw": parsed_raw, "used_fallback_parsed": False}
+    assert parsed_path.read_text(encoding="utf-8") == parsed_raw
+
+
+def test_missing_parsed_object_keeps_empty_fallback(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+
+    class MissingObjectError(Exception):
+        code = "NoSuchKey"
+
+    class Storage:
+        def download_file(self, obs_uri, local_path):
+            raise MissingObjectError("missing")
+
+    parsed_path = tmp_path / "input" / "missing.json"
+    result = gen_annotator.try_read_parsed_text(
+        Storage(),
+        "obs://bucket/parsed/missing.json",
+        str(parsed_path),
+    )
+
+    assert result == {"parsed_raw": "", "used_fallback_parsed": True}
+    assert not parsed_path.exists()
+
+
+def test_missing_parsed_uri_does_not_download(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+
+    class Storage:
+        def download_file(self, obs_uri, local_path):
+            raise AssertionError("download must not run without parsed_uri")
+
+    result = gen_annotator.try_read_parsed_text(Storage(), "", "")
+
+    assert result == {"parsed_raw": "", "used_fallback_parsed": True}
+
+
+def test_non_utf8_parsed_file_raises_decode_error(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+
+    class Storage:
+        def download_file(self, obs_uri, local_path):
+            Path(local_path).write_bytes(b"\xff\xfe\x00")
+            return local_path
+
+    parsed_path = tmp_path / "input" / "invalid.json"
+    parsed_path.parent.mkdir()
+
+    try:
+        gen_annotator.try_read_parsed_text(
+            Storage(),
+            "obs://bucket/parsed/invalid.json",
+            str(parsed_path),
+        )
+    except UnicodeDecodeError:
+        pass
+    else:
+        raise AssertionError("non-UTF-8 parsed files must fail explicitly")
 
 
 def test_quality_eval_failure_does_not_block_reconstruct(monkeypatch, tmp_path):
@@ -494,7 +917,13 @@ def test_runtime_config_maps_uid_and_gid_for_llm_and_vl():
         {},
         {
             "llm_service": {"uid": "llm-user", "gid": "shared-flow"},
-            "vl_service": {"uid": "vl-user", "gid": "shared-flow"},
+            "vl_service": {
+                "uid": "vl-user",
+                "gid": "shared-flow",
+                "timeout": "120",
+                "max_concurrency": "3",
+                "full_pdf_timeout": "1800",
+            },
         },
         {},
     )
@@ -505,6 +934,9 @@ def test_runtime_config_maps_uid_and_gid_for_llm_and_vl():
     assert config["vl"]["headers"]["uid"] == "vl-user"
     assert config["vl"]["headers"]["gid"] == "shared-flow"
     assert config["vl"]["headers"]["Content-Type"] == "application/json"
+    assert config["vl"]["timeout"] == "120"
+    assert config["vl"]["max_concurrency"] == "3"
+    assert config["vl"]["full_pdf_timeout"] == "1800"
 
 
 def test_operator_yml_declares_uid_and_gid_for_llm_and_vl():
@@ -515,6 +947,11 @@ def test_operator_yml_declares_uid_and_gid_for_llm_and_vl():
         fields = {item["param_id"]: item for item in params[service_name]["items"]}
         assert fields["uid"]["required"] is True
         assert fields["gid"]["required"] is True
+
+    vl_fields = {item["param_id"]: item for item in params["vl_service"]["items"]}
+    assert vl_fields["timeout"]["default_value"] == "120"
+    assert vl_fields["max_concurrency"]["default_value"] == "3"
+    assert vl_fields["full_pdf_timeout"]["default_value"] == "1800"
 
 
 def _dummy_annotator(gen_annotator, tmp_path: Path):
@@ -576,10 +1013,10 @@ def test_vl_bad_json_retry_success(monkeypatch, tmp_path):
         _MockVlResponse(json.dumps({"content_blocks": [{"kind": "paragraph", "text": "ok"}]})),
     ]
 
-    def mock_post_json_with_retry(endpoint, payload, headers, timeout):
+    def mock_post_json_once(endpoint, payload, headers, timeout):
         return calls.pop(0)
 
-    monkeypatch.setattr(gen_annotator, "post_json_with_retry", mock_post_json_with_retry)
+    monkeypatch.setattr(gen_annotator, "post_json_once", mock_post_json_once)
     diagnostics: list[dict[str, Any]] = []
 
     page = {"page_number": 1, "image_url": "data:image/png;base64,test"}
@@ -588,8 +1025,8 @@ def test_vl_bad_json_retry_success(monkeypatch, tmp_path):
     assert result["content_blocks"] == [{"kind": "paragraph", "text": "ok"}]
     assert len(diagnostics) == 1
     assert diagnostics[0]["page_number"] == 1
-    assert diagnostics[0]["attempt"] == 1
-    assert diagnostics[0]["fallback_action"] == "retry"
+    assert diagnostics[0]["attempts"] == 2
+    assert diagnostics[0]["status"] == "success"
 
 
 def test_vl_bad_json_fallback_to_pdf_text(monkeypatch, tmp_path):
@@ -599,17 +1036,17 @@ def test_vl_bad_json_fallback_to_pdf_text(monkeypatch, tmp_path):
 
     monkeypatch.setattr(
         gen_annotator,
-        "post_json_with_retry",
+        "post_json_once",
         lambda endpoint, payload, headers, timeout: _MockVlResponse('{"content_blocks": [{"text": "bad"}'),
     )
     monkeypatch.setattr(
         gen_annotator,
         "render_pdf_pages",
-        lambda pdf_path: [{"page_number": 2, "image_url": "data:image/png;base64,test"}],
+        lambda pdf_path, page_numbers=None: [{"page_number": 2, "image_url": "data:image/png;base64,test"}],
     )
     monkeypatch.setattr(annotator, "extract_pdf_page_text", lambda pdf_path, page_number: "fallback text")
 
-    page_results = annotator.parse_pages_with_vl("mock.pdf")
+    page_results = annotator.parse_pages_with_vl("mock.pdf", page_numbers=[2])
 
     assert page_results == [{
         "page_number": 2,
@@ -617,7 +1054,7 @@ def test_vl_bad_json_fallback_to_pdf_text(monkeypatch, tmp_path):
         "content_blocks": [{"kind": "paragraph", "text": "fallback text"}],
     }]
     diagnostics = json.loads(Path(annotator.vl_diagnostics_path).read_text(encoding="utf-8"))
-    assert len(diagnostics) == 2
+    assert len(diagnostics) == 1
     assert diagnostics[-1]["fallback_action"] == "pdf_text_fallback"
 
 
@@ -655,7 +1092,7 @@ def test_vl_bad_json_skip_empty_page(monkeypatch, tmp_path):
 
     monkeypatch.setattr(
         gen_annotator,
-        "post_json_with_retry",
+        "post_json_once",
         lambda endpoint, payload, headers, timeout: _MockVlResponse('{"content_blocks": [{"text": "bad"}'),
     )
     monkeypatch.setattr(annotator, "extract_pdf_page_text", lambda pdf_path, page_number: "")
@@ -666,6 +1103,154 @@ def test_vl_bad_json_skip_empty_page(monkeypatch, tmp_path):
 
     assert result == {"page_number": 3, "title_candidates": [], "content_blocks": []}
     assert diagnostics[-1]["fallback_action"] == "skip_empty_page"
+
+
+def test_vl_http_400_does_not_retry(monkeypatch, tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    annotator_remote = sys.modules["annotator_remote"]
+    annotator = _dummy_annotator(gen_annotator, tmp_path)
+    calls: list[int] = []
+    response = annotator_remote.requests.Response()
+    response.status_code = 400
+    error = annotator_remote.requests.HTTPError("bad request", response=response)
+
+    def fail_once(endpoint, payload, headers, timeout):
+        calls.append(1)
+        raise error
+
+    monkeypatch.setattr(gen_annotator, "post_json_once", fail_once)
+    monkeypatch.setattr(annotator, "extract_pdf_page_text", lambda pdf_path, page_number: "")
+    diagnostics: list[dict[str, Any]] = []
+
+    annotator.parse_single_vl_page(
+        "mock.pdf",
+        {"page_number": 1, "image_url": "data:image/png;base64,test"},
+        "mock",
+        {},
+        120,
+        "model",
+        diagnostics,
+    )
+
+    assert len(calls) == 1
+    assert diagnostics[0]["attempts"] == 1
+    assert diagnostics[0]["status"] == "failed"
+
+
+def test_full_vl_renders_pages_in_concurrency_sized_batches(monkeypatch, tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    annotator = _dummy_annotator(gen_annotator, tmp_path)
+    rendered_batches: list[list[int]] = []
+    config = {"timeout": 120, "max_concurrency": 3, "full_pdf_timeout": 1800}
+    annotator.get_config_int = lambda section, key: config[key]
+
+    monkeypatch.setattr(gen_annotator, "get_pdf_page_count", lambda pdf_path: 7)
+
+    def mock_render(pdf_path, page_numbers=None):
+        rendered_batches.append(list(page_numbers or []))
+        return [
+            {"page_number": page_number, "image_url": "data:image/png;base64,test"}
+            for page_number in page_numbers or []
+        ]
+
+    def mock_parse_batch(page_images, max_concurrency, parse_page):
+        results = [
+            {"page_number": page["page_number"], "title_candidates": [], "content_blocks": []}
+            for page in reversed(page_images)
+        ]
+        diagnostics = [
+            {"page_number": page["page_number"], "status": "success"}
+            for page in page_images
+        ]
+        return results, diagnostics
+
+    monkeypatch.setattr(gen_annotator, "render_pdf_pages", mock_render)
+    monkeypatch.setattr(gen_annotator, "run_page_batch", mock_parse_batch)
+
+    results = annotator.parse_pages_with_vl("mock.pdf")
+
+    assert rendered_batches == [[1, 2, 3], [4, 5, 6], [7]]
+    assert [item["page_number"] for item in results] == list(range(1, 8))
+
+
+def test_vl_page_batch_limits_concurrency_and_preserves_order(monkeypatch, tmp_path):
+    import threading
+    import time
+
+    load_operator_main(OPERATOR_DIR)
+    annotator_remote = sys.modules["annotator_remote"]
+    lock = threading.Lock()
+    active = 0
+    max_active = 0
+
+    def mock_parse_page(page):
+        nonlocal active, max_active
+        diagnostics: list[dict[str, Any]] = []
+        with lock:
+            active += 1
+            max_active = max(max_active, active)
+        time.sleep(0.02)
+        with lock:
+            active -= 1
+        diagnostics.append({"page_number": page["page_number"], "status": "success"})
+        result = {"page_number": page["page_number"], "title_candidates": [], "content_blocks": []}
+        return result, diagnostics
+    page_images = [
+        {"page_number": page_number, "image_url": "data:image/png;base64,test"}
+        for page_number in [5, 4, 3, 2, 1]
+    ]
+
+    results, diagnostics = annotator_remote.run_page_batch(page_images, 3, mock_parse_page)
+
+    assert 1 < max_active <= 3
+    assert [item["page_number"] for item in results] == [1, 2, 3, 4, 5]
+    assert [item["page_number"] for item in diagnostics] == [1, 2, 3, 4, 5]
+
+
+def test_full_vl_stops_new_batches_after_time_budget(monkeypatch, tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    annotator = _dummy_annotator(gen_annotator, tmp_path)
+    config = {"timeout": 120, "max_concurrency": 2, "full_pdf_timeout": 1800}
+    annotator.get_config_int = lambda section, key: config[key]
+    clock_values = iter([0.0, 0.0, 1900.0, 1900.0])
+
+    monkeypatch.setattr(gen_annotator, "get_pdf_page_count", lambda pdf_path: 5)
+    monkeypatch.setattr(gen_annotator.time, "monotonic", lambda: next(clock_values, 1900.0))
+    monkeypatch.setattr(
+        gen_annotator,
+        "render_pdf_pages",
+        lambda pdf_path, page_numbers=None: [
+            {"page_number": page_number, "image_url": "data:image/png;base64,test"}
+            for page_number in page_numbers or []
+        ],
+    )
+    monkeypatch.setattr(
+        gen_annotator,
+        "run_page_batch",
+        lambda page_images, max_concurrency, parse_page: (
+            [
+                {"page_number": page["page_number"], "title_candidates": [], "content_blocks": []}
+                for page in page_images
+            ],
+            [{"page_number": page["page_number"], "status": "success"} for page in page_images],
+        ),
+    )
+    monkeypatch.setattr(
+        annotator,
+        "extract_pdf_page_text",
+        lambda pdf_path, page_number: f"fallback page {page_number}",
+    )
+
+    results = annotator.parse_pages_with_vl("mock.pdf")
+    diagnostics = json.loads(Path(annotator.vl_diagnostics_path).read_text(encoding="utf-8"))
+
+    assert [item["page_number"] for item in results] == [1, 2, 3, 4, 5]
+    budget_pages = [item["page_number"] for item in diagnostics if item.get("status") == "budget_exceeded"]
+    assert budget_pages == [3, 4, 5]
+    assert all(item["fallback_action"] == "full_pdf_budget_exceeded" for item in diagnostics if item.get("status") == "budget_exceeded")
 
 
 def test_vl_extended_kinds_keep_informative_blocks_and_ignore_decoration(tmp_path):
@@ -882,6 +1467,140 @@ def test_llm_candidate_filter_limits_reserved_vl_page(tmp_path):
     assert selected_vl_count <= 3
 
 
+def test_llm_candidate_filter_deduplicates_below_previous_trigger(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    title_pipeline = sys.modules["title_pipeline"]
+    candidates = [
+        {"title": "一、概述", "source_type": "text", "rule_level": 1},
+        {"title": "一、概述", "source_type": "text", "rule_level": 1},
+        {"title": "二、范围", "source_type": "text", "rule_level": 1},
+    ]
+
+    selected = title_pipeline.prepare_llm_candidates(candidates)
+
+    assert [item["title"] for item in selected] == ["一、概述", "二、范围"]
+
+
+def test_llm_candidate_filter_caps_candidates_below_previous_trigger(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    title_pipeline = sys.modules["title_pipeline"]
+    candidates = [
+        {
+            "title": f"{index + 1}. 标题{index + 1}",
+            "source_type": "text",
+            "rule_level": 1,
+            "sort_index": index,
+        }
+        for index in range(200)
+    ]
+
+    selected = title_pipeline.prepare_llm_candidates(candidates)
+
+    assert len(selected) == title_pipeline.LLM_CANDIDATE_LIMIT
+
+
+def test_llm_limits_are_reduced_for_prompt_size():
+    load_operator_main(OPERATOR_DIR)
+    title_pipeline = sys.modules["title_pipeline"]
+
+    assert title_pipeline.LLM_CANDIDATE_LIMIT == 100
+    assert title_pipeline.LLM_CONTEXT_LIMIT == 50
+
+
+def test_llm_messages_omit_redundant_neighbor_fields(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    annotator = _dummy_annotator(gen_annotator, tmp_path)
+    messages = annotator.build_llm_messages([
+        {
+            "title": "标题一",
+            "rule_level": 1,
+            "context_before": "前" * 80,
+            "context_after": "后" * 80,
+        },
+        {"title": "标题二", "rule_level": 2},
+    ])
+
+    prompt = messages[1]["content"]
+    for field in (
+        "prev_title",
+        "next_title",
+        "prev_level_hint",
+        "next_level_hint",
+        "prev_layout_level_hint",
+        "next_layout_level_hint",
+    ):
+        assert field not in prompt
+    assert "前" * 50 + "..." in prompt
+    assert "后" * 50 + "..." in prompt
+
+
+def _strong_layout_candidate(title, page, sort_index):
+    return {
+        "title": title,
+        "source_type": "pdf_layout_semantic_heading",
+        "jsonl_type": "heading",
+        "visual_heading_score": 6.5,
+        "font_size_max": 16,
+        "page_number": page,
+        "logical_page": 0,
+        "sort_index": sort_index,
+        "rule_level": 0,
+    }
+
+
+def test_section_scope_anchors_bound_internal_headings_through_document_end():
+    load_operator_main(OPERATOR_DIR)
+    title_pipeline = sys.modules["title_pipeline"]
+    candidates = [
+        _strong_layout_candidate("报告说明", 1, 10),
+        _strong_layout_candidate("治理篇", 10, 100),
+        _strong_layout_candidate("监事会运作", 11, 110),
+        _strong_layout_candidate("环境篇", 20, 200),
+        _strong_layout_candidate("推动低碳运营", 21, 210),
+        _strong_layout_candidate("社会篇", 30, 300),
+        _strong_layout_candidate("携手员工共同成长", 31, 310),
+    ]
+
+    enriched = title_pipeline.apply_section_scope_hints(candidates)
+    scopes = {item["title"]: item["section_scope_hint"] for item in enriched}
+
+    assert scopes["报告说明"] == "main"
+    assert scopes["治理篇"] == "main"
+    assert scopes["环境篇"] == "main"
+    assert scopes["社会篇"] == "main"
+    assert scopes["监事会运作"] == "local"
+    assert scopes["推动低碳运营"] == "local"
+    assert scopes["携手员工共同成长"] == "local"
+
+
+def test_section_scope_without_anchors_keeps_page_start_main_behavior():
+    load_operator_main(OPERATOR_DIR)
+    title_pipeline = sys.modules["title_pipeline"]
+    candidates = [
+        _strong_layout_candidate("报告说明", 1, 10),
+        _strong_layout_candidate("领导致辞", 2, 20),
+        _strong_layout_candidate("关于我们", 3, 30),
+    ]
+
+    enriched = title_pipeline.apply_section_scope_hints(candidates)
+
+    assert [item["section_scope_hint"] for item in enriched] == ["main", "main", "main"]
+
+
+def test_section_scope_uses_physical_page_not_logical_page_for_main():
+    load_operator_main(OPERATOR_DIR)
+    title_pipeline = sys.modules["title_pipeline"]
+    first = _strong_layout_candidate("董事长致辞", 6, 44)
+    second = _strong_layout_candidate("行长致辞", 6, 51)
+    second["logical_page"] = 1
+
+    enriched = title_pipeline.apply_section_scope_hints([first, second])
+
+    assert enriched[0]["section_scope_hint"] == "main"
+    assert enriched[1]["section_scope_hint"] == ""
+
+
 def test_vl_enrichment_replaces_hit_page_with_valid_blocks(tmp_path):
     load_operator_main(OPERATOR_DIR)
     vl_enrichment = sys.modules["vl_enrichment"]
@@ -1004,15 +1723,15 @@ def test_docx_fallback_uses_native_text_with_native_candidates(tmp_path):
     annotator = _dummy_annotator(gen_annotator, tmp_path)
     annotator.original_file_path = str(docx_path)
     annotator.working_docx_path = str(docx_path)
-    annotator.parsed_file_str = '{"type": "paragraph", "text": "一、基本情况"}'
+    annotator.parsed_payload = None
+    annotator.parsed_file_str = ""
     annotator.candidates_path = str(tmp_path / "report_title_candidates.json")
-    annotator.ensure_parsed_text = lambda: annotator.parsed_file_str
-    annotator.should_fallback_docx_to_vl = lambda native_candidates, path: False
     captured = {}
 
     def capture_strategy(candidates, structured_lines=None):
         captured["parsed_file_str"] = annotator.parsed_file_str
         captured["candidate_titles"] = [item["title"] for item in candidates]
+        captured["structured_lines"] = structured_lines
         return True
 
     annotator.run_text_or_candidate_strategy = capture_strategy
@@ -1020,6 +1739,202 @@ def test_docx_fallback_uses_native_text_with_native_candidates(tmp_path):
     assert annotator.fallback_strategy() is True
     assert captured["parsed_file_str"] == "一、基本情况\n这是正文内容。"
     assert captured["candidate_titles"] == ["一、基本情况"]
+    assert [item["text"] for item in captured["structured_lines"]] == ["一、基本情况", "这是正文内容。"]
+
+
+def test_docx_pipeline_merges_unique_jsonl_heading_without_duplicate(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    docx_pipeline = sys.modules["docx_pipeline"]
+    docx_path = tmp_path / "report.docx"
+    doc = Document()
+    doc.add_paragraph("一、基本情况")
+    doc.add_paragraph("这是正文内容。")
+    doc.add_paragraph("风险管理")
+    doc.add_paragraph("风险管理相关正文。")
+    doc.save(docx_path)
+
+    paragraphs = docx_pipeline.extract_docx_paragraphs(str(docx_path))
+    native_candidates = docx_pipeline.build_native_title_candidates(paragraphs)
+    jsonl_candidates = [
+        {"title": "一、基本情况", "source_type": "jsonl_heading", "jsonl_level": 3},
+        {"title": "风险管理", "source_type": "jsonl_heading", "jsonl_level": 3},
+    ]
+
+    merged, stats = docx_pipeline.merge_jsonl_heading_candidates(
+        paragraphs,
+        native_candidates,
+        jsonl_candidates,
+    )
+
+    assert [item["title"] for item in merged] == ["一、基本情况", "风险管理"]
+    assert all(item["source_type"] == "docx_jsonl_heading" for item in merged)
+    assert all("jsonl_level" not in item for item in merged)
+    assert [item["sort_index"] for item in merged] == [0, 2]
+    assert stats == {"matched": 2, "added": 1, "merged": 1, "unmatched": 0, "ambiguous": 0}
+
+
+def test_docx_pipeline_drops_unmatched_and_ambiguous_jsonl_headings(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    docx_pipeline = sys.modules["docx_pipeline"]
+    docx_path = tmp_path / "report.docx"
+    doc = Document()
+    doc.add_paragraph("重复标题")
+    doc.add_paragraph("正文一。")
+    doc.add_paragraph("重复标题")
+    doc.add_paragraph("正文二。")
+    doc.save(docx_path)
+
+    paragraphs = docx_pipeline.extract_docx_paragraphs(str(docx_path))
+    merged, stats = docx_pipeline.merge_jsonl_heading_candidates(
+        paragraphs,
+        [],
+        [
+            {"title": "重复标题", "source_type": "jsonl_heading"},
+            {"title": "不存在标题", "source_type": "jsonl_heading"},
+        ],
+    )
+
+    assert merged == []
+    assert stats == {"matched": 0, "added": 0, "merged": 0, "unmatched": 1, "ambiguous": 1}
+
+
+def test_docx_annotate_extracts_native_paragraphs_once(monkeypatch, tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    docx_pipeline = sys.modules["docx_pipeline"]
+    docx_path = tmp_path / "report.docx"
+    doc = Document()
+    doc.add_paragraph("报告标题", style="Title")
+    doc.add_paragraph("普通正文。")
+    doc.save(docx_path)
+
+    annotator = _dummy_annotator(gen_annotator, tmp_path)
+    annotator.original_file_path = str(docx_path)
+    annotator.working_docx_path = str(docx_path)
+    annotator.document_title = ""
+    calls = 0
+    original_extract = docx_pipeline.extract_docx_paragraphs
+
+    def counted_extract(path):
+        nonlocal calls
+        calls += 1
+        return original_extract(path)
+
+    monkeypatch.setattr(docx_pipeline, "extract_docx_paragraphs", counted_extract)
+    monkeypatch.setattr(annotator, "fallback_strategy", lambda: True)
+
+    assert annotator.annotate() is True
+    assert calls == 1
+
+
+def test_docx_fallback_without_candidates_outputs_native_paragraphs(monkeypatch, tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    docx_path = tmp_path / "plain.docx"
+    doc = Document()
+    doc.add_paragraph("普通正文第一段。")
+    doc.add_paragraph("普通正文第二段。")
+    doc.save(docx_path)
+
+    annotator = _dummy_annotator(gen_annotator, tmp_path)
+    annotator.original_file_path = str(docx_path)
+    annotator.working_docx_path = str(docx_path)
+    annotator.parsed_payload = None
+    annotator.candidates_path = str(tmp_path / "plain_title_candidates.json")
+    annotator.useful_response_path = str(tmp_path / "plain_useful_response.json")
+    captured = {}
+
+    monkeypatch.setattr(annotator, "finalize_output", lambda: captured.update(result=annotator.annotate_result) or True)
+
+    assert annotator.fallback_strategy() is True
+    assert captured["result"] == [
+        {"content": "普通正文第一段。", "level": "para"},
+        {"content": "普通正文第二段。", "level": "para"},
+    ]
+    assert annotator.quality_manual_check_reason == "未识别到可信章节标题"
+
+
+def test_doc_extension_is_not_supported():
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+
+    assert ".doc" not in gen_annotator.SUPPORTED_EXTENSIONS
+
+
+def test_docx_jsonl_heading_is_prioritized_but_not_treated_as_layout_heading():
+    load_operator_main(OPERATOR_DIR)
+    title_pipeline = sys.modules["title_pipeline"]
+    candidate = {
+        "title": "风险管理",
+        "rule_level": 0,
+        "source_type": "docx_jsonl_heading",
+        "jsonl_type": "heading",
+        "font_size_max": 18,
+        "sort_index": 3,
+    }
+
+    selected = title_pipeline.prepare_llm_candidates([candidate])
+
+    assert selected == [candidate | {"layout_level_hint": 0, "section_scope_hint": ""}]
+    assert title_pipeline.is_layout_heading_candidate(selected[0]) is False
+
+
+def test_quality_eval_can_force_manual_check_without_overriding_hard_failure(monkeypatch, tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    quality_module = sys.modules["reconstruct_quality_eval"]
+    report_path = tmp_path / "report_chunk_eval.json"
+    base_report = {
+        "pass": True,
+        "manual_check": False,
+        "decision_level": "direct_pass",
+        "grade": "A",
+        "decision_reason": "通过。",
+        "hard_fail_reasons": [],
+        "manual_check_reasons": [],
+        "paths": {"report": str(report_path)},
+    }
+
+    monkeypatch.setattr(
+        quality_module,
+        "evaluate_reconstruct_quality",
+        lambda **kwargs: dict(base_report),
+    )
+
+    summary = quality_module.run_quality_eval_for_reconstruct(
+        annotate_result_path=tmp_path / "annotate.json",
+        raw_file_path=tmp_path / "raw.docx",
+        output_dir=tmp_path,
+        manual_check_reason="未识别到可信章节标题",
+    )
+
+    assert summary["pass"] is False
+    assert summary["manual_check"] is True
+    assert summary["decision_level"] == "manual_check"
+    assert "未识别到可信章节标题" in summary["decision_reason"]
+    saved_report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert saved_report["manual_check_reasons"] == ["未识别到可信章节标题"]
+
+    hard_fail_report = {
+        **base_report,
+        "pass": False,
+        "decision_level": "fail",
+        "grade": "F",
+        "hard_fail_reasons": ["未生成任何切片"],
+    }
+    monkeypatch.setattr(
+        quality_module,
+        "evaluate_reconstruct_quality",
+        lambda **kwargs: hard_fail_report,
+    )
+    hard_fail_summary = quality_module.run_quality_eval_for_reconstruct(
+        annotate_result_path=tmp_path / "annotate.json",
+        raw_file_path=tmp_path / "raw.docx",
+        output_dir=tmp_path,
+        manual_check_reason="未识别到可信章节标题",
+    )
+
+    assert hard_fail_summary["decision_level"] == "fail"
+    assert hard_fail_summary["manual_check"] is False
 
 
 def test_pdf_text_strategy_accepts_weak_title_candidates(monkeypatch, tmp_path):
@@ -1916,6 +2831,87 @@ def test_layout_level_constraint_keeps_primary_chinese_numbering_at_level_one(tm
     assert constrained == [{"title": "\u4e00\u3001\u5206\u6790\u601d\u8def", "level": 1}]
 
 
+def test_layout_level_constraint_applies_scope_consistency():
+    load_operator_main(OPERATOR_DIR)
+    title_pipeline = sys.modules["title_pipeline"]
+    titles = [
+        {"title": "治理篇", "level": 2},
+        {"title": "监事会运作", "level": 1},
+        {"title": "科技金融,赋能创新", "level": 1},
+        {"title": "内部三级标题", "level": 3},
+        {"title": "1. 明确下级编号", "level": 2},
+    ]
+    candidates = [
+        {
+            **_strong_layout_candidate("治理篇", 10, 100),
+            "section_scope_hint": "main",
+            "layout_level_hint": 1,
+        },
+        {
+            **_strong_layout_candidate("监事会运作", 11, 110),
+            "section_scope_hint": "local",
+            "layout_level_hint": 1,
+        },
+        {
+            **_strong_layout_candidate("科技金融,赋能创新", 12, 120),
+            "section_scope_hint": "parallel_topic",
+            "layout_level_hint": 1,
+        },
+        {
+            **_strong_layout_candidate("内部三级标题", 13, 130),
+            "section_scope_hint": "local",
+            "layout_level_hint": 1,
+        },
+        {
+            **_strong_layout_candidate("1. 明确下级编号", 14, 140),
+            "section_scope_hint": "main",
+            "layout_level_hint": 1,
+            "rule_level": 2,
+        },
+    ]
+
+    constrained = title_pipeline.constrain_local_heading_levels(titles, candidates)
+
+    assert constrained == [
+        {"title": "治理篇", "level": 1},
+        {"title": "监事会运作", "level": 2},
+        {"title": "科技金融,赋能创新", "level": 2},
+        {"title": "内部三级标题", "level": 3},
+        {"title": "1. 明确下级编号", "level": 2},
+    ]
+
+
+def test_layout_level_constraint_promotes_main_only_with_structure_evidence():
+    load_operator_main(OPERATOR_DIR)
+    title_pipeline = sys.modules["title_pipeline"]
+    titles = [
+        {"title": "领导致辞", "level": 1},
+        {"title": "董事长致辞", "level": 2},
+        {"title": "行长致辞", "level": 2},
+        {"title": "关于我们", "level": 2},
+        {"title": "公司简介", "level": 3},
+        {"title": "ESG管理", "level": 2},
+        {"title": "ESG治理", "level": 3},
+        {"title": "治理篇", "level": 2},
+    ]
+    scopes = ["main", "main", "", "main", "", "main", "", "main"]
+    candidates = []
+    for index, (item, scope) in enumerate(zip(titles, scopes), 1):
+        candidates.append({
+            **_strong_layout_candidate(item["title"], index, index * 10),
+            "section_scope_hint": scope,
+            "layout_level_hint": 1,
+        })
+
+    constrained = title_pipeline.constrain_local_heading_levels(titles, candidates)
+    levels = {item["title"]: item["level"] for item in constrained}
+
+    assert levels["董事长致辞"] == 2
+    assert levels["关于我们"] == 1
+    assert levels["ESG管理"] == 1
+    assert levels["治理篇"] == 1
+
+
 def test_split_known_title_prefix_prefers_full_long_title(tmp_path):
     load_operator_main(OPERATOR_DIR)
     annotator_rules = sys.modules["annotator_rules"]
@@ -1956,6 +2952,52 @@ def test_semantic_title_words_recall_without_level_one(tmp_path):
     assert annotator_rules.is_title_line("\u7f16\u5236\u8303\u56f4", "", "\u8fd9\u91cc\u662f\u6b63\u6587\u5185\u5bb9") is True
     assert annotator_rules.infer_title_level("\u4e00\u3001\u62a5\u544a\u8bf4\u660e") == 1
     assert annotator_rules.infer_title_level("1. \u7f16\u5236\u8303\u56f4") == 1
+
+
+def test_numbered_body_sentence_is_not_a_title():
+    load_operator_main(OPERATOR_DIR)
+    annotator_rules = sys.modules["annotator_rules"]
+    text = "（一）县委高度重视责任制落实。去年进一步完善了监督机制。"
+
+    assert annotator_rules.is_likely_body_sentence(text) is True
+    assert annotator_rules.is_title_line(text) is False
+    assert annotator_rules.infer_title_level(text) == 0
+
+
+def test_numbered_heading_without_sentence_punctuation_keeps_level():
+    load_operator_main(OPERATOR_DIR)
+    annotator_rules = sys.modules["annotator_rules"]
+    text = "（一）合同履行与验收"
+
+    assert annotator_rules.is_likely_body_sentence(text) is False
+    assert annotator_rules.infer_title_level(text) == 2
+
+
+def test_numbered_long_heading_without_sentence_punctuation_is_kept():
+    load_operator_main(OPERATOR_DIR)
+    annotator_rules = sys.modules["annotator_rules"]
+    text = "（一）合同履行过程中各参与方权利义务以及验收标准和违约责任的具体约定"
+
+    assert annotator_rules.is_likely_body_sentence(text) is False
+    assert annotator_rules.is_title_line(text) is True
+    assert annotator_rules.infer_title_level(text) == 2
+
+
+def test_native_docx_does_not_keep_bold_numbered_body_as_title(tmp_path):
+    load_operator_main(OPERATOR_DIR)
+    gen_annotator = sys.modules["gen_annotator"]
+    annotator = _dummy_annotator(gen_annotator, tmp_path)
+    annotator.candidates_path = str(tmp_path / "title_candidates.json")
+    source_path = tmp_path / "numbered-body.docx"
+    document = Document()
+    paragraph = document.add_paragraph()
+    run = paragraph.add_run("（一）县委高度重视责任制落实。去年进一步完善了监督机制。")
+    run.bold = True
+    document.save(source_path)
+
+    candidates = annotator.parse_native_docx_candidates(str(source_path))
+
+    assert candidates == []
 
 
 def test_build_llm_messages_includes_pdf_visual_fields(tmp_path):
@@ -2280,7 +3322,7 @@ def test_fallback_strategy_passes_catalog_aware_lines(monkeypatch, tmp_path):
     assert received[0][3]["kind"] == "body"
 
 
-def test_llm_request_error_logs_response_preview(monkeypatch, caplog, tmp_path):
+def test_llm_request_error_logs_response_preview(monkeypatch, capsys, tmp_path):
     load_operator_main(OPERATOR_DIR)
     gen_annotator = sys.modules["gen_annotator"]
     annotator = _dummy_annotator(gen_annotator, tmp_path)
@@ -2300,8 +3342,7 @@ def test_llm_request_error_logs_response_preview(monkeypatch, caplog, tmp_path):
         lambda endpoint, payload, headers, timeout: (_ for _ in ()).throw(error),
     )
 
-    with caplog.at_level("WARNING"):
-        result = annotator.request_title_hierarchy_llm([{"title": "一、标题", "rule_level": 1}])
+    result = annotator.request_title_hierarchy_llm([{"title": "一、标题", "rule_level": 1}])
 
     assert result == []
-    assert "bad request detail" in caplog.text
+    assert "bad request detail" in capsys.readouterr().out

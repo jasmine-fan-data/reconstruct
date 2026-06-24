@@ -14,7 +14,8 @@
 import base64
 import json
 import re
-from typing import Dict, List, Optional, Union
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Callable, Dict, List, Optional, Tuple, Union
 
 import fitz
 import requests
@@ -71,6 +72,41 @@ def render_pdf_pages(pdf_path: str, page_numbers: Optional[List[int]] = None) ->
     return pages
 
 
+def get_pdf_page_count(pdf_path: str) -> int:
+    """只读取 PDF 总页数，不渲染页面图片。"""
+    pdf_doc = fitz.open(pdf_path)
+    try:
+        return int(pdf_doc.page_count)
+    finally:
+        pdf_doc.close()
+
+
+def run_page_batch(
+    pages: List[Dict[str, Union[int, str]]],
+    max_concurrency: int,
+    parse_page: Callable[
+        [Dict[str, Union[int, str]]],
+        Tuple[Dict[str, object], List[Dict[str, object]]],
+    ],
+) -> Tuple[List[Dict[str, object]], List[Dict[str, object]]]:
+    """按并发上限执行单批页面任务，并按页码整理结果。"""
+    results: List[Dict[str, object]] = []
+    diagnostics: List[Dict[str, object]] = []
+    if max_concurrency <= 1 or len(pages) <= 1:
+        completed = [parse_page(page) for page in pages]
+    else:
+        with ThreadPoolExecutor(max_workers=min(max_concurrency, len(pages))) as executor:
+            completed = [future.result() for future in as_completed(
+                executor.submit(parse_page, page) for page in pages
+            )]
+    for result, page_diagnostics in completed:
+        results.append(result)
+        diagnostics.extend(page_diagnostics)
+    results.sort(key=lambda item: int(item.get("page_number", 0) or 0))
+    diagnostics.sort(key=lambda item: int(item.get("page_number", 0) or 0))
+    return results, diagnostics
+
+
 def build_vl_page_messages(prompt: str, image_url: str) -> List[Dict]:
     """组装 OpenAI 兼容的多模态 messages。"""
     return [
@@ -84,12 +120,28 @@ def build_vl_page_messages(prompt: str, image_url: str) -> List[Dict]:
     ]
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10), reraise=True)
-def post_json_with_retry(endpoint: str, payload: Dict, headers: Dict, timeout: Optional[int]) -> requests.Response:
-    """统一的 POST 重试包装，给 VL 和 LLM 共用。"""
+def post_json_once(endpoint: str, payload: Dict, headers: Dict, timeout: Optional[int]) -> requests.Response:
+    """发送一次 JSON POST 请求，由调用方控制重试策略。"""
     response = requests.post(endpoint, headers=headers, json=payload, timeout=timeout)
     response.raise_for_status()
     return response
+
+
+def is_retryable_request_error(error: Exception) -> bool:
+    """判断模型请求失败后是否值得重试。"""
+    if isinstance(error, requests.HTTPError):
+        status_code = getattr(getattr(error, "response", None), "status_code", None)
+        return status_code in {408, 429} or bool(status_code and status_code >= 500)
+    if isinstance(error, requests.RequestException):
+        return isinstance(error, (requests.Timeout, requests.ConnectionError))
+    # 非法 JSON 或结构标准化失败可能只是模型的偶发输出。
+    return True
+
+
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10), reraise=True)
+def post_json_with_retry(endpoint: str, payload: Dict, headers: Dict, timeout: Optional[int]) -> requests.Response:
+    """统一的 POST 重试包装，给 VL 和 LLM 共用。"""
+    return post_json_once(endpoint, payload, headers, timeout)
 
 
 def parse_json_response(raw_content: object) -> object:
