@@ -1,0 +1,93 @@
+operator_name: "度量单位标准化算子"
+operator_code: "unit_normalizer"
+operator_desc: "根据 meter 和 meter_type 对指标值进行格式化输出"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "index_value"
+    param_name: "原始数值"
+    desc: "指标原始数值字符串"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "例如: 1234567.89"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "meter"
+    param_name: "展示粒度"
+    desc: "单位展示粒度，支持自动缩放"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "无"
+    number_range: {}
+    options:
+      - name: "无"
+        value: "无"
+      - name: "十元"
+        value: "十元"
+      - name: "百元"
+        value: "百元"
+      - name: "千元"
+        value: "千元"
+      - name: "万元"
+        value: "万元"
+      - name: "十万元"
+        value: "十万元"
+      - name: "百万元"
+        value: "百万元"
+      - name: "千万元"
+        value: "千万元"
+      - name: "亿元"
+        value: "亿元"
+      - name: "十亿元"
+        value: "十亿元"
+      - name: "百亿元"
+        value: "百亿元"
+      - name: "千亿元"
+        value: "千亿元"
+      - name: "万亿元"
+        value: "万亿元"
+    multiple: false
+    placeholder: "请选择展示粒度"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "meter_type"
+    param_name: "原生度量类型"
+    desc: "KPI原生单位类型"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "无"
+    number_range: {}
+    options:
+      - name: "元"
+        value: "元"
+      - name: "户数"
+        value: "户数"
+      - name: "百分比"
+        value: "百分比"
+      - name: "无"
+        value: "无"
+    multiple: false
+    placeholder: "请选择原生度量类型"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+output_params:
+  - param_id: "normalized"
+    param_name: "标准化结果"
+    desc: "格式化后的值字符串"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []

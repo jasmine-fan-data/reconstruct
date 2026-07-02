@@ -1,0 +1,347 @@
+operator_name: "实体标准化算子"
+operator_code: "entity_normalizer"
+operator_desc: "对机构和行业实体进行标准化，返回统一的ID、名称、层级和扩展信息结构"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "entities"
+    param_name: "实体名称"
+    desc: "待标准化的实体名称，多个实体用英文逗号分隔"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "例如: 北京分行,金融业"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "entity_type"
+    param_name: "实体类型"
+    desc: "当前仅支持机构和行业两类实体"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "org"
+    number_range: {}
+    options:
+      - name: "机构"
+        value: "org"
+      - name: "行业"
+        value: "industry"
+    multiple: false
+    placeholder: "请选择实体类型"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "org_id_type"
+    param_name: "机构号类别"
+    desc: "当实体类型为机构时生效，决定本地机构表与机构号长度"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "org_id_8"
+    number_range: {}
+    options:
+      - name: "8位机构号"
+        value: "org_id_8"
+      - name: "4位机构号"
+        value: "org_id_4"
+    multiple: false
+    placeholder: "请选择机构号类别"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "include_hierarchy"
+    param_name: "是否查询机构层级"
+    desc: "当实体类型为机构时生效，决定是否返回上级和下级机构信息"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "no"
+    number_range: {}
+    options:
+      - name: "否"
+        value: "no"
+      - name: "是"
+        value: "yes"
+    multiple: false
+    placeholder: "请选择是否查询机构层级"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "vector_store"
+    param_name: "向量检索库配置"
+    desc: "向量检索库连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入向量检索库配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "TRS_DATABASE_HOSTS"
+        param_name: "连接地址"
+        desc: "向量库连接地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "http://127.0.0.1:8088"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_DB"
+        param_name: "schema名"
+        desc: "向量库schema"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "index_qa_db"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_LICENSE"
+        param_name: "许可证"
+        desc: "向量库许可证"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "license"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "embedding_service"
+    param_name: "Embedding服务"
+    desc: "Embedding服务连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入Embedding服务"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "ModelSDKUrl"
+        param_name: "模型SDK地址"
+        desc: "模型SDK地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "SourceSysId"
+        param_name: "源系统ID"
+        desc: "源系统ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ConsumerId"
+        param_name: "消费者ID"
+        desc: "消费者ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAdr"
+        param_name: "服务地址"
+        desc: "服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAction"
+        param_name: "服务动作"
+        desc: "服务动作"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ApiName"
+        param_name: "API名称"
+        desc: "API名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "index_config"
+    param_name: "索引配置"
+    desc: "向量检索索引配置列表，当前只读取第1项"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "向量库索引名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "entity_index"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "top_k"
+        param_name: "返回条数"
+        desc: "向量检索最大候选数量"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 3
+        number_range:
+          min: 1
+          max: 10
+        options: []
+        multiple: false
+        placeholder: "3"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "retrieve_score"
+    param_name: "检索阈值"
+    desc: "向量检索相关度阈值，范围 0 到 1"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    default_value: 0.3
+    number_range:
+      min: 0
+      max: 1
+    options: []
+    multiple: false
+    placeholder: "0.3"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "entity_type"
+    param_name: "实体类型"
+    desc: "标准化结果所属实体类型，输出为大写值 ORG 或 INDUSTRY"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "normalized"
+    param_name: "标准化结果"
+    desc: "标准化后的结果列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "source"
+        param_name: "原始输入名称"
+        desc: "用户传入的原始实体名称，用于与标准化结果对应"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "id"
+        param_name: "实体ID"
+        desc: "标准化后的实体ID，机构场景下为机构号"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "name"
+        param_name: "实体名称"
+        desc: "标准化后的实体名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "level"
+        param_name: "实体层级"
+        desc: "机构层级，行业场景下为空字符串"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "extra"
+        param_name: "扩展信息"
+        desc: "机构场景开启层级查询时返回 JSON 字符串，包含 parent 和 children；其他情况为空字符串"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []

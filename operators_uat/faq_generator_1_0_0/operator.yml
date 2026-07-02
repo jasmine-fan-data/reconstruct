@@ -1,0 +1,169 @@
+operator_name: "FAQ 自动生成算子"
+operator_code: "faq_generator"
+operator_desc: "基于输入语料与提示词模板，通过大模型生成 FAQ 问答对，用于评估集/知识增强。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "corpus_list"
+    param_name: "语料列表"
+    desc: "待处理的原始语料文本列表，每项包含 corpus 字段。"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入语料列表"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "corpus"
+        param_name: "语料文本"
+        desc: "语料背景文本"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入语料文本"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "sys_prompt"
+    param_name: "系统提示词"
+    desc: "可选。系统提示词，用于定义模型角色与行为；不传则使用默认提示词。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入系统提示词"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "usr_prompt"
+    param_name: "用户提示词"
+    desc: "可选。用户提示词（必须包含 {{content}} 占位符，可选包含 {{num_qa}}）；不传则使用默认提示词。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户提示词（包含 {{content}}）"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "words_per_qa"
+    param_name: "密度控制"
+    desc: "可选。每多少字符尝试生成 1 个问答对，用于控制生成密度；不传则默认 500。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 500
+    number_range:
+      min: 1
+      max: 50000
+    options: []
+    multiple: false
+    placeholder: "请输入密度控制值"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "使用的大模型连接信息。"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请选择/填写 LLM 服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "Chat Completions 接口地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "https://.../v1/chat/completions"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "API Key"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "sk-..."
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "knowledge_items"
+    param_name: "FAQ知识项列表"
+    desc: "生成的FAQ问答内容及其对应语料背景。"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "content"
+        param_name: "问答对内容"
+        desc: "LLM 生成的问答对文本，格式为 Q/A。"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "corpus"
+        param_name: "背景语料"
+        desc: "该问答对所参考的语料片段。"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "gen_policy"
+        param_name: "生成策略"
+        desc: "固定值：gen_qa"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+

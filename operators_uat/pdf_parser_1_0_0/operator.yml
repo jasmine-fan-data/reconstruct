@@ -1,0 +1,434 @@
+operator_name: "PDF解析算子"
+operator_code: "pdf_parser"
+operator_desc: "将 PDF 文档解析为统一内容块，支持文本提取、表格识别和按页 OCR 补充，适用于 AI 阅读与文档问答场景"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "file_data"
+    param_name: "文件数据"
+    desc: "文件内容，支持 Base64 编码、URL、对象存储路径或本地文件路径"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入文件数据"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "input_format"
+    param_name: "输入格式"
+    desc: "文件数据来源类型"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "base64"
+    number_range: {}
+    options:
+      - name: "Base64编码"
+        value: "base64"
+      - name: "URL链接"
+        value: "url"
+      - name: "对象存储"
+        value: "storage"
+      - name: "本地文件路径"
+        value: "local_path"
+    multiple: false
+    placeholder: "请选择输入格式"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "file_name"
+    param_name: "文件名称"
+    desc: "原始文件名，用于类型识别和日志记录"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入文件名"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "storage_service"
+    param_name: "存储服务配置"
+    desc: "对象存储连接配置，仅 input_format=storage 时必填"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入存储服务配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "endpoint"
+        param_name: "服务端点"
+        desc: "存储服务端点地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "http://obs.sh-dev.oshxccloud.spdbdev.com"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务端点地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "access_key"
+        param_name: "访问密钥"
+        desc: "存储服务访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "访问密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secret_key"
+        param_name: "密钥"
+        desc: "存储服务密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "bucket_name"
+        param_name: "存储桶"
+        desc: "存储桶名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "znwd-kf-bucket-uat"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "存储桶名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secure"
+        param_name: "启用 HTTPS"
+        desc: "是否启用 HTTPS"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: "是否启用 HTTPS"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "ocr_mode"
+    param_name: "OCR 模式"
+    desc: "控制 OCR 的启用方式"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "auto"
+    number_range: {}
+    options:
+      - name: "关闭"
+        value: "off"
+      - name: "自动"
+        value: "auto"
+      - name: "强制启用"
+        value: "force"
+    multiple: false
+    placeholder: "请选择 OCR 模式"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "视觉模型服务配置"
+    desc: "ocr_mode 不为 off 时必填"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入视觉模型服务配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "模型服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "http://msmpllm.spdb.com:8080/fsz66i/v1/chat/completions"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API 密钥"
+        desc: "模型服务密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API 密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "视觉模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen25-vl"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "page_range"
+    param_name: "页码范围"
+    desc: "页码范围，如 all、1-5、1,3,5-8"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: "all"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入页码范围"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "render_dpi"
+    param_name: "渲染 DPI"
+    desc: "页面渲染 DPI，用于 OCR 图片生成"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 200
+    number_range:
+      min: 50
+      max: 600
+    options: []
+    multiple: false
+    placeholder: "请输入渲染 DPI"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "vl_max_pages"
+    param_name: "OCR 页数上限"
+    desc: "最多允许调用视觉模型的页数，0 表示不限制"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 0
+    number_range:
+      min: 0
+      max: 10000
+    options: []
+    multiple: false
+    placeholder: "请输入 OCR 页数上限"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "parse_info"
+    param_name: "解析信息"
+    desc: "解析摘要信息"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "file_type"
+        param_name: "文件类型"
+        desc: "固定为 pdf"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "parser_name"
+        param_name: "解析器名称"
+        desc: "实际主解析器名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "has_ocr"
+        param_name: "是否使用 OCR"
+        desc: "本次解析是否实际调用了 OCR"
+        data_type: "boolean"
+        type: "TYPE_SWITCH"
+        options: []
+        items: []
+      - param_id: "page_count"
+        param_name: "页数"
+        desc: "PDF 总页数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+
+  - param_id: "blocks"
+    param_name: "内容块列表"
+    desc: "统一内容块"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "block_id"
+        param_name: "块 ID"
+        desc: "内容块唯一标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "block_type"
+        param_name: "块类型"
+        desc: "heading、paragraph、list_item、table、ocr_text"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "text"
+        param_name: "文本内容"
+        desc: "该块的主要可读内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "order_no"
+        param_name: "顺序号"
+        desc: "在整份文档中的顺序号"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "path_text"
+        param_name: "路径文本"
+        desc: "章节路径或页级上下文"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "page_no"
+        param_name: "页码"
+        desc: "块所在页码"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "sheet_name"
+        param_name: "Sheet 名称"
+        desc: "PDF 固定为空字符串"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "views"
+    param_name: "阅读视图"
+    desc: "全文纯文本和阅读 Markdown"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "plain_text"
+        param_name: "纯文本"
+        desc: "全文纯文本"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "reading_markdown"
+        param_name: "阅读 Markdown"
+        desc: "面向阅读和总结的 Markdown 文本"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "ocr_pages"
+    param_name: "OCR 页列表"
+    desc: "本次实际调用 OCR 的页面"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "page_no"
+        param_name: "页码"
+        desc: "发生 OCR 的页码"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "reason"
+        param_name: "原因"
+        desc: "触发 OCR 的原因"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "parsed_content"
+    param_name: "解析内容列表"
+    desc: "全文纯文本和文本名称"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "content"
+        param_name: "文档内容"
+        desc: "文档的文本内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "doc_name"
+        param_name: "文档名称"
+        desc: "文档名称（用于标识文档来源）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []

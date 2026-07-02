@@ -1,0 +1,95 @@
+operator_name: "答案模板渲染算子"
+operator_code: "template_renderer"
+operator_desc: "将结构化数据填入预设模板，生成格式化的最终文本输出。适用于追问引导、指标播报等固定文案场景"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "template_text"
+    param_name: "模板字符串"
+    desc: "包含 {{field_name}} 占位符的模板文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入模板文本，如：您需要问的功能是不是{{suggested_function}}？"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "template_data"
+    param_name: "模板数据"
+    desc: "用于填充模板的 JSON 对象字符串，key 对应模板中的占位符名"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: "{}"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "{\"name\":\"张三\",\"value\":\"1.2%\"}"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "missing_field_strategy"
+    param_name: "缺失字段处理策略"
+    desc: "模板中有占位符但 template_data 中无对应值时的处理方式"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "keep_placeholder"
+    number_range: {}
+    options:
+      - name: "保留占位符"
+        value: "keep_placeholder"
+      - name: "替换为空字符串"
+        value: "empty_string"
+      - name: "返回失败"
+        value: "fail"
+    multiple: false
+    placeholder: "请选择缺失字段处理策略"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "rendered_text"
+    param_name: "渲染后文本"
+    desc: "渲染后的最终文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
+  - param_id: "matched_fields"
+    param_name: "成功匹配的字段列表"
+    desc: "成功匹配并替换的字段名列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "field_name"
+        param_name: "字段名"
+        desc: "成功匹配并替换的字段名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "missing_fields"
+    param_name: "未匹配的字段列表"
+    desc: "模板中存在但 template_data 中未提供的字段名列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "field_name"
+        param_name: "字段名"
+        desc: "模板中存在但 template_data 中未提供的字段名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []

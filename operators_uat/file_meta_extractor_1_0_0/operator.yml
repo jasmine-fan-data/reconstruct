@@ -1,0 +1,332 @@
+operator_name: "文件元信息提取算子"
+operator_code: "file_meta_extractor"
+operator_desc: "提取文件的基础元信息，包括文件类型识别、文档属性、图片属性和文本属性"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "file_data"
+    param_name: "文件数据"
+    desc: "文件的Base64编码字符串"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入Base64编码的文件数据"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "file_name"
+    param_name: "文件名称"
+    desc: "文件名（含扩展名），辅助类型识别"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入文件名，如 report.pdf"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "file_name"
+    param_name: "文件名称"
+    desc: "文件名"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "file_extension"
+    param_name: "文件扩展名"
+    desc: "文件扩展名（小写）"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "mime_type"
+    param_name: "MIME类型"
+    desc: "检测到的MIME类型"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "file_category"
+    param_name: "文件大类"
+    desc: "文件大类：document/image/text/unknown"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "file_size"
+    param_name: "文件大小"
+    desc: "文件大小（字节）"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "file_size_readable"
+    param_name: "可读文件大小"
+    desc: "可读的文件大小，如1.5 MB"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "doc_properties"
+    param_name: "文档属性"
+    desc: "文档类型文件特有属性（PDF/Word/Excel）"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "page_count"
+        param_name: "页数"
+        desc: "PDF总页数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "title"
+        param_name: "标题"
+        desc: "文档标题"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "author"
+        param_name: "作者"
+        desc: "文档作者"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "paragraph_count"
+        param_name: "段落数"
+        desc: "Word段落数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "table_count"
+        param_name: "表格数"
+        desc: "Word表格数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "sheet_names"
+        param_name: "Sheet名称列表"
+        desc: "Excel的Sheet名称对象列表"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items:
+          - param_id: "name"
+            param_name: "Sheet名称"
+            desc: "单个Sheet名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: ""
+            required: false
+            disabled: false
+            preview: false
+            items: []
+      - param_id: "sheet_count"
+        param_name: "Sheet数量"
+        desc: "Excel的Sheet数量"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "creation_date"
+        param_name: "创建时间"
+        desc: "文档创建时间（ISO格式）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "modification_date"
+        param_name: "修改时间"
+        desc: "文档修改时间（ISO格式）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "image_properties"
+    param_name: "图片属性"
+    desc: "图片类型文件特有属性"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "width"
+        param_name: "宽度"
+        desc: "图片宽度（像素）"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "height"
+        param_name: "高度"
+        desc: "图片高度（像素）"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "color_mode"
+        param_name: "色彩模式"
+        desc: "色彩模式，如RGB、RGBA、L"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "text_properties"
+    param_name: "文本属性"
+    desc: "文本类型文件特有属性"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "encoding"
+        param_name: "编码"
+        desc: "检测到的文本编码"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "line_count"
+        param_name: "行数"
+        desc: "文本行数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "char_count"
+        param_name: "字符数"
+        desc: "字符数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []

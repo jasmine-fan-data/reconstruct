@@ -1,0 +1,415 @@
+operator_name: "数据库查询算子"
+operator_code: "database_querier"
+operator_desc: "受控执行 MySQL/GoldenDB 只读查询，返回结构化结果"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "db_config"
+    param_name: "数据库连接配置"
+    desc: "数据库连接配置"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入数据库连接配置"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "host"
+        param_name: "主机地址"
+        desc: "数据库主机地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "主机地址"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "port"
+        param_name: "端口"
+        desc: "数据库端口"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 3306
+        number_range:
+          min: 1
+          max: 65535
+        options: []
+        multiple: false
+        placeholder: "端口"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "database"
+        param_name: "数据库名称"
+        desc: "数据库名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "数据库名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "license"
+        param_name: "许可证"
+        desc: "数据库访问许可证（AES 加密），解码后载荷必须包含 db_user 和 db_password 字段"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "许可证"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "charset"
+        param_name: "字符集"
+        desc: "数据库连接字符集"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "utf8mb4"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "字符集"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "sql_text"
+    param_name: "SQL语句"
+    desc: "单条只读 SQL 语句，仅支持 SELECT / WITH...SELECT。动态条件必须使用 :param_name 占位符进行参数化，禁止在 SQL 中直接拼接字符串字面量。示例: SELECT id, name FROM employees WHERE department = :department AND salary > :min_salary"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: "SELECT id, name FROM employees WHERE department = :department AND salary > :min_salary"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "示例: SELECT id, name FROM t WHERE col = :param_name"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "query_params"
+    param_name: "SQL参数"
+    desc: "参数化查询绑定列表，每个元素对应 sql_text 中的一个 :param_name 占位符"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: [{"param_name": "department", "param_type": "string", "param_value": "Engineering"}, {"param_name": "min_salary", "param_type": "integer", "param_value": "80000"}]
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入 SQL 参数列表"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "param_name"
+        param_name: "参数名"
+        desc: "SQL 绑定参数名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "参数名"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "param_type"
+        param_name: "参数类型"
+        desc: "参数类型"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "string"
+        number_range: {}
+        options:
+          - name: "string"
+            value: "字符串"
+          - name: "integer"
+            value: "整数"
+          - name: "float"
+            value: "浮点数"
+          - name: "boolean"
+            value: "布尔值"
+          - name: "null"
+            value: "空值"
+          - name: "json"
+            value: "JSON"
+        multiple: false
+        placeholder: "参数类型"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "param_value"
+        param_name: "参数值"
+        desc: "参数值，统一使用字符串传入"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "参数值"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "query_policy"
+    param_name: "查询策略"
+    desc: "查询安全与结果控制策略"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入查询策略"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "allowed_tables"
+        param_name: "允许访问的表"
+        desc: "表白名单"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入表白名单"
+        required: true
+        disabled: false
+        preview: false
+        items:
+          - param_id: "schema"
+            param_name: "schema"
+            desc: "schema 名称，可为空"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "schema"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "table"
+            param_name: "表名"
+            desc: "允许访问的表名"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "表名"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+      - param_id: "max_rows"
+        param_name: "最大返回行数"
+        desc: "最大返回行数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 200
+        number_range:
+          min: 1
+          max: 1000
+        options: []
+        multiple: false
+        placeholder: "最大返回行数"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "timeout_seconds"
+        param_name: "超时时间"
+        desc: "查询超时时间（秒）"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 30
+        number_range:
+          min: 1
+          max: 120
+        options: []
+        multiple: false
+        placeholder: "超时时间"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "max_field_length"
+        param_name: "单字段最大长度"
+        desc: "单字段最大返回长度"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 2000
+        number_range:
+          min: 1
+          max: 10000
+        options: []
+        multiple: false
+        placeholder: "单字段最大长度"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+output_params:
+  - param_id: "rows"
+    param_name: "查询结果"
+    desc: "查询返回的结果行数组"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "row_index"
+        param_name: "行序号"
+        desc: "结果行序号"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "cells"
+        param_name: "单元格数组"
+        desc: "结果行单元格数组"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        options: []
+        items:
+          - param_id: "column_name"
+            param_name: "列名"
+            desc: "列名"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "column_index"
+            param_name: "列序号"
+            desc: "列序号"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            options: []
+            items: []
+          - param_id: "value"
+            param_name: "值"
+            desc: "单元格值，统一输出为字符串"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            options: []
+            items: []
+          - param_id: "is_null"
+            param_name: "是否空值"
+            desc: "原始数据库值是否为 null"
+            data_type: "boolean"
+            type: "TYPE_RADIO"
+            options: []
+            items: []
+
+  - param_id: "columns"
+    param_name: "列信息"
+    desc: "返回列信息"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "column_name"
+        param_name: "列名"
+        desc: "列名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "column_type"
+        param_name: "列类型"
+        desc: "数据库返回的列类型"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "column_index"
+        param_name: "列序号"
+        desc: "列序号"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+
+  - param_id: "row_count"
+    param_name: "返回行数"
+    desc: "查询返回的行数"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "truncated"
+    param_name: "是否截断"
+    desc: "结果是否发生截断"
+    data_type: "boolean"
+    type: "TYPE_RADIO"
+    options: []
+    items: []
+
+  - param_id: "execution_time_ms"
+    param_name: "执行耗时"
+    desc: "查询执行耗时（毫秒）"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "database"
+    param_name: "数据库名称"
+    desc: "实际查询的数据库名称"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "tables"
+    param_name: "访问表列表"
+    desc: "SQL 实际访问到的表列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "schema"
+        param_name: "schema"
+        desc: "表所在 schema，未显式指定时为当前 database"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "table"
+        param_name: "表名"
+        desc: "SQL 实际访问到的表名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []

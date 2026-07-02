@@ -1,0 +1,233 @@
+operator_name: "历史对话生成算子"
+operator_code: "history_messages_generator"
+operator_desc: "将平台原始会话记录转换为 OpenAI 标准 messages 格式，支持轮次截断、System Prompt 注入和当前问题追加。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "raw_messages"
+    param_name: "原始历史对话"
+    desc: "原始历史对话记录的 JSON 字符串"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入原始历史对话 JSON 字符串"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "source_format"
+    param_name: "来源格式"
+    desc: "输入记录的格式类型：openai / platform / custom"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: ""
+    number_range: {}
+    options:
+      - name: "OpenAI 标准格式"
+        value: "openai"
+      - name: "创设平台格式"
+        value: "platform"
+      - name: "自定义格式"
+        value: "custom"
+    multiple: false
+    placeholder: "请选择来源格式"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "query"
+    param_name: "当前用户问题"
+    desc: "当前用户问题，追加到 messages 末尾作为最新一轮 user 消息"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入当前用户问题"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "rewritten_query"
+    param_name: "改写后的用户问题"
+    desc: "改写后的用户问题，若提供则优先使用此字段代替 query"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入改写后的用户问题"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "system_prompt"
+    param_name: "系统提示词"
+    desc: "系统提示词，插入到 messages 开头作为 system 消息"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入系统提示词"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "max_turns"
+    param_name: "最大保留轮次"
+    desc: "最大保留的对话轮次数（一轮 = 一组 user+assistant），从最近的对话向前截取"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 10
+    number_range:
+      min: 1
+      max: 100
+    options: []
+    multiple: false
+    placeholder: "请输入最大保留轮次"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "field_mapping"
+    param_name: "字段映射规则"
+    desc: "自定义格式的字段映射规则，仅 source_format=custom 时使用"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置字段映射规则"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "role_field"
+        param_name: "角色字段名"
+        desc: "原始记录中表示角色的字段名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如: sender"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content_field"
+        param_name: "内容字段名"
+        desc: "原始记录中表示消息内容的字段名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如: message"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "role_values"
+        param_name: "角色值映射"
+        desc: "原始角色值映射为标准角色的列表，例如 [{\"before\": \"customer\", \"after\": \"user\"}]"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请添加角色映射"
+        required: true
+        disabled: false
+        preview: true
+        items:
+          - param_id: "before"
+            param_name: "原始角色值"
+            desc: "原始记录中的角色值"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "例如: customer"
+            required: true
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "after"
+            param_name: "标准角色值"
+            desc: "映射后的标准角色值"
+            data_type: "string"
+            type: "TYPE_SELECT"
+            default_value: ""
+            number_range: {}
+            options:
+              - name: "用户 user"
+                value: "user"
+              - name: "助手 assistant"
+                value: "assistant"
+              - name: "系统 system"
+                value: "system"
+            multiple: false
+            placeholder: "请选择标准角色"
+            required: true
+            disabled: false
+            preview: true
+            items: []
+
+output_params:
+  - param_id: "messages"
+    param_name: "标准对话消息列表"
+    desc: "OpenAI 标准格式消息列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息角色"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "total_turns"
+    param_name: "实际保留轮次"
+    desc: "输出中实际保留的对话轮次数（不含 system 和当前 query）"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+
+  - param_id: "original_turns"
+    param_name: "原始轮次"
+    desc: "输入记录中的原始轮次数（截断前）"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []

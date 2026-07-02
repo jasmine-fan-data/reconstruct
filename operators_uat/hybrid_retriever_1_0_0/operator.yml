@@ -1,0 +1,538 @@
+operator_name: "混合检索算子"
+operator_code: "hybrid_retriever"
+operator_desc: "执行向量检索与全文检索，融合两者结果，返回候选文档列表"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "用户消息历史"
+    desc: "用户输入消息历史，含上下文对话"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话消息列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "rewritten_query"
+    param_name: "重写后的问题"
+    desc: "问题重写后的输入"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "重写后的问题"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "expanded_queries"
+    param_name: "扩展后的问题"
+    desc: "问题扩展后的输入"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入扩展问题列表"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "query"
+        param_name: "扩展查询"
+        desc: "扩展查询内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "扩展查询内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "vector_store"
+    param_name: "向量检索库连接信息"
+    desc: "向量检索库连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入向量检索库连接信息"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "TRS_DATABASE_HOSTS"
+        param_name: "向量数据库连接地址"
+        desc: "向量数据库地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "http://127.0.0.1:8088"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "向量数据库连接地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_DB"
+        param_name: "向量库名"
+        desc: "向量数据库名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "向量数据库名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_LICENSE"
+        param_name: "访问令牌"
+        desc: "数据库访问令牌"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "访问令牌"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "embedding_service"
+    param_name: "Embedding服务配置"
+    desc: "Embedding服务连接信息，用于模拟向量召回效果"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入Embedding服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "ModelSDKUrl"
+        param_name: "模型SDK地址"
+        desc: "模型SDK地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型SDK地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "SourceSysId"
+        param_name: "源系统ID"
+        desc: "源系统标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "05600004"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "源系统ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ConsumerId"
+        param_name: "消费者ID"
+        desc: "服务消费者标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "10890001"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消费者ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAdr"
+        param_name: "服务地址"
+        desc: "ESB服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "http://esb.spdbbiz.com:7603/services/S120021484"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "ESB服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAction"
+        param_name: "服务动作"
+        desc: "服务动作标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务动作"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ApiName"
+        param_name: "API名称"
+        desc: "API接口名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "bge-m3-fengxian-new"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "index_config"
+    param_name: "向量库索引配置"
+    desc: "文档向量库索引配置列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入索引配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "向量库索引名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "索引名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "top_k"
+        param_name: "返回数量"
+        desc: "返回结果数量"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 5
+        number_range:
+          min: 1
+          max: 100
+        options: []
+        multiple: false
+        placeholder: "返回结果数量"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "candidate_docs"
+    param_name: "候选文档列表"
+    desc: "融合排序后的候选文档列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "retriever_from"
+        param_name: "检索来源"
+        desc: "文档检索来源"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "content_no"
+        param_name: "内容编号"
+        desc: "文档内容编号"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "文档片段内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "score"
+        param_name: "相似度得分"
+        desc: "相关性得分"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "文档元数据信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        options: []
+        items:
+          - param_id: "doc_id"
+            param_name: "文档ID"
+            desc: "文档唯一标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "name"
+            param_name: "文件名"
+            desc: "文档来源文件名"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "corpus"
+            param_name: "上下文内容"
+            desc: "文档片段带上下文的内容"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            options: []
+            items: []
+          - param_id: "sharing_scope"
+            param_name: "共享范围"
+            desc: "知识共享范围"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "department"
+            param_name: "部门"
+            desc: "所属部门"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "knowledge_field"
+            param_name: "知识领域"
+            desc: "知识所属领域"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "knowledge_type"
+            param_name: "知识类型"
+            desc: "知识类型"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "knowledge_column"
+            param_name: "知识栏目"
+            desc: "知识所属栏目"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "type"
+            param_name: "类型"
+            desc: "文档类型"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "is_valid"
+            param_name: "是否有效"
+            desc: "文档有效性标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "datetime"
+            param_name: "时间戳"
+            desc: "文档更新时间"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "chunk_id"
+            param_name: "分块ID"
+            desc: "文档分块的唯一标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "faq_associated_info"
+            param_name: "FAQ关联信息"
+            desc: "关联的FAQ相关信息"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            options: []
+            items: []
+          - param_id: "file_info_path"
+            param_name: "文件信息路径"
+            desc: "文件存储或信息所在路径"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          # 知识一级分类
+          - param_id: "knowledge_1st_lev"
+            param_name: "知识一级分类"
+            desc: "知识体系的一级分类"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          # 知识二级分类
+          - param_id: "knowledge_2nd_lev"
+            param_name: "知识二级分类"
+            desc: "知识体系的二级分类"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          # 知识三级分类
+          - param_id: "knowledge_3rd_lev"
+            param_name: "知识三级分类"
+            desc: "知识体系的三级分类"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          # 知识四级分类
+          - param_id: "knowledge_4th_lev"
+            param_name: "知识四级分类"
+            desc: "知识体系的四级分类"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "knowledge_batch"
+            param_name: "知识批次"
+            desc: "知识导入或更新的批次号"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          # 知识栏目一级分类
+          - param_id: "knowledge_column_1st_lev"
+            param_name: "知识栏目一级分类"
+            desc: "知识栏目的第一层级分类"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          # 知识栏目二级分类
+          - param_id: "knowledge_column_2nd_lev"
+            param_name: "知识栏目二级分类"
+            desc: "知识栏目的第二层级分类"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          # 知识栏目三级分类
+          - param_id: "knowledge_column_3rd_lev"
+            param_name: "知识栏目三级分类"
+            desc: "知识栏目的第三层级分类"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          # 知识栏目四级分类
+          - param_id: "knowledge_column_4th_lev"
+            param_name: "知识栏目四级分类"
+            desc: "知识栏目的第四层级分类"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "knowledge_validity_period"
+            param_name: "知识有效期"
+            desc: "知识的有效期限"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "multimodal_info_path"
+            param_name: "多模态信息路径"
+            desc: "多模态数据（如图片、视频等）的路径信息"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "scene"
+            param_name: "应用场景"
+            desc: "知识适用的具体场景"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "source_system"
+            param_name: "来源系统"
+            desc: "知识数据的来源系统名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []

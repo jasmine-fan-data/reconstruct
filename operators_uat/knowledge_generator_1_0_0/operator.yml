@@ -1,0 +1,206 @@
+operator_name: "知识点提取与加工算子"
+operator_code: "knowledge_generator"
+operator_desc: "将长文本按生产环境切分规则加工为知识片段，支持简单切分、摘要总结、事实提取三种策略。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "raw_text"
+    param_name: "原始文本"
+    desc: "待加工的原始文本内容，不能为空，最大长度 50000 字符。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入待切分或提取知识点的原始文本"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "file_name"
+    param_name: "文件名"
+    desc: "可选。用于生成切分前缀和 content_no，不传时默认使用“未命名文件”。"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: "未命名文件"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "可选：请输入原始文件名"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "extract_strategy"
+    param_name: "抽取策略"
+    desc: "简单切分直接输出子片段，摘要总结和事实提取会调用大模型。"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "简单切分"
+    number_range: {}
+    options:
+      - {"name": "简单切分", "value": "简单切分"}
+      - {"name": "摘要总结", "value": "摘要总结"}
+      - {"name": "事实提取", "value": "事实提取"}
+    multiple: false
+    placeholder: "请选择抽取策略"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "max_corpus_size"
+    param_name: "一级切分长度"
+    desc: "控制 corpus 的最大字符长度。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 1000
+    number_range:
+      min: 1
+      max: 10000
+    options: []
+    multiple: false
+    placeholder: "请输入一级切分长度"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "max_content_size"
+    param_name: "二级切分长度"
+    desc: "控制 content 的最大字符长度，不能大于一级切分长度。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 300
+    number_range:
+      min: 1
+      max: 10000
+    options: []
+    multiple: false
+    placeholder: "请输入二级切分长度"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "custom_prompt"
+    param_name: "自定义提示词"
+    desc: "可选。填写后将覆盖默认中文提示词。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "可选：自定义中文提示词"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "deduplicate"
+    param_name: "是否去重"
+    desc: "是否按知识片段内容去重。"
+    data_type: "boolean"
+    type: "TYPE_RADIO"
+    default_value: true
+    number_range: {}
+    options:
+      - {"name": "是", "value": true}
+      - {"name": "否", "value": false}
+    multiple: false
+    placeholder: "请选择是否去重"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "摘要总结、事实提取策略下必填。"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请选择/填写 LLM 服务配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "Chat Completions 接口地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "https://.../v1/chat/completions"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "API Key"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "sk-..."
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "knowledge_items"
+    param_name: "知识项列表"
+    desc: "生成的知识片段及其对应背景文本。"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "content"
+        param_name: "知识内容"
+        desc: "最终知识片段"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "corpus"
+        param_name: "背景文本"
+        desc: "对应的一级背景文本"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "gen_policy"
+        param_name: "生成策略"
+        desc: "本次知识片段的生成策略"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []

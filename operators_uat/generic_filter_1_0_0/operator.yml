@@ -1,0 +1,185 @@
+operator_name: "通用过滤算子"
+operator_code: "generic_filter"
+operator_desc: "对 JSON 对象数组执行条件过滤，使用条件列表和布尔表达式组合筛选规则。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "input_docs"
+    param_name: "待过滤数据"
+    desc: "JSON 字符串，内容必须是对象数组。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入 JSON 字符串，例如 [{\"category\":\"finance\"}]"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "filter_config"
+    param_name: "过滤配置"
+    desc: "包含 conditions 和 expression。expression 仅支持条件 ID、AND、OR、NOT 和括号。"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value:
+      conditions: []
+      expression: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "过滤配置"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "conditions"
+        param_name: "条件列表"
+        desc: "原子条件列表，每个条件通过 condition_id 在 expression 中引用。"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "添加条件"
+        required: true
+        disabled: false
+        preview: false
+        items:
+          - param_id: "condition_id"
+            param_name: "条件ID"
+            desc: "条件唯一标识，例如 c1。"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "例如 c1"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "field"
+            param_name: "字段路径"
+            desc: "支持点路径和数组下标，例如 metadata.score、items[0].name。"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "例如 metadata.score"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "operator"
+            param_name: "操作符"
+            desc: "字段判断操作符。"
+            data_type: "string"
+            type: "TYPE_SELECT"
+            default_value: "=="
+            number_range: {}
+            options:
+              - name: "等于"
+                value: "=="
+              - name: "不等于"
+                value: "!="
+              - name: "大于"
+                value: ">"
+              - name: "大于等于"
+                value: ">="
+              - name: "小于"
+                value: "<"
+              - name: "小于等于"
+                value: "<="
+              - name: "在数组中"
+                value: "in"
+              - name: "不在数组中"
+                value: "not_in"
+              - name: "包含"
+                value: "contains"
+              - name: "不包含"
+                value: "not_contains"
+              - name: "字段存在"
+                value: "exists"
+              - name: "字段不存在"
+                value: "not_exists"
+            multiple: false
+            placeholder: "请选择操作符"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "value_type"
+            param_name: "值类型"
+            desc: "value 的解析类型。exists / not_exists 下可忽略。"
+            data_type: "string"
+            type: "TYPE_SELECT"
+            default_value: "string"
+            number_range: {}
+            options:
+              - name: "字符串"
+                value: "string"
+              - name: "整数"
+                value: "integer"
+              - name: "浮点数"
+                value: "float"
+              - name: "布尔值"
+                value: "boolean"
+              - name: "数组"
+                value: "array"
+            multiple: false
+            placeholder: "请选择值类型"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "value"
+            param_name: "比较值"
+            desc: "字符串形式的比较值，按 value_type 解析。array 必须填写 JSON 数组字符串。"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "例如 finance、500、true、[\"a\",\"b\"]"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+      - param_id: "expression"
+        param_name: "逻辑表达式"
+        desc: "仅支持条件 ID、AND、OR、NOT 和括号，例如 c1 AND (c2 OR NOT c3)。"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "例如 c1 AND (c2 OR NOT c3)"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+output_params:
+  - param_id: "filtered_docs"
+    param_name: "过滤后数据"
+    desc: "满足条件的对象数组 JSON 字符串。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+  - param_id: "unfiltered_docs"
+    param_name: "未命中数据"
+    desc: "不满足条件的对象数组 JSON 字符串。"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []

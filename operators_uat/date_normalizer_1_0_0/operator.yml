@@ -1,0 +1,63 @@
+operator_name: "日期标准化算子"
+operator_code: "date_normalizer"
+operator_desc: "标准化逗号分隔日期串，修正非法日期并提供兜底日期"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "dates"
+    param_name: "日期串"
+    desc: "逗号分隔的YYYYMMDD日期串"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "例如: 20241231,20240930"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "fallback_mode"
+    param_name: "兜底模式"
+    desc: "日期为空或无效时的兜底策略"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "last_month_end"
+    number_range: {}
+    options:
+      - name: "last_month_end"
+        value: "last_month_end"
+      - name: "fixed_date"
+        value: "fixed_date"
+    multiple: false
+    placeholder: "请选择兜底模式"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "fallback_date"
+    param_name: "固定兜底日期"
+    desc: "当fallback_mode=fixed_date时生效"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: "20241231"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "例如: 20241231"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "normalized"
+    param_name: "标准化结果"
+    desc: "标准化后的日期串"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []

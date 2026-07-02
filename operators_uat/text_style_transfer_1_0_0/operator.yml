@@ -1,0 +1,154 @@
+operator_name: "文本风格转换算子"
+operator_code: "text_style_transfer"
+operator_desc: "将上游模型生成的原始回答文本转换为指定的目标风格（如正式商务、休闲亲切、学术严谨、通俗易懂或自定义风格），以满足不同业务场景下对用户回复的语气和表达要求。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "用户消息"
+    desc: "待补全的对话消息列表（支持多轮对话上下文）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户消息"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "LLM 调用配置，用于生成风格转换结果"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM调用配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://xxx.xxx.xxx/v1/chat/completions"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM 调用密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "style_config"
+    param_name: "目标风格配置"
+    desc: "目标风格选项（正式、休闲、学术、通俗、其他，选一）"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "formal"
+    number_range: {}
+    options: [
+      {"name": "正式商务", "value": "formal"},
+      {"name": "休闲亲切", "value": "casual"},
+      {"name": "学术严谨", "value": "academic"},
+      {"name": "通俗易懂", "value": "simple"},
+      {"name": "自定义", "value": "other"}
+    ]
+    multiple: false
+    placeholder: "请选择目标风格"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "extra_prompt"
+    param_name: "自定义提示词"
+    desc: "其他提示词（选填，但当 style_config 选为 other 时，则必需填该参数作为自定义提示词）"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入自定义风格提示词（当选择自定义风格时必填）"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+output_params:
+  - param_id: "transfered_text"
+    param_name: "风格转换后文本"
+    desc: "完成风格转换后的最终文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []

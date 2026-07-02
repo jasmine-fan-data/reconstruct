@@ -1,0 +1,2 @@
+class FilterServiceError(Exception):
+    pass

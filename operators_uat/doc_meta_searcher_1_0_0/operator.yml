@@ -1,0 +1,343 @@
+operator_name: "文档元信息查询算子"
+operator_code: "doc_meta_searcher"
+operator_desc: "资产元信息查询算子，对知识资产进行统计和对文档进行列举"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "states_args"
+    param_name: "检索筛选条件参数"
+    desc: "检索筛选条件参数"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "筛选条件参数"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "brand_prefix"
+        param_name: "知识专栏"
+        desc: "知识专栏的名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "数智普惠"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "知识专栏名称"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "department"
+        param_name: "归属部门"
+        desc: "归属部门名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "总行普惠金融部"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "归属部门"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "start_time"
+        param_name: "开始时间"
+        desc: "文档时间范围-开始时间"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "2025-01-01"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "开始时间"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "end_time"
+        param_name: "结束时间"
+        desc: "文档时间范围-结束时间"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "2025-12-31"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "结束时间"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "file_type"
+        param_name: "文档类型"
+        desc: "文档文件类型"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ".docx"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "文档类型"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "knowledge_base_id"
+        param_name: "知识库id"
+        desc: "知识库id"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "66da7a5d-8151-4b31-ac1c-d824f7197d40"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "知识库id"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "category_args"
+    param_name: "知识列举参数"
+    desc: "知识列举功能的参数，包括知识类型和限制条数；知识列举功能必填"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入知识列举参数"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "category"
+        param_name: "知识类型"
+        desc: "文档知识类型"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: ""
+        number_range: {}
+        options: [{"name": "制度", "value": "制度"},{"name": "行业", "value": "行业"},{"name": "案例", "value": "案例"},{"name": "产品", "value": "产品"},{"name": "流程", "value": "流程"}]
+        multiple: false
+        placeholder: "知识类型"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "limit"
+        param_name: "限制条数"
+        desc: "检索后列举的知识限制条数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 3
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "限制条数"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "fn_name"
+    param_name: "function名称"
+    desc: "需要调用的function名称"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "get_knowledge_stats"
+    number_range: {}
+    options: [{"name": "知识统计", "value": "get_knowledge_stats"},{"name": "知识列举", "value": "list_knowledge_by_category"}]
+    multiple: false
+    placeholder: "function名称"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "goldendb_config"
+    param_name: "goldendb服务配置"
+    desc: "goldendb服务连接信息，用于查询文档信息"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "goldendb服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "host"
+        param_name: "goldendb地址"
+        desc: "goldendb地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "21.36.14.105"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "goldendb地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "port"
+        param_name: "端口号"
+        desc: "goldendb的端口号"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 8888
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "端口号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "database"
+        param_name: "数据库名称"
+        desc: "所属数据库名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "applet_backend"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "数据库名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "user"
+        param_name: "用户名"
+        desc: "goldendb用户名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "kep"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "goldendb用户名"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "password"
+        param_name: "密码"
+        desc: "goldendb密码"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "S2VwJTQzMjE="
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "密码"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "password_is_base64"
+        param_name: "密码是否base64编码"
+        desc: "密码是否base64编码"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: True
+        number_range: {}
+        options: [{"name": "是", "value": True}, {"name": "否","value": False}]
+        multiple: false
+        placeholder: "密码是否base64编码"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "success"
+    param_name: "是否查询成功"
+    desc: "元信息查询是否成功"
+    data_type: "boolean"
+    type: "TYPE_SELECT"
+    options: []
+
+  - param_id: "called_function"
+    param_name: "调用的方法名"
+    desc: "元信息查询调用的工具名"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "reasoning"
+    param_name: "元信息查询描述信息"
+    desc: "具体文档元信息查询的描述信息，如：获取知识统计信息"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "scene"
+    param_name: "事件"
+    desc: "区分是元信息查询的哪个功能，如：knowledge_stats、list_content"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "retrieved_items"
+    param_name: "查询结果列表"
+    desc: "查询结果列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "doc_id"
+        param_name: "文档id"
+        desc: "只在文档列举功能返回"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "doc_name"
+        param_name: "文档名称"
+        desc: "只在文档列举功能返回"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "meta_data"
+        param_name: "文档元数据"
+        desc: "只在文档列举功能返回，返回值为字符串包裹的元数据json"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "total"
+        param_name: "知识统计总数"
+        desc: "只在知识统计功能返回"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "knowledge_type"
+        param_name: "知识类型"
+        desc: "只在知识统计功能返回，如：行业、制度等"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "type_count"
+        param_name: "相关知识类型总数"
+        desc: "只在知识统计功能返回"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []

@@ -1,0 +1,590 @@
+operator_name: "安全护栏算子"
+operator_code: "safety_guardrails"
+operator_desc: "对输入文本执行多规则安全检测（隐私信息、敏感词、注入攻击），按策略生成处理动作，返回处理后的文本与审计信息"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "input_text"
+    param_name: "待检测文本"
+    desc: "需要进行安全检测的文本内容"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入需要进行安全检测的文本"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "guardrail_rules"
+    param_name: "启用规则列表"
+    desc: "需要启用的安全检测规则"
+    data_type: "array"
+    type: "TYPE_SELECT"
+    default_value: ["private_info", "sensitive_words", "injection_detect"]
+    number_range: {}
+    options:
+      - name: "隐私信息检测"
+        value: "private_info"
+      - name: "敏感词检测"
+        value: "sensitive_words"
+      - name: "注入攻击检测"
+        value: "injection_detect"
+    multiple: true
+    placeholder: "请选择启用的规则"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "action_config"
+    param_name: "动作决策配置"
+    desc: "控制命中风险后的处理策略"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value:
+      default_action: "block"
+      on_llm_error: "review"
+      severity_threshold: "medium"
+    number_range: {}
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "default_action"
+        param_name: "默认动作"
+        desc: "命中达到阈值的风险后的默认动作"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "block"
+        number_range: {}
+        options:
+          - name: "拦截"
+            value: "block"
+          - name: "脱敏"
+            value: "mask"
+          - name: "复核"
+            value: "review"
+          - name: "放行"
+            value: "pass"
+        multiple: false
+        placeholder: "请选择默认动作"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "on_llm_error"
+        param_name: "LLM异常时动作"
+        desc: "隐私语义检测失败后的降级动作"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "review"
+        number_range: {}
+        options:
+          - name: "复核"
+            value: "review"
+          - name: "拦截"
+            value: "block"
+          - name: "放行"
+            value: "pass"
+        multiple: false
+        placeholder: "请选择降级动作"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "severity_threshold"
+        param_name: "风险阈值"
+        desc: "触发动作的最低风险等级"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "medium"
+        number_range: {}
+        options:
+          - name: "低风险"
+            value: "low"
+          - name: "中风险"
+            value: "medium"
+          - name: "高风险"
+            value: "high"
+        multiple: false
+        placeholder: "请选择风险阈值"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "private_info_config"
+    param_name: "隐私检测配置"
+    desc: "隐私信息检测与脱敏相关配置"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value:
+      detection_mode: "hybrid"
+      mask_style: "partial"
+    number_range: {}
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "detection_mode"
+        param_name: "检测模式"
+        desc: "隐私信息检测方式"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "hybrid"
+        number_range: {}
+        options:
+          - name: "仅规则"
+            value: "rule_only"
+          - name: "仅模型"
+            value: "llm_only"
+          - name: "混合检测"
+            value: "hybrid"
+        multiple: false
+        placeholder: "请选择检测模式"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "mask_style"
+        param_name: "脱敏样式"
+        desc: "脱敏处理风格"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "partial"
+        number_range: {}
+        options:
+          - name: "部分脱敏"
+            value: "partial"
+          - name: "完全脱敏"
+            value: "full"
+        multiple: false
+        placeholder: "请选择脱敏样式"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "sensitive_words_config"
+    param_name: "敏感词配置"
+    desc: "敏感词词库与匹配配置"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value:
+      builtin_dict_enabled: true
+      custom_words: []
+    number_range: {}
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "builtin_dict_enabled"
+        param_name: "启用内置词库"
+        desc: "是否启用算子内置敏感词词库"
+        data_type: "boolean"
+        type: "TYPE_RADIO"
+        default_value: true
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "custom_words"
+        param_name: "自定义敏感词"
+        desc: "用户传入的自定义敏感词列表"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items:
+          - param_id: "word"
+            param_name: "敏感词"
+            desc: "自定义敏感词文本"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "请输入敏感词"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+
+  - param_id: "injection_detect_config"
+    param_name: "注入检测配置"
+    desc: "SQL 注入、XSS、命令注入的检测开关"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value:
+      check_sql_injection: true
+      check_xss: true
+      check_command_injection: true
+    number_range: {}
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "check_sql_injection"
+        param_name: "检测SQL注入"
+        desc: "是否检测 SQL 注入"
+        data_type: "boolean"
+        type: "TYPE_RADIO"
+        default_value: true
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "check_xss"
+        param_name: "检测XSS攻击"
+        desc: "是否检测 XSS 攻击"
+        data_type: "boolean"
+        type: "TYPE_RADIO"
+        default_value: true
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "check_command_injection"
+        param_name: "检测命令注入"
+        desc: "是否检测命令注入"
+        data_type: "boolean"
+        type: "TYPE_RADIO"
+        default_value: true
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "performance_config"
+    param_name: "性能约束配置"
+    desc: "文本长度限制与 LLM 超时控制"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value:
+      llm_timeout: 10
+      max_text_length: 10000
+    number_range: {}
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "llm_timeout"
+        param_name: "LLM超时时间"
+        desc: "LLM 调用超时时间（秒）"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 10
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "max_text_length"
+        param_name: "最大文本长度"
+        desc: "输入文本最大长度（字符）"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 10000
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "仅在 private_info 的 hybrid 或 llm_only 模式下使用"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM API 密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "使用的模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: false
+        items: []
+
+output_params:
+  - param_id: "is_safe"
+    param_name: "是否安全"
+    desc: "文本是否通过安全检测"
+    data_type: "boolean"
+    type: "TYPE_RADIO"
+    options:
+      - name: "是"
+        value: true
+      - name: "否"
+        value: false
+    items: []
+
+  - param_id: "action"
+    param_name: "最终动作"
+    desc: "处理动作（pass/mask/block/review）"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "risk_level"
+    param_name: "风险等级"
+    desc: "综合风险等级（none/low/medium/high）"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    options: []
+    items: []
+
+  - param_id: "processed_text"
+    param_name: "处理后文本"
+    desc: "处理后的文本内容，block 或 review 时为 null"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
+  - param_id: "violations"
+    param_name: "命中项列表"
+    desc: "全部命中项及审计详情"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "rule"
+        param_name: "规则类型"
+        desc: "命中的规则类型"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "sub_type"
+        param_name: "子类型"
+        desc: "命中的具体子类型"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "severity"
+        param_name: "风险等级"
+        desc: "命中项风险等级"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "reason"
+        param_name: "命中原因"
+        desc: "命中原因说明"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "matched_text"
+        param_name: "命中片段"
+        desc: "脱敏后的命中片段"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "span"
+        param_name: "位置信息"
+        desc: "命中片段在原文中的位置"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        items:
+          - param_id: "start"
+            param_name: "起始位置"
+            desc: "起始字符索引"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            options: []
+            items: []
+          - param_id: "end"
+            param_name: "结束位置"
+            desc: "结束字符索引"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            options: []
+            items: []
+      - param_id: "source"
+        param_name: "检测来源"
+        desc: "regex/checksum/dict/libinjection/llm"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "decision"
+    param_name: "决策摘要"
+    desc: "决策过程摘要，用于审计与排障"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    items:
+      - param_id: "hit_rules"
+        param_name: "命中规则"
+        desc: "命中的规则类型列表"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        options: []
+        items:
+          - param_id: "rule_name"
+            param_name: "规则名称"
+            desc: "命中的规则类型标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+      - param_id: "max_severity"
+        param_name: "最高风险等级"
+        desc: "所有命中项中的最高风险等级"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "effective_action"
+        param_name: "实际执行动作"
+        desc: "最终执行的动作"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "llm_used"
+        param_name: "是否使用LLM"
+        desc: "是否调用了 LLM 进行语义检测"
+        data_type: "boolean"
+        type: "TYPE_RADIO"
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        items: []
+      - param_id: "degraded"
+        param_name: "是否降级"
+        desc: "是否处于降级状态"
+        data_type: "boolean"
+        type: "TYPE_RADIO"
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        items: []
+      - param_id: "degraded_reason"
+        param_name: "降级原因"
+        desc: "降级原因（llm_service_error / llm_service_not_provided / llm_timeout）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "text_truncated"
+        param_name: "文本是否截断"
+        desc: "输入文本是否因超长被截断"
+        data_type: "boolean"
+        type: "TYPE_RADIO"
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        items: []

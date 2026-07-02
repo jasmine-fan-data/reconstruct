@@ -1,0 +1,354 @@
+operator_name: "文生图算子"
+operator_code: "image_generator"
+operator_desc: "根据自然语言指令生成符合语义描述的图像内容，支持中文指令输入，可选风格控制，支持上传至对象存储或返回base64格式"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "prompt"
+    param_name: "图像描述"
+    desc: "图像描述文本（中文或英文），用于指导图像生成"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入图像描述文本，例如：生成一张银行贷款审批流程的示意图"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "style"
+    param_name: "图像风格"
+    desc: "图像风格选择"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "default"
+    number_range: {}
+    options: [
+      {"name": "默认", "value": "default"},
+      {"name": "示意图", "value": "diagram"},
+      {"name": "流程图", "value": "flowchart"},
+      {"name": "写实", "value": "realistic"},
+      {"name": "插画", "value": "illustration"},
+      {"name": "素描", "value": "sketch"}
+    ]
+    multiple: false
+    placeholder: "请选择图像风格"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "resolution"
+    param_name: "输出分辨率"
+    desc: "生成图像的分辨率"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "512x512"
+    number_range: {}
+    options: [
+      {"name": "256x256", "value": "256x256"},
+      {"name": "512x512", "value": "512x512"},
+      {"name": "1024x1024", "value": "1024x1024"},
+      {"name": "1024x768（横向）", "value": "1024x768"},
+      {"name": "768x1024（纵向）", "value": "768x1024"}
+    ]
+    multiple: false
+    placeholder: "请选择输出分辨率"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "output_format"
+    param_name: "输出格式"
+    desc: "图像输出格式，url模式将上传至对象存储，base64模式直接返回编码数据"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "url"
+    number_range: {}
+    options: [
+      {"name": "URL链接", "value": "url"},
+      {"name": "Base64编码", "value": "base64"}
+    ]
+    multiple: false
+    placeholder: "请选择输出格式"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "num_images"
+    param_name: "生成数量"
+    desc: "生成图像的数量"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 1
+    number_range:
+      min: 1
+      max: 4
+    options: []
+    multiple: false
+    placeholder: "请输入生成数量（1-4）"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "num_inference_steps"
+    param_name: "推理步数"
+    desc: "图像生成时的推理步数，步数越多质量越高但速度越慢，默认使用模型推荐值"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 1
+    number_range:
+      min: 1
+      max: 100
+    options: []
+    multiple: false
+    placeholder: "请输入推理步数（1-100），留空使用默认值"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "image_service"
+    param_name: "图像生成服务配置"
+    desc: "图像生成服务的连接配置"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置图像生成服务"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "图像生成服务API地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：https://api.openai.com/v1/images/generations"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "服务访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "使用的图像生成模型"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "dall-e-3"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：dall-e-3"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "storage_service"
+    param_name: "对象存储服务配置"
+    desc: "对象存储服务配置（output_format为url时必填）"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置对象存储服务"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "endpoint"
+        param_name: "服务地址"
+        desc: "对象存储服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：https://s3.cn-north-1.amazonaws.com.cn"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "access_key"
+        param_name: "访问密钥"
+        desc: "对象存储访问密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入访问密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secret_key"
+        param_name: "密钥"
+        desc: "对象存储密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "bucket_name"
+        param_name: "存储桶名称"
+        desc: "对象存储桶名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入存储桶名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "image_path"
+        param_name: "图像存储路径"
+        desc: "图像存储路径前缀"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "如：generated/images/"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secure"
+        param_name: "使用HTTPS"
+        desc: "是否使用HTTPS协议"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: true
+        number_range: {}
+        options: [
+          {"name": "是", "value": true},
+          {"name": "否", "value": false}
+        ]
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "images"
+    param_name: "生成的图像列表"
+    desc: "生成的图像列表"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "image_path"
+        param_name: "图像路径"
+        desc: "图像路径（output_format为url时返回）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "image_base64"
+        param_name: "Base64数据"
+        desc: "Base64编码的图像数据（output_format为base64时返回）"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "image_format"
+        param_name: "图像格式"
+        desc: "图像格式（png/jpg/webp）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "revised_prompt"
+        param_name: "优化后的提示词"
+        desc: "模型优化后的提示词（如有）"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "generation_info"
+    param_name: "生成信息"
+    desc: "图像生成相关信息"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "model"
+        param_name: "模型名称"
+        desc: "使用的模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "style"
+        param_name: "图像风格"
+        desc: "使用的图像风格"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "resolution"
+        param_name: "分辨率"
+        desc: "图像分辨率"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "created_at"
+        param_name: "创建时间"
+        desc: "图像创建时间"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "duration_ms"
+        param_name: "耗时（毫秒）"
+        desc: "图像生成耗时"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []

@@ -1,0 +1,296 @@
+operator_name: "报告生成算子"
+operator_code: "report_generator"
+operator_desc: "报告生成算子，实现对各个算子节点输出的自然语言文本、图片/图表引用、代码块、卡片等内容形式的数据进行解析聚合，生成富文本markdown格式的输出"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "raw_text"
+    param_name: "输出文本"
+    desc: "大模型节点输出的文本"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "模型输出的自然语言文本"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+
+  - param_id: "metadata"
+    param_name: "元信息"
+    desc: "图片、表格、卡片、代码块等内容的显示信息"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入图片、表格、卡片、代码块元数据信息"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "image"
+        param_name: "图片"
+        desc: "图片元数据信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "图片信息"
+        required: true
+        disabled: false
+        preview: true
+        items:
+          - param_id: "url"
+            param_name: "图片路径"
+            desc: "图片元数据信息"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "图片路径信息"
+            required: true
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "alt"
+            param_name: "图片名称"
+            desc: "图片的描述信息"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "图片描述信息"
+            required: true
+            disabled: false
+            preview: true
+            items: []
+      - param_id: "card"
+        param_name: "卡片"
+        desc: "卡片信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "卡片元信息"
+        required: true
+        disabled: false
+        preview: true
+        items:
+          - param_id: "title"
+            param_name: "标题"
+            desc: "卡片的标题信息"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "卡片的标题信息"
+            required: true
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "desc"
+            param_name: "描述"
+            desc: "卡片的描述信息"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "卡片的描述信息"
+            required: true
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "action_payload"
+            param_name: "动作信息"
+            desc: "卡片绑定的动作信息"
+            data_type: "object"
+            type: "TYPE_FORM_OBJECT"
+            default_value: {}
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "卡片"
+            required: true
+            disabled: false
+            preview: true
+            items:
+              - param_id: "action"
+                param_name: "动作信息"
+                desc: "卡片绑定的动作信息"
+                data_type: "string"
+                type: "TYPE_INPUT"
+                default_value: ""
+                number_range: {}
+                options: []
+                multiple: false
+                placeholder: "卡片绑定的动作信息"
+                required: true
+                disabled: false
+                preview: true
+                items: []
+      - param_id: "table"
+        param_name: "表格"
+        desc: "表格信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "表格元信息"
+        required: true
+        disabled: false
+        preview: true
+        items:
+          - param_id: "headers"
+            param_name: "表头"
+            desc: "表头信息"
+            data_type: "array"
+            type: "TYPE_FORM_LIST"
+            default_value: []
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "表格字段信息"
+            required: true
+            disabled: false
+            preview: true
+            items:
+              - param_id: "column"
+                param_name: "列名"
+                desc: "表格的列名"
+                data_type: "string"
+                type: "TYPE_TEXTAREA"
+                default_value: ""
+                number_range: {}
+                options: []
+                multiple: false
+                placeholder: "列名"
+                required: true
+                disabled: false
+                preview: true
+                items: []
+
+          - param_id: "rows"
+            param_name: "描述"
+            desc: "卡片的描述信息"
+            data_type: "array"
+            type: "TYPE_FORM_LIST"
+            default_value: []
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "表格每一行的数据信息"
+            required: true
+            disabled: false
+            preview: true
+            items:
+              - param_id: "row"
+                param_name: "行数据"
+                desc: "表格中的每一行数据"
+                data_type: "array"
+                type: "TYPE_FORM_LIST"
+                default_value: []
+                number_range: {}
+                options: []
+                multiple: false
+                placeholder: "表格中每一行的数据信息"
+                required: true
+                disabled: false
+                preview: true
+                items:
+                  - param_id: "data"
+                    param_name: "data"
+                    desc: "每条数据的具体数据"
+                    data_type: "string"
+                    type: "TYPE_TEXTAREA"
+                    default_value: ""
+                    number_range: {}
+                    options: []
+                    multiple: false
+                    placeholder: "每行数据的具体信息"
+                    required: true
+                    disabled: false
+                    preview: true
+                    items: []
+      - param_id: "code"
+        param_name: "代码"
+        desc: "代码块元数据信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "表格元信息"
+        required: true
+        disabled: false
+        preview: true
+        items:
+          - param_id: "language"
+            param_name: "语言"
+            desc: "代码块的语言种类"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "代码块的语言种类"
+            required: true
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "content"
+            param_name: "内容"
+            desc: "代码的内容"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "代码块的内容"
+            required: true
+            disabled: false
+            preview: true
+            items: []
+
+
+
+
+output_params:
+  - param_id: "data"
+    param_name: "富文本数据"
+    desc: "富文本格式化后的数据"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "富文本格式化后的生成内容"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+

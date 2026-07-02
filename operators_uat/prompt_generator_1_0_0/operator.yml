@@ -1,0 +1,119 @@
+operator_name: "Prompt生成算子"
+operator_code: "prompt_generator"
+operator_desc: "根据用户输入的任务描述内容自动生成高质量提示词，或对现有基础提示词进行专业优化，提升大模型输出效果与意图理解能力。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "input_prompt"
+    param_name: "原始输入"
+    desc: "原始的任务描述信息或待优化的旧提示词"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入任务描述或待优化的提示词"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "generate_type"
+    param_name: "任务类型"
+    desc: "任务类型：新生成（generate）或优化现有（optimize）"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "generate"
+    number_range: {}
+    options: [
+      {"name": "新生成", "value": "generate"},
+      {"name": "优化现有", "value": "optimize"}
+    ]
+    multiple: false
+    placeholder: "请选择任务类型"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "LLM调用配置，用于生成/优化Prompt"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM调用配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://xxx.xxx.xxx/v1/chat/completions"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM调用密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "exta_info"
+    param_name: "补充信息"
+    desc: "Prompt生成/优化的补充要求（如语气、格式等）"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入补充信息（可选）"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+output_params:
+  - param_id: "generate_prompt"
+    param_name: "生成/优化后Prompt"
+    desc: "最终生成或优化后的高质量提示词"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []

@@ -1,0 +1,270 @@
+operator_name: "意图识别算子"
+operator_code: "intent_classifier"
+operator_desc: "识别用户问题意图，决定是走知识库检索还是开放域回答"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "用户消息历史"
+    desc: "用户输入消息历史，含上下文对话"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话消息列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "system", "value": "system"},
+          {"name": "user", "value": "user"},
+          {"name": "assistant", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "rewritten_query"
+    param_name: "重写后的问题"
+    desc: "问题重写后的输入"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "重写后的问题"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "expanded_queries"
+    param_name: "扩展后的问题"
+    desc: "问题扩展后的输入"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入扩展问题列表"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "query"
+        param_name: "扩展查询"
+        desc: "扩展查询内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "扩展查询内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "使用的大模型连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入LLM服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "API密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+        
+  - param_id: "intents"
+    param_name: "意图类别"
+    desc: "意图类别集合"
+    data_type: "array"
+    type: "TYPE_SELECT"
+    default_value: []
+    number_range: {}
+    options: [{"name": "开放问答", "value":"open_domain"}, {"name": "知识问答", "value":"knowledge_base"},{"name": "指标问答", "value":"index_base"}]
+    multiple: true
+    placeholder: "请选择意图类别"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "custom_intents"
+    param_name: "自定义意图"
+    desc: "用户自定义的意图配置，作为内置意图的补充"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置自定义意图"
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "label"
+        param_name: "意图标签"
+        desc: "意图唯一标识符（英文，如 product_inquiry）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入意图标签"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "name"
+        param_name: "意图名称"
+        desc: "意图显示名称（如 产品咨询）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入意图名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "description"
+        param_name: "意图描述"
+        desc: "意图的详细描述，用于 LLM 理解该意图的含义"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入意图描述"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "few_shots"
+        param_name: "示例"
+        desc: "该意图的示例问题列表"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        default_value: []
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请配置示例问题"
+        required: false
+        disabled: false
+        preview: false
+        items:
+          - param_id: "query"
+            param_name: "示例问题"
+            desc: "示例问题内容"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "请输入示例问题"
+            required: true
+            disabled: false
+            preview: false
+            items: []
+
+output_params:
+  - param_id: "intent_label"
+    param_name: "意图类型"
+    desc: "识别出的意图类型"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    options: [{"name": "开放问答", "value":"open_domain"}, {"name": "知识问答", "value":"knowledge_base"},{"name": "指标问答", "value":"index_base"}]
+    items: []
+
+  - param_id: "confidence"
+    param_name: "置信度"
+    desc: "置信度，用于决定流程分支"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []

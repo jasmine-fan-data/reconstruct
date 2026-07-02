@@ -1,0 +1,904 @@
+operator_name: "深度研究算子"
+operator_code: "deep_research"
+operator_desc: "执行Agentic RAG深度研究流程，包括规划、检索、推理、反思等多个环节"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "messages"
+    param_name: "用户消息历史"
+    desc: "用户输入消息历史，含上下文对话"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入对话消息列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "role"
+        param_name: "角色"
+        desc: "消息发送者角色"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "user"
+        number_range: {}
+        options: [
+          {"name": "系统", "value": "system"},
+          {"name": "用户", "value": "user"},
+          {"name": "助手", "value": "assistant"}
+        ]
+        multiple: false
+        placeholder: "请选择角色"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "消息内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消息内容"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "rewritten_query"
+    param_name: "改写查询"
+    desc: "经过改写处理的用户查询，用于深度研究"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "输入改写后的查询词"
+    required: false
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "vector_store"
+    param_name: "向量检索库配置"
+    desc: "向量检索库连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入向量检索库配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "TRS_DATABASE_HOSTS"
+        param_name: "连接地址"
+        desc: "向量库连接地址，多个地址用分号分隔"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "http://127.0.0.1:8088"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "向量数据库连接地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_DB"
+        param_name: "数据库名"
+        desc: "向量数据库名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "向量数据库名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_LICENSE"
+        param_name: "访问令牌"
+        desc: "数据库访问令牌"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "访问令牌"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "embedding_service"
+    param_name: "Embedding服务配置"
+    desc: "Embedding服务连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入Embedding服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "ModelSDKUrl"
+        param_name: "模型SDK地址"
+        desc: "模型SDK地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型SDK地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "SourceSysId"
+        param_name: "源系统ID"
+        desc: "源系统ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "05600004"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "源系统ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ConsumerId"
+        param_name: "消费者ID"
+        desc: "消费者ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "10890001"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消费者ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAdr"
+        param_name: "服务地址"
+        desc: "Embedding服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAction"
+        param_name: "服务动作"
+        desc: "服务动作标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "AIIfcCptyGtwStmSvc"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务动作"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ApiName"
+        param_name: "API名称"
+        desc: "Embedding模型API名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "rerank_service"
+    param_name: "Rerank服务配置"
+    desc: "Rerank服务连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入Rerank服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "ModelSDKUrl"
+        param_name: "模型SDK地址"
+        desc: "模型SDK地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型SDK地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "SourceSysId"
+        param_name: "源系统ID"
+        desc: "源系统ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "05600004"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "源系统ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ConsumerId"
+        param_name: "消费者ID"
+        desc: "消费者ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "10890001"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消费者ID"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAdr"
+        param_name: "服务地址"
+        desc: "Rerank服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAction"
+        param_name: "服务动作"
+        desc: "服务动作标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "AIIfcCptyGtwStmSvc"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务动作"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ApiName"
+        param_name: "API名称"
+        desc: "Rerank模型API名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "index_config"
+    param_name: "索引配置列表"
+    desc: "多个向量库索引的检索配置，每个索引可独立设置检索参数"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请配置索引检索参数"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "向量库索引名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "索引名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "top_k"
+        param_name: "返回数量"
+        desc: "检索返回的最大结果数量"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 5
+        number_range:
+          min: 1
+          max: 100
+        options: []
+        multiple: false
+        placeholder: "返回结果数量"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "threshold"
+        param_name: "相似度阈值"
+        desc: "相似度得分阈值，低于此值的结果将被过滤（0.0-1.0）"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0.7
+        number_range:
+          min: 0
+          max: 1
+        options: []
+        multiple: false
+        placeholder: "相似度阈值"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "retrieval_mode"
+        param_name: "检索模式"
+        desc: "检索策略：vector-仅向量检索，fulltext-仅全文检索，hybrid-混合检索"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "vector"
+        number_range: {}
+        options: [
+          {"name": "向量检索", "value": "vector"},
+          {"name": "全文检索", "value": "fulltext"},
+          {"name": "混合检索", "value": "hybrid"}
+        ]
+        multiple: false
+        placeholder: "请选择检索模式"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "vector_field"
+        param_name: "向量字段名"
+        desc: "向量/混合检索时使用的向量字段名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "feature"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "向量字段名"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "text_field"
+        param_name: "文本字段名"
+        desc: "全文检索时使用的文本字段名"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "content"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "文本字段名"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "remove_vector_field"
+        param_name: "去除向量字段"
+        desc: "是否从检索结果中移除向量字段内容"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: true
+        number_range: {}
+        options: [
+          {"name": "是", "value": true},
+          {"name": "否", "value": false}
+        ]
+        multiple: false
+        placeholder: "是否去除向量字段"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "id_field"
+        param_name: "主键字段名"
+        desc: "表主键/唯一标识字段名，用于去重和生成id字段（如content_no、doc_id等）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "chunk_id"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "主键字段名"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "filter_emb"
+        param_name: "向量过滤条件"
+        desc: "向量过滤条件表达式，直接透传给向量库"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "输入向量过滤条件表达式"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "filter_text"
+        param_name: "全文过滤条件"
+        desc: "全文过滤条件表达式，直接透传给全文库"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "输入全文过滤条件表达式"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "rerank_num"
+    param_name: "Rerank数量"
+    desc: "Rerank精排后取前N条结果"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 5
+    number_range:
+      min: 1
+      max: 50
+    options: []
+    multiple: false
+    placeholder: "Rerank数量"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "retrieval_score"
+    param_name: "召回相似度阈值"
+    desc: "向量检索的相似度阈值，低于此值的结果将被过滤"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    default_value: 0.7
+    number_range:
+      min: 0.0
+      max: 1.0
+    options: []
+    multiple: false
+    placeholder: "相似度阈值"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+        
+  - param_id: "deep_research_config"
+    param_name: "深度研究配置"
+    desc: "深度研究流程参数配置，支持自定义迭代次数、规划步骤等"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入深度研究配置"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "max_total_iterations"
+        param_name: "最大总迭代次数"
+        desc: "深度研究流程的总迭代轮次上限"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 5
+        number_range:
+          min: 1
+          max: 20
+        options: []
+        multiple: false
+        placeholder: "最大总迭代次数"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "max_step_iterations"
+        param_name: "单步骤最大迭代次数"
+        desc: "单个研究步骤的最大迭代次数"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 2
+        number_range:
+          min: 1
+          max: 10
+        options: []
+        multiple: false
+        placeholder: "单步骤最大迭代次数"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "planning"
+        param_name: "规划参数"
+        desc: "研究步骤规划相关参数"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "规划参数"
+        required: false
+        disabled: false
+        preview: true
+        items:
+          - param_id: "min_steps"
+            param_name: "最少推理步骤数"
+            desc: "研究计划的最少步骤数"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            default_value: 3
+            number_range:
+              min: 1
+              max: 10
+            options: []
+            multiple: false
+            placeholder: "最少推理步骤数"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "max_steps"
+            param_name: "最多推理步骤数"
+            desc: "研究计划的最多步骤数"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            default_value: 5
+            number_range:
+              min: 1
+              max: 10
+            options: []
+            multiple: false
+            placeholder: "最多推理步骤数"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+      - param_id: "reasoning"
+        param_name: "推理参数"
+        desc: "单步推理相关参数"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "推理参数"
+        required: false
+        disabled: false
+        preview: true
+        items:
+          - param_id: "max_answer_length"
+            param_name: "单步推理答案长度限制"
+            desc: "每个步骤推理结果的最大字符数"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            default_value: 500
+            number_range:
+              min: 100
+              max: 2000
+            options: []
+            multiple: false
+            placeholder: "单步推理答案长度限制"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+      - param_id: "answer"
+        param_name: "最终回答参数"
+        desc: "最终报告生成相关参数"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "最终回答参数"
+        required: false
+        disabled: false
+        preview: true
+        items:
+          - param_id: "target_length"
+            param_name: "目标字数"
+            desc: "最终报告的目标字数"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            default_value: 800
+            number_range:
+              min: 200
+              max: 5000
+            options: []
+            multiple: false
+            placeholder: "目标字数"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "max_length"
+            param_name: "最大字数"
+            desc: "最终报告的最大字数限制"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            default_value: 2000
+            number_range:
+              min: 500
+              max: 10000
+            options: []
+            multiple: false
+            placeholder: "最大字数"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+      - param_id: "replanning"
+        param_name: "重规划参数"
+        desc: "重新规划相关参数"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "重规划参数"
+        required: false
+        disabled: false
+        preview: true
+        items:
+          - param_id: "enable_replan"
+            param_name: "是否启用重规划"
+            desc: "当步骤执行失败或偏离目标时是否重新规划"
+            data_type: "boolean"
+            type: "TYPE_SELECT"
+            default_value: True
+            number_range: {}
+            options: [{"name": "是", "value": True}, {"name": "否", "value": False}]
+            multiple: false
+            placeholder: "启用重规划"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "max_replan_count"
+            param_name: "最大重规划次数"
+            desc: "整个研究流程中最多允许重规划的次数"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            default_value: 2
+            number_range:
+              min: 0
+              max: 5
+            options: []
+            multiple: false
+            placeholder: "最大重规划次数"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "replan_scope"
+            param_name: "重规划范围"
+            desc: "重规划时的调整范围：remaining(仅调整剩余步骤,推荐)、step(只调整当前步骤)、reset(重置全部步骤)"
+            data_type: "string"
+            type: "TYPE_SELECT"
+            default_value: "remaining"
+            number_range: {}
+            options: [{"name": "仅调整剩余步骤(推荐)", "value": "remaining"}, {"name": "只调整当前步骤", "value": "step"}, {"name": "重置全部步骤", "value": "reset"}]
+            multiple: false
+            placeholder: "请选择重规划范围"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "LLM服务连接信息"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入LLM服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "API密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "answer"
+    param_name: "研究结果"
+    desc: "深度研究生成的最终答案"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
+  - param_id: "retrieved_items"
+    param_name: "检索文档"
+    desc: "深度研究过程中检索到的所有文档"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "retrieve_from"
+        param_name: "检索来源"
+        desc: "检索来源标识（如 emb_res, text_res）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "content_no"
+        param_name: "文档编号"
+        desc: "文档的唯一编号"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "content"
+        param_name: "文档内容"
+        desc: "文档的主要内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "score"
+        param_name: "相似度分数"
+        desc: "检索相似度分数"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "metadata"
+        param_name: "文档元信息"
+        desc: "文档原始内容json字符串"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "plan"
+    param_name: "研究计划"
+    desc: "生成的分步研究计划"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "step"
+        param_name: "步骤名称"
+        desc: "研究的具体步骤"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        placeholder: "步骤名称"
+        options: []
+        items: []
+      - param_id: "description"
+        param_name: "步骤描述"
+        desc: "步骤的详细说明"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+
+  - param_id: "intermediate_results"
+    param_name: "中间结果"
+    desc: "各研究步骤的中间结果，键为步骤索引（如'0','1','2'），值为该步骤的推理结果文本"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "step_index"
+        param_name: "步骤索引"
+        desc: "步骤序号（动态键）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "step_result"
+        param_name: "步骤结果"
+        desc: "该步骤的推理结果内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []

@@ -1,0 +1,327 @@
+operator_name: "引用溯源算子"
+operator_code: "citation_generator"
+operator_desc: "基于检索文档和生成答案，为每句话/段落标注来源文档并生成引用标记"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "answer"
+    param_name: "生成答案"
+    desc: "大模型生成的答案文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入生成答案"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "candidate_docs"
+    param_name: "候选文档列表"
+    desc: "用于生成答案的候选文档列表，结构与 answer_aggregator 保持一致"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入候选文档列表"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "retriever_from"
+        param_name: "检索来源"
+        desc: "文档检索来源"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "检索来源"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content_no"
+        param_name: "内容编号"
+        desc: "文档内容编号"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "内容编号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "content"
+        param_name: "内容"
+        desc: "文档片段内容"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "文档片段内容"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "score"
+        param_name: "评分"
+        desc: "文档相关度评分"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0.0
+        number_range:
+          min: 0.0
+          max: 1.0
+        options: []
+        multiple: false
+        placeholder: "评分"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "文档元数据信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "元数据"
+        required: false
+        disabled: false
+        preview: true
+        items:
+          - param_id: "doc_id"
+            param_name: "文档ID"
+            desc: "文档唯一标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "文档唯一标识"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "name"
+            param_name: "文档名称"
+            desc: "文档来源文件名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "文档名称"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+          - param_id: "corpus"
+            param_name: "上下文内容"
+            desc: "文档片段带上下文的内容"
+            data_type: "string"
+            type: "TYPE_TEXTAREA"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "上下文内容"
+            required: false
+            disabled: false
+            preview: true
+            items: []
+
+  - param_id: "citation_format"
+    param_name: "引用格式"
+    desc: "引用标记的显示格式"
+    data_type: "string"
+    type: "TYPE_SELECT"
+    default_value: "bracket_number"
+    number_range: {}
+    options:
+      - name: "方括号数字"
+        value: "bracket_number"
+      - name: "方括号文档ID"
+        value: "bracket_id"
+      - name: "上标数字"
+        value: "superscript"
+    multiple: false
+    placeholder: "请选择引用格式"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "similarity_threshold"
+    param_name: "相似度阈值"
+    desc: "句子与文档内容的最低相似度，低于该值不生成引用"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    default_value: 0.55
+    number_range:
+      min: 0.0
+      max: 1.0
+    options: []
+    multiple: false
+    placeholder: "相似度阈值"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "max_citations_per_sentence"
+    param_name: "每句最大引用数"
+    desc: "每句话最多匹配几篇来源文档"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 2
+    number_range:
+      min: 1
+      max: 5
+    options: []
+    multiple: false
+    placeholder: "每句最大引用数"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "annotated_answer"
+    param_name: "带引用标注的答案"
+    desc: "插入了引用标记后的最终答案文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+
+  - param_id: "citations"
+    param_name: "引用明细"
+    desc: "细粒度引用列表，记录每个引用对应的答案片段位置和来源文档片段"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "citation_index"
+        param_name: "引用序号"
+        desc: "引用序号"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "doc_id"
+        param_name: "文档ID"
+        desc: "来源文档唯一标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "content_no"
+        param_name: "内容编号"
+        desc: "来源文档内容编号"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "source_name"
+        param_name: "来源名称"
+        desc: "来源文档名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "matched_snippet"
+        param_name: "匹配片段"
+        desc: "与答案句子匹配的文档片段"
+        data_type: "string"
+        type: "TYPE_TEXTAREA"
+        options: []
+        items: []
+      - param_id: "score"
+        param_name: "匹配得分"
+        desc: "文本相似度得分"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "matched_positions"
+        param_name: "位置信息"
+        desc: "该引用在答案中的起始和结束位置"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        options: []
+        items:
+          - param_id: "answer_start"
+            param_name: "起始位置"
+            desc: "在答案文本中的起始字符位置"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            options: []
+            items: []
+          - param_id: "answer_end"
+            param_name: "结束位置"
+            desc: "在答案文本中的结束字符位置"
+            data_type: "integer"
+            type: "TYPE_NUMBER"
+            options: []
+            items: []
+
+  - param_id: "references"
+    param_name: "参考文献列表"
+    desc: "去重后的参考文献列表，按首次出现的引用序号排列"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "index"
+        param_name: "序号"
+        desc: "引用序号"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "doc_id"
+        param_name: "文档ID"
+        desc: "文档唯一标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "name"
+        param_name: "文档名称"
+        desc: "文档来源文件名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "content_no"
+        param_name: "内容编号"
+        desc: "文档内容编号"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "score"
+        param_name: "评分"
+        desc: "文档原始相关度评分"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []

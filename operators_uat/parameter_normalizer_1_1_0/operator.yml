@@ -1,0 +1,633 @@
+operator_name: "参数标准化算子"
+operator_code: "parameter_normalizer"
+operator_desc: "对函数参数进行标准化处理，包括日期格式标准化、行业/机构/客群ID映射、单位转换等"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "function_params"
+    param_name: "函数参数列表"
+    desc: "从函数调用算子提取的函数参数"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入函数参数列表"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "function"
+        param_name: "函数名"
+        desc: "API函数名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "函数名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "arguments"
+        param_name: "函数参数"
+        desc: "函数调用参数"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "函数参数"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "该函数所属的场景标识"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: ""
+        number_range: {}
+        options: [{"name": "财务分析", "value": "cwfx"},{"name": "财务客群", "value": "cwfxkq"},{"name": "同业", "value": "tj_ty"},{"name": "管会", "value": "ncma"},{"name": "监管", "value": "jg"}]
+        multiple: false
+        placeholder: "场景标识"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "mapped_indices"
+    param_name: "指标映射结果"
+    desc: "从指标映射算子获取的指标映射结果"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入指标映射结果"
+    required: true
+    disabled: false
+    preview: false
+    items:
+      - param_id: "kpi_name"
+        param_name: "指标名称"
+        desc: "标准指标名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "指标名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "kpi_id"
+        param_name: "指标ID"
+        desc: "标准指标ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "指标ID"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "该指标所属的场景标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "场景标识"
+        required: false
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "metadata"
+        param_name: "元数据"
+        desc: "指标的元数据信息"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "元数据"
+        required: false
+        disabled: false
+        preview: false
+        items:
+          - param_id: "statis_dt"
+            param_name: "日期"
+            desc: "统计日期"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "统计日期"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "knowledge_type"
+            param_name: "知识类型"
+            desc: "知识类型标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "知识类型"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "doc_id"
+            param_name: "文档编号"
+            desc: "文档标识编号"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "文档编号"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "doc_name"
+            param_name: "文档名称"
+            desc: "文档名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "文档名称"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "is_valid"
+            param_name: "是否有效"
+            desc: "有效性标识"
+            data_type: "string"
+            type: "TYPE_SELECT"
+            default_value: ""
+            number_range: {}
+            options: [{"name": "有效", "value":"1"},{"name": "无效", "value":"0"}]
+            multiple: false
+            placeholder: "请选择是否有效"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "label_1_name"
+            param_name: "场景一级分类"
+            desc: "一级场景分类名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "一级场景分类名称"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "label_1_id"
+            param_name: "场景一级编号"
+            desc: "一级场景分类编号"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "一级场景分类编号"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "label_2_name"
+            param_name: "场景二级分类"
+            desc: "二级场景分类名称"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "二级场景分类名称"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "label_2_id"
+            param_name: "场景二级编号"
+            desc: "二级场景分类编号"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "二级场景分类编号"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "knowledge_id"
+            param_name: "知识编号"
+            desc: "知识标识编号"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "知识编号"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "knowledge_content"
+            param_name: "知识内容"
+            desc: "知识内容"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "知识内容"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "knowledge_sup"
+            param_name: "知识补充"
+            desc: "知识补充说明"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "知识补充"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "search_method"
+            param_name: "查询方式"
+            desc: "查询方式标识"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "查询方式"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "data_source"
+            param_name: "数据来源"
+            desc: "数据来源"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "数据来源"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "dep_name"
+            param_name: "主管部门"
+            desc: "主管部门"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "主管部门"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "backup_field1"
+            param_name: "单位"
+            desc: "单位"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "单位"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+          - param_id: "backup_field4"
+            param_name: "数据日期范围"
+            desc: "数据日期范围"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            default_value: ""
+            number_range: {}
+            options: []
+            multiple: false
+            placeholder: "数据日期范围"
+            required: false
+            disabled: false
+            preview: false
+            items: []
+
+  - param_id: "emp_id"
+    param_name: "员工ID"
+    desc: "用于权限控制的员工ID"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: "12092412"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入员工ID"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "vector_store"
+    param_name: "向量检索库配置"
+    desc: "向量检索库连接信息（可选）"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "向量检索库配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "TRS_DATABASE_HOSTS"
+        param_name: "连接地址"
+        desc: "向量库连接地址（多个地址用分号分隔）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "http://127.0.0.1:8088"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "http://127.0.0.1:8088"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_DB"
+        param_name: "向量库名"
+        desc: "向量数据库名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "向量数据库名称"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "TRS_DATABASE_LICENSE"
+        param_name: "访问令牌"
+        desc: "数据库访问令牌"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "访问令牌"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "index_config"
+    param_name: "向量库索引配置"
+    desc: "向量库索引（含名称和配置）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "向量库索引配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "index_name"
+        param_name: "索引名称"
+        desc: "向量库索引名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "索引名称"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+      - param_id: "top_k"
+        param_name: "返回数量"
+        desc: "返回的文档数量"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 5
+        number_range:
+          min: 1
+          max: 100
+        options: []
+        multiple: false
+        placeholder: "返回数量"
+        required: true
+        disabled: false
+        preview: false
+        items: []
+
+  - param_id: "embedding_service"
+    param_name: "Embedding服务配置"
+    desc: "Embedding服务连接信息（可选）"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "Embedding服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "ModelSDKUrl"
+        param_name: "模型SDK地址"
+        desc: "模型SDK地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型SDK地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "SourceSysId"
+        param_name: "源系统ID"
+        desc: "源系统ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "源系统ID"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ConsumerId"
+        param_name: "消费者ID"
+        desc: "消费者ID"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "消费者ID"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAdr"
+        param_name: "服务地址"
+        desc: "Embedding服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务地址"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ServiceAction"
+        param_name: "服务动作"
+        desc: "服务动作标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "服务动作"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ApiName"
+        param_name: "API名称"
+        desc: "Embedding API名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API名称"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "api_requests"
+    param_name: "API请求参数列表"
+    desc: "构建好的API请求参数列表，包含函数名称、请求类型、接口参数和场景标识"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "function"
+        param_name: "函数名称"
+        desc: "调用的API函数名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "request_type"
+        param_name: "请求类型"
+        desc: "接口类型标识（mdi或ggxx）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "api_params"
+        param_name: "接口参数"
+        desc: "具体的接口请求参数"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "scene"
+        param_name: "场景标识"
+        desc: "该请求所属的场景标识"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "entities_mapping"
+    param_name: "实体映射关系"
+    desc: "按类型分类的实体ID到名称的映射关系（用于结果反查）"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+

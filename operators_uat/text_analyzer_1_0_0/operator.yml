@@ -1,0 +1,435 @@
+operator_name: "文本分析算子"
+operator_code: "text_analyzer"
+operator_desc: "对文本进行深层语言学与语义分析，为检索和生成提供基础信号。支持分词、词性标注、关键词提取、主题识别、意图识别，可选情感/风险倾向分析。输出结果可作为意图识别、问题改写的辅助输入。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "text"
+    param_name: "待分析文本"
+    desc: "待分析的文本内容"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入待分析的文本内容"
+    required: true
+    disabled: false
+    preview: false
+    items: []
+
+  - param_id: "analysis_types"
+    param_name: "分析类型列表"
+    desc: "选择需要执行的分析类型：tokenization(分词)、pos_tagging(词性标注)、keywords(关键词提取)、topic(主题识别)、intent(意图识别)、sentiment(情感分析)、risk(风险分析)"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请选择需要执行的分析类型"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "type"
+        param_name: "分析类型"
+        desc: "分析类型标识"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: "tokenization"
+        number_range: {}
+        options: [
+          {"name": "分词(tokenization)", "value": "tokenization"},
+          {"name": "词性标注(pos_tagging)", "value": "pos_tagging"},
+          {"name": "关键词提取(keywords)", "value": "keywords"},
+          {"name": "主题识别(topic)", "value": "topic"},
+          {"name": "意图识别(intent)", "value": "intent"},
+          {"name": "情感分析(sentiment)", "value": "sentiment"},
+          {"name": "风险分析(risk)", "value": "risk"}
+        ]
+        multiple: true
+        placeholder: "请选择分析类型"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "top_k_keywords"
+    param_name: "关键词提取数量"
+    desc: "关键词提取数量，仅在分析类型包含keywords时生效"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 10
+    number_range:
+      min: 1
+      max: 50
+    options: []
+    multiple: false
+    placeholder: "请输入关键词提取数量"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "topic_options"
+    param_name: "主题候选列表"
+    desc: "主题候选列表，仅在分析类型包含topic时生效。为空则自动识别主题。"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请选择主题候选选项"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "option"
+        param_name: "主题选项"
+        desc: "主题候选项"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: ""
+        number_range: {}
+        options: [
+          {"name": "贷款业务", "value": "贷款业务"},
+          {"name": "理财产品", "value": "理财产品"},
+          {"name": "账户管理", "value": "账户管理"},
+          {"name": "风险控制", "value": "风险控制"},
+          {"name": "合规监管", "value": "合规监管"},
+          {"name": "信用卡业务", "value": "信用卡业务"},
+          {"name": "存款业务", "value": "存款业务"},
+          {"name": "转账汇款", "value": "转账汇款"},
+          {"name": "投资理财", "value": "投资理财"},
+          {"name": "其他", "value": "其他"}
+        ]
+        multiple: true
+        placeholder: "请选择主题选项"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "intent_options"
+    param_name: "意图候选列表"
+    desc: "意图候选列表，仅在分析类型包含intent时生效。为空则自动识别意图。"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请选择意图候选选项"
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "option"
+        param_name: "意图选项"
+        desc: "意图候选项"
+        data_type: "string"
+        type: "TYPE_SELECT"
+        default_value: ""
+        number_range: {}
+        options: [
+          {"name": "查询信息", "value": "查询信息"},
+          {"name": "办理业务", "value": "办理业务"},
+          {"name": "投诉建议", "value": "投诉建议"},
+          {"name": "咨询问题", "value": "咨询问题"},
+          {"name": "故障报修", "value": "故障报修"},
+          {"name": "申请服务", "value": "申请服务"},
+          {"name": "修改信息", "value": "修改信息"},
+          {"name": "取消业务", "value": "取消业务"},
+          {"name": "其他", "value": "其他"}
+        ]
+        multiple: true
+        placeholder: "请选择意图选项"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM服务配置"
+    desc: "LLM服务连接信息，用于关键词提取、主题识别、意图识别、情感分析、风险分析等功能"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请选择LLM服务"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM服务地址"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入LLM服务地址"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM服务API密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "使用的模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+output_params:
+  - param_id: "tokens"
+    param_name: "分词结果"
+    desc: "分词结果列表（analysis_types含tokenization时返回）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "token"
+        param_name: "词语"
+        desc: "分词后的词语"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "pos_tags"
+    param_name: "词性标注结果"
+    desc: "词性标注结果列表（analysis_types含pos_tagging时返回）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "token"
+        param_name: "词语"
+        desc: "分词后的词语"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "pos"
+        param_name: "词性标签"
+        desc: "词性标签（n名词/v动词/a形容词等）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "pos_name"
+        param_name: "词性名称"
+        desc: "词性的中文名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "keywords"
+    param_name: "关键词列表"
+    desc: "关键词及权重列表（analysis_types含keywords时返回）"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    options: []
+    items:
+      - param_id: "keyword"
+        param_name: "关键词"
+        desc: "提取的关键词"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "weight"
+        param_name: "权重"
+        desc: "关键词权重（0-1）"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "pos"
+        param_name: "词性"
+        desc: "关键词词性（可选）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+
+  - param_id: "topic"
+    param_name: "主题识别结果"
+    desc: "主题识别结果（analysis_types含topic时返回）"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "label"
+        param_name: "主题标签"
+        desc: "识别出的主题标签"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "confidence"
+        param_name: "置信度"
+        desc: "主题识别置信度（0-1）"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "candidates"
+        param_name: "候选主题列表"
+        desc: "候选主题及置信度列表"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        options: []
+        items:
+          - param_id: "label"
+            param_name: "主题标签"
+            desc: "候选主题标签"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "confidence"
+            param_name: "置信度"
+            desc: "候选主题置信度（0-1）"
+            data_type: "float"
+            type: "TYPE_NUMBER"
+            options: []
+            items: []
+
+  - param_id: "intent"
+    param_name: "意图识别结果"
+    desc: "意图识别结果（analysis_types含intent时返回）"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "label"
+        param_name: "意图标签"
+        desc: "识别出的意图标签"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "confidence"
+        param_name: "置信度"
+        desc: "意图识别置信度（0-1）"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "candidates"
+        param_name: "候选意图列表"
+        desc: "候选意图及置信度列表"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        options: []
+        items:
+          - param_id: "label"
+            param_name: "意图标签"
+            desc: "候选意图标签"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+          - param_id: "confidence"
+            param_name: "置信度"
+            desc: "候选意图置信度（0-1）"
+            data_type: "float"
+            type: "TYPE_NUMBER"
+            options: []
+            items: []
+
+  - param_id: "sentiment"
+    param_name: "情感分析结果"
+    desc: "情感分析结果（analysis_types含sentiment时返回）"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "label"
+        param_name: "情感标签"
+        desc: "情感标签（positive/negative/neutral）"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        options: []
+        items: []
+      - param_id: "confidence"
+        param_name: "置信度"
+        desc: "情感分析置信度（0-1）"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+      - param_id: "score"
+        param_name: "情感得分"
+        desc: "情感得分（-1到1，负数为负面）"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []
+
+  - param_id: "risk"
+    param_name: "风险分析结果"
+    desc: "风险分析结果（analysis_types含risk时返回）"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    options: []
+    items:
+      - param_id: "has_risk"
+        param_name: "是否存在风险"
+        desc: "是否存在风险信号"
+        data_type: "boolean"
+        type: "TYPE_RADIO"
+        options: []
+        items: []
+      - param_id: "risk_labels"
+        param_name: "风险标签列表"
+        desc: "风险标签列表（如：涉政、敏感词等）"
+        data_type: "array"
+        type: "TYPE_FORM_LIST"
+        options: []
+        items:
+          - param_id: "label"
+            param_name: "风险标签"
+            desc: "风险类型标签"
+            data_type: "string"
+            type: "TYPE_INPUT"
+            options: []
+            items: []
+      - param_id: "confidence"
+        param_name: "置信度"
+        desc: "风险判断置信度（0-1）"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        options: []
+        items: []

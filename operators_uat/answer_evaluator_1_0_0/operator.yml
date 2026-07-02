@@ -1,0 +1,197 @@
+operator_name: "答案质量评估算子"
+operator_code: "answer_evaluator"
+operator_desc: "基于大模型的答案质量评估算子，对生成的答案从相关性、事实一致性、完整性三个维度进行打分"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "question"
+    param_name: "用户问题"
+    desc: "用户原始问题"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入用户问题"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "answer"
+    param_name: "待评估答案"
+    desc: "生成的待评估答案文本"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入待评估的答案"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "candidate_docs"
+    param_name: "候选文档列表"
+    desc: "参考文档列表（JSON字符串），用于事实一致性评估。为空时跳过事实一致性评估"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入候选文档列表JSON"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM调用配置"
+    desc: "LLM 调用配置，用于答案质量评估"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM调用配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 服务完整接口地址，需包含 chat/completions 路径"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "https://api.xxx.com/v1/chat/completions"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入完整接口地址，如 https://api.xxx.com/v1/chat/completions"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API密钥"
+        desc: "LLM 调用密钥"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "API密钥"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "模型名称"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "qwen2.5-7b"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "score_threshold"
+    param_name: "总分阈值"
+    desc: "总分阈值，低于此值判定为未通过"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    default_value: 3.0
+    number_range:
+      min: 1.0
+      max: 5.0
+    options: []
+    multiple: false
+    placeholder: "请输入总分阈值"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "doc_chunk_field"
+    param_name: "文档切片字段名"
+    desc: "候选文档中切片文本的字段名，默认为 content"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: "content"
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "请输入字段名，如 content、chunk、text 等"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+output_params:
+  - param_id: "relevance_score"
+    param_name: "相关性评分"
+    desc: "答案与问题的相关程度评分（1-5分）"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+  - param_id: "relevance_reason"
+    param_name: "相关性理由"
+    desc: "相关性评分的理由说明"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+  - param_id: "factual_consistency_score"
+    param_name: "事实一致性评分"
+    desc: "答案与参考文档的事实一致程度评分（0-5分，0表示无参考文档）"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+  - param_id: "factual_consistency_reason"
+    param_name: "事实一致性理由"
+    desc: "事实一致性评分的理由说明"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+  - param_id: "completeness_score"
+    param_name: "完整性评分"
+    desc: "答案回答问题的完整程度评分（1-5分）"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+  - param_id: "completeness_reason"
+    param_name: "完整性理由"
+    desc: "完整性评分的理由说明"
+    data_type: "string"
+    type: "TYPE_TEXTAREA"
+    options: []
+    items: []
+  - param_id: "overall_score"
+    param_name: "总分"
+    desc: "三维度等权平均总分（保留一位小数）"
+    data_type: "float"
+    type: "TYPE_NUMBER"
+    options: []
+    items: []
+  - param_id: "is_passed"
+    param_name: "是否通过"
+    desc: "总分是否达到阈值"
+    data_type: "boolean"
+    type: "TYPE_SWITCH"
+    options: []
+    items: []
