@@ -1,0 +1,153 @@
+FROM registry.scc.spdbdev.com/baseimage/kylin10sp2amd64:1.0-2025M12
+
+#使用RUN指令执行 yum操作
+USER root
+
+# 设置工作目录
+WORKDIR /tmp
+# 设置pip镜像源（在线）
+RUN pip3 config set global.index-url http://spdb-znwd:Spdb@1234@arti-xc.spdb.com/artifactory/api/pypi/spdb-python-virtual/simple
+RUN pip3 config set global.trusted-host arti-xc.spdb.com
+# 升级基础镜像依赖
+RUN pip3 install wheel==0.46.2 jaraco.context==6.1.0
+RUN cp -rf /opt/python3-3.10.9/lib/python3.10/site-packages/wheel-0.46.2.dist-info /opt/python3-3.10.9/lib/python3.10/site-packages/setuptools/_vendor
+RUN cp -rf /opt/python3-3.10.9/lib/python3.10/site-packages/jaraco_context-6.1.0.dist-info /opt/python3-3.10.9/lib/python3.10/site-packages/setuptools/_vendor
+RUN rm -rf /opt/python3-3.10.9/lib/python3.10/site-packages/setuptools/_vendor/wheel-0.45.1.dist-info /opt/python3-3.10.9/lib/python3.10/site-packages/setuptools/_vendor/jaraco.context-5.3.0.dist-info
+
+# 将Python源码包复制到容器中
+COPY Python-3.10.13.tgz /tmp/
+
+# 清理yum缓存并更新
+RUN yum clean all && yum makecache
+
+# 安装编译Python所需的依赖包（分步安装以便排查问题）
+# 第一步：安装核心编译工具
+RUN yum install -y \
+    gcc \
+    gcc-c++ \
+    make \
+    binutils \
+    kernel-headers \
+    kernel-devel \
+    glibc-devel \
+    glibc-headers \
+    glibc-static
+
+# 第二步：安装Python编译依赖
+RUN yum install -y \
+    zlib-devel \
+    bzip2-devel \
+    openssl-devel \
+    ncurses-devel \
+    sqlite-devel \
+    readline-devel \
+    tk-devel \
+    gdbm-devel \
+    libdb-devel \
+    libpcap-devel \
+    xz-devel \
+    libffi-devel \
+    libuuid-devel \
+    && yum clean all
+
+# 刷新动态链接库缓存
+RUN ldconfig
+
+# 设置编译环境变量
+ENV CC=/usr/bin/gcc
+ENV CXX=/usr/bin/g++
+
+# 验证gcc编译器是否正常工作
+RUN echo "=== GCC版本 ===" && \
+    gcc --version && \
+    echo "" && \
+    echo "=== 测试编译 ===" && \
+    echo '#include <stdio.h>' > test.c && \
+    echo 'int main() { printf("OK\\n"); return 0; }' >> test.c && \
+    gcc -v test.c -o test 2>&1 && \
+    ./test && \
+    rm -f test test.c && \
+    echo "=== GCC验证通过 ==="
+
+# 解压Python源码包
+RUN tar -xzf Python-3.10.13.tgz && \
+    cd Python-3.10.13 && \
+    ./configure --prefix=/usr/local/python3.10 \
+                --enable-optimizations \
+                --enable-shared \
+                LDFLAGS="-Wl,-rpath,/usr/local/python3.10/lib" && \
+    make -j"$(nproc)" && \
+    make install && \
+    # 清理源码文件
+    cd .. && \
+    rm -rf Python-3.10.13 Python-3.10.13.tgz
+
+# 创建软链接
+RUN ln -sf /usr/local/python3.10/bin/python3.10 /usr/bin/python3 && \
+    ln -sf /usr/local/python3.10/bin/pip3.10 /usr/bin/pip3
+
+# 设置环境变量
+ENV PATH="/usr/local/python3.10/bin:${PATH}"
+ENV LD_LIBRARY_PATH="/usr/local/python3.10/lib:${LD_LIBRARY_PATH}"
+
+# 验证Python安装
+RUN python3 --version && pip3 --version
+
+WORKDIR /app
+
+# 创建必要的目录
+RUN mkdir -p /app/operators /app/config /app/logs /logs/znwd-engine /logs/znwd-engine
+
+# 设置pip镜像源（在线）
+RUN pip3 config set global.index-url http://spdb-znwd:Spdb@1234@arti-xc.spdb.com/artifactory/api/pypi/spdb-python-virtual/simple
+RUN pip3 config set global.trusted-host arti-xc.spdb.com
+
+# 如果pyproject.toml存在，在线安装依赖
+COPY pyproject.toml uv.lock* ./
+
+# 拷贝 wheel
+# COPY wheels/ /opt/wheels/
+
+# 在线安装uv和依赖
+RUN if [ -f "pyproject.toml" ]; then \
+    pip3 install uv && \
+    pip3 install build==1.3.0 && \
+    pip3 install hatchling==1.28.0 && \
+#     pip3 install --no-cache-dir /opt/wheels/requests-2.31.0-py3-none-any.whl && \
+    INDEX_URL="$(pip3 config get global.index-url 2>/dev/null || true)" && \
+    EXTRA_INDEX_URL="$(pip3 config get global.extra-index-url 2>/dev/null || true)" && \
+    TRUSTED_HOSTS="$(pip3 config get global.trusted-host 2>/dev/null || true)" && \
+    UV_CMD="uv pip install --system --no-cache" && \
+    [ -n "$INDEX_URL" ] && UV_CMD="$UV_CMD --index-url $INDEX_URL" || true && \
+    [ -n "$EXTRA_INDEX_URL" ] && UV_CMD="$UV_CMD --extra-index-url $EXTRA_INDEX_URL" || true && \
+    if [ -n "$TRUSTED_HOSTS" ]; then \
+      for host in $TRUSTED_HOSTS; do UV_CMD="$UV_CMD --trusted-host $host"; done; \
+    fi; \
+    sh -c "$UV_CMD -r pyproject.toml"; \
+    fi
+
+# 复制应用代码
+COPY scheduler/ ./scheduler/
+#COPY build_wheel/ ./build_wheel/
+
+# 设置适当的权限
+#RUN chmod -R 755 /app/operators /app/logs /app/build_wheel
+RUN chown -R appuser:appuser /app /logs/znwd-engine /tmp
+RUN chmod -R 755 /app/operators /app/logs /logs/znwd-engine /usr/local/python3.10
+RUN chmod -R 777 /tmp
+
+ENV PYTHONPATH=/app:/app/scheduler
+
+# 复制启动脚本
+COPY sm4_decrypt_helper.py /app/sm4_decrypt_helper.py
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod 755 /app/entrypoint.sh
+
+EXPOSE 8000
+
+USER appuser
+ENTRYPOINT ["/app/entrypoint.sh"]
+
+# 使用多worker进程
+CMD ["python3", "-m", "uvicorn", "scheduler.server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "8"]
+
