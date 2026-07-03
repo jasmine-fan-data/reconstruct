@@ -1,0 +1,998 @@
+operator_name: "文件重构算子"
+operator_code: "file_reconstructor"
+operator_desc: "从对象存储读取单个原始文件与解析文本，在本地临时目录执行文档重构，并将最终 docx 上传回目标对象存储。"
+operator_version: "1.0.0"
+
+input_params:
+  - param_id: "task_id"
+    param_name: "任务标识"
+    desc: "本次重构任务标识。不传时将根据 raw_uri 自动生成；显式传入时仅允许字母、数字、中文、下划线和短横线。"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "可选，留空则自动生成"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "raw_uri"
+    param_name: "原始文件地址"
+    desc: "待重构原始文件地址。既可以是单文件 obs://bucket/key，也可以是目录前缀 obs://bucket/prefix/。"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "obs://bucket/raw/文件.docx 或 obs://bucket/raw/"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "parsed_uri"
+    param_name: "解析文本地址"
+    desc: "单任务时为解析文件地址；批量模式下为解析目录前缀。缺失时将回退为空文本继续重构。"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "obs://bucket/parsed/文件.json 或 obs://bucket/parsed/"
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "output_uri"
+    param_name: "结果文档地址"
+    desc: "单任务时为结果文档上传地址；批量模式下为输出目录前缀。"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "obs://bucket/output/文件_结果.docx 或 obs://bucket/output/"
+    required: true
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "batch_mode"
+    param_name: "批量模式"
+    desc: "可选。留空时根据 raw_uri 自动识别；为 true 时按目录前缀批量处理；为 false 时强制按单文件处理。"
+    data_type: "boolean"
+    type: "TYPE_SELECT"
+    default_value: false
+    number_range: {}
+    options:
+      - name: "是"
+        value: true
+      - name: "否"
+        value: false
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "obs_config"
+    param_name: "对象存储配置"
+    desc: "对象存储连接信息。算子运行时从输入参数读取，不再回退使用目录内默认配置。"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "对象存储连接配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "endpoint"
+        param_name: "服务地址"
+        desc: "对象存储服务地址，例如 http://host:9000。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "http://host:9000"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "access_key"
+        param_name: "Access Key"
+        desc: "对象存储访问密钥 AK。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入 Access Key"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "secret_key"
+        param_name: "Secret Key"
+        desc: "对象存储访问密钥 SK。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入 Secret Key"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "session_token"
+        param_name: "会话令牌"
+        desc: "临时凭证场景下使用的 session token。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "临时凭证可选"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "region"
+        param_name: "区域"
+        desc: "对象存储区域字段，预留给需要 region 的服务端。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "可选"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "bucket"
+        param_name: "默认桶"
+        desc: "默认 bucket。显式传 obs://bucket/key 时通常可不单独提供。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "bucket 名称"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "temp_root"
+        param_name: "临时目录"
+        desc: "本地临时目录根路径。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "temp"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "temp"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "keep_temp_on_failure"
+        param_name: "失败保留临时目录"
+        desc: "任务失败时是否保留本地临时目录，便于排查。"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: true
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: "请选择"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "keep_temp_on_success"
+        param_name: "成功保留临时目录"
+        desc: "任务成功时是否保留本地临时目录，便于排查。默认关闭，避免磁盘持续增长。"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: "请按排查需要选择"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "ssl_verify"
+        param_name: "校验证书"
+        desc: "HTTPS 场景下是否校验证书。"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: "请选择"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "llm_service"
+    param_name: "LLM 服务配置"
+    desc: "文本模型服务配置，用于标题筛选和层级判断链路。"
+    data_type: "object"
+    type: "TYPE_SELECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "LLM 服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "LLM 接口地址。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "https://host/v1/chat/completions"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API 密钥"
+        desc: "LLM 服务鉴权信息。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入 API Key"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "LLM 模型名称。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "uid"
+        param_name: "业务用户工号"
+        desc: "实际调用大模型处理业务的用户工号，将通过 uid 请求头传递。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入业务用户工号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "gid"
+        param_name: "全局流水号"
+        desc: "严格遵循行内两码一号规范生成的单笔业务全链路唯一编号，将通过 gid 请求头传递。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入全局流水号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      
+
+  - param_id: "vl_service"
+    param_name: "视觉模型服务配置"
+    desc: "视觉模型服务配置，用于 PDF 局部图表和图片增强链路。"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: "视觉模型服务配置"
+    required: true
+    disabled: false
+    preview: true
+    items:
+      - param_id: "base_url"
+        param_name: "服务地址"
+        desc: "视觉模型接口地址。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "https://host/v1/chat/completions"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "api_key"
+        param_name: "API 密钥"
+        desc: "视觉模型服务鉴权信息。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入 API Key"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "model_name"
+        param_name: "模型名称"
+        desc: "视觉模型名称。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "模型名称"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "uid"
+        param_name: "业务用户工号"
+        desc: "实际调用大模型处理业务的用户工号，将通过 uid 请求头传递。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入业务用户工号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "gid"
+        param_name: "全局流水号"
+        desc: "严格遵循行内两码一号规范生成的单笔业务全链路唯一编号，将通过 gid 请求头传递。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "请输入全局流水号"
+        required: true
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "timeout"
+        param_name: "请求超时时间"
+        desc: "VL 单次 HTTP 请求超时时间，单位秒，默认 120；单页最多请求两次。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "120"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "120"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "max_concurrency"
+        param_name: "VL 最大并发页数"
+        desc: "局部 VL 页图增强的最大并发页数，默认 3，允许范围 1-5。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "3"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "3"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "full_pdf_timeout"
+        param_name: "全量 VL 兼容预算"
+        desc: "兼容保留字段，单位秒，默认 1800；当前主流程不再使用旧版全量页图解析。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: "1800"
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: "1800"
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      
+
+output_params:
+  - param_id: "mode"
+    param_name: "运行模式"
+    desc: "single 表示单任务模式，batch 表示目录前缀批量模式。"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "task_id"
+    param_name: "任务标识"
+    desc: "实际执行的任务标识。"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "result_docx_uri"
+    param_name: "结果文档地址"
+    desc: "最终成功上传的结果文档地址。"
+    data_type: "string"
+    type: "TYPE_INPUT"
+    default_value: ""
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "used_fallback_parsed"
+    param_name: "是否走解析兜底"
+    desc: "当 parsed 缺失时，是否回退为空文本继续重构。"
+    data_type: "boolean"
+    type: "TYPE_SELECT"
+    default_value: false
+    number_range: {}
+    options:
+      - name: "是"
+        value: true
+      - name: "否"
+        value: false
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "quality_eval"
+    param_name: "质量评估结果"
+    desc: "重构完成后默认执行的切片质量评估摘要。质量不通过不会导致重构接口失败，可通过 pass、manual_check、decision_level 判断文档质量。"
+    data_type: "object"
+    type: "TYPE_FORM_OBJECT"
+    default_value: {}
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items:
+      - param_id: "enabled"
+        param_name: "是否启用"
+        desc: "是否启用质量评估。"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: true
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "success"
+        param_name: "评估是否成功"
+        desc: "质量评估流程是否执行成功。false 表示评估执行失败，无法自动判断质量。"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "pass"
+        param_name: "质量是否通过"
+        desc: "质量是否自动通过。"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "manual_check"
+        param_name: "是否人工复核"
+        desc: "是否需要人工复核。"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "decision_level"
+        param_name: "判定级别"
+        desc: "质量判定级别：direct_pass、manual_check、fail、eval_failed。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "grade"
+        param_name: "质量等级"
+        desc: "质量等级：A/B/C/D/F。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "decision_reason"
+        param_name: "判定原因"
+        desc: "中文质量判定原因。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "chunk_count"
+        param_name: "切片数量"
+        desc: "重构文本生成的切片数量。"
+        data_type: "integer"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "similarity"
+        param_name: "相似度"
+        desc: "切片 content 拼接文本与原文抽取文本的相似度。"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "coverage_ratio"
+        param_name: "覆盖率"
+        desc: "原文片段被切片 content 覆盖的比例。"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "order_score"
+        param_name: "顺序评分"
+        desc: "原文片段在切片 content 中出现顺序的一致性评分。"
+        data_type: "float"
+        type: "TYPE_NUMBER"
+        default_value: 0
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "length_pass"
+        param_name: "长度是否通过"
+        desc: "切片长度规则是否通过。"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "report_path"
+        param_name: "评估报告路径"
+        desc: "本地质量评估报告路径。若 keep_temp_on_success=false，任务结束后该路径可能被清理。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "error"
+        param_name: "评估错误"
+        desc: "质量评估执行失败时的错误信息。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+
+  - param_id: "processed"
+    param_name: "处理总数"
+    desc: "批量模式下发现并尝试处理的文件总数。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 0
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "succeeded"
+    param_name: "成功数量"
+    desc: "批量模式下成功完成重构的文件数量。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 0
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "failed"
+    param_name: "失败数量"
+    desc: "批量模式下失败的文件数量。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 0
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "quality_eval_succeeded"
+    param_name: "质量评估成功数量"
+    desc: "批量模式下质量评估流程执行成功的文件数量。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 0
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "quality_eval_failed"
+    param_name: "质量评估失败数量"
+    desc: "批量模式下质量评估流程执行失败的文件数量。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 0
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "quality_passed"
+    param_name: "质量通过数量"
+    desc: "批量模式下质量自动通过的文件数量。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 0
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "quality_manual_check"
+    param_name: "质量人工复核数量"
+    desc: "批量模式下需要人工复核的文件数量。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 0
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "quality_failed"
+    param_name: "质量不通过数量"
+    desc: "批量模式下质量评估执行成功但质量不通过、且不属于人工复核的文件数量。"
+    data_type: "integer"
+    type: "TYPE_NUMBER"
+    default_value: 0
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: true
+    items: []
+
+  - param_id: "results"
+    param_name: "成功明细"
+    desc: "批量模式下每个成功子任务的结果明细列表。"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "task_id"
+        param_name: "任务标识"
+        desc: "子任务实际执行的任务标识。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "result_docx_uri"
+        param_name: "结果文档地址"
+        desc: "子任务最终上传成功的结果文档 URI。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "used_fallback_parsed"
+        param_name: "是否走解析兜底"
+        desc: "子任务解析文件缺失时，是否回退为纯空文本继续重构。"
+        data_type: "boolean"
+        type: "TYPE_SELECT"
+        default_value: false
+        number_range: {}
+        options:
+          - name: "是"
+            value: true
+          - name: "否"
+            value: false
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "quality_eval"
+        param_name: "质量评估结果"
+        desc: "子任务重构完成后的质量评估摘要。字段结构与单文件模式 quality_eval 一致。"
+        data_type: "object"
+        type: "TYPE_FORM_OBJECT"
+        default_value: {}
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+  - param_id: "failures"
+    param_name: "失败明细"
+    desc: "批量模式下失败子任务的错误明细列表。"
+    data_type: "array"
+    type: "TYPE_FORM_LIST"
+    default_value: []
+    number_range: {}
+    options: []
+    multiple: false
+    placeholder: ""
+    required: false
+    disabled: false
+    preview: false
+    items:
+      - param_id: "raw_uri"
+        param_name: "原始文件地址"
+        desc: "失败子任务的原始文件 URI。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
+      - param_id: "error"
+        param_name: "错误信息"
+        desc: "失败子任务的错误说明。"
+        data_type: "string"
+        type: "TYPE_INPUT"
+        default_value: ""
+        number_range: {}
+        options: []
+        multiple: false
+        placeholder: ""
+        required: false
+        disabled: false
+        preview: true
+        items: []
